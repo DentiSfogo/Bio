@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
 """
-make_character.py - builds assets/characters/operator.glb
+make_character.py - builds assets/characters/operator.glb (and, on request, labcoat.glb)
 
 A realistic, rigged, clothed adult for the three.js (r128) plant simulator,
 generated with MakeHuman data through the MPFB2 Blender extension, running
 headless inside the `bpy` Python module (no Blender binary, no GPU).
 
     pip install bpy==5.3.0          # Python 3.13, about 430 MB
-    python tools/pipeline/make_character.py --work /tmp/char-work
+    python tools/pipeline/make_character.py --work /tmp/char-work                     # operator.glb
+    python tools/pipeline/make_character.py --work /tmp/char-work --variant labcoat   # labcoat.glb
+    node tools/pipeline/check_character.js assets/characters/operator.glb
 
 Everything downloaded is pinned by URL and SHA-256 (see DOWNLOADS).
-All MakeHuman assets used are CC0 (see assets/characters/SOURCE.md).
+operator.glb uses CC0 assets only. labcoat.glb adds one CC BY 3.0 asset (the coat), which
+needs a visible credit: see assets/characters/SOURCE.md.
 
 Stages (each one is a function below):
   1. fetch()      download + verify + unpack MPFB2 and the CC0 asset pack
@@ -49,6 +52,13 @@ DOWNLOADS = {
         "sha256": "b542127a8e25547c7c29c19f2d1d2adb9a664c80396ecd694095dbc8028a0107",
         "file": "makehuman_system_assets_cc0.zip",
     },
+    # Only for --variant labcoat. NOT CC0: the coat in it is CC BY 3.0 (author: punkduck).
+    "dress03": {
+        "url": "https://files.makehumancommunity.org/asset_packs/dress03/dress03_cc-by.zip",
+        "sha256": "d35487edda8347ac8d0250207007c18056d7aaac404e91946bf9cf1399f2bcd8",
+        "file": "dress03_cc-by.zip",
+        "only": "clothes/punkduck_winter_coat/",
+    },
 }
 
 # MakeHuman assets (paths inside the asset pack). All CC0.
@@ -58,17 +68,27 @@ BROWS = "eyebrows/eyebrow001/eyebrow001.mhclo"
 HAIR = "hair/short04/short04.mhclo"
 SUIT = "clothes/male_casualsuit01/male_casualsuit01.mhclo"
 SHOES = "clothes/shoes03/shoes03.mhclo"
+COAT = "clothes/punkduck_winter_coat/punkduck_winter_coat.mhclo"   # CC BY 3.0, pack "dress03"
 RIG = "game_engine"
+
+VARIANTS = {
+    # name: glb file, preview prefix, what carries the material "Suit", default tint of "Suit"
+    "operator": {"file": "operator.glb", "preview": "character", "coat": False},
+    "labcoat": {"file": "labcoat.glb", "preview": "labcoat", "coat": True},
+}
 
 # --------------------------------------------------------------------------- output budget
 HEIGHT_M = 1.75
 TRI_BUDGET = {"Skin": 4300, "Suit": 7000, "Shoes": 1500}   # hair/eyes/brows are kept as they are
+TRI_BUDGET_COAT = {"Skin": 4300, "Suit": 5000, "Clothes": 2000, "Shoes": 1500}
 TEX = {  # material -> (pixels, format)
     "Skin": (512, "JPEG"), "Suit": (512, "JPEG"), "SuitNormal": (512, "JPEG"), "Shoes": (256, "JPEG"),
     "Eyes": (128, "JPEG"), "Hair": (256, "PNG"), "Brows": (256, "PNG"),
+    "Clothes": (256, "JPEG"),
 }
 JPEG_QUALITY = 88
 SUIT_DEFAULT_TINT = (0.13, 0.28, 0.55)   # linear RGB written as baseColorFactor; the app overrides it
+UNDER_COAT_TINT = (0.10, 0.12, 0.16)     # trousers and shirt collar worn under the lab coat
 FPS = 30
 WALK_FRAMES = 30    # 1.0 s
 IDLE_FRAMES = 90    # 3.0 s
@@ -79,14 +99,19 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 def parse_args():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--work", required=True, help="scratch directory (downloads, Blender user dir, textures)")
-    p.add_argument("--out", default=os.path.join(ROOT, "assets", "characters", "operator.glb"))
+    p.add_argument("--variant", choices=sorted(VARIANTS), default="operator",
+                   help="operator: CC0 only. labcoat: adds a CC BY 3.0 coat, writes labcoat.glb")
+    p.add_argument("--out", default=None, help="default: assets/characters/<variant>.glb")
     p.add_argument("--previews", default=os.path.join(ROOT, "docs", "img"),
-                   help="directory for character-front.png / character-34.png ('' to skip)")
+                   help="directory for <character|labcoat>-front.png and -34.png ('' to skip)")
     p.add_argument("--samples", type=int, default=48, help="Cycles samples for the previews")
     return p.parse_args()
 
 
 ARGS = parse_args()
+VARIANT = VARIANTS[ARGS.variant]
+if ARGS.out is None:
+    ARGS.out = os.path.join(ROOT, "assets", "characters", VARIANT["file"])
 WORK = os.path.abspath(ARGS.work)
 os.makedirs(WORK, exist_ok=True)
 # Keep Blender's config/extensions inside the work directory. Must be set before `import bpy`.
@@ -116,6 +141,8 @@ def fetch():
     os.makedirs(dl, exist_ok=True)
     paths = {}
     for key, d in DOWNLOADS.items():
+        if key == "dress03" and not VARIANT["coat"]:
+            continue
         path = os.path.join(dl, d["file"])
         if not (os.path.isfile(path) and sha256(path) == d["sha256"]):
             for url in (d["url"], d.get("mirror")):
@@ -142,11 +169,17 @@ def fetch():
         log("unpacking asset pack")
         with zipfile.ZipFile(paths["assets"]) as z:
             z.extractall(assets)
-    return paths["mpfb"], assets
+    if VARIANT["coat"]:
+        extra = os.path.join(dl, "dress03")
+        if not os.path.isfile(os.path.join(extra, COAT)):
+            with zipfile.ZipFile(paths["dress03"]) as z:
+                z.extractall(extra, [n for n in z.namelist() if n.startswith(DOWNLOADS["dress03"]["only"])])
+        return paths["mpfb"], assets, extra
+    return paths["mpfb"], assets, None
 
 
 # =========================================================================== 2. build (MPFB)
-def build(mpfb_zip, assets):
+def build(mpfb_zip, assets, extra):
     if bpy.app.version_string != BPY_VERSION:
         log("WARNING: written for bpy", BPY_VERSION, "- running", bpy.app.version_string)
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -167,8 +200,13 @@ def build(mpfb_zip, assets):
     HumanService.set_character_skin(os.path.join(assets, SKIN), base, skin_type="GAMEENGINE",
                                     material_instances=False)
     parts = {"Skin": base}
-    for name, rel, atype in (("Eyes", EYES, "Eyes"), ("Brows", BROWS, "Eyebrows"), ("Hair", HAIR, "Hair"),
-                             ("Suit", SUIT, "Clothes"), ("Shoes", SHOES, "Clothes")):
+    wear = [("Eyes", EYES, "Eyes"), ("Brows", BROWS, "Eyebrows"), ("Hair", HAIR, "Hair")]
+    if VARIANT["coat"]:     # the coat is "Suit" (tintable), shirt and trousers go underneath
+        wear += [("Clothes", SUIT, "Clothes"), ("Suit", os.path.join(extra, COAT), "Clothes")]
+    else:
+        wear += [("Suit", SUIT, "Clothes")]
+    wear += [("Shoes", SHOES, "Clothes")]
+    for name, rel, atype in wear:
         parts[name] = HumanService.add_mhclo_asset(os.path.join(assets, rel), base, asset_type=atype,
                                                    subdiv_levels=0, material_type="GAMEENGINE")
     TargetService.bake_targets(base)      # shape keys -> plain mesh
@@ -248,6 +286,24 @@ def tuck_boots(shoes, suit):
             v.co.x = cx + (v.co.x - cx) * k
             v.co.y = cy + (v.co.y - cy) * k
     shoes.data.update()
+
+
+def strip_under_coat(under, coat):
+    """Shirt and trousers under the coat: keep the trouser legs below the hem and the collar."""
+    hem = min(v.co.z for v in coat.data.vertices)
+    top = max(v.co.z for v in under.data.vertices)
+    bm = bmesh.new()
+    bm.from_mesh(under.data)
+    ring = [v.co.y for v in bm.verts if v.co.z > top - 0.03]
+    mid_y = sum(ring) / len(ring)                    # centre of the collar; front is -Y
+    gone = [v for v in bm.verts
+            if v.co.z > hem + 0.05
+            and not (abs(v.co.x) < 0.055 and v.co.z > top - 0.27 and v.co.y < mid_y - 0.02)]
+    bmesh.ops.delete(bm, geom=gone, context="VERTS")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(under.data)
+    bm.free()
+    under.data.update()
 
 
 def decimate(obj, target_tris):
@@ -376,7 +432,7 @@ def box_blur(a, r, passes=2):
     return a
 
 
-def plain_fabric(diffuse_path, ao_path, out_path):
+def plain_fabric(diffuse_path, ao_path, out_path, key="Suit", base=0.90):
     """Workwear instead of denim: throw away the colour and the wash of the original cloth and
     keep a plain light grey fabric, shaded only by the asset's ambient-occlusion map and by the
     fine detail of the old texture (seams, stitching, buttons, weave). Light and neutral so the
@@ -384,13 +440,15 @@ def plain_fabric(diffuse_path, ao_path, out_path):
     px = load_px(diffuse_path)
     lum = px[:, :, 0] * 0.299 + px[:, :, 1] * 0.587 + px[:, :, 2] * 0.114
     detail = np.clip(lum / (box_blur(lum, 20) + 1e-3), 0.72, 1.12) ** 0.6     # high-pass
-    ao = load_px(ao_path)[:, :, 0]
-    if ao.shape != lum.shape:
-        raise RuntimeError("AO map and diffuse map differ in size")
-    grey = np.clip(0.90 * (0.62 + 0.38 * ao) * detail, 0.0, 1.0)
+    ao = 1.0
+    if ao_path and os.path.isfile(ao_path):
+        ao = load_px(ao_path)[:, :, 0]
+        if ao.shape != lum.shape:
+            raise RuntimeError("AO map and diffuse map differ in size")
+    grey = np.clip(base * (0.62 + 0.38 * ao) * detail, 0.0, 1.0)
     out = np.ones_like(px)
     out[:, :, 0] = out[:, :, 1] = out[:, :, 2] = grey
-    return save_px(out, out_path, *TEX["Suit"])
+    return save_px(out, out_path, *TEX[key])
 
 
 def flat_copy(src_path, out_path, key, background=None):
@@ -453,6 +511,7 @@ def clean(rig, parts):
     texdir = os.path.join(WORK, "textures")
     os.makedirs(texdir, exist_ok=True)
     src = {k: source_texture(o) for k, o in parts.items()}
+    coat = VARIANT["coat"]
 
     for o in parts.values():                       # plain meshes, no modifier stack
         for m in list(o.modifiers):
@@ -460,30 +519,40 @@ def clean(rig, parts):
         for p in o.data.polygons:
             p.use_smooth = True
     strip_body(parts["Skin"])
-    tuck_boots(parts["Shoes"], parts["Suit"])
-    for key, target in TRI_BUDGET.items():
+    tuck_boots(parts["Shoes"], parts["Clothes" if coat else "Suit"])
+    if coat:
+        strip_under_coat(parts["Clothes"], parts["Suit"])
+    for key, target in (TRI_BUDGET_COAT if coat else TRI_BUDGET).items():
         decimate(parts[key], target)
 
     tex = {
         "Skin": repack_skin(parts["Skin"], src["Skin"], os.path.join(texdir, "skin.jpg")),
-        "Suit": plain_fabric(src["Suit"], src["Suit"].replace("_diffuse.png", "_ao.png"),
-                             os.path.join(texdir, "suit.jpg")),
-        "SuitNormal": flat_copy(src["Suit"].replace("_diffuse.png", "_normal.png"),
-                                os.path.join(texdir, "suit_normal.jpg"), "SuitNormal"),
+    }
+    if coat:        # the coat has no AO or normal map; white fabric with the seams of its texture
+        tex["Suit"] = plain_fabric(src["Suit"], None, os.path.join(texdir, "coat.jpg"), base=0.95)
+        tex["Clothes"] = plain_fabric(src["Clothes"], src["Clothes"].replace("_diffuse.png", "_ao.png"),
+                                      os.path.join(texdir, "under.jpg"), key="Clothes")
+    else:
+        tex["Suit"] = plain_fabric(src["Suit"], src["Suit"].replace("_diffuse.png", "_ao.png"),
+                                   os.path.join(texdir, "suit.jpg"))
+        tex["SuitNormal"] = flat_copy(src["Suit"].replace("_diffuse.png", "_normal.png"),
+                                      os.path.join(texdir, "suit_normal.jpg"), "SuitNormal")
+    tex.update({
         "Shoes": flat_copy(src["Shoes"], os.path.join(texdir, "shoes.jpg"), "Shoes"),
         "Eyes": flat_copy(src["Eyes"], os.path.join(texdir, "eyes.jpg"), "Eyes", background=(1, 1, 1)),
         "Hair": flat_copy(src["Hair"], os.path.join(texdir, "hair.png"), "Hair"),
         "Brows": flat_copy(src["Brows"], os.path.join(texdir, "brows.png"), "Brows"),
-    }
+    })
     spec = {  # roughness, alpha, double sided, tint
         "Skin": (0.62, False, False, (1, 1, 1)),
-        "Suit": (0.85, False, True, SUIT_DEFAULT_TINT),
+        "Suit": (0.85, False, True, (1, 1, 1) if coat else SUIT_DEFAULT_TINT),
+        "Clothes": (0.85, False, True, UNDER_COAT_TINT),
         "Shoes": (0.45, False, False, (1, 1, 1)),
         "Eyes": (0.25, False, False, (1, 1, 1)),
         "Hair": (0.60, True, True, (1, 1, 1)),
         "Brows": (0.70, True, False, (1, 1, 1)),
     }
-    order = ["Skin", "Suit", "Shoes", "Eyes", "Hair", "Brows"]
+    order = [k for k in ("Skin", "Suit", "Clothes", "Shoes", "Eyes", "Hair", "Brows") if k in parts]
     for key in order:
         o = parts[key]
         o.data.materials.clear()
@@ -571,7 +640,7 @@ class Poser:
         hd = {b.name: b.head_local.copy() for b in rig.data.bones}
         tl = {b.name: b.tail_local.copy() for b in rig.data.bones}
         self.head, self.tail = hd, tl
-        self.elbow_axis, self.curl_axis, self.palm, self.forearm = {}, {}, {}, {}
+        self.elbow_axis, self.curl_axis, self.palm, self.forearm, self.wrist = {}, {}, {}, {}, {}
         for s, sx in (("l", 1.0), ("r", -1.0)):
             u = (tl["upperarm_" + s] - hd["upperarm_" + s]).normalized()
             f = (tl["lowerarm_" + s] - hd["lowerarm_" + s]).normalized()
@@ -586,6 +655,8 @@ class Poser:
             self.curl_axis[s] = k                                  # + angle = curl towards the palm
             self.palm[s] = palm
             self.forearm[s] = f
+            # the rest pose has the wrist bent; this straightens most of it
+            self.wrist[s] = Quaternion(fd.cross(f).normalized(), 0.7 * fd.angle(f))
         self.leg_len = (hd["thigh_l"] - hd["foot_l"]).length
         # sole reference points (armature space, rest pose) per foot: heel, ball, toe tip
         self.sole = {}
@@ -637,7 +708,8 @@ class Poser:
 
 
 ARM_DOWN = 41.0       # degrees from the A-pose to hanging arms
-ELBOW_RELAX = -28.0   # MakeHuman's rest pose has well bent elbows
+ELBOW_RELAX = -28.0
+STANCE_NARROW = 3.0   # degrees each leg is brought in from MakeHuman's wide stance   # MakeHuman's rest pose has well bent elbows
 
 
 def hands_and_arms(P, D, chest, swing_l=0.0, swing_r=0.0, out=0.0):
@@ -652,7 +724,7 @@ def hands_and_arms(P, D, chest, swing_l=0.0, swing_r=0.0, out=0.0):
         want = chest @ Vector((-sx, 0.35, 0.0)).normalized()
         twist = max(range(-90, 91, 5), key=lambda a: (
             (lo @ Quaternion(P.forearm[s], math.radians(a))) @ P.palm[s]).dot(want))
-        hand = lo @ Quaternion(P.forearm[s], math.radians(twist))
+        hand = lo @ Quaternion(P.forearm[s], math.radians(twist)) @ P.wrist[s]
         D["lowerarm_" + s] = lo @ Quaternion(P.forearm[s], math.radians(twist * 0.4))
         D["hand_" + s] = hand
         lo = hand
@@ -713,8 +785,9 @@ def walk_pose(P, t):
         foot = (1.0 - stance) * (shin + ankle)                          # world pitch, toes up +
         toes = foot + min(max(-foot, 0.0), 35.0) * bump(p - 4.9, 3)     # toes stay down at heel-off
         leg = rz(yaw)
-        D["thigh_" + side] = leg @ rx(hip)
-        D["calf_" + side] = leg @ rx(shin)
+        close = ry(STANCE_NARROW if side == "l" else -STANCE_NARROW)
+        D["thigh_" + side] = leg @ rx(hip) @ close
+        D["calf_" + side] = leg @ rx(shin) @ close
         D["foot_" + side] = leg @ rx(foot)
         D["ball_" + side] = leg @ rx(toes)
     arm = 20.0 * math.sin(ph - 0.2)
@@ -737,8 +810,9 @@ def idle_pose(P, t):
     D["neck_01"] = ry(-0.6 * lean) @ rx(-0.4 * breath)
     D["head"] = rz(1.6 * math.sin(ph + 2.0)) @ rx(0.5 * math.sin(ph - 0.6))
     for side in ("l", "r"):
-        D["thigh_" + side] = ry(lean)          # legs tilt so the feet stay where they are
-        D["calf_" + side] = ry(lean)
+        close = STANCE_NARROW if side == "l" else -STANCE_NARROW
+        D["thigh_" + side] = ry(lean + close)  # legs tilt so the feet stay where they are
+        D["calf_" + side] = ry(lean + close)
         D["foot_" + side] = Quaternion()
         D["ball_" + side] = Quaternion()
     hands_and_arms(P, D, chest, out=0.8 * breath)
@@ -831,6 +905,84 @@ def write_glb(path, gltf, bin_chunk):
         f.write(struct.pack("<I4s", len(bin_chunk), b"BIN\0") + bin_chunk)
 
 
+def drop_static_tracks(gltf, blob):
+    """The exporter samples translation, rotation and scale for every bone. Only rotations (and
+    the pelvis translation) ever change, so remove the tracks that just repeat the rest value
+    and repack the binary chunk without their data."""
+    acc, views = gltf["accessors"], gltf["bufferViews"]
+
+    def values(i):
+        a = acc[i]
+        v = views[a["bufferView"]]
+        n = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}[a["type"]]
+        off = v.get("byteOffset", 0) + a.get("byteOffset", 0)
+        return np.frombuffer(blob, np.float32, a["count"] * n, off).reshape(-1, n)
+
+    dropped = 0
+    for anim in gltf["animations"]:
+        keep = []
+        for ch in anim["channels"]:
+            path_ = ch["target"]["path"]
+            node = gltf["nodes"][ch["target"]["node"]]
+            if path_ in ("translation", "scale"):
+                rest = node.get(path_, [0, 0, 0] if path_ == "translation" else [1, 1, 1])
+                out = values(anim["samplers"][ch["sampler"]]["output"])
+                if np.abs(out - np.array(rest, np.float32)).max() < 1e-5:
+                    dropped += 1
+                    continue
+            keep.append(ch)
+        used = sorted({ch["sampler"] for ch in keep})
+        remap = {old: new for new, old in enumerate(used)}
+        anim["samplers"] = [anim["samplers"][i] for i in used]
+        for ch in keep:
+            ch["sampler"] = remap[ch["sampler"]]
+        anim["channels"] = keep
+
+    used_acc = set()
+    for m in gltf["meshes"]:
+        for prim in m["primitives"]:
+            used_acc.update(prim["attributes"].values())
+            used_acc.add(prim["indices"])
+    for sk in gltf["skins"]:
+        used_acc.add(sk["inverseBindMatrices"])
+    for anim in gltf["animations"]:
+        for sm in anim["samplers"]:
+            used_acc.update((sm["input"], sm["output"]))
+    order = sorted(used_acc)
+    amap = {old: new for new, old in enumerate(order)}
+    gltf["accessors"] = [acc[i] for i in order]
+    for m in gltf["meshes"]:
+        for prim in m["primitives"]:
+            prim["attributes"] = {k: amap[v] for k, v in prim["attributes"].items()}
+            prim["indices"] = amap[prim["indices"]]
+    for sk in gltf["skins"]:
+        sk["inverseBindMatrices"] = amap[sk["inverseBindMatrices"]]
+    for anim in gltf["animations"]:
+        for sm in anim["samplers"]:
+            sm["input"], sm["output"] = amap[sm["input"]], amap[sm["output"]]
+
+    used_views = sorted({a["bufferView"] for a in gltf["accessors"]} | {i["bufferView"] for i in gltf["images"]})
+    vmap = {old: new for new, old in enumerate(used_views)}
+    out = bytearray()
+    new_views = []
+    for i in used_views:
+        v = dict(views[i])
+        out += b"\0" * (-len(out) % 4)
+        start = v.get("byteOffset", 0)
+        v["byteOffset"] = len(out)
+        out += blob[start:start + v["byteLength"]]
+        new_views.append(v)
+    gltf["bufferViews"] = new_views
+    for a in gltf["accessors"]:
+        a["bufferView"] = vmap[a["bufferView"]]
+    for i in gltf["images"]:
+        i["bufferView"] = vmap[i["bufferView"]]
+    out += b"\0" * (-len(out) % 4)
+    gltf["buffers"] = [{"byteLength": len(out)}]
+    log(f"dropped {dropped} static translation/scale tracks, {len(blob) - len(out)} bytes")
+    return bytes(out)
+
+
 def export(rig, body, path):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     bpy.ops.object.select_all(action="DESELECT")
@@ -853,7 +1005,8 @@ def export(rig, body, path):
     )
     # Touch up the JSON so the result does not depend on exporter heuristics.
     gltf, blob = read_glb(path)
-    fix = {"Skin": ("OPAQUE", False), "Suit": ("OPAQUE", True), "Shoes": ("OPAQUE", False),
+    fix = {"Skin": ("OPAQUE", False), "Suit": ("OPAQUE", True), "Clothes": ("OPAQUE", True),
+           "Shoes": ("OPAQUE", False),
            "Eyes": ("OPAQUE", False), "Hair": ("MASK", True), "Brows": ("MASK", False)}
     for m in gltf.get("materials", []):
         mode, double = fix[m["name"]]
@@ -864,12 +1017,18 @@ def export(rig, body, path):
         if mode == "MASK":
             m["alphaMode"] = "MASK"
             m["alphaCutoff"] = 0.5 if m["name"] == "Brows" else 0.35
-        if m["name"] == "Suit":
+        if m["name"] == "Suit" and not VARIANT["coat"]:
             m["pbrMetallicRoughness"]["baseColorFactor"] = [*SUIT_DEFAULT_TINT, 1.0]
+        if m["name"] == "Clothes":
+            m["pbrMetallicRoughness"]["baseColorFactor"] = [*UNDER_COAT_TINT, 1.0]
     for key in ("extensionsUsed", "extensionsRequired"):
         gltf.pop(key, None)
-    gltf["asset"]["copyright"] = "CC0 1.0 - MakeHuman system assets (makehumancommunity.org)"
+    gltf["asset"]["copyright"] = (
+        "Body, hair, shirt, trousers, shoes: CC0 1.0, MakeHuman system assets. "
+        "Coat: 'Winter coat' by punkduck, CC BY 3.0, makehumancommunity.org, retextured and decimated."
+        if VARIANT["coat"] else "CC0 1.0 - MakeHuman system assets (makehumancommunity.org)")
     gltf["asset"]["generator"] = f"make_character.py (bpy {bpy.app.version_string}, MPFB 2.0.18)"
+    blob = drop_static_tracks(gltf, blob)
     write_glb(path, gltf, blob)
     log(f"wrote {path}: {os.path.getsize(path) / 1e6:.2f} MB")
 
@@ -970,9 +1129,9 @@ def render_previews(rig, meshes, outdir, samples):
         bpy.ops.render.render(write_still=True)
         log("rendered", sc.render.filepath)
 
-    shot(0, "character-front.png")
-    shot(40, "character-34.png")
-    extra = os.path.join(WORK, "previews")       # extra frames for checking, not shipped
+    shot(0, VARIANT["preview"] + "-front.png")
+    shot(40, VARIANT["preview"] + "-34.png")
+    extra = os.path.join(WORK, "previews-" + ARGS.variant)       # extra frames for checking, not shipped
     os.makedirs(extra, exist_ok=True)
     sc.cycles.samples = max(8, samples // 3)
     shot(0, os.path.join(extra, "face.png"), target=(0, 0, 1.62), dist=1.3)
@@ -991,12 +1150,12 @@ def render_previews(rig, meshes, outdir, samples):
 
 # =========================================================================== main
 def main():
-    mpfb_zip, assets = fetch()
-    rig, parts = build(mpfb_zip, assets)
+    mpfb_zip, assets, extra = fetch()
+    rig, parts = build(mpfb_zip, assets, extra)
     body = clean(rig, parts)
     normalise(rig, body)
     animate(rig)
-    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, "operator.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, ARGS.variant + ".blend"))
     export(rig, body, os.path.abspath(ARGS.out))
     verify(os.path.abspath(ARGS.out), ARGS.previews and os.path.abspath(ARGS.previews), ARGS.samples)
 

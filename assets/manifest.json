@@ -1,5 +1,5 @@
 {
- "generatedBy": "tools/setup-assets.sh",
+ "generatedBy": "tools/setup-assets.sh, tools/pipeline/fetch-props.js, tools/pipeline/make_character.py",
  "assets": [
   {
    "file": "conc_c.jpg",
@@ -81,6 +81,33 @@
    "url": "https://ambientcg.com/view?id=MetalWalkway004",
    "licence": "CC0 1.0",
    "processing": "resized to 512 px, JPEG q82"
+  },
+  {
+   "file": "props/korean_fire_extinguisher_01.glb",
+   "bytes": 329752,
+   "sha256": "94ef0d1bb731ccc33a12c561abed1a8a584b8c742b5a8bb4b354e9ed17ccddac",
+   "source": "Poly Haven · korean_fire_extinguisher_01",
+   "url": "https://polyhaven.com/a/korean_fire_extinguisher_01",
+   "licence": "CC0 1.0",
+   "processing": "glTF 1k → GLB, texture 512 px WebP, mesh semplificata (tools/pipeline/fetch-props.js)"
+  },
+  {
+   "file": "characters/operator.glb",
+   "bytes": 827808,
+   "sha256": "0b0b6f6a50e6592483511f7d48abf804c420bb6db6b023ae9d8362746e7505bc",
+   "source": "MakeHuman Community · makehuman_system_assets",
+   "url": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+   "licence": "CC0 1.0",
+   "processing": "MPFB2 + Blender headless: decimazione, texture 512 px, scheletro game_engine, clip Walk e Idle (tools/pipeline/make_character.py)"
+  },
+  {
+   "file": "characters/labcoat.glb",
+   "bytes": 835324,
+   "sha256": "9f8791a5ffe54ba8db6256c9401d29333b7de39c369c2d9f872e847e52aed109",
+   "source": "MakeHuman Community · makehuman_system_assets + \"Winter coat\" di punkduck",
+   "url": "https://static.makehumancommunity.org/",
+   "licence": "CC0 1.0 + CC BY 3.0 (camice)",
+   "processing": "come operator.glb, variante --variant labcoat; camice ricolorato in bianco e semplificato"
   }
  ]
 }

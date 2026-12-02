@@ -2,8 +2,8 @@
 # Ricostruisce da zero le risorse grafiche in assets/ (tutte CC0) e l'ambiente per rigenerarle.
 # Serve solo se si vogliono rifare le risorse: quelle già elaborate sono nel repository.
 #   bash tools/setup-assets.sh            scarica e rielabora HDRI e texture
-#   bash tools/setup-assets.sh --blender  installa anche Blender headless (modulo bpy) per i personaggi
-# Requisiti: curl, unzip, ImageMagick (convert), node; per --blender: python3 con pip.
+#   bash tools/setup-assets.sh --blender  rigenera anche i personaggi (Blender headless come modulo bpy + MPFB2/MakeHuman)
+# Requisiti: curl, unzip, ImageMagick (convert), node 18+; per --blender: python3.13, circa 2,5 GB liberi, nessuna GPU.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TMP="${TMPDIR:-/tmp}/pharmasim-assets"
@@ -35,14 +35,19 @@ shrink MetalWalkway004/MetalWalkway004_1K-JPG_Opacity.jpg walk_o.jpg
 shrink Metal032/Metal032_1K-JPG_NormalGL.jpg steel_n.jpg
 shrink Metal032/Metal032_1K-JPG_Roughness.jpg steel_r.jpg
 
+echo "· oggetti di scena (Poly Haven, CC0)"
+node "$ROOT/tools/pipeline/fetch-props.js"
+
 if [ "${1:-}" = "--blender" ]; then
-  echo "· Blender headless (modulo bpy) per i personaggi"
-  python3 -m pip install --quiet bpy
-  if [ -f "$ROOT/tools/pipeline/make_character.py" ]; then
-    python3 "$ROOT/tools/pipeline/make_character.py"
-  fi
+  echo "· Blender headless (modulo bpy 5.3.0, Python 3.13) e personaggi MakeHuman"
+  VENV="$TMP/char-venv"
+  [ -d "$VENV" ] || python3.13 -m venv "$VENV"
+  "$VENV/bin/pip" install --quiet bpy==5.3.0
+  "$VENV/bin/python" "$ROOT/tools/pipeline/make_character.py" --work "$TMP/char-work"
+  "$VENV/bin/python" "$ROOT/tools/pipeline/make_character.py" --work "$TMP/char-work" --variant labcoat
+  node "$ROOT/tools/pipeline/check_character.js" "$ROOT/assets/characters/operator.glb" | tail -1
 fi
 
 echo "· build"
 node "$ROOT/build.js"
-echo "Fatto. Sorgenti e licenze: assets/LICENSE.md e assets/manifest.json"
+echo "Fatto. Sorgenti e licenze: assets/LICENSE.md, assets/manifest.json, assets/characters/SOURCE.md"
