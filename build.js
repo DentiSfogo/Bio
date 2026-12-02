@@ -20,5 +20,5 @@ if(/<script src=/.test(off))throw new Error('script esterni rimasti nella build 
 fs.writeFileSync(path.join(__dirname,'index.html'),off);
 /* controllo di sintassi dello script principale */
 const m=h.match(/<script>\s*\{[\s\S]*\}\s*<\/script>\s*<\/body>/);
-if(m){const js=m[0].replace(/^<script>/,'').replace(/<\/script>\s*<\/body>$/,'');try{new Function(js)}catch(e){console.error('ERRORE DI SINTASSI:',e.message);process.exit(1)}}
+if(m){const js=m[0].replace(/^<script>/,'').replace(/<\/script>\s*<\/body>$/,'');try{new Function(js)}catch(e){console.error('ERRORE DI SINTASSI:',e.stack||e.message);try{new(require('vm').Script)(js,{filename:'simulator-bundle.js'})}catch(v){console.error('VM PARSER:',v.stack||v.message)}process.exit(1)}}
 console.log('index.html',(off.length/1024|0)+' kB · index-cdn.html',(h.length/1024|0)+' kB')
