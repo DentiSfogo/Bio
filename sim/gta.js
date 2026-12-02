@@ -50,12 +50,14 @@ gmMenu=function(saved){gtaMenu(saved)};
 
 /* ---------- partenza: niente schede, il reparto davanti ---------- */
 function gtaStart(mid,lvl){if(!W3.ok)return;GM.training=false;GM.trainingVersion=TR_VERSION;GM.trainingRecorded=false;GTA.fresh=true;let ok;try{ok=gmStart(mid,lvl,gtaStore().name||'OP1')}finally{GTA.fresh=false}if(ok===false)return;gtaAfter(true)}
-function gtaAfter(fresh){if(W3.spin){W3.spin=false;setView('fp')}gmTablet(false);if(fresh)gtaSplash()}
+function gtaAfter(fresh){if(W3.spin){W3.spin=false;setView('fp')}gmTablet(false);if(fresh)gtaSplash();gtaFace()}
+/* all'ingresso si guarda verso il primo obiettivo, non verso il muro */
+function gtaFace(n){const h=W3.way?HSI[W3.way]:null;if(!h){if((n||0)<8)setTimeout(()=>gtaFace((n||0)+1),150);return}if(h.fl!==PL.fl)return;const q=hsPos(h),dx=q.x-PL.x,dz=q.z-PL.z;if(Math.hypot(dx,dz)<.3)return;PL.ry=Math.atan2(-dx,-dz);PL.pt=clamp(Math.atan2(q.y-(FLY[PL.fl]+PL.eye),Math.max(.6,Math.hypot(dx,dz))),-.35,.3)}
 function gtaSplash(){let s=$('#gt-splash');if(!s){s=document.createElement('div');s.id='gt-splash';$('#stage').appendChild(s)}const m=GM.mis;s.innerHTML=`<small>${esc(gtaLabel(m))}${m.id!=='full'?' · '+esc(t(m.dur)):''} · ${esc(t(LVL[GM.lvl][0]))}</small><b>${esc(t(m.n))}</b>`;s.classList.remove('on');void s.offsetWidth;s.classList.add('on')}
 function gtaHint(){let h=$('#gt-hint');if(!h){h=document.createElement('div');h.id='gt-hint';$('#stage').appendChild(h)}
  h.innerHTML=gtaTouch()?`<span><i class="j"></i>${acL('cammina','gehen')}</span><span><i class="d"></i>${acL('trascina per guardare','ziehen: umsehen')}</span><span><i class="u"></i>${acL('tocca i cerchi per usare','Kreise antippen: benutzen')}</span>`
   :`<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>${acL('cammina','gehen')}</span><span><kbd>🖱</kbd>${acL('trascina per guardare','ziehen: umsehen')}</span><span><kbd class="y">E</kbd>${acL('usa','benutzen')}</span><span><kbd>Tab</kbd>Tablet</span><span><kbd>M</kbd>${acL('impianto','Anlage')}</span>`;
- h.classList.add('on');clearTimeout(GTA.ht);GTA.ht=setTimeout(()=>h.classList.remove('on'),12000)}
+ h.classList.add('on');clearTimeout(GTA.ht);GTA.ht=setTimeout(()=>h.classList.remove('on'),7000)}
 {const ci0=cardIntro;cardIntro=function(){if(GTA.fresh){gtaHint();return}ci0()}}
 
 /* ---------- l'obiettivo resta sempre a schermo: quando il prossimo gesto è sul tablet lo dice ---------- */
@@ -88,5 +90,5 @@ new MutationObserver(()=>{const m=$('#modal');gtaTitle();const h=m.querySelector
    const K=[[String(C.shifts),acL('turni completati','Schichten abgeschlossen'),'#17324a'],[fx(C.kg,0)+' kg',acL('API conforme consegnato','konformer Wirkstoff geliefert'),'#1f7a3a'],[C.stars+' / 18',acL('stelle di turno','Schichtsterne'),'#b07a00'],[String(C.clean),acL('turni senza violazioni di sicurezza','Schichten ohne Sicherheitsverstoss'),'#1f7a3a']];
    K.forEach((k,i)=>{const cx=36+(i%2)*492,cy=136+Math.floor(i/2)*222;x.fillStyle='#fff';x.fillRect(cx,cy,460,196);x.strokeStyle='#c9d0d5';x.lineWidth=3;x.strokeRect(cx,cy,460,196);x.fillStyle=k[2];x.font='900 92px Archivo, Arial, sans-serif';x.fillText(k[0],cx+24,cy+84);x.fillStyle='#39424d';x.font='600 27px Archivo, Arial, sans-serif';x.fillText(k[1],cx+24,cy+158)});
    x.fillStyle='#6b7680';x.font='500 22px Archivo, Arial, sans-serif';x.fillText(acL('aggiornato a inizio turno · numeri della tua partita','Stand Schichtbeginn · Zahlen deines Spielstands'),36,610)});
-  const g=new THREE.Group(),fr=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.08,.04),new THREE.MeshStandardMaterial({color:0x39424d,roughness:.6,metalness:.4}));g.add(fr);const pl=plane(tx,1.6,1,0,0,.022,0,g);for(const lx of[-.7,.7]){const lg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.25,10),fr.material);lg.position.set(lx,-1.16,0);g.add(lg)}g.position.set(16.25,1.78,8.02);g.rotation.y=Math.PI;scene.add(g);GTA.board=g}catch(e){console.error('board',e)}}}
-window.GTADBG={GTA,gtaStart,gtaStore,gtaNext,rep:()=>gmReport()};
+  const g=new THREE.Group(),fr=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.08,.04),new THREE.MeshStandardMaterial({color:0x39424d,roughness:.6,metalness:.4}));g.add(fr);const pl=plane(tx,1.6,1,0,0,.022,0,g);for(const lx of[-.7,.7]){const lg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.25,10),fr.material);lg.position.set(lx,-1.16,0);g.add(lg)}g.position.set(12.2,1.78,7.45);g.rotation.y=Math.PI;scene.add(g);GTA.board=g}catch(e){console.error('board',e)}}}
+window.GTADBG={GTA,gtaStart,gtaStore,gtaNext,rep:()=>gmReport(),spot:h=>hsSpot(h)};

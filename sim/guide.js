@@ -105,7 +105,7 @@ const GD={
  J1:[g.sel('T1'),g.vopen('T1','S1'),g.wait('T1 vuoto: il prodotto passa dal setaccio nei fusti','T1 leer: das Produkt geht durch das Sieb in die Fässer',()=>tot(E.T1.m)<=0.5,'T1')],
  J2:[g.sel('S1'),g.drums()],
  J3:[g.qc()],
- J4:[g.info('Apri “Batch record” → Controllo qualità e resa: la resa deve stare tra 65 e 80 %','Öffne „Batch Record“ → Qualitätskontrolle und Ausbeute: die Ausbeute muss zwischen 65 und 80 % liegen')],
+ J4:[g.info('Apri “Batch record” → Controllo qualità e resa: la resa deve stare tra 70 e 88 %','Öffne „Batch Record“ → Qualitätskontrolle und Ausbeute: die Ausbeute muss zwischen 70 und 88 % liegen')],
  J5:[g.info('Metti l’etichetta “da pulire” su tutto l’equipment: dopo la firma i cartellini in 3D diventano rossi. Il catalizzatore esausto in F0 resta bagnato e va al recupero','Bringe an allem Equipment die Etikette „zu reinigen“ an: nach dem Visieren werden die Etiketten in 3D rot. Der verbrauchte Katalysator in F0 bleibt feucht und geht zur Rückgewinnung','tag:R1')],
  J6:[g.info('Apri “Batch record”, controlla la Revisione per eccezione (eccezioni, deviazioni, correzioni) e consegna a QA','Öffne „Batch Record“, prüfe die Review by Exception (Ausnahmen, Abweichungen, Korrekturen) und übergib an QA')]};
 const WHY={

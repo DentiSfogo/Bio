@@ -133,7 +133,7 @@ html,body{height:100%}
 body{margin:0;background:#0f1215;color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .app{position:fixed;inset:0}
 .stage{position:absolute;inset:0;background:#cfd8e0}
-#c{cursor:grab;filter:contrast(1.13) saturate(1.24)}.stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 58%,rgba(0,0,0,.26) 100%)}.app[data-view=orbit] .stage::after{display:none}#c:active{cursor:grabbing}
+#c{cursor:grab;filter:contrast(1.13) saturate(1.24)}#c:active{cursor:grabbing}
 .app[data-view=orbit] #c{cursor:default}
 /* barra alta */
 #top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:10px 12px;z-index:8;pointer-events:none;background:linear-gradient(rgba(10,13,16,.55),rgba(10,13,16,0))}
@@ -430,6 +430,36 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
  #prompt small{color:rgba(23,27,31,.75)}#prompt:active{transform:scale(.97)}
  #joy{bottom:max(74px,calc(env(safe-area-inset-bottom,0px) + 60px))}
 }
+/* altoparlante di reparto, LMRA, feedback del capoturno, pannello audio */
+#pa{position:absolute;left:50%;top:112px;transform:translate(-50%,-14px);z-index:6;display:flex;gap:10px;align-items:center;width:max-content;max-width:min(560px,calc(100% - 16px));background:rgba(18,24,30,.93);color:#fff;border-left:4px solid #ffd21a;border-radius:10px;padding:9px 14px 9px 10px;opacity:0;pointer-events:none;transition:opacity .35s,transform .35s;font:500 13.5px/1.3 Archivo,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+#pa.on{opacity:1;transform:translate(-50%,0)}
+#pa i{flex:none;width:34px;height:34px;border-radius:50%;background:#ffd21a;display:grid;place-items:center}
+#pa small{display:block;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#ffd21a;margin-bottom:1px}
+#pa b{font-weight:600}
+.lm{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lmq{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 8px;border:2px solid #cfd6db;border-radius:14px;background:#fff;color:#2a3138;font:600 13px/1.25 Archivo,system-ui,sans-serif;min-height:92px;cursor:pointer;text-align:center}
+.lmq.on{border-color:#1f8a4c;background:#e7f5ec;color:#14572f}
+.lmq.ko{border-color:#c4372b;background:#fbecea;color:#8f241b}
+.lmn{min-height:18px;margin:10px 0 0;color:#c4372b;font-weight:600;font-size:13px}
+.cp-fb{display:flex;gap:12px;margin:14px 0;padding:14px;border-radius:14px;background:#f1f4f6;border:1px solid #dbe1e6;text-align:left}
+.cp-av{flex:none;width:44px;height:44px;border-radius:50%;background:#2d6fb4;color:#fff;display:grid;place-items:center;font:700 14px Archivo,system-ui,sans-serif}
+.cp-tx{min-width:0;flex:1}.cp-tx>small{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#5d6770}
+.cp-tx>p{margin:2px 0 8px;font:600 15.5px/1.3 Archivo,system-ui,sans-serif;color:#171b1f}
+.cp-tx ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.cp-tx li{padding:7px 10px;border-radius:9px;background:#fff;border-left:4px solid #9aa4ad;font-size:13px;line-height:1.35}
+.cp-tx li.g{border-color:#1f8a4c}.cp-tx li.w{border-color:#e08a00}.cp-tx li.n{border-color:#2d6fb4}
+.cp-tx li b{display:block;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#5d6770}
+.cp-pu{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;font-size:13px}.cp-pu span{font-weight:600;margin-right:4px}
+.cp-pu button{border:1.5px solid #c5cdd4;background:#fff;border-radius:999px;padding:7px 14px;font:600 13px Archivo,system-ui,sans-serif;color:#2a3138;cursor:pointer}
+.cp-pu em{font-style:normal;font-weight:600;color:#14572f}.cp-pn{display:block;margin-top:6px;color:#7a848d;font-size:11px}
+.cp-up{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:#171b1f;color:#ffd21a;font:600 14px Archivo,system-ui,sans-serif;text-align:center}.cp-up b{color:#fff}
+.au{display:grid;gap:12px}.au-st{margin:0;padding:9px 12px;border-radius:10px;font-weight:600;font-size:13.5px;background:#eef1f3}
+.au-st.g{background:#e7f5ec;color:#14572f}.au-st.w{background:#fdf3e0;color:#8a5600}.au-st.k{background:#fbecea;color:#8f241b}
+.au-row{display:flex;align-items:center;gap:12px;font-weight:600;font-size:13.5px}.au-row input{flex:1;height:32px;accent-color:#1f8a4c}
+.au-tg{display:grid;grid-template-columns:1fr 1fr;gap:10px}.au-tg .lmq{min-height:54px;padding:10px 8px}
+.au-t{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.au-t .b{min-height:44px}
+.au-n{margin:0;color:#5d6770;font-size:12.5px;line-height:1.4}
+@media(max-width:700px){#pa{left:8px;right:8px;top:122px;width:auto;max-width:none;transform:translateY(-14px)}#pa.on{transform:none}.cp-fb{padding:12px 10px;gap:9px}.cp-av{width:36px;height:36px;font-size:12px}}
 
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
@@ -6405,7 +6435,7 @@ const DE={'Da sapere':'Gut zu wissen','Mostrami in 3D':'In 3D zeigen','rilasciat
 'IPC 4: LOD':'IPC 4: LOD','Raffreddare e rompere il vuoto con azoto':'Kühlen und Vakuum mit Stickstoff brechen','T prodotto ≤ 30 °C · P atmosferica':'Produkttemperatur ≤ 30 °C · Atmosphärendruck','T prodotto ≤ 30 °C':'Produkttemperatur ≤ 30 °C','Vuoto rotto con azoto':'Vakuum mit Stickstoff gebrochen',
 'Scaricare T1 attraverso il setaccio S1 nei fusti':'T1 über das Sieb S1 in Fässer austragen','Setaccio integro · fusti messi a terra':'Sieb intakt · Fässer geerdet','Setaccio integro prima e dopo':'Sieb vorher und nachher intakt','T1 vuoto':'T1 leer',
 'Pesare ed etichettare ogni fusto':'Jedes Fass wägen und etikettieren','Prodotto, lotto, peso netto, data, stato “quarantena”':'Produkt, Charge, Nettogewicht, Datum, Status „Quarantäne“','Fusti etichettati':'Fässer etikettiert','Prelevare il campione QC':'QC-Probe ziehen','Secondo il piano di campionamento':'Gemäss Probenahmeplan','Campione analizzato':'Probe analysiert',
-'Calcolare la resa':'Ausbeute berechnen','Tra 65 e 80 % del teorico (69,3 kg)':'Zwischen 65 und 80 % der Theorie (69,3 kg)','Resa calcolata e confrontata con il range':'Ausbeute berechnet und mit dem Bereich verglichen',
+'Calcolare la resa':'Ausbeute berechnen','Tra 70 e 88 % del teorico (69,3 kg)':'Zwischen 70 und 88 % der Theorie (69,3 kg)','Etichette riconciliate: stampate = applicate + annullate':'Etiketten abgestimmt: gedruckt = angebracht + vernichtet','Logbook degli apparecchi aggiornato: uso, lotto, data, firma':'Anlagen-Logbücher nachgeführt: Verwendung, Charge, Datum, Visum','Resa calcolata e confrontata con il range':'Ausbeute berechnet und mit dem Bereich verglichen',
 'Mettere l’equipment in stato “da pulire”':'Equipment in Status „zu reinigen“ setzen','Etichette di stato aggiornate':'Statusetiketten aktualisiert','Etichette “da pulire” su tutto l’equipment':'Etiketten „zu reinigen“ an allem Equipment','Catalizzatore esausto in F0 consegnato bagnato al recupero':'Verbrauchter Katalysator in F0 feucht zur Rückgewinnung abgegeben',
 'Chiudere il batch record e consegnarlo a QA':'Batch Record abschliessen und an QA übergeben','Batch record completo':'Batch Record vollständig','Tutte le righe firmate':'Alle Zeilen unterschrieben','Deviazioni descritte':'Abweichungen beschrieben',
 'Acqua purificata dal contatore':'Gereinigtes Wasser über Zähler','p-Nitrofenolo da CS1 (valvola split)':'p-Nitrophenol über CS1 (Split-Valve)','Catalizzatore Pd/C come slurry in acqua':'Pd/C-Katalysator als Slurry in Wasser','Acqua calda di risciacquo, 30 kg a 90 °C':'Heisses Spülwasser, 30 kg bei 90 °C','Sodio ditionito (sotto azoto)':'Natriumdithionit (unter Stickstoff)','Grezzo umido da CS2 (valvola split)':'Feuchtes Rohprodukt über CS2 (Split-Valve)','Carbone attivo a piccole porzioni':'Aktivkohle in kleinen Portionen','Acqua calda di risciacquo, 50 kg a 95 °C':'Heisses Spülwasser, 50 kg bei 95 °C','Seme di paracetamolo':'Paracetamol-Impfkristalle',
@@ -8021,11 +8051,11 @@ const ST=[
  {id:'I5',ph:'I',eq:'T1',op:'IPC 4: LOD',par:'≤ 0,5 %',ipc:{n:'LOD',d:15,f:()=>{const q=quality(E.T1.m);return {v:q.lod,txt:`LOD ${q.lod.toFixed(2).replace('.',',')} %`,ok:q.lod<=0.5}}}},
  {id:'I6',ph:'I',eq:'T1',op:'Raffreddare e rompere il vuoto con azoto',par:'T prodotto ≤ 30 °C · P atmosferica',req:[['T prodotto ≤ 30 °C',()=>E.T1.Tp<=30],['Vuoto rotto con azoto',()=>E.T1.P>=1000]]},
  {id:'J1',ph:'J',eq:'T1',op:'Scaricare T1 attraverso il setaccio S1 nei fusti',par:'Setaccio integro · fusti messi a terra',req:[['T1 vuoto',()=>tot(E.T1.m)<=0.5&&tot(E.S1.m)>10]],chk:['Setaccio integro prima e dopo']},
- {id:'J2',ph:'J',eq:'S1',op:'Pesare ed etichettare ogni fusto',par:'Prodotto, lotto, peso netto, data, stato “quarantena”',ver:1,req:[['Fusti etichettati',()=>!!F.drums]]},
+ {id:'J2',ph:'J',eq:'S1',op:'Pesare ed etichettare ogni fusto',par:'Prodotto, lotto, peso netto, data, stato “quarantena”',ver:1,req:[['Fusti etichettati',()=>!!F.drums]],chk:['Etichette riconciliate: stampate = applicate + annullate']},
  {id:'J3',ph:'J',eq:'S1',op:'Prelevare il campione QC',par:'Secondo il piano di campionamento',req:[['Campione analizzato',()=>!!F.qc]]},
  {id:'J4',ph:'J',eq:'S1',op:'Calcolare la resa',par:'Tra 70 e 88 % del teorico (69,3 kg)',ver:1,chk:['Resa calcolata e confrontata con il range']},
  {id:'J5',ph:'J',eq:'S1',op:'Mettere l’equipment in stato “da pulire”',par:'Etichette di stato aggiornate',chk:['Etichette “da pulire” su tutto l’equipment','Catalizzatore esausto in F0 consegnato bagnato al recupero']},
- {id:'J6',ph:'J',eq:'S1',op:'Chiudere il batch record e consegnarlo a QA',par:'Batch record completo',ver:1,chk:['Tutte le righe firmate','Deviazioni descritte']}];
+ {id:'J6',ph:'J',eq:'S1',op:'Chiudere il batch record e consegnarlo a QA',par:'Batch record completo',ver:1,chk:['Tutte le righe firmate','Deviazioni descritte','Logbook degli apparecchi aggiornato: uso, lotto, data, firma']}];
 ST.forEach(s=>{s.done=false;s.op1=false;s.ck=(s.chk||[]).map(()=>false);s.ht=0;s.ipcS=null});
 function reqOK(s){return (s.req||[]).every(r=>r[1]())}
 function stepReady(s){return reqOK(s)&&s.ck.every(Boolean)&&(!s.hold||s.ht>=s.hold.min)&&(!s.ipc||(s.ipcS&&s.ipcS.res&&s.ipcS.res.ok))&&(typeof fieldBlock!=='function'||!fieldBlock(s))}
@@ -8218,7 +8248,7 @@ const GD={
  J1:[g.sel('T1'),g.vopen('T1','S1'),g.wait('T1 vuoto: il prodotto passa dal setaccio nei fusti','T1 leer: das Produkt geht durch das Sieb in die Fässer',()=>tot(E.T1.m)<=0.5,'T1')],
  J2:[g.sel('S1'),g.drums()],
  J3:[g.qc()],
- J4:[g.info('Apri “Batch record” → Controllo qualità e resa: la resa deve stare tra 65 e 80 %','Öffne „Batch Record“ → Qualitätskontrolle und Ausbeute: die Ausbeute muss zwischen 65 und 80 % liegen')],
+ J4:[g.info('Apri “Batch record” → Controllo qualità e resa: la resa deve stare tra 70 e 88 %','Öffne „Batch Record“ → Qualitätskontrolle und Ausbeute: die Ausbeute muss zwischen 70 und 88 % liegen')],
  J5:[g.info('Metti l’etichetta “da pulire” su tutto l’equipment: dopo la firma i cartellini in 3D diventano rossi. Il catalizzatore esausto in F0 resta bagnato e va al recupero','Bringe an allem Equipment die Etikette „zu reinigen“ an: nach dem Visieren werden die Etiketten in 3D rot. Der verbrauchte Katalysator in F0 bleibt feucht und geht zur Rückgewinnung','tag:R1')],
  J6:[g.info('Apri “Batch record”, controlla la Revisione per eccezione (eccezioni, deviazioni, correzioni) e consegna a QA','Öffne „Batch Record“, prüfe die Review by Exception (Ausnahmen, Abweichungen, Korrekturen) und übergib an QA')]};
 const WHY={
@@ -9332,7 +9362,7 @@ function gmTodoHS(){const o={};if(MODE==='exam'||!FLD.on)return o;const s=ST[SIM
 let gmCurQ=null;function gmGuideWay(){if(!FLD.on||!guided()){return}const s=ST[SIM.stepI];if(!s)return;const g=guideState(s),q=g.cur>=0?g.L[g.cur]:null;if(q===gmCurQ)return;gmCurQ=q;const a=q&&q.a?q.a:'';
  if(a.startsWith('hs:')&&!a.startsWith('hs:tab:'))wayTo(a.slice(3));else if(q&&q.eq&&!canOperate(q.eq))wayTo('pan:'+(PANELS.includes(q.eq)?q.eq:q.eq==='D1'?'R1':'dcs'));else if(q&&q.a&&!/^(sg[OV]|ent|smp)$/.test(a)&&q.eq&&!$('#app').classList.contains('dcs-on'))wayTo(PANELS.includes(q.eq)?'pan:'+q.eq:'dcs');else wayTo(null)}
 function gmWayText(){const q=gmCurQ;return q?L2(q.it,q.de).split(/[:.]/)[0]:''}
-function gmGoWay(){const h=W3.way?HSI[W3.way]:null;if(!h)return;if(MODE==='exam'){toast(t('In esame ci vai a piedi'));return}const q=hsPos(h);$('#fade').classList.add('on');setTimeout(()=>{const pos=collide(q.x+.2,q.z+1.3,h.fl);teleport({x:pos[0],z:pos[1],fl:h.fl},Math.atan2(-(q.x-pos[0]),-(q.z-pos[1])));advance(1);$('#fade').classList.remove('on')},280)}
+function gmGoWay(){const h=W3.way?HSI[W3.way]:null;if(!h)return;if(MODE==='exam'){toast(t('In esame ci vai a piedi'));return}const q=hsPos(h);$('#fade').classList.add('on');setTimeout(()=>{const sp=hsSpot(h);teleport({x:sp.x,z:sp.z,fl:sp.fl},sp.ry);PL.pt=sp.pt;advance(1);$('#fade').classList.remove('on')},280)}
 function gmVerb(id){const k=id.split(':')[0],a=id.slice(k.length+1);return t(k==='mv'?(mvOpen(a)?'Chiudi la valvola':'Apri la valvola'):k==='gnd'?(FLD.gnd[a]?'Scollega la pinza di terra':'Collega la pinza di terra'):k==='tag'?'Leggi il cartellino':k==='pan'?'Apri il pannello locale':k==='dcs'?'Siediti alla stazione DCS':k==='sg'?'Guarda dal vetro spia':k==='smp'?'Preleva il campione':k==='lot'?'Leggi l’etichetta':k==='lift'?'Chiama il montacarichi':k==='mess'?MESS[FLD.mess.find(m=>m.id==+a).type].fix:k==='npc'?'Parla':k==='ppe'?'Apri l’armadietto':k==='bal'?'Usa la bilancia':k==='hood'?(E.WB1.hood?'Spegni l’aspirazione':'Accendi l’aspirazione'):k==='lab'?'Consegna i campioni':k==='cs'?'Usa la stazione di carico':'Usa')}
 
 /* ---------- uso dei punti interattivi ---------- */
@@ -10280,7 +10310,7 @@ function hsTick(){const el=$('#hsl');if(VIEW!=='fp'||PL.sg){W3.foc=null;$('#prom
  const todo=typeof gmTodoHS==='function'?gmTodoHS():{};
  for(const h of HS){let m=h.el;const q=hsPos(h),dy=q.y-(PL.y+PL.eye),dx=q.x-PL.x,dz=q.z-PL.z,d=Math.hypot(dx,dz),near=Math.abs(q.y-PL.y-1.2)<2.6&&d<11&&hsVisible(h),isWay=W3.way===h.id;
   if(!near&&!isWay){if(m)m.style.display='none';continue}
-  if(!m){m=h.el=document.createElement('button');m.className='hsm';m.innerHTML=`<i><svg viewBox="0 0 24 24">${ICON[h.ic]||ICON.eye}</svg></i><span></span>`;m.onclick=e=>{e.stopPropagation();if(W3.foc===h||hsReach(h))gmUse(h.id);else toast(t('Avvicinati per usarlo'))};el.appendChild(m)}
+  if(!m){m=h.el=document.createElement('button');m.className='hsm';m.innerHTML=`<i><svg viewBox="0 0 24 24">${ICON[h.ic]||ICON.eye}</svg></i><span></span>`;m.onclick=e=>{e.stopPropagation();if(W3.foc===h||hsReach(h))gmUse(h.id);else if(!hsGo(h))toast(t('Avvicinati per usarlo'))};el.appendChild(m)}
   p.set(q.x,q.y,q.z).project(cam);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1||!near){m.style.display='none';continue}
   m.style.display='';m.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*hh}px) translate(-14px,-50%)`;const far=d>4.6;m.classList.toggle('far',far);m.classList.toggle('todo',!!todo[h.id]||isWay);m.classList.toggle('npc',!!h.npc);
   if(!far){const sp=m.lastChild,tx=h.lbl();if(sp.textContent!==tx)sp.textContent=tx}
@@ -10288,6 +10318,17 @@ function hsTick(){const el=$('#hsl');if(VIEW!=='fp'||PL.sg){W3.foc=null;$('#prom
  if(W3.foc&&W3.foc!==best&&W3.foc.el)W3.foc.el.classList.remove('foc');W3.foc=best;const pr=$('#prompt');
  if(best){best.el.classList.add('foc');const a=gmVerb(best.id);pr.hidden=false;const sig=best.id+a;if(pr.dataset.s!==sig){pr.dataset.s=sig;pr.innerHTML=`<kbd>E</kbd><span>${esc(a)}<small>${esc(best.lbl())}</small></span>`}}else pr.hidden=true}
 const hsReach=h=>{const q=hsPos(h);return Math.hypot(q.x-PL.x,q.z-PL.z)<(h.npc?3.2:2.5)&&Math.abs(q.y-PL.y-1.2)<2.6};
+/* dove mettersi davanti a un oggetto: un punto libero a un passo, nella stessa stanza, il più vicino a dove sei.
+   Restituisce anche lo sguardo: girati verso l'oggetto, non verso il muro. */
+function hsSpot(h){const q=hsPos(h),fl=h.fl,rq=fl===0?roomOf({x:q.x,z:q.z,fl}):'prod',same=PL.fl===fl&&(fl>0||roomOf(PL)===rq);let best=null,bs=1e9;
+ for(const strict of[true,false]){if(best)break;for(const r of[1.7,1.4,2.0,1.1,2.25,.9])for(let k=0;k<16;k++){const a=k*Math.PI/8,cx=q.x+Math.sin(a)*r,cz=q.z+Math.cos(a)*r,p=collide(cx,cz,fl),mv=Math.hypot(p[0]-cx,p[1]-cz),d=Math.hypot(p[0]-q.x,p[1]-q.z);
+   if(mv>.12||d<.55||d>2.4)continue;if(strict&&fl===0&&roomOf({x:p[0],z:p[1],fl})!==rq)continue;
+   const sc=(same?Math.hypot(p[0]-PL.x,p[1]-PL.z)*.35:0)+Math.abs(d-1.7)*1.4;if(sc<bs){bs=sc;best=p}}}
+ if(!best)best=collide(q.x,q.z,fl);
+ const dx=q.x-best[0],dz=q.z-best[1];return {x:best[0],z:best[1],fl,ry:Math.atan2(-dx,-dz),pt:clamp(Math.atan2(q.y-(FLY[fl]+PL.eye),Math.max(.4,Math.hypot(dx,dz))),-.28,.4)}}
+/* tocco su un segnaposto lontano: ci vai e lo usi, senza cercare il punto giusto a mano (in esame si cammina) */
+function hsGo(h){if((typeof MODE!=='undefined'&&MODE==='exam')||h.fl!==PL.fl||PL.lift||PL.sg)return false;const s=hsSpot(h);$('#fade').classList.add('on');
+ setTimeout(()=>{teleport({x:s.x,z:s.z,fl:s.fl},s.ry);PL.pt=s.pt;$('#fade').classList.remove('on');setTimeout(()=>{if(hsReach(h))gmUse(h.id)},160)},240);return true}
 function hsUse(){if(PL.sg){sightOut();return}if(W3.foc)gmUse(W3.foc.id)}
 function wayTo(id){W3.way=id&&HSI[id]?id:null}
 function wayTick(){const el=$('#way'),h=W3.way?HSI[W3.way]:null;if(!h||VIEW!=='fp'||PL.sg){el.hidden=true;return}const q=hsPos(h),dx=q.x-PL.x,dz=q.z-PL.z,d=Math.hypot(dx,dz),df=h.fl-PL.fl;
@@ -11152,12 +11193,14 @@ gmMenu=function(saved){gtaMenu(saved)};
 
 /* ---------- partenza: niente schede, il reparto davanti ---------- */
 function gtaStart(mid,lvl){if(!W3.ok)return;GM.training=false;GM.trainingVersion=TR_VERSION;GM.trainingRecorded=false;GTA.fresh=true;let ok;try{ok=gmStart(mid,lvl,gtaStore().name||'OP1')}finally{GTA.fresh=false}if(ok===false)return;gtaAfter(true)}
-function gtaAfter(fresh){if(W3.spin){W3.spin=false;setView('fp')}gmTablet(false);if(fresh)gtaSplash()}
+function gtaAfter(fresh){if(W3.spin){W3.spin=false;setView('fp')}gmTablet(false);if(fresh)gtaSplash();gtaFace()}
+/* all'ingresso si guarda verso il primo obiettivo, non verso il muro */
+function gtaFace(n){const h=W3.way?HSI[W3.way]:null;if(!h){if((n||0)<8)setTimeout(()=>gtaFace((n||0)+1),150);return}if(h.fl!==PL.fl)return;const q=hsPos(h),dx=q.x-PL.x,dz=q.z-PL.z;if(Math.hypot(dx,dz)<.3)return;PL.ry=Math.atan2(-dx,-dz);PL.pt=clamp(Math.atan2(q.y-(FLY[PL.fl]+PL.eye),Math.max(.6,Math.hypot(dx,dz))),-.35,.3)}
 function gtaSplash(){let s=$('#gt-splash');if(!s){s=document.createElement('div');s.id='gt-splash';$('#stage').appendChild(s)}const m=GM.mis;s.innerHTML=`<small>${esc(gtaLabel(m))}${m.id!=='full'?' · '+esc(t(m.dur)):''} · ${esc(t(LVL[GM.lvl][0]))}</small><b>${esc(t(m.n))}</b>`;s.classList.remove('on');void s.offsetWidth;s.classList.add('on')}
 function gtaHint(){let h=$('#gt-hint');if(!h){h=document.createElement('div');h.id='gt-hint';$('#stage').appendChild(h)}
  h.innerHTML=gtaTouch()?`<span><i class="j"></i>${acL('cammina','gehen')}</span><span><i class="d"></i>${acL('trascina per guardare','ziehen: umsehen')}</span><span><i class="u"></i>${acL('tocca i cerchi per usare','Kreise antippen: benutzen')}</span>`
   :`<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>${acL('cammina','gehen')}</span><span><kbd>🖱</kbd>${acL('trascina per guardare','ziehen: umsehen')}</span><span><kbd class="y">E</kbd>${acL('usa','benutzen')}</span><span><kbd>Tab</kbd>Tablet</span><span><kbd>M</kbd>${acL('impianto','Anlage')}</span>`;
- h.classList.add('on');clearTimeout(GTA.ht);GTA.ht=setTimeout(()=>h.classList.remove('on'),12000)}
+ h.classList.add('on');clearTimeout(GTA.ht);GTA.ht=setTimeout(()=>h.classList.remove('on'),7000)}
 {const ci0=cardIntro;cardIntro=function(){if(GTA.fresh){gtaHint();return}ci0()}}
 
 /* ---------- l'obiettivo resta sempre a schermo: quando il prossimo gesto è sul tablet lo dice ---------- */
@@ -11190,8 +11233,8 @@ new MutationObserver(()=>{const m=$('#modal');gtaTitle();const h=m.querySelector
    const K=[[String(C.shifts),acL('turni completati','Schichten abgeschlossen'),'#17324a'],[fx(C.kg,0)+' kg',acL('API conforme consegnato','konformer Wirkstoff geliefert'),'#1f7a3a'],[C.stars+' / 18',acL('stelle di turno','Schichtsterne'),'#b07a00'],[String(C.clean),acL('turni senza violazioni di sicurezza','Schichten ohne Sicherheitsverstoss'),'#1f7a3a']];
    K.forEach((k,i)=>{const cx=36+(i%2)*492,cy=136+Math.floor(i/2)*222;x.fillStyle='#fff';x.fillRect(cx,cy,460,196);x.strokeStyle='#c9d0d5';x.lineWidth=3;x.strokeRect(cx,cy,460,196);x.fillStyle=k[2];x.font='900 92px Archivo, Arial, sans-serif';x.fillText(k[0],cx+24,cy+84);x.fillStyle='#39424d';x.font='600 27px Archivo, Arial, sans-serif';x.fillText(k[1],cx+24,cy+158)});
    x.fillStyle='#6b7680';x.font='500 22px Archivo, Arial, sans-serif';x.fillText(acL('aggiornato a inizio turno · numeri della tua partita','Stand Schichtbeginn · Zahlen deines Spielstands'),36,610)});
-  const g=new THREE.Group(),fr=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.08,.04),new THREE.MeshStandardMaterial({color:0x39424d,roughness:.6,metalness:.4}));g.add(fr);const pl=plane(tx,1.6,1,0,0,.022,0,g);for(const lx of[-.7,.7]){const lg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.25,10),fr.material);lg.position.set(lx,-1.16,0);g.add(lg)}g.position.set(16.25,1.78,8.02);g.rotation.y=Math.PI;scene.add(g);GTA.board=g}catch(e){console.error('board',e)}}}
-window.GTADBG={GTA,gtaStart,gtaStore,gtaNext,rep:()=>gmReport()};
+  const g=new THREE.Group(),fr=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.08,.04),new THREE.MeshStandardMaterial({color:0x39424d,roughness:.6,metalness:.4}));g.add(fr);const pl=plane(tx,1.6,1,0,0,.022,0,g);for(const lx of[-.7,.7]){const lg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.25,10),fr.material);lg.position.set(lx,-1.16,0);g.add(lg)}g.position.set(12.2,1.78,7.45);g.rotation.y=Math.PI;scene.add(g);GTA.board=g}catch(e){console.error('board',e)}}}
+window.GTADBG={GTA,gtaStart,gtaStore,gtaNext,rep:()=>gmReport(),spot:h=>hsSpot(h)};
 
 /* ================= NON CI SI PERDE: LA SCIA A TERRA =================
    Quando c'è un obiettivo sul posto, una fila di frecce gialle corre sul pavimento da dove sei fino a lì,
@@ -11224,8 +11267,8 @@ function navTick(dt){if(!NV.mesh)return;NV.t+=dt;const on=GM.started&&!GM.over&&
   NV.v.set(a.x+dx*k,a.y+dy*k+.035,a.z+dz*k);NV.e.set(-Math.atan2(dy,Math.max(1e-4,hd)),Math.atan2(dx,dz),0);NV.q.setFromEuler(NV.e);const far=Math.min(1,(NV.len-l)/1.2),nr=Math.min(1,(l-.4)/1.2),sc=.75+.25*Math.min(far,nr);NV.s.set(sc,sc,sc);NV.m.compose(NV.v,NV.q,NV.s);NV.mesh.setMatrixAt(n++,NV.m)}
  NV.mesh.count=n;NV.mesh.instanceMatrix.needsUpdate=true;
  const y=FLY[g.fl],pu=.5+.5*Math.sin(NV.t*3.2),d=Math.hypot(g.bx-PL.x,g.bz-PL.z),same=g.fl===PL.fl;
- NV.beam.visible=same&&d>2.2;NV.beam.position.set(g.bx,y+1.6,g.bz);NV.beam.material.opacity=.55+.35*pu;
- NV.ring.visible=same;NV.ring.position.set(g.x,y+.04,g.z);NV.ring.scale.setScalar(.85+.3*pu);NV.ring.material.opacity=.95-.45*pu}
+ NV.beam.visible=same&&d>3.6;NV.beam.position.set(g.bx,y+1.6,g.bz);NV.beam.material.opacity=.55+.35*pu;
+ NV.ring.visible=same&&d>2.6;NV.ring.position.set(g.x,y+.04,g.z);NV.ring.scale.setScalar(.85+.3*pu);NV.ring.material.opacity=.95-.45*pu}
 {const init0=worldInit,post0=worldPost;worldInit=function(){init0();try{navBuild()}catch(e){console.error('nav',e)}};worldPost=function(dt){post0(dt);try{navTick(dt||0)}catch(e){}}}
 window.NAVDBG={NV};
 
@@ -11238,9 +11281,129 @@ window.NAVDBG={NV};
   scene.traverse(o=>{const m=o.material;if(!m||!m.color||Array.isArray(m))return;const hx=m.color.getHex();
    /* resina epossidica del piano terra: più scura e lucida, riflette luci e apparecchi */
    if(hx===0xaab8ae&&o.geometry&&o.geometry.type==='PlaneGeometry'){m.color.setHex(0x7d968a);m.roughness=.2;m.metalness=0;m.envMapIntensity=1.25;if(m.normalScale)m.normalScale.set(.12,.12);m.needsUpdate=true}
+   /* pareti dei locali: non più bianco puro, così da vicino si capisce che è una parete e i segnaposto si leggono */
+   else if(hx===0xe7ebee){m.color.setHex(0xcfd6db);m.roughness=.82}
    /* acciaio e superfici metalliche: riflessi d'ambiente pieni */
    else if(m.isMeshStandardMaterial&&m.metalness>.6&&m.envMapIntensity===1){m.envMapIntensity=1.2}})
  }catch(e){console.error('gfx',e)}}}
+
+/* ================= AUDIO CHE PARTE DAVVERO, ALTOPARLANTE DI REPARTO, LMRA, FEEDBACK DEL CAPOTURNO =================
+   1. Audio: su iPhone il contesto audio si sblocca solo su touchend/click (non su pointerdown) e può finire
+      in stato "interrupted"; qui lo si riprende a ogni tocco. Dove esiste, navigator.audioSession='playback'
+      fa suonare il gioco anche con l'interruttore del silenzioso; altrimenti un <audio> muto in loop.
+   2. Altoparlante: gong a tre note, striscia a schermo e voce del dispositivo (se ne ha una nella lingua scelta).
+      Gli annunci sono generici, da reparto chimico qualunque: nessun dato aziendale.
+   3. LMRA (Last Minute Risk Analysis): pratica diffusa nell'industria chimica, quattro controlli prima di entrare.
+   4. Feedback di fine turno: frasi costruite sui punteggi veri del rapporto, non testo fisso. */
+const CP={k:'pharma-audio-v1',unl:false,sil:null,vox:true,paNext:0,paLast:-1,paH:0,first:false,h2:false,lmra:true,
+ ios:/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)};
+{let s={};try{s=JSON.parse(localStorage.getItem(CP.k)||'{}')||{}}catch(e){}SFX.volume=typeof s.v==='number'?Math.max(0,Math.min(1,s.v)):.7;if(s.on===false)SFX.on=false;if(s.vox===false)CP.vox=false}
+function cpSave(){try{localStorage.setItem(CP.k,JSON.stringify({v:SFX.volume,on:SFX.on,vox:CP.vox}))}catch(e){}}
+function cpSilent(){try{const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>{for(let i=0;i<s.length;i++)b[o+i]=s.charCodeAt(i)};
+ w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
+ let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);const a=new Audio('data:audio/wav;base64,'+btoa(s));a.loop=true;a.setAttribute('playsinline','');a.volume=.01;CP.sil=a;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+function cpUnlock(){if(!SFX.on)return;
+ try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
+ sfxInit();const c=SFX.ctx;if(!c)return;if(c.state!=='running'){try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+ if(!CP.unl){CP.unl=true;try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}catch(e){}
+  try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}
+  if(CP.ios&&!navigator.audioSession)cpSilent()}
+ else if(CP.sil&&CP.sil.paused&&!document.hidden){const p=CP.sil.play();if(p&&p.catch)p.catch(()=>{})}}
+['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,cpUnlock,{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(CP.sil)CP.sil.pause();try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}}});
+
+/* ---- suoni nuovi: gong dell'altoparlante e segnali di esito ---- */
+const CPS={
+ gong(){tone(659.3,1.1,'sine',.13);tone(1318.5,.5,'sine',.03);tone(523.3,1.1,'sine',.13,null,.42);tone(1046.5,.5,'sine',.03,null,.42);tone(392,1.7,'sine',.14,null,.84);tone(784,.8,'sine',.03,null,.84)},
+ cash(){noise(.05,5200,.08,2);tone(1568,.16,'triangle',.07);tone(2093,.42,'triangle',.08,null,.09)},
+ star(){tone(1318.5,.5,'sine',.1);tone(2637,.3,'sine',.035)},
+ win(){[523.3,659.3,784,1046.5].forEach((f,i)=>tone(f,i===3?.9:.22,'triangle',.09,null,i*.13));tone(1568,.8,'sine',.04,null,.39)},
+ fail(){tone(311.1,.38,'triangle',.09);tone(233.1,.7,'triangle',.1,null,.3);tone(116.5,.7,'sine',.06,null,.3)},
+ rank(){[392,523.3,659.3,784,1046.5,1318.5].forEach((f,i)=>tone(f,i===5?1.2:.2,'triangle',.085,null,i*.11));tone(2093,1,'sine',.03,null,.55)},
+ take5(){tone(740,.1,'sine',.07);tone(988,.24,'sine',.07,null,.1)}};
+{const s0=sfx;sfx=function(k){if(CPS[k]){if(!SFX.ctx||!SFX.on||SFX.ctx.state!=='running')return;CPS[k]();return}s0(k)}}
+{const v0=sprSay;sprSay=function(l){if(CP.vox)v0(l)}}
+
+/* ---- voce del dispositivo nella lingua dell'interfaccia ---- */
+function cpVoice(){try{const vs=speechSynthesis.getVoices(),re=new RegExp('^'+(LANG==='it'?'it':'de'),'i');return vs.find(v=>re.test(v.lang)&&v.localService!==false)||vs.find(v=>re.test(v.lang))||null}catch(e){return null}}
+function cpSpeak(tx,rate){if(!CP.vox||!SFX.on||!window.speechSynthesis)return false;try{const v=cpVoice();if(!v)return false;const u=new SpeechSynthesisUtterance(tx);u.voice=v;u.lang=v.lang;u.rate=rate||.95;u.pitch=1;u.volume=.95;speechSynthesis.speak(u);return true}catch(e){return false}}
+
+/* ---- altoparlante di reparto ---- */
+const PA_POOL=[
+ ['Carrello elevatore in manovra al magazzino. Restare sulle corsie pedonali.','Stapler im Lager unterwegs. Bitte auf den Fussgängerwegen bleiben.'],
+ ['Promemoria: docce di emergenza e lavaocchi vanno provati e registrati sul cartellino.','Erinnerung: Notduschen und Augenduschen prüfen und auf der Karte eintragen.'],
+ ['La qualità ricorda: sul batch record si corregge con una riga sola, data e visto. Mai il bianchetto.','QA erinnert: Korrekturen im Batch Record mit einem Strich, Datum und Visum. Kein Tipp-Ex.'],
+ ['Manutenzione al secondo piano per una taratura programmata. Rispettare i cartelli sugli apparecchi.','Instandhaltung im zweiten Stock für eine geplante Kalibrierung. Schilder an den Apparaten beachten.'],
+ ['Consegna di azoto al parco serbatoi. Area transennata fino a fine travaso.','Stickstoff-Anlieferung im Tanklager. Bereich bis Ende Umschlag abgesperrt.'],
+ ['Oggi in mensa: Älplermagronen con purea di mele. Buon appetito.','Heute in der Kantine: Älplermagronen mit Apfelmus. En Guete.'],
+ ['Chi vede un quasi incidente lo segnala. Una segnalazione oggi evita un infortunio domani.','Beinahe-Unfälle melden. Eine Meldung heute verhindert einen Unfall morgen.'],
+ ['Promemoria: nelle zone Ex niente telefoni privati né apparecchi non certificati.','Erinnerung: In Ex-Zonen keine privaten Handys und keine nicht zugelassenen Geräte.'],
+ ['Formazione antincendio annuale: iscrizioni dal capoturno.','Jährliche Brandschutzschulung: Anmeldung bei der Schichtführung.']];
+const PA_ICO='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#171b1f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l6 4V6l-6 4H4z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg>';
+function cpPA(it,de,ms){const tx=acL(it,de);sfx('gong');let b=$('#pa');if(!b){b=document.createElement('div');b.id='pa';b.setAttribute('role','status');($('#stage')||document.body).appendChild(b)}
+ b.innerHTML=`<i>${PA_ICO}</i><div><small>${acL('Altoparlante di reparto','Betriebsdurchsage')}</small><b>${esc(tx)}</b></div>`;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(CP.paH);CP.paH=setTimeout(()=>b.classList.remove('on'),ms||9000);
+ setTimeout(()=>cpSpeak(tx,.93),1500)}
+function cpReward(n,why){try{const st=gtaStore();st.cash=(st.cash||0)+n;gtaSave(st)}catch(e){}sfx('cash');toast('+'+gtaF(n)+' · '+why)}
+
+/* ---- LMRA: quattro controlli prima di entrare in reparto ---- */
+const LM_ICO={task:'<path d="M9 4h6v3H9zM7 6H5v14h14V6h-2M9 12l2 2 4-4"/>',ppe:'<path d="M4 15a8 8 0 0 1 16 0M2 15h20v3H2zM12 7v4"/>',exit:'<path d="M14 4h6v16h-6M4 12h10M10 8l4 4-4 4"/>',chg:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'};
+function cpLmra(){CP.lmra=true;sfx('take5');const miss=typeof ppeMiss==='function'?ppeMiss('base'):[];
+ const Q=[['task',acL('So cosa devo fare','Ich kenne meinen Auftrag')],['ppe',acL('Ho i DPI giusti','Richtige PSA an')],['exit',acL('Vie di fuga e doccia: viste','Fluchtweg und Notdusche gesehen')],['chg',acL('Niente di strano intorno','Nichts Ungewöhnliches')]];
+ card({title:'LMRA',sub:acL('Ultimo controllo dei rischi · 10 secondi','Last Minute Risk Analysis · 10 Sekunden'),
+  body:`<div class="lm">${Q.map(q=>`<button class="lmq" data-lm="${q[0]}"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${LM_ICO[q[0]]}</svg><span>${esc(q[1])}</span></button>`).join('')}</div><p class="lmn" id="lmn"></p>`,
+  btns:[{l:acL('Via libera','Freie Bahn'),c:'big',fn:()=>{if($$('#card .lmq.on').length<4)return acL('Tocca tutti e quattro i controlli','Alle vier Punkte antippen');cpReward(10,acL('LMRA fatta','LMRA gemacht'))}},
+   {l:acL('Fermo e chiedo','Stopp, ich frage'),fn:()=>{sfx('radio');const w=typeof gmWayText==='function'?gmWayText():'';toast(acL('Capoturno: «Giusto fermarsi. ','Schichtführung: «Richtig, dass du stoppst. ')+(w?acL('Adesso: ','Jetzt: ')+w:acL('Guarda il tablet.','Schau aufs Tablet.'))+'»')}}],
+  after:()=>{$$('#card .lmq').forEach(b=>b.onclick=()=>{if(b.dataset.lm==='ppe'&&miss.length&&!b.classList.contains('on')){b.classList.add('ko');$('#lmn').textContent=acL('Ti manca: ','Es fehlt: ')+miss.join(', ');sfx('deny');return}b.classList.toggle('on')})}})}
+
+/* ---- ritmo degli annunci e momento della LMRA ---- */
+function cpArm(){const now=performance.now()/1000;CP.first=true;CP.h2=false;CP.paNext=now+9;CP.lmra=typeof MODE!=='undefined'&&MODE==='exam'}
+{const a0=gmStart;gmStart=function(){const r=a0.apply(this,arguments);try{cpArm()}catch(e){}return r};const b0=gmResume;gmResume=function(){const r=b0.apply(this,arguments);try{cpArm();CP.first=false;CP.paNext+=60}catch(e){}return r}}
+function cpTick(){if(!GM.started||GM.over||gmBlocked())return;const now=performance.now()/1000;
+ if(!CP.lmra&&FLD.loc==='prod'&&VIEW==='fp'&&!PL.sg&&!PL.lift){cpLmra();return}
+ if(E.HY1&&E.HY1.h2On&&!CP.h2){CP.h2=true;CP.paNext=now+150+Math.random()*90;cpPA('Idrogenazione in corso in HY1. Vietati fiamme libere e lavori a caldo in tutta l’area.','Hydrierung in HY1 läuft. Offenes Feuer und Heissarbeiten im ganzen Bereich verboten.');return}
+ if(now<CP.paNext)return;CP.paNext=now+170+Math.random()*120;
+ if(CP.first){CP.first=false;cpPA('Buon turno a tutti. Prima di entrare in reparto: DPI completi e controllo dei rischi.','Gute Schicht allerseits. Vor dem Betreten des Betriebs: vollständige PSA und Risikocheck.');return}
+ let i;do{i=Math.floor(Math.random()*PA_POOL.length)}while(i===CP.paLast);CP.paLast=i;cpPA(PA_POOL[i][0],PA_POOL[i][1])}
+{const p0=worldPost;worldPost=function(dt){p0(dt);try{cpTick()}catch(e){}}}
+
+/* ---- feedback del capoturno, costruito sui punteggi del rapporto ---- */
+const FB_TIP={
+ saf:['DPI e messa a terra prima di toccare l’impianto, non dopo.','PSA und Erdung, bevor du die Anlage anfasst, nicht danach.'],
+ gmp:['Spunta una riga solo dopo aver guardato davvero, e scrivi subito: non a memoria.','Hake erst ab, wenn du wirklich geschaut hast, und schreib sofort: nicht aus dem Gedächtnis.'],
+ qua:['Temperature e rampe dentro i limiti del batch record: la resa si decide lì.','Temperaturen und Rampen in den Grenzen des Batch Records: dort entscheidet sich die Ausbeute.'],
+ isp:['All’ispettore rispondi solo con ciò che sai, e mostra il documento.','Dem Inspektor nur sagen, was du weisst, und das Dokument zeigen.']};
+function cpFeedback(rk0){const box=$('#modal .mbox.rep'),sco=box&&box.querySelector('.score');if(!sco)return;
+ const key=n=>n===t('Sicurezza')?'saf':n===t('GMP e documentazione')?'gmp':n===t('Qualità del prodotto')?'qua':'isp';
+ const S=[...sco.querySelectorAll('.sc')].map(e=>{const sm=e.querySelectorAll('small');return {n:sm[0].textContent,v:+e.querySelector('b').textContent,d:sm[1]?sm[1].textContent:''}}).filter(x=>isFinite(x.v));if(!S.length)return;
+ const avg=S.reduce((a,x)=>a+x.v,0)/S.length,best=S.slice().sort((a,b)=>b.v-a.v)[0],worst=S.slice().sort((a,b)=>a.v-b.v)[0],done=SIM.stepI>=GM.end;
+ const open=!done?acL('Turno chiuso prima della fine: il lavoro resta a metà e passa al prossimo turno.','Schicht vor dem Ende beendet: die Arbeit bleibt liegen und geht an die nächste Schicht.')
+  :avg>=90?acL('Turno pulito. Così si lavora.','Saubere Schicht. So wird gearbeitet.'):avg>=75?acL('Buon turno, con un paio di cose da sistemare.','Gute Schicht, mit ein paar Punkten zum Nachbessern.')
+  :avg>=50?acL('Turno portato a casa, ma non ci siamo ancora.','Schicht geschafft, aber wir sind noch nicht dort.'):acL('Così non va: ne parliamo con calma prima del prossimo turno.','So geht es nicht: wir besprechen das in Ruhe vor der nächsten Schicht.');
+ const L=[`<li class="g"><b>${acL('Punto forte','Stärke')}</b> ${esc(best.n)} · ${best.v}/100</li>`];
+ if(worst.v<90&&worst!==best){L.push(`<li class="w"><b>${acL('Da sistemare','Nachbessern')}</b> ${esc(worst.n)} · ${worst.v}/100${worst.d?' · '+esc(worst.d):''}${key(worst.n)==='saf'&&FLD.viol.length?'<br><small>'+esc(t(FLD.viol[0].msg))+'</small>':''}</li>`);
+  const tp=FB_TIP[key(worst.n)];L.push(`<li class="n"><b>${acL('Prossimo turno','Nächste Schicht')}</b> ${esc(acL(tp[0],tp[1]))}</li>`)}
+ let up='';try{const rk1=gtaRank(gtaStore().xp||0);if(rk0!=null&&rk1>rk0)up=`<div class="cp-up">${acL('Promozione','Beförderung')} · <b>${esc(acL(GT_RANK[rk1][1],GT_RANK[rk1][2]))}</b></div>`}catch(e){}
+ sco.insertAdjacentHTML('afterend',`${up}<div class="cp-fb"><div class="cp-av">${acL('CT','SF')}</div><div class="cp-tx"><small>${acL('Feedback del capoturno','Feedback der Schichtführung')}</small><p>${esc(open)}</p><ul>${L.join('')}</ul>
+  <div class="cp-pu"><span>${acL('E per te com’è andata?','Und wie war es für dich?')}</span><button data-pu="2">${acL('Bene','Gut')}</button><button data-pu="1">${acL('Così così','Geht so')}</button><button data-pu="0">${acL('Male','Schlecht')}</button></div><small class="cp-pn">${acL('La risposta resta su questo dispositivo.','Die Antwort bleibt auf diesem Gerät.')}</small></div></div>`);
+ $$('#modal .cp-pu button').forEach(b=>b.onclick=()=>{const v=+b.dataset.pu;try{const st=gtaStore();st.pulse=(st.pulse||[]).concat([[GM.mis.id,v]]).slice(-20);gtaSave(st)}catch(e){}sfx('click');
+  $('#modal .cp-pu').innerHTML=`<em>${esc(v===2?acL('Bene. Andiamo avanti così.','Gut. Weiter so.'):v===1?acL('Va bene. Il punto meno sicuro lo ripassiamo in Accademia.','In Ordnung. Den unsicheren Punkt üben wir in der Akademie.'):acL('Grazie della franchezza. Il prossimo turno lo facciamo insieme, un passo alla volta.','Danke für die Offenheit. Die nächste Schicht machen wir zusammen, Schritt für Schritt.'))}</em>`});
+ if(up)sfx('rank');else sfx(done&&avg>=75?'win':'fail');if(done&&$('#modal .gt-pay'))setTimeout(()=>sfx('cash'),950);setTimeout(()=>cpSpeak(open,.95),1300)}
+{const r0=gmReport;gmReport=function(){let rk0=null;try{rk0=gtaRank(gtaStore().xp||0)}catch(e){}r0();try{cpFeedback(rk0)}catch(e){console.error('corp',e)}};report=gmReport}
+
+/* ---- pannello Audio: stato, volume, prove ---- */
+function cpAudio(){const C=window.AudioContext||window.webkitAudioContext,st=()=>!C?['k',acL('Audio non disponibile in questo browser','Audio in diesem Browser nicht verfügbar')]:!SFX.on?['w',acL('Suoni spenti','Töne aus')]:SFX.ctx&&SFX.ctx.state==='running'?['g',acL('Audio attivo','Audio aktiv')]:['w',acL('In attesa: tocca una prova qui sotto','Wartet: tippe unten auf einen Test')];
+ const T=[['click',acL('Clic','Klick')],['valve',acL('Valvola','Ventil')],['alarm',acL('Allarme','Alarm')],['win',acL('Premio','Belohnung')],['pa',acL('Annuncio','Durchsage')],['vox',acL('Voce','Stimme')]];
+ card({title:'Audio',sub:acL('Stato, volume e prove','Status, Lautstärke und Tests'),body:`<div class="au"><p class="au-st" id="au-st"></p>
+  <label class="au-row"><span>${acL('Volume','Lautstärke')}</span><input type="range" id="au-v" min="0" max="100" step="5" value="${Math.round(SFX.volume*100)}"></label>
+  <div class="au-tg"><button class="lmq ${SFX.on?'on':''}" id="au-on"><span>${acL('Suoni','Töne')}</span></button><button class="lmq ${CP.vox?'on':''}" id="au-vx"><span>${acL('Voci e annunci','Stimmen und Durchsagen')}</span></button></div>
+  <div class="au-t">${T.map(x=>`<button class="b" data-au="${x[0]}">${esc(x[1])}</button>`).join('')}</div>
+  <p class="au-n">${CP.ios?acL('iPhone: se non senti nulla alza il volume con i tasti laterali e togli il silenzioso.','iPhone: Wenn nichts zu hören ist, Lautstärke mit den Seitentasten erhöhen und Stummschaltung aufheben.'):acL('Se non senti nulla controlla il volume del dispositivo.','Wenn nichts zu hören ist, die Gerätelautstärke prüfen.')}</p><p class="au-n" id="au-vn"></p></div>`,btns:[{l:'Chiudi',c:'big'}],
+  after:()=>{const up=()=>{const e=$('#au-st');if(!e){clearInterval(iv);return}const s=st();e.className='au-st '+s[0];e.textContent=s[1];const v=window.speechSynthesis?cpVoice():null;$('#au-vn').textContent=v?acL('Voce del dispositivo: ','Gerätestimme: ')+v.name:acL('Nessuna voce in italiano su questo dispositivo: gli annunci restano a schermo.','Keine deutsche Stimme auf diesem Gerät: Durchsagen bleiben auf dem Bildschirm.')},iv=setInterval(up,400);up();
+   $('#au-v').oninput=e=>{SFX.volume=+e.target.value/100;if(SFX.g)SFX.g.gain.setTargetAtTime(SFX.on?SFX.volume:0,SFX.ctx.currentTime,.05);cpSave()};$('#au-v').onchange=()=>sfx('click');
+   $('#au-on').onclick=e=>{sfxToggle();e.currentTarget.classList.toggle('on',SFX.on);cpSave();if(SFX.on)cpUnlock();up()};$('#au-vx').onclick=e=>{CP.vox=!CP.vox;e.currentTarget.classList.toggle('on',CP.vox);cpSave();if(!CP.vox)try{speechSynthesis.cancel()}catch(x){}};
+   $$('#card [data-au]').forEach(b=>b.onclick=()=>{const k=b.dataset.au;if(k==='pa')cpPA('Prova dell’altoparlante: questo è un annuncio di prova.','Lautsprechertest: dies ist eine Testdurchsage.',6000);else if(k==='vox'){if(!cpSpeak(acL('Prova voce. Uno, due, tre.','Stimmtest. Eins, zwei, drei.')))toast(acL('Voce non disponibile o spenta','Stimme nicht verfügbar oder aus'))}else{SFX.last[k]=0;sfx(k)}})}})}
+{const m0=gmMenuBtn;gmMenuBtn=function(){m0();const b=$('#m5');if(b)b.onclick=()=>{closeCard();cpAudio()}}}
+window.CORPDBG={CP,cpPA,cpLmra,cpAudio,cpUnlock,cpSpeak,CPS,PA_POOL};
 
 gmBoot();
 }

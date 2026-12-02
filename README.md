@@ -67,3 +67,21 @@ Independent QA review is represented as a hold, not an automatic simulated legal
 ## Remaining acceptance criteria
 
 Site-validated SOPs, CAD/layout, authentic licensed audio, real trainer demonstrations, configurable roles and site training records, multi-user LMS, complete deviation investigation/QA approval, customer audit and evidence-based inspector interaction, visual/hardware review on target devices. Do not represent these as complete.
+
+## Audio, plant announcements, LMRA and shift feedback (`sim/corp.js`)
+
+- **Audio that actually starts on phones.** The audio context is unlocked on `touchend`/`click` (iOS ignores
+  `pointerdown`), resumed on every tap when it is `suspended` or `interrupted`, and where the browser offers
+  `navigator.audioSession` the session is set to `playback`; otherwise a muted looping `<audio>` keeps it alive.
+  Menu → **Audio** opens a panel with live status, volume, separate switches for sounds and voices, and six test buttons.
+  Settings are stored in `localStorage` (`pharma-audio-v1`).
+- **Plant loudspeaker.** Three-note gong, an on-screen strip and the device's own voice in the interface language
+  (if the device has one; the panel says so). Announcements are generic for any chemical plant: no company data.
+- **LMRA** (Last Minute Risk Analysis, a common chemical-industry practice): four taps before the first entry into
+  production; the PPE tile checks what you are really wearing. "Stop and ask" is always allowed and never penalised.
+- **Supervisor feedback** at the end of the shift is assembled from the real report scores (strongest area, weakest
+  area with its numbers, one concrete action), plus a one-tap "how was it for you" that stays on the device.
+- **Process additions.** J2 now includes label reconciliation (ICH Q7 §9.3) and J6 the equipment logbook entry
+  (ICH Q7 §6.2). The guide's yield range was corrected to the batch-record range, 70–88 %.
+- **Navigation fixes.** Tapping a distant marker walks you to a free spot in front of it and uses it; the objective
+  pill and the spawn always face the objective instead of a wall.

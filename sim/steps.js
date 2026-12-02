@@ -170,11 +170,11 @@ const ST=[
  {id:'I5',ph:'I',eq:'T1',op:'IPC 4: LOD',par:'≤ 0,5 %',ipc:{n:'LOD',d:15,f:()=>{const q=quality(E.T1.m);return {v:q.lod,txt:`LOD ${q.lod.toFixed(2).replace('.',',')} %`,ok:q.lod<=0.5}}}},
  {id:'I6',ph:'I',eq:'T1',op:'Raffreddare e rompere il vuoto con azoto',par:'T prodotto ≤ 30 °C · P atmosferica',req:[['T prodotto ≤ 30 °C',()=>E.T1.Tp<=30],['Vuoto rotto con azoto',()=>E.T1.P>=1000]]},
  {id:'J1',ph:'J',eq:'T1',op:'Scaricare T1 attraverso il setaccio S1 nei fusti',par:'Setaccio integro · fusti messi a terra',req:[['T1 vuoto',()=>tot(E.T1.m)<=0.5&&tot(E.S1.m)>10]],chk:['Setaccio integro prima e dopo']},
- {id:'J2',ph:'J',eq:'S1',op:'Pesare ed etichettare ogni fusto',par:'Prodotto, lotto, peso netto, data, stato “quarantena”',ver:1,req:[['Fusti etichettati',()=>!!F.drums]]},
+ {id:'J2',ph:'J',eq:'S1',op:'Pesare ed etichettare ogni fusto',par:'Prodotto, lotto, peso netto, data, stato “quarantena”',ver:1,req:[['Fusti etichettati',()=>!!F.drums]],chk:['Etichette riconciliate: stampate = applicate + annullate']},
  {id:'J3',ph:'J',eq:'S1',op:'Prelevare il campione QC',par:'Secondo il piano di campionamento',req:[['Campione analizzato',()=>!!F.qc]]},
  {id:'J4',ph:'J',eq:'S1',op:'Calcolare la resa',par:'Tra 70 e 88 % del teorico (69,3 kg)',ver:1,chk:['Resa calcolata e confrontata con il range']},
  {id:'J5',ph:'J',eq:'S1',op:'Mettere l’equipment in stato “da pulire”',par:'Etichette di stato aggiornate',chk:['Etichette “da pulire” su tutto l’equipment','Catalizzatore esausto in F0 consegnato bagnato al recupero']},
- {id:'J6',ph:'J',eq:'S1',op:'Chiudere il batch record e consegnarlo a QA',par:'Batch record completo',ver:1,chk:['Tutte le righe firmate','Deviazioni descritte']}];
+ {id:'J6',ph:'J',eq:'S1',op:'Chiudere il batch record e consegnarlo a QA',par:'Batch record completo',ver:1,chk:['Tutte le righe firmate','Deviazioni descritte','Logbook degli apparecchi aggiornato: uso, lotto, data, firma']}];
 ST.forEach(s=>{s.done=false;s.op1=false;s.ck=(s.chk||[]).map(()=>false);s.ht=0;s.ipcS=null});
 function reqOK(s){return (s.req||[]).every(r=>r[1]())}
 function stepReady(s){return reqOK(s)&&s.ck.every(Boolean)&&(!s.hold||s.ht>=s.hold.min)&&(!s.ipc||(s.ipcS&&s.ipcS.res&&s.ipcS.res.ok))&&(typeof fieldBlock!=='function'||!fieldBlock(s))}

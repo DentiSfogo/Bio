@@ -239,7 +239,7 @@ function hsTick(){const el=$('#hsl');if(VIEW!=='fp'||PL.sg){W3.foc=null;$('#prom
  const todo=typeof gmTodoHS==='function'?gmTodoHS():{};
  for(const h of HS){let m=h.el;const q=hsPos(h),dy=q.y-(PL.y+PL.eye),dx=q.x-PL.x,dz=q.z-PL.z,d=Math.hypot(dx,dz),near=Math.abs(q.y-PL.y-1.2)<2.6&&d<11&&hsVisible(h),isWay=W3.way===h.id;
   if(!near&&!isWay){if(m)m.style.display='none';continue}
-  if(!m){m=h.el=document.createElement('button');m.className='hsm';m.innerHTML=`<i><svg viewBox="0 0 24 24">${ICON[h.ic]||ICON.eye}</svg></i><span></span>`;m.onclick=e=>{e.stopPropagation();if(W3.foc===h||hsReach(h))gmUse(h.id);else toast(t('Avvicinati per usarlo'))};el.appendChild(m)}
+  if(!m){m=h.el=document.createElement('button');m.className='hsm';m.innerHTML=`<i><svg viewBox="0 0 24 24">${ICON[h.ic]||ICON.eye}</svg></i><span></span>`;m.onclick=e=>{e.stopPropagation();if(W3.foc===h||hsReach(h))gmUse(h.id);else if(!hsGo(h))toast(t('Avvicinati per usarlo'))};el.appendChild(m)}
   p.set(q.x,q.y,q.z).project(cam);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1||!near){m.style.display='none';continue}
   m.style.display='';m.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*hh}px) translate(-14px,-50%)`;const far=d>4.6;m.classList.toggle('far',far);m.classList.toggle('todo',!!todo[h.id]||isWay);m.classList.toggle('npc',!!h.npc);
   if(!far){const sp=m.lastChild,tx=h.lbl();if(sp.textContent!==tx)sp.textContent=tx}
@@ -247,6 +247,17 @@ function hsTick(){const el=$('#hsl');if(VIEW!=='fp'||PL.sg){W3.foc=null;$('#prom
  if(W3.foc&&W3.foc!==best&&W3.foc.el)W3.foc.el.classList.remove('foc');W3.foc=best;const pr=$('#prompt');
  if(best){best.el.classList.add('foc');const a=gmVerb(best.id);pr.hidden=false;const sig=best.id+a;if(pr.dataset.s!==sig){pr.dataset.s=sig;pr.innerHTML=`<kbd>E</kbd><span>${esc(a)}<small>${esc(best.lbl())}</small></span>`}}else pr.hidden=true}
 const hsReach=h=>{const q=hsPos(h);return Math.hypot(q.x-PL.x,q.z-PL.z)<(h.npc?3.2:2.5)&&Math.abs(q.y-PL.y-1.2)<2.6};
+/* dove mettersi davanti a un oggetto: un punto libero a un passo, nella stessa stanza, il più vicino a dove sei.
+   Restituisce anche lo sguardo: girati verso l'oggetto, non verso il muro. */
+function hsSpot(h){const q=hsPos(h),fl=h.fl,rq=fl===0?roomOf({x:q.x,z:q.z,fl}):'prod',same=PL.fl===fl&&(fl>0||roomOf(PL)===rq);let best=null,bs=1e9;
+ for(const strict of[true,false]){if(best)break;for(const r of[1.7,1.4,2.0,1.1,2.25,.9])for(let k=0;k<16;k++){const a=k*Math.PI/8,cx=q.x+Math.sin(a)*r,cz=q.z+Math.cos(a)*r,p=collide(cx,cz,fl),mv=Math.hypot(p[0]-cx,p[1]-cz),d=Math.hypot(p[0]-q.x,p[1]-q.z);
+   if(mv>.12||d<.55||d>2.4)continue;if(strict&&fl===0&&roomOf({x:p[0],z:p[1],fl})!==rq)continue;
+   const sc=(same?Math.hypot(p[0]-PL.x,p[1]-PL.z)*.35:0)+Math.abs(d-1.7)*1.4;if(sc<bs){bs=sc;best=p}}}
+ if(!best)best=collide(q.x,q.z,fl);
+ const dx=q.x-best[0],dz=q.z-best[1];return {x:best[0],z:best[1],fl,ry:Math.atan2(-dx,-dz),pt:clamp(Math.atan2(q.y-(FLY[fl]+PL.eye),Math.max(.4,Math.hypot(dx,dz))),-.28,.4)}}
+/* tocco su un segnaposto lontano: ci vai e lo usi, senza cercare il punto giusto a mano (in esame si cammina) */
+function hsGo(h){if((typeof MODE!=='undefined'&&MODE==='exam')||h.fl!==PL.fl||PL.lift||PL.sg)return false;const s=hsSpot(h);$('#fade').classList.add('on');
+ setTimeout(()=>{teleport({x:s.x,z:s.z,fl:s.fl},s.ry);PL.pt=s.pt;$('#fade').classList.remove('on');setTimeout(()=>{if(hsReach(h))gmUse(h.id)},160)},240);return true}
 function hsUse(){if(PL.sg){sightOut();return}if(W3.foc)gmUse(W3.foc.id)}
 function wayTo(id){W3.way=id&&HSI[id]?id:null}
 function wayTick(){const el=$('#way'),h=W3.way?HSI[W3.way]:null;if(!h||VIEW!=='fp'||PL.sg){el.hidden=true;return}const q=hsPos(h),dx=q.x-PL.x,dz=q.z-PL.z,d=Math.hypot(dx,dz),df=h.fl-PL.fl;
