@@ -1,0 +1,24 @@
+name: Simulator QA
+on:
+  push:
+    branches: [feature/reparto-formazione-audio]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Process model
+        run: node sim/test/run.js
+      - name: Field operations
+        run: node sim/test/field.js
+      - name: Offline and CDN build
+        run: node build.js
+      - name: Additional regression tests
+        run: |
+          for test in sim/test/regression-*.js; do
+            if [ -f "$test" ]; then node "$test" || exit 1; fi
+          done
