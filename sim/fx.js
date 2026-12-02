@@ -13,7 +13,7 @@ function handsTick(dt){const H=FXS.hands;if(!H)return;const on=VIEW==='fp'&&GM.s
  H.sl.color.setHex(P.mono?0xf4f6f8:P.tuta?0x2f5d8a:0x8c7a66);H.gv.color.setHex(P.gchim?0x1c6b2a:P.guanti2?0x7a3fb0:P.guanti?0x3c6fb0:0xd9b59a);
  FXS.act=Math.max(0,FXS.act-dt*2.6);const k=Math.sin(Math.min(1,FXS.act)*Math.PI),cart=cartHeavy(),sw=Math.sin(PL.bob)*Math.min(1,PL.mv/2),busy=FXS.job?1:0;
  H.p.forEach((a,i)=>{const s=i?1:-1,right=i===1,up=right?Math.max(k,busy):0;
-  if(cart){a.position.set(s*.2,-.3,-.5);a.rotation.set(.75,0,0);a.visible=true;return}
+  if(cart){a.position.set(s*.21,-.4,-.62);a.rotation.set(.9,0,0);a.visible=true;return}
   a.visible=right?(up>.02||PL.mv>.3):PL.mv>.3;a.position.set(s*.3,-.47+up*.2+sw*s*.02,-.5-up*.14+sw*s*.05);a.rotation.set(1.05-up*.55,-s*.2,right&&busy?Math.sin(W3.t*8)*.6:0)})}
 /* ---------- gesti con durata: l'azione richiede il suo tempo, con le mani che lavorano ---------- */
 const JOBT={mv:1.0,gnd:.9,smp:1.6,mess:1.2,hood:.4,vp:.9};

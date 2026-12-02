@@ -29,3 +29,10 @@ function chrTick(dt){if(!CHR.ok)return;for(const id in NPC){const n=NPC[id],c=n.
  worldInit=function(){init0();chrLoad()};
  worldPre=function(dt){pre0(dt);chrTick(dt)};
  if(gear0)avatarGear=function(){if(W3.me&&W3.me.glb){const c=W3.me.glb;if(!c.suitM){c.root.traverse(n=>{if((n.isMesh||n.isSkinnedMesh)&&!c.suitM){const ms=Array.isArray(n.material)?n.material:[n.material];const m=ms.find(q=>/suit|cloth|shirt|overall/i.test(q.name||''));if(m)c.suitM=m}})}if(c.suitM)c.suitM.color.setHex(FLD.ppe.mono?0xf4f6f8:0x2f5d8a);return}gear0()}}
+
+/* ---------- oggetti reali (Poly Haven, CC0) al posto delle primitive: estintori, carrello, cassettiera ---------- */
+function propLoad(key,cb){if(typeof ASSET==='undefined'||!ASSET[key]||!THREE.GLTFLoader)return;try{new THREE.GLTFLoader().parse(chrBytes(ASSET[key]),'',g=>{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true}});const bb=new THREE.Box3().setFromObject(g.scene);cb(g.scene,bb)},()=>{})}catch(e){}}
+function propsApply(){
+ propLoad('prop_korean_fire_extinguisher_01',(src,bb)=>{const h=bb.max.y-bb.min.y,s=.58/h;(window.EXTM||[]).forEach(e=>{e.m.forEach(m=>m.visible=false);const o=src.clone();o.scale.setScalar(s);o.position.set(e.x,e.y-bb.min.y*s+.02,e.z);scene.add(o)})});
+}
+{const init1=worldInit;worldInit=function(){init1();propsApply()}}

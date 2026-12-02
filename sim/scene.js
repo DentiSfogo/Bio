@@ -90,7 +90,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
   for(let x=X0+1;x<X1;x+=3){add(BLD,box(.06,.06,1.4,BEAM),x,y-.1,Z0+.75);add(BLD,box(.06,.5,.06,BEAM),x,y+.12,Z0+.06)}
   add(BLD,box(XL,.04,.45,GRATE),XC,y+.55,Z0+.4);for(let k=0;k<5;k++)add(BLD,cyl(.015,.015,XL,BLACK,6),XC,y+.6,Z0+.25+k*.07).rotation.z=P/2}
  // sicurezza
- const ext=(x,y,z)=>{add(BLD,cyl(.09,.09,.5,RED,16),x,y+.45,z);add(BLD,cyl(.04,.04,.08,BLACK,10),x,y+.74,z);add(BLD,box(.22,.3,.012,std(0xffffff,{map:signT('ESTINTORE','#b32020','#ffffff',256,96,40)})),x,y+1.3,z+.11)};
+ const ext=(x,y,z)=>{(window.EXTM=window.EXTM||[]).push({x,y,z,m:[add(BLD,cyl(.09,.09,.5,RED,16),x,y+.45,z),add(BLD,cyl(.04,.04,.08,BLACK,10),x,y+.74,z)]});add(BLD,box(.22,.3,.012,std(0xffffff,{map:signT('ESTINTORE','#b32020','#ffffff',256,96,40)})),x,y+1.3,z+.11)};
  for(let f=0;f<4;f++){ext(-14.3,FLY[f],Z1-.3);ext(7.2,FLY[f],Z1-.3)}
  {const x=-10.5,z=Z1-.6;add(BLD,cyl(.04,.04,2.4,GRNP,10),x,1.2,z);add(BLD,cyl(.18,.12,.12,GRNP,20),x+.2,2.35,z).rotation.z=.1;plate(BLD,'DOCCIA',x,2.7,z+.05,0,.5,'#2f8f4f','#ffffff')}
  const ex=(x,y,z)=>{const t=add(BLD,new THREE.Mesh(new THREE.PlaneGeometry(.45,.4),new THREE.MeshStandardMaterial({map:ctex(128,112,(c)=>{c.fillStyle='#f0b400';c.beginPath();c.moveTo(64,6);c.lineTo(122,106);c.lineTo(6,106);c.closePath();c.fill();c.strokeStyle='#111';c.lineWidth=6;c.stroke();c.fillStyle='#111';c.font='700 38px Arial';c.textAlign='center';c.fillText('EX',64,90)}),transparent:true})),x,y,z);return t};
@@ -390,7 +390,8 @@ function txtFit(x,s,maxW,px,weight=700){let f=px;x.font=`${weight} ${f}px Archiv
 function labTex(band,bandBg,bandFg,lines,w=512,h=340){return cvT(w,h,(x)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle=bandBg;x.fillRect(0,0,w,h*.36);x.strokeStyle='#222';x.lineWidth=8;x.strokeRect(4,4,w-8,h-8);
  x.fillStyle=bandFg;x.textBaseline='middle';x.save();x.translate(24,h*.18);txtFit(x,band,w-48,Math.round(h*.24),800);x.restore();x.fillStyle='#16191c';lines.forEach((l,i)=>{x.save();x.translate(24,h*.36+h*.15*(i+.62));txtFit(x,l,w-48,Math.round(h*.105),i===0?700:500);x.restore()})})}
 function signTex(txt,bg,fg,w=512,h=128){return cvT(w,h,(x)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.textBaseline='middle';x.save();x.translate(20,h/2);txtFit(x,txt,w-40,Math.round(h*.55),800);x.restore()})}
-const plane=(tex,w,h,x,y,z,ry=0,g)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex,side:THREE.DoubleSide,toneMapped:false}));m.position.set(x,y,z);m.rotation.y=ry;(g||scene).add(m);return m};
+/* cartello leggibile da entrambi i lati: il retro è una seconda faccia, non il testo allo specchio */
+const plane=(tex,w,h,x,y,z,ry=0,g)=>{const mat=new THREE.MeshBasicMaterial({map:tex,toneMapped:false}),geo=new THREE.PlaneGeometry(w,h),m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.y=ry;const bk=new THREE.Mesh(geo,mat);bk.rotation.y=Math.PI;m.add(bk);(g||scene).add(m);return m};
 const STC={R:['RILASCIATO','#1f7a3a','#fff'],Q:['QUARANTENA','#f2c200','#111'],S:['BLOCCATO · RITEST','#e07a10','#fff'],X:['RESPINTO','#b42318','#fff']};
 const LOTL=[];function lotTex(code,mat){const li=LOTINFO[code]||{st:'R'},[b,bg,fg]=STC[li.st];return labTex(tr(b),bg,fg,[tr(mat),`${tr('Lotto')} ${code}`,li.st==='R'?`${tr('Rilasciato')} ${li.rel} · ${tr('ritest')} ${li.exp}`:li.st==='Q'?`${tr('Arrivato')} ${li.in} · ${tr('NON USARE')}`:li.st==='S'?`${tr('Ritest scaduto')} ${li.exp} · ${tr('NON USARE')}`:`${tr('Non conforme')} · ${tr('NON USARE')}`])}
 function lotLabel(code,mat,g,x,y,z,ry=0,w=.42){const m=plane(lotTex(code,mat),w,w*.66,x,y,z,ry,g);LOTL.push({m,code,mat});return m}
