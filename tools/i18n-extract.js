@@ -5,7 +5,7 @@
 const fs=require('fs'),path=require('path'),D=path.join(__dirname,'..','sim');
 const src=f=>fs.readFileSync(path.join(D,f),'utf8');
 const i18n=src('i18n.js')+(fs.existsSync(path.join(D,'i18n2.js'))?src('i18n2.js'):'');const DE=new Function(i18n+';return Object.assign({},DE,typeof DE2!=="undefined"?DE2:{})')();
-const files=['field.js','events.js','inspector.js','manual.js','game.js','world.js','safety.js','gear.js','fx.js','decor.js','steps.js','shell.html'];
+const files=['field.js','events.js','inspector.js','manual.js','game.js','world.js','safety.js','gear.js','fx.js','decor.js','voices.js','steps.js','shell.html'];
 const found=new Set();
 const str=String.raw`'((?:[^'\\\n]|\\.)*)'`;
 for(const f of files){const s=src(f);

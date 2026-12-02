@@ -10,6 +10,7 @@ Offline educational simulator of a generic API manufacturing department. Open th
 - Labels can be wrong: weighed containers and samples are labelled by picking one of three printed labels; a wrong one blocks charging, is refused by the laboratory and is caught by the second-person check.
 - Sight glasses: the camera goes inside the vessel; the observation recorded in the batch record is compared with what was really there.
 - Colleagues on the radio know the current step and warn about a visit; a visitor may walk up behind the operator unannounced.
+- Colleague one-liners in Swiss German (`sim/voices.js`, subtitled): inspection passed or failed, wrong PPE, deviations, Znüni, end of shift. No third-party recordings are bundled (none with a redistributable licence were found); real voices can be recorded and loaded from the menu or dropped into `assets/voice/` (see the README there), otherwise the device's German speech synthesis is used.
 - State-driven procedural sound is not a field recording and is not an alarm-system reference.
 - All equipment, batch values, timing, identities and operating instructions are educational assumptions unless explicitly sourced in the manual. Not a validated training system, real SOP, electronic signature, release record or digital twin. The role structure and award thresholds are illustrative; real qualifications require authorized review. Local storage is editable by the user and is not an LMS or regulated record.
 

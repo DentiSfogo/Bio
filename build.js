@@ -7,13 +7,14 @@ const fs=require('fs'),path=require('path');
 const D=path.join(__dirname,'sim'),V=path.join(__dirname,'vendor');
 const MODS=[['I18N','i18n.js'],['I18N2','i18n2.js'],['ENGINE','engine.js'],['STEPS','steps.js'],['DCS','dcs.js'],['GUIDE','guide.js'],
  ['FIELD','field.js'],['EVENTS','events.js'],['INSPECTOR','inspector.js'],['MANUAL','manual.js'],
- ['UI','ui.js'],['GAME','game.js'],['SCENE','scene.js'],['WORLD','world.js'],['AUDIO','audio.js'],['TRAINING','training.js'],['SHIFT','shift.js'],['SAFETY','safety.js'],['GEAR','gear.js'],['FX','fx.js'],['CHARS','chars.js'],['DECOR','decor.js'],['ACADEMY_CSS','academy.css']];
+ ['UI','ui.js'],['GAME','game.js'],['SCENE','scene.js'],['WORLD','world.js'],['AUDIO','audio.js'],['TRAINING','training.js'],['SHIFT','shift.js'],['SAFETY','safety.js'],['GEAR','gear.js'],['FX','fx.js'],['CHARS','chars.js'],['DECOR','decor.js'],['VOICES','voices.js'],['ACADEMY_CSS','academy.css']];
 let h=fs.readFileSync(path.join(D,'shell.html'),'utf8');
 /* risorse grafiche CC0 (assets/LICENSE.md) incorporate nel file */
 const AD=path.join(__dirname,'assets'),MIME={jpg:'image/jpeg',png:'image/png',hdr:'application/octet-stream'};
 const assets={};for(const f of fs.readdirSync(AD)){const e=f.split('.').pop();if(!MIME[e])continue;assets[f.replace(/\.[^.]+$/,'')]='data:'+MIME[e]+';base64,'+fs.readFileSync(path.join(AD,f)).toString('base64')}
 const PD=path.join(AD,'props');if(fs.existsSync(PD))for(const f of fs.readdirSync(PD))if(f.endsWith('.glb'))assets['prop_'+f.replace('.glb','')]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(PD,f)).toString('base64');
 for(const c of['operator','labcoat']){const GLB=path.join(AD,'characters',c+'.glb');if(fs.existsSync(GLB))assets['char_'+c]='data:model/gltf-binary;base64,'+fs.readFileSync(GLB).toString('base64')}
+{const VD=path.join(AD,'voice'),MT={mp3:'audio/mpeg',ogg:'audio/ogg',m4a:'audio/mp4',wav:'audio/wav',webm:'audio/webm'};if(fs.existsSync(VD))for(const f of fs.readdirSync(VD)){const m=f.match(/^([a-z0-9_]+)\.(mp3|ogg|m4a|wav|webm)$/);if(m)assets['voice_'+m[1]]='data:'+MT[m[2]]+';base64,'+fs.readFileSync(path.join(VD,f)).toString('base64')}}
 h=h.split('/*ASSETS*/').join('const ASSET='+JSON.stringify(assets)+';');
 for(const [k,f] of MODS){const p=path.join(D,f);const src=fs.readFileSync(p,'utf8');
  if(!h.includes('/*'+k+'*/'))throw new Error('segnaposto mancante: '+k);h=h.split('/*'+k+'*/').join(src)}
