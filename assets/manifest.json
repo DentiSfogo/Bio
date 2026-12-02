@@ -1,0 +1,86 @@
+{
+ "generatedBy": "tools/setup-assets.sh",
+ "assets": [
+  {
+   "file": "conc_c.jpg",
+   "bytes": 11923,
+   "sha256": "b115e946a290e2078980981d03ae638a164ba7a2f5218cb70f53454e8c5adcb3",
+   "source": "ambientCG · Concrete034",
+   "url": "https://ambientcg.com/view?id=Concrete034",
+   "licence": "CC0 1.0",
+   "processing": "resized to 512 px, JPEG q82"
+  },
+  {
+   "file": "conc_n.jpg",
+   "bytes": 26867,
+   "sha256": "8f52478b1fb9cb8a0524986bf500d33061383d91a18e01ffa8f714d32e0260da",
+   "source": "ambientCG · Concrete034",
+   "url": "https://ambientcg.com/view?id=Concrete034",
+   "licence": "CC0 1.0",
+   "processing": "resized to 512 px, JPEG q82"
+  },
+  {
+   "file": "conc_r.jpg",
+   "bytes": 13464,
+   "sha256": "e25ac72bcc44d44bdb2dbd2c85646fd5fabc37356759be7fd7f7704a018f2664",
+   "source": "ambientCG · Concrete034",
+   "url": "https://ambientcg.com/view?id=Concrete034",
+   "licence": "CC0 1.0",
+   "processing": "resized to 512 px, JPEG q82"
+  },
+  {
+   "file": "env_warehouse_1k.hdr",
+   "bytes": 1672140,
+   "sha256": "9b3d611cadc32c3a0c7e084ce5611c0650293881c4a041e7fa13748fe0dc6451",
+   "source": "Poly Haven · Empty Warehouse 01 (1k HDR)",
+   "url": "https://polyhaven.com/a/empty_warehouse_01",
+   "licence": "CC0 1.0",
+   "processing": "none"
+  },
+  {
+   "file": "steel_n.jpg",
+   "bytes": 3866,
+   "sha256": "6605f57b5372d59e6a9004118083357ac18045b06722a25f927a0ff727851ed7",
+   "source": "ambientCG · Metal032",
+   "url": "https://ambientcg.com/view?id=Metal032",
+   "licence": "CC0 1.0",
+   "processing": "resized to 512 px, JPEG q82"
+  },
+  {
+   "file": "steel_r.jpg",
+   "bytes": 6021,
+   "sha256": "949ca9dd903648fdf9570aab95e95861ab604b0bddd9b70e28443fafa428e0ce",
+   "source": "ambientCG · Metal032",
+   "url": "https://ambientcg.com/view?id=Metal032",
+   "licence": "CC0 1.0",
+   "processing": "resized to 512 px, JPEG q82"
+  },
+  {
+   "file": "walk_c.jpg",
+   "bytes": 32677,
+   "sha256": "cb93b747a9110ebf4db5771c73513cd6822863b1593051050fe3dc2c4b2a7816",
+   "source": "ambientCG · MetalWalkway004",
+   "url": "https://ambientcg.com/view?id=MetalWalkway004",
+   "licence": "CC0 1.0",
+   "processing": "resized to 512 px, JPEG q82"
+  },
+  {
+   "file": "walk_n.jpg",
+   "bytes": 38467,
+   "sha256": "20b3eddd6ba1a22434cfa7f670f33f582c554e454901eb49fcfb18d5da1f37e4",
+   "source": "ambientCG · MetalWalkway004",
+   "url": "https://ambientcg.com/view?id=MetalWalkway004",
+   "licence": "CC0 1.0",
+   "processing": "resized to 512 px, JPEG q82"
+  },
+  {
+   "file": "walk_o.jpg",
+   "bytes": 27766,
+   "sha256": "dda77d2eee40caa54a5812083c03d9bb0f472d81fb5c168d45db0bb2b40e8dd0",
+   "source": "ambientCG · MetalWalkway004",
+   "url": "https://ambientcg.com/view?id=MetalWalkway004",
+   "licence": "CC0 1.0",
+   "processing": "resized to 512 px, JPEG q82"
+  }
+ ]
+}
