@@ -291,6 +291,37 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 @media(prefers-reduced-motion:reduce){.sheet,#fade{transition:none}.hc.alm{animation:none}}
 
 /*ACADEMY_CSS*/
+
+/* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
+.lock{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
+.lkf{background:linear-gradient(#dfe5ea,#c3ccd3);border-radius:14px;padding:10px 8px 12px;text-align:center;position:sticky;top:0}
+.fig{width:100%;max-width:210px;height:auto;display:block;margin:0 auto}
+.lkset{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin-top:6px}
+.sfc{font:700 10.5px Archivo,system-ui,sans-serif;padding:3px 7px;border-radius:20px;background:#8b98a3;color:#fff}.sfc.on{background:#1f8a4c}
+.lkh{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
+.hook{position:relative;border:0;background:linear-gradient(#f4f6f7,#e2e7eb);border-radius:12px;padding:16px 6px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;font:600 11.5px/1.2 Archivo,system-ui,sans-serif;color:var(--ink);box-shadow:inset 0 0 0 1.5px #cdd5db}
+.hook::before{content:'';position:absolute;top:5px;left:50%;width:14px;height:8px;margin-left:-7px;border:2.5px solid #7c868e;border-bottom:0;border-radius:8px 8px 0 0}
+.hook img{width:58px;height:58px;filter:grayscale(1) opacity(.45);transition:filter .15s,transform .15s}
+.hook.on{box-shadow:inset 0 0 0 2.5px #1d5fb0;background:#eaf2fc}.hook.on img{filter:none;transform:scale(1.06)}
+.hook:hover img{transform:scale(1.1)}
+.sfrow{display:flex;flex-wrap:wrap;gap:14px;justify-content:center;margin:4px 0 14px}
+.sfp{position:relative;width:104px;text-align:center;font:600 11.5px/1.2 Archivo,system-ui,sans-serif}
+.sfp img{width:88px;height:88px;display:block;margin:0 auto 4px}.sfp.off img{filter:grayscale(1) opacity(.5)}
+.sfp b{position:absolute;right:4px;top:-2px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:16px;background:#1f8a4c;box-shadow:0 0 0 3px var(--pn)}.sfp.off b{background:#c4372b}
+.sfhz{display:grid;gap:6px;margin-bottom:8px}.sfhz div{display:flex;gap:10px;align-items:center;background:#fff7d1;border-radius:9px;padding:7px 10px;font-size:13.5px}
+.sfhz i{flex:none;width:0;height:0;border:13px solid transparent;border-bottom:23px solid #f2c200;border-top:0;position:relative;font-style:normal}
+.sfhz i::after{content:'!';position:absolute;left:-3px;top:4px;font:800 14px Arial;color:#16191c}
+.sfr{font-size:13px}.sfr summary{cursor:pointer;font-weight:700;padding:4px 0}
+#gearv{position:absolute;inset:0;pointer-events:none;z-index:1}#gearv[hidden]{display:none}#gearv i{position:absolute;display:none;font-style:normal}
+#gearv.h .gh,#gearv[class*=" h"] .gh{display:block;left:-6%;right:-6%;top:-8.5vh;height:17vh;border-radius:0 0 50% 50%/0 0 100% 100%;background:linear-gradient(#e9edf0,#fdfdfd 70%,#c9d0d6);box-shadow:0 6px 22px rgba(0,0,0,.35)}
+#gearv[class~=g] .gg{display:block;inset:0;box-shadow:inset 0 0 0 10px rgba(22,25,28,.0),inset 0 0 90px 26px rgba(22,25,28,.34);border-radius:0}
+#gearv[class~=v] .gv{display:block;inset:0;background:linear-gradient(115deg,rgba(255,255,255,.10) 0,rgba(255,255,255,0) 22%,rgba(255,255,255,0) 70%,rgba(190,220,255,.10) 100%);box-shadow:inset 0 0 0 9px rgba(40,48,56,.55),inset 0 0 120px 30px rgba(120,160,200,.20);border-radius:26px}
+#gearv[class~=m] .gm{display:block;left:50%;bottom:-13vh;width:44vh;height:25vh;margin-left:-22vh;border-radius:50% 50% 0 0;background:radial-gradient(ellipse at 50% 100%,#f7f7f7 0,#e3e6e8 55%,#c3c9ce 100%);box-shadow:0 -6px 26px rgba(0,0,0,.35)}
+#gearv[class~=d] .gd{display:block;right:250px;bottom:14px;background:#f2c200;color:#16191c;font:700 12px 'Archivo Narrow',system-ui,sans-serif;border-radius:8px;padding:6px 9px;box-shadow:0 3px 10px rgba(0,0,0,.35),inset 0 0 0 2px #16191c}
+/* guida: solo il passo da fare ora */
+#gdl.cmp li{display:none}#gdl.cmp li.cur{display:grid;border-top:0}
+.gprog{display:flex;gap:3px;margin:0 0 8px}.gprog i{flex:1;height:5px;border-radius:3px;background:#cfdbe8}.gprog i.d{background:#1f7a3a}.gprog i.c{background:#f2c200}
+@media(max-width:860px){.lock{grid-template-columns:1fr}.lkf{position:static}}
 </style>
 </head>
 <body>
@@ -343,6 +374,7 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 /*TRAINING*/
 /*SHIFT*/
 /*SAFETY*/
+/*GEAR*/
 gmBoot();
 }
 </script>
