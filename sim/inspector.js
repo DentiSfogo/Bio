@@ -32,15 +32,17 @@ function ispChecks(place){const O=[],add=(c,txt,ref)=>O.push({c,txt,ref}),s=ST[S
  if(Object.values(F.rec).some(r=>r.ent&&!r.ent.ok))add('maj',_('Valore scritto a mano nel batch record diverso da quello registrato dal DCS'),_('integrità dei dati'));
  for(const k of['CS1','CS2'])if(feeds.some(f=>f.to===(k==='CS1'?'HY1':'R2')&&f.c&&!f.c.water)&&!FLD.gnd[k])add('maj',tf(_('Carico di polvere in corso a {0} senza messa a terra'),k),_('sicurezza'));
  return O}
-function ispPlan(n){ISP.visits=n<=0?[]:n===1?[.45]:[.3,.75];ISP.n=0;ISP.find=[];ISP.asked=[];ISP.st='off';ISP.done=0}
-function ispTick(rdt){if(!FLD.on)return;const prog=SIM.stepI/ST.length;
- if(ISP.st==='off'){if(ISP.n<ISP.visits.length&&prog>=ISP.visits[ISP.n]&&!SIM.ended){ISP.n++;const s=ST[SIM.stepI],cur=s?s.eq:'R1';const pool=['mag','WB1','R1','Z1','sala','N1','T1'].filter(k=>k!==cur).sort(()=>rnd()-.5).slice(0,3);ISP.stops=[cur,...pool];ISP.i=0;ISP.st='go';ISP.wait=0;ISP.at=null;if(typeof onIsp==='function')onIsp('arrive')}return}
+function ispPlan(n,start=0,end=ST.length){ISP.visits=typeof shiftPlan==='function'?shiftPlan(n,start,end):Array.from({length:n},(_,i)=>({at:start+Math.floor((end-start)*(i===0?.3:.7)),kind:'ch',wait:0}));ISP.n=0;ISP.find=[];ISP.asked=[];ISP.st='off';ISP.done=0;ISP.q=null;ISP.kind='ch';ISP.warned=false;ISP.moving=false}
+function ispBegin(kind){const s=ST[SIM.stepI],cur=s&&PLACES[s.eq]?s.eq:'sala';ISP.kind=kind;ISP.stops=[cur,'sala'].filter((x,i,a)=>a.indexOf(x)===i);ISP.i=0;ISP.st='go';ISP.wait=0;ISP.at=null;ISP.q=null;ISP.asked=[];ISP.moving=false;ISP.warned=false;if(typeof onIsp==='function')onIsp('arrive')}
+function ispTick(rdt){if(!FLD.on)return;
+ if(ISP.st==='off'){const v=ISP.visits[ISP.n];if(v&&SIM.stepI>=v.at&&!SIM.ended){if(!ISP.warned){ISP.warned=true;ISP.countdown=v.wait;if(typeof shiftRadio==='function')shiftRadio('OP2','Ho appena visto delle persone accompagnate da QA. Non so ancora di che visita si tratta. Continua a seguire il batch record.','Ich habe gerade Personen mit QA gesehen. Ich weiss noch nicht, welcher Besuch das ist. Halte dich weiter an den Batch Record.','attention')}ISP.countdown-=rdt;if(ISP.countdown<=0){ISP.n++;ispBegin(v.kind)}}return}
  if(ISP.st==='go'){if(!ISP.moving){ISP.moving=true;const p=PLACES[ISP.stops[ISP.i]];ISP.eta=typeof npcGo==='function'&&NPC.isp?npcGo('isp',{x:p.x+1.1,z:p.z+.5,fl:p.fl},0,()=>{ISP.eta=0}):8}
   ISP.eta-=rdt;if(ISP.eta<=0){ISP.moving=false;ISP.st='look';ISP.wait=14;ISP.at=ISP.stops[ISP.i]}return}
- if(ISP.st==='look'){ISP.wait-=rdt;if(ISP.wait<=0){const p=PLACES[ISP.at];ispChecks(p).forEach(o=>{if(!ISP.find.some(f=>f.txt===o.txt)){o.t=SIM.t;o.at=ISP.at;ISP.find.push(o);if(typeof onIsp==='function')onIsp('find',o)}});
+ if(ISP.st==='look'){ISP.wait-=rdt;if(ISP.wait<=0){const p=PLACES[ISP.at];ispChecks(p).forEach(o=>{if(!ISP.find.some(f=>f.txt===o.txt)){o.t=SIM.t;o.at=ISP.at;o.kind=ISP.kind;ISP.find.push(o);if(typeof onIsp==='function')onIsp('find',o)}});
    const near=FLD.pos&&FLD.pos.fl===p.fl&&Math.hypot(FLD.pos.x-p.x,FLD.pos.z-p.z)<9;
-   if(near&&!ISP.q&&ISP.asked.length<4){const ph=curPh(),pool=ISPQ.filter((q,i)=>q.ph.includes(ph)&&!ISP.asked.includes(i));if(pool.length){const q=pick(pool);ISP.asked.push(ISPQ.indexOf(q));ISP.q=q;ISP.st='ask';if(typeof onIsp==='function')onIsp('ask',q);return}}
+   if(near&&!ISP.q&&ISP.asked.length<4){const ph=curPh(),pool=ISPQ.filter((q,i)=>q.ph.includes(ph)&&!ISP.asked.includes(i)),q=typeof shiftQuestion==='function'?shiftQuestion(ISP.kind,ISP.asked):pool.length?pick(pool):null;if(q){ISP.asked.push(q.id||ISPQ.indexOf(q));ISP.q=q;ISP.st='ask';if(typeof onIsp==='function')onIsp('ask',q);return}}
    ISP.i++;ISP.st=ISP.i<ISP.stops.length?'go':'leave'}return}
  if(ISP.st==='leave'){if(!ISP.moving){ISP.moving=true;ISP.eta=typeof npcGo==='function'&&NPC.isp?npcGo('isp',{x:16.5,z:6.8,fl:0},0,()=>{ISP.eta=0}):8}ISP.eta-=rdt;if(ISP.eta<=0){ISP.moving=false;ISP.st='off';ISP.done++;if(typeof onIsp==='function')onIsp('leave')}}}
-function ispAnswer(i){const q=ISP.q;if(!q)return;const ok=i===0;if(!ok){const o={c:'oth',txt:tf(_('L’operatore non ha saputo rispondere alla domanda: “{0}”'),t(q.q)),ref:'ICH Q7 3.12',t:SIM.t,at:ISP.at};ISP.find.push(o)}ISP.q=null;ISP.i++;ISP.st=ISP.i<ISP.stops.length?'go':'leave';return ok}
+function ispAnswer(i){const q=ISP.q;if(!q)return;const ok=i===0;if(!ok){const o={c:'oth',txt:tf(_('L’operatore non ha saputo rispondere alla domanda: “{0}”'),t(q.q)),ref:'ICH Q7 3.12',t:SIM.t,at:ISP.at};ISP.find.push(o)}ispFinishQuestion();return ok}
+function ispFinishQuestion(){ISP.q=null;ISP.i++;ISP.st=ISP.i<ISP.stops.length?'go':'leave'}
 const ispScore=()=>Math.max(0,100-ISP.find.reduce((n,f)=>n+(f.c==='cri'?50:f.c==='maj'?18:6),0));

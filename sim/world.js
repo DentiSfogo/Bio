@@ -157,7 +157,7 @@ function buildHS(){const A=(id,fl,x,y,z,ic,lbl,o)=>{const h=Object.assign({id,fl
 }
 function hsDyn(){ // punti che compaiono e scompaiono: disordine, colleghi
  for(const m of FLD.mess){const id='mess:'+m.id;if(!HSI[id]){const h={id,fl:m.fl,x:m.x,y:FLY[m.fl]+.45,z:m.z,ic:'broom',lbl:()=>t(MESS[m.type].n),vis:()=>!m.fixed};HS.push(h);HSI[id]=h}}
- for(const id in NPC){const k='npc:'+id,n=NPC[id];if(!HSI[k]){const h={id:k,fl:n.fl,x:n.x,y:n.y+1.75,z:n.z,ic:'talk',npc:1,lbl:()=>t(id==='isp'?'Ispettore':'Collega OP2'),vis:()=>n.vis&&!n.path.length};HS.push(h);HSI[k]=h}const h=HSI[k];h.fl=n.fl;h.x=n.x;h.y=n.y+1.75;h.z=n.z}}
+ for(const id in NPC){const k='npc:'+id,n=NPC[id];if(!HSI[k]){const h={id:k,fl:n.fl,x:n.x,y:n.y+1.75,z:n.z,ic:'talk',npc:1,lbl:()=>id==='isp'?shiftName():id==='trainer'?'Fachtrainer':t('Collega OP2'),vis:()=>n.vis&&!n.path.length};HS.push(h);HSI[k]=h}const h=HSI[k];h.fl=n.fl;h.x=n.x;h.y=n.y+1.75;h.z=n.z}}
 
 /* ---------- stato fisico → grafica ---------- */
 function buildMess(m){const g=new THREE.Group();g.position.set(m.x,FLY[m.fl],m.z);scene.add(g);const k=m.type;
@@ -270,7 +270,7 @@ function miniDraw(){const cv=$('#mini');if(!cv||cv.offsetParent===null)return;co
  x.save();x.translate(X(PL.x),Z(PL.z));x.rotate(-PL.ry);x.beginPath();x.moveTo(0,-11);x.lineTo(8,9);x.lineTo(0,4);x.lineTo(-8,9);x.closePath();x.fillStyle='#fff';x.fill();x.strokeStyle='#171b1f';x.lineWidth=2;x.stroke();x.restore()}
 
 /* ---------- ciclo ---------- */
-function worldInit(){buildNav();buildProps();buildHS();worldInput();npcAdd('op2',{suit:0x2f5d8a,helm:0xf2c200},{x:-9.2,z:7.2,fl:0,ry:-.8});npcAdd('isp',{suit:0xf4f6f8,helm:0xffffff,vest:0xff6a00,clip:1},{x:16.5,z:6.8,fl:0});NPC.isp.vis=false;NPC.op2.look=true;NPC.isp.look=true;
+function worldInit(){buildNav();buildProps();buildHS();worldInput();npcAdd('op2',{suit:0x2f5d8a,helm:0xf2c200},{x:-9.2,z:7.2,fl:0,ry:-.8});npcAdd('isp',{suit:0xf4f6f8,helm:0xffffff,vest:0xff6a00,clip:1},{x:16.5,z:6.8,fl:0});NPC.isp.vis=false;NPC.op2.look=true;NPC.isp.look=true;const trainer=npcAdd('trainer',{suit:0x38675c,helm:0xffffff,clip:1},{x:14.1,z:9.4,fl:0,ry:0});trainer.vis=false;trainer.look=true;
  W3.me=mkPerson({suit:0x2f5d8a,helm:0xffffff});W3.me.g.visible=false;W3.ok=true;setView('fp')}
 function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;if(VIEW==='orbit'){ctl.update();W3.me.g.position.set(PL.x,PL.y,PL.z);W3.me.g.rotation.y=PL.ry+Math.PI}
  else{if(!gmBlocked())plMove(dt);else PL.mv=0;

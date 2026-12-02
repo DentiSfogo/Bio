@@ -217,7 +217,7 @@ const VCHK={A1:()=>judgedOK('doc')?null:_('prima fammi vedere l’ordine di prod
  B4:()=>['cat','carb','dit','seed'].every(k=>FLD.wc[k]&&FLD.wc[k].lab)?null:_('manca l’etichetta su almeno un contenitore pesato'),
  IDR3:()=>FLD.obs.IDR3?null:_('nel batch record manca l’osservazione dal vetro spia'),
  J2:()=>F.drums?null:_('i fusti non sono ancora etichettati')};
-function op2Call(stepId){if(FLD.op2.st==='coming'||FLD.op2.st==='here')return;FLD.op2={st:'coming',eta:typeof op2Eta==='function'?op2Eta():20,for:stepId};log('info',t(_('Collega OP2 chiamato per la verifica a 4 occhi')))}
+function op2Call(stepId){if(FLD.op2.for===stepId&&(FLD.op2.st==='coming'||FLD.op2.st==='here'))return;FLD.op2={st:'coming',eta:typeof op2Eta==='function'?op2Eta():20,for:stepId};log('info',t(_('Collega OP2 chiamato per la verifica a 4 occhi')))}
 function op2Check(stepId){const f=VCHK[stepId];const r=f?f():null;return r?t(r):null}
 function op2Tick(rdt){const o=FLD.op2;if(o.st==='coming'){o.eta-=rdt;if(o.eta<=0){o.st='here';o.stay=90;if(typeof onOp2==='function')onOp2()}}else if(o.st==='here'){const s=ST[SIM.stepI];if(!s||s.id!==o.for){o.stay-=rdt;if(o.stay<=0)o.st='idle'}}}
 
