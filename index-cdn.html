@@ -339,6 +339,88 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 @media(max-width:600px){#shift-radio{top:122px;right:8px;max-width:215px}#shift-radio small{font-size:11px}.app.tab-on #shift-radio{display:none}}
 @media(prefers-reduced-motion:reduce){#shift-radio.incoming{animation:none}}
 
+/* ---------- schermata del titolo: il reparto gira dietro, davanti c'è un tasto ---------- */
+#modal.gt-on:not([hidden]){background:none;padding:0;display:block}
+.app.gt-title>*:not(.stage),.app.gt-title .stage>*:not(canvas){visibility:hidden!important}
+.gt{position:absolute;inset:0;display:flex;flex-direction:column;color:#fff;font-family:Archivo,system-ui,sans-serif;background:linear-gradient(180deg,rgba(8,10,12,.55) 0,rgba(8,10,12,0) 22%,rgba(8,10,12,.1) 45%,rgba(8,10,12,.9) 100%);padding:max(14px,env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) max(16px,env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px));overflow:auto}
+.gt-bar{display:flex;justify-content:space-between;align-items:center;font:700 11px/1 Archivo,system-ui,sans-serif;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.72)}
+.gt-lang{display:flex;gap:4px}.gt-lang button{min-width:44px;min-height:38px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(16,20,24,.5);color:#fff;font:700 12.5px Archivo,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gt-lang button[aria-pressed=true]{background:#fff;color:#171b1f;border-color:#fff}
+.gt-mid{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:26px;width:min(560px,100%);min-height:0}
+.gt-logo{display:flex;flex-direction:column;line-height:.86;text-shadow:0 4px 30px rgba(0,0,0,.55)}
+.gt-logo i{font:800 clamp(20px,5.2vw,30px)/1 Archivo,system-ui,sans-serif;font-style:normal;letter-spacing:.34em;text-transform:uppercase;color:var(--acc);margin-bottom:8px}
+.gt-logo b{font:900 clamp(46px,13.5vw,96px)/.86 Archivo,system-ui,sans-serif;letter-spacing:-.035em;text-transform:uppercase}
+.gt-logo span{font:500 14px/1.3 Archivo,system-ui,sans-serif;color:rgba(255,255,255,.78);margin-top:14px;letter-spacing:.02em}
+.gt-act{display:flex;flex-direction:column;gap:10px}
+.gt-play{display:flex;flex-direction:column;align-items:flex-start;gap:5px;width:100%;text-align:left;border:0;border-radius:16px;background:var(--acc);color:#171b1f;padding:15px 20px 15px 62px;min-height:72px;cursor:pointer;position:relative;box-shadow:0 14px 40px rgba(0,0,0,.45);transition:transform .12s ease}
+.gt-play::before{content:'';position:absolute;left:22px;top:50%;margin-top:-13px;border-style:solid;border-width:13px 0 13px 21px;border-color:transparent transparent transparent #171b1f}
+.gt-play:active{transform:scale(.985)}.gt-play:focus-visible,.gt-links button:focus-visible,.gt-m:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.gt-play b{font:900 25px/1 Archivo,system-ui,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+.gt-play small{font:600 13px/1.25 Archivo,system-ui,sans-serif;opacity:.82}
+.gt-play.alt{background:rgba(16,20,24,.62);color:#fff;border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);min-height:60px;padding-top:11px;padding-bottom:11px}.gt-play.alt::before{border-left-color:#fff}.gt-play.alt b{font-size:19px}
+.gt-play[disabled]{opacity:.45;cursor:default}
+.gt-links{display:flex;gap:10px}.gt-links button{flex:1;min-height:48px;border-radius:13px;border:1px solid rgba(255,255,255,.26);background:rgba(16,20,24,.55);color:#fff;font:700 14px Archivo,system-ui,sans-serif;cursor:pointer;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.gt-links em{font-style:normal;font-weight:600;opacity:.65;margin-left:4px;font-variant-numeric:tabular-nums}
+.gt-foot{margin:14px 0 0;font:500 11px/1.35 Archivo,system-ui,sans-serif;color:rgba(255,255,255,.55);max-width:560px}
+.gt-warn{margin:0;padding:10px 12px;border-radius:10px;background:rgba(196,55,43,.9);font-weight:600}
+.gt.list{background:linear-gradient(180deg,rgba(8,10,12,.6) 0,rgba(8,10,12,.82) 30%,rgba(8,10,12,.94) 100%)}
+.gt-panel{display:flex;flex-direction:column;gap:10px;min-height:0}
+.gt-ph{display:flex;align-items:center;gap:12px}.gt-ph b{font:800 21px/1.1 Archivo,system-ui,sans-serif}
+.gt-ph button{width:44px;height:44px;border-radius:12px;border:1px solid rgba(255,255,255,.28);background:rgba(16,20,24,.55);color:#fff;font-size:20px;cursor:pointer}
+.gt-lv{display:flex;gap:4px;background:rgba(255,255,255,.1);border-radius:12px;padding:4px}.gt-lv button{flex:1;min-height:38px;border:0;border-radius:9px;background:none;color:#dfe6ea;font:700 13px Archivo,system-ui,sans-serif;cursor:pointer}
+.gt-lv button[aria-pressed=true]{background:#fff;color:#171b1f}.gt-lvd{margin:0;font:500 12.5px/1.35 Archivo,system-ui,sans-serif;color:rgba(255,255,255,.7)}
+.gt-list{display:flex;flex-direction:column;gap:7px}
+.gt-m{display:flex;align-items:center;gap:13px;text-align:left;min-height:58px;padding:8px 14px;border-radius:13px;border:1px solid rgba(255,255,255,.16);background:rgba(22,27,31,.82);color:#fff;cursor:pointer;font-family:inherit}
+.gt-m i{font:800 15px/1 'Archivo Narrow','Arial Narrow',system-ui,sans-serif;font-style:normal;color:var(--acc);font-variant-numeric:tabular-nums}
+.gt-m span{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}.gt-m b{font:700 14.5px/1.2 Archivo,system-ui,sans-serif}.gt-m small{font:500 12px/1 Archivo,system-ui,sans-serif;color:rgba(255,255,255,.6)}
+.gt-m em{font-style:normal;font-size:13px;color:rgba(255,255,255,.55)}.gt-m.done em{color:#52c583;font-size:17px;font-weight:800}.gt-m:active{background:rgba(242,194,0,.2);border-color:var(--acc)}
+#gt-acback{display:block;margin:0 0 10px;min-height:38px;padding:0 14px;border-radius:9px;border:0;background:var(--acc);color:#171b1f;font:800 13px Archivo,system-ui,sans-serif;cursor:pointer}
+@media(min-width:900px){.gt{padding:28px 44px 28px}.gt-mid{gap:32px}}
+@media(max-height:560px){.gt-mid{gap:12px}.gt-logo b{font-size:44px}.gt-logo span{display:none}.gt-foot{display:none}}
+
+/* ---------- titolo della missione e comandi: compaiono e se ne vanno ---------- */
+#gt-splash{position:absolute;right:max(18px,env(safe-area-inset-right,0px));bottom:26%;z-index:5;max-width:min(560px,calc(100% - 36px));text-align:right;color:#fff;pointer-events:none;opacity:0;text-shadow:0 2px 0 rgba(0,0,0,.55),0 6px 26px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:6px}
+#gt-splash small{font:800 13px/1 Archivo,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:var(--acc)}
+#gt-splash b{font:900 clamp(26px,7vw,44px)/1 Archivo,system-ui,sans-serif;letter-spacing:-.015em}
+#gt-splash.on{animation:gtsp 5.2s ease both}@keyframes gtsp{0%{opacity:0;transform:translateX(26px)}9%,82%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-10px)}}
+#gt-hint{position:absolute;left:50%;top:37%;transform:translate(-50%,-50%);z-index:4;display:flex;flex-wrap:wrap;justify-content:center;gap:8px 16px;max-width:calc(100% - 24px);padding:10px 14px;border-radius:13px;background:rgba(16,20,24,.72);color:#eef2f5;font:600 13px/1 Archivo,system-ui,sans-serif;pointer-events:none;opacity:0;transition:opacity .5s;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+#gt-hint.on{opacity:1}#gt-hint span{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#gt-hint kbd{font:800 12px/1 Archivo,system-ui,sans-serif;background:#eef2f5;color:#171b1f;border-radius:5px;min-width:22px;height:22px;display:grid;place-items:center;padding:0 5px}#gt-hint kbd.y{background:var(--acc)}
+#gt-hint i{width:22px;height:22px;border-radius:50%;border:2px solid #eef2f5;position:relative;flex:none}#gt-hint i.j::after{content:'';position:absolute;inset:5px;border-radius:50%;background:#eef2f5}
+#gt-hint i.d{border-radius:6px;border-style:dashed}#gt-hint i.u{border-color:var(--acc);box-shadow:0 0 0 3px rgba(242,194,0,.35)}
+@media(prefers-reduced-motion:reduce){#gt-splash.on{animation:none;opacity:1;transition:opacity .3s}.gt-play{transition:none}}
+#way.tab{background:#fff}
+
+/* ---------- telefono: barra in alto di sole icone, obiettivo largo, tasto azione sotto il pollice ---------- */
+@media(max-width:700px){
+ #top{gap:6px;padding:8px max(8px,env(safe-area-inset-right,0px)) 8px max(8px,env(safe-area-inset-left,0px));overflow:visible}#top .sp{flex:1 1 0;min-width:0}
+ .hc{min-height:42px;padding:0 10px;border-radius:12px;gap:6px}
+ #tabbtn>span,#fieldprogress{display:none}
+ #tabbtn::before,#bell::before,#phone::before,#mapbtn::before,#menubtn::before{content:'';width:21px;height:21px;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+ #bell,#phone,#mapbtn,#menubtn{font-size:0;gap:0;padding:0;width:42px;justify-content:center}#bell:not(.on){display:none}
+ #tabbtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round'%3E%3Crect x='5' y='2.5' width='14' height='19' rx='2.5'/%3E%3Cpath d='M9 8h6M9 12h6M9 16h3'/%3E%3C/svg%3E")}
+ #bell{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4'/%3E%3C/svg%3E")}
+ #phone{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z'/%3E%3C/svg%3E")}
+ #mapbtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14'/%3E%3C/svg%3E")}
+ #menubtn{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 7h16M4 12h16M4 17h16'/%3E%3C/svg%3E")}
+ .app.tab-on #tabbtn{background:var(--acc);color:#171b1f;border-color:var(--acc)}.app.tab-on #tabbtn::after{content:'✕';font-weight:800}
+ #clkw{padding:0 4px 0 10px;gap:6px}#spd button:not(.on){display:none}#spd button.on{min-width:44px;min-height:32px;padding:5px 9px}
+ #spd button.on[data-sp="5"]::after,#spd button.on[data-sp="20"]::after,#spd button.on[data-sp="60"]::after{content:' min/s'}
+ #way{left:8px;right:8px;top:58px;transform:none;max-width:none;padding:8px 12px 8px 9px;border-radius:13px;text-align:left}
+ #way span{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.22;flex:1}
+ #shift-radio{top:118px;right:8px;min-height:46px;min-width:46px;padding:0 10px;border-radius:23px;max-width:none}#shift-radio .sr-copy{display:none}
+ #toast{top:120px;max-width:calc(100% - 132px)}
+ #spr{left:8px;right:8px;bottom:206px;max-width:none}
+ #hudbl{left:8px;bottom:max(10px,env(safe-area-inset-bottom,0px))}.chip{min-height:36px;padding:5px 9px}
+ #gt-splash{bottom:34%}
+}
+@media(pointer:coarse){
+ #prompt{left:152px;right:max(10px,env(safe-area-inset-right,0px));bottom:92px;transform:none;max-width:none;min-height:64px;border-radius:18px;background:var(--acc);color:#171b1f;border:0;box-shadow:0 10px 28px rgba(0,0,0,.4);padding:8px 14px 8px 10px;text-align:left;font-size:16px;backdrop-filter:none;-webkit-backdrop-filter:none}
+ #prompt kbd{font-size:0;background:#171b1f;border-radius:50%;min-width:38px;width:38px;height:38px;padding:0;position:relative;flex:none}#prompt kbd::before{content:'';position:absolute;inset:11px;border-radius:50%;background:var(--acc)}
+ #prompt small{color:rgba(23,27,31,.75)}#prompt:active{transform:scale(.97)}
+ #joy{bottom:max(74px,calc(env(safe-area-inset-bottom,0px) + 60px))}
+}
+
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
 .lock{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
@@ -5137,6 +5219,160 @@ function sprTick(){if(!GM.started||GM.over)return;
  toast=function(m){toast0(m);const s=String(m);if(/messa a terra|pinza di terra|erdung|erdungszange/i.test(s))spr('ground');else if(/etichett|etikett/i.test(s)&&/sbagliat|errat|non corrisp|falsch|stimmt nicht/i.test(s))spr('label')};
  gmMenuBtn=function(){menu0();const o=$('#card .opts'),ref=$('#m4');if(!o)return;const b=document.createElement('button');b.className='opt';b.innerHTML=`<span>${t(_('Battute dei colleghi'))} · Schwiizerdütsch</span>`;b.onclick=()=>{closeCard();sprCard()};o.insertBefore(b,ref||null)}}
 sprLoadAll();
+
+/* ================= SUONI TATTILI («ASMR») =================
+   Ogni cosa che tocchi ha il suo suono, ravvicinato e morbido: la valvola scatta e stride, la pinza morde,
+   la carta fruscia, il vetro tintinna, i guanti schioccano, la cerniera sale, il lucchetto fa clic.
+   Tutto è sintetizzato sul momento con Web Audio (rumore filtrato, risonanze, grani): nessun file audio.
+   Ogni colpo ha piccole variazioni di altezza e di posizione stereo, così non suona mai identico.
+   Segue l'interruttore Audio del menu. */
+const ASMR={id:null,dur:0,tok:0,done:-1,fin:false,skip:0,buf:null,n:0};
+function aCtx(){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running')return null;if(!ASMR.buf){const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;ASMR.buf=b;ASMR.bus=c.createGain();ASMR.bus.gain.value=6;ASMR.bus.connect(SFX.g)}return c}
+const aR=(a,b)=>a+Math.random()*(b-a);
+function aOut(c,pan){const g=c.createGain();g.gain.value=ASMR.trim||1;if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=pan!=null?pan:aR(-.28,.28);g.connect(p);p.connect(ASMR.bus);g._p=p}else g.connect(ASMR.bus);return g}
+function aFree(nodes,ms){setTimeout(()=>nodes.forEach(n=>{try{n.disconnect()}catch(e){}}),ms)}
+/* rumore filtrato: d durata, f (→ f1) frequenza, q, v volume, t ritardo, a attacco, type del filtro */
+function aN(o){const c=aCtx();if(!c)return;const at=c.currentTime+(o.t||0),s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),out=aOut(c,o.pan),r=aR(.94,1.06);s.buffer=ASMR.buf;f.type=o.type||'bandpass';f.frequency.setValueAtTime(o.f*r,at);if(o.f1)f.frequency.exponentialRampToValueAtTime(o.f1*r,at+o.d);f.Q.value=o.q||1;
+ g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(o.v,at+(o.a||.004));g.gain.exponentialRampToValueAtTime(.0001,at+o.d);s.connect(f);f.connect(g);g.connect(out);s.start(at,Math.random()*1.5,o.d+.05);aFree([s,f,g,out,out._p||out],((o.t||0)+o.d+.3)*1000)}
+/* risonanza: f (→ f1) con parziali p, d decadimento, w forma d'onda */
+function aP(o){const c=aCtx();if(!c)return;const at=c.currentTime+(o.t||0),out=aOut(c,o.pan),r=aR(.97,1.03),all=[out,out._p||out];(o.p||[1]).forEach((m,i)=>{const os=c.createOscillator(),g=c.createGain(),d=o.d/(1+i*.55);os.type=o.w||'sine';os.frequency.setValueAtTime(o.f*m*r,at);if(o.f1)os.frequency.exponentialRampToValueAtTime(o.f1*m*r,at+d);
+  g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(o.v/(1+i*.75),at+(o.a||.003));g.gain.exponentialRampToValueAtTime(.0001,at+d);os.connect(g);g.connect(out);os.start(at);os.stop(at+d+.03);all.push(os,g)});aFree(all,((o.t||0)+o.d+.3)*1000)}
+/* n grani distribuiti su span secondi, con un po' di irregolarità */
+function aG(n,span,fn,t0=0){for(let i=0;i<n;i++)fn(t0+span*(i+aR(-.3,.3))/n,i/n)}
+const AK={
+ /* ---- impianto ---- */
+ valve(d){const T=Math.max(.5,d||0);aN({d:T,f:760,f1:520,q:.8,v:.03,a:.06});aP({f:540,f1:640,d:T*.85,v:.01,w:'triangle',a:.08});aG(Math.round(T*9),T*.92,t=>aN({d:.018,f:1900,q:6,v:.065,t:Math.max(0,t)}));aN({d:.1,f:170,q:1,v:.17,t:T,type:'lowpass'});aP({f:1450,p:[1,2.76],d:.11,v:.028,t:T})},
+ clamp(d){const T=Math.max(.32,d||0);aP({f:900,f1:1500,d:.13,v:.018,w:'triangle'});aP({f:1050,f1:1650,d:.11,v:.014,w:'triangle',t:T*.45});aN({d:T,f:420,q:.7,v:.02,a:.05});aP({f:2900,p:[1,1.47,2.09],d:.09,v:.055,t:T});aN({d:.03,f:4200,q:2,v:.085,t:T});aN({d:.05,f:240,v:.08,t:T+.01,type:'lowpass'})},
+ knock(){for(const t of[0,.17]){aP({f:236,p:[1,2.6,4.1],d:.17,v:.065,w:'triangle',t});aN({d:.012,f:2600,q:3,v:.05,t})}},
+ lock(){aP({f:2500,p:[1,1.9],d:.05,v:.06});aN({d:.014,f:3600,q:4,v:.06});aP({f:1700,p:[1,2.2],d:.06,v:.05,t:.1});aN({d:.03,f:320,v:.09,t:.1,type:'lowpass'});aG(4,.22,t=>aP({f:aR(4200,6400),p:[1,1.52],d:.12,v:.016,t}),.22)},
+ door(){aN({d:.09,f:260,v:.17,type:'lowpass'});aP({f:900,p:[1,2.4,3.7],d:.2,v:.028});aP({f:620,f1:760,d:.16,v:.012,w:'triangle',t:.08});aN({d:.05,f:1800,q:2,v:.04,t:.2})},
+ sw(){aN({d:.05,f:380,v:.15,type:'lowpass'});aP({f:1700,p:[1,2.3],d:.06,v:.035});aN({d:.012,f:2800,q:4,v:.05,t:.06})},
+ estop(){aN({d:.09,f:300,v:.26,type:'lowpass'});aP({f:600,p:[1,1.8],d:.12,v:.05,w:'triangle'});aN({d:.016,f:2400,q:4,v:.08,t:.05})},
+ btn(){aN({d:.014,f:2100,q:4,v:.07});aN({d:.03,f:300,v:.07,type:'lowpass'});aN({d:.02,f:1500,q:4,v:.045,t:.08})},
+ scale(){aN({d:.07,f:180,v:.1,type:'lowpass'});aP({f:1950,d:.06,v:.028,t:.12});aN({d:.01,f:3800,q:5,v:.035,t:.03})},
+ drum(){aN({d:.13,f:110,v:.2,type:'lowpass'});aP({f:330,p:[1,2.3,3.9,5.1],d:.55,v:.05});aN({d:.16,f:1500,f1:900,q:1.2,v:.03,t:.05,a:.04})},
+ water(){aN({d:1.6,f:2600,q:.4,v:.075,a:.2});aN({d:1.5,f:700,q:.5,v:.04,a:.25});aG(8,1.2,t=>aP({f:aR(500,1300),f1:aR(900,2000),d:.05,v:.02,t}),.1)},
+ /* ---- materiali ---- */
+ paper(){aG(6,.32,t=>aN({d:aR(.03,.075),f:aR(3200,7000),q:.6,v:.045,t:Math.max(0,t),type:'highpass',a:.008}));aN({d:.05,f:500,q:.8,v:.03,t:.05})},
+ pen(){for(let i=0;i<3;i++)aN({d:aR(.09,.13),f:2500,f1:aR(3400,4200),q:2.5,v:.05,t:i*.14,a:.012});aN({d:.02,f:400,v:.07,t:.46,type:'lowpass'});aN({d:.01,f:3000,q:4,v:.04,t:.46})},
+ sticker(){aG(14,.38,(t,k)=>aN({d:.03,f:1800+k*4700,q:1.4,v:.04,t:Math.max(0,t),a:.004}));aN({d:.07,f:220,v:.12,t:.46,type:'lowpass'});aN({d:.05,f:2600,q:.7,v:.025,t:.47,type:'highpass'})},
+ glass(){aP({f:3150,p:[1,1.71,2.42,3.3],d:.34,v:.05});aN({d:.02,f:6000,q:1,v:.045});aG(5,.24,t=>aN({d:.016,f:2200,q:4,v:.03,t}),.14)},
+ liquid(){aG(7,.42,t=>{const f=aR(350,950);aP({f,f1:f*1.6,d:.055,v:.035,t:Math.max(0,t)})});aN({d:.42,f:5200,q:.6,v:.018,type:'highpass',a:.08})},
+ sample(){AK.glass();setTimeout(AK.liquid,260)},
+ powder(d){const T=Math.max(.7,d||0);aN({d:T,f:5200,q:.5,v:.05,a:.14});aN({d:T*.9,f:1600,q:.6,v:.02,a:.2});aG(8,T*.5,t=>aN({d:aR(.02,.05),f:aR(2500,5000),q:.8,v:.04,t:Math.max(0,t),type:'highpass'}));aN({d:.1,f:150,v:.12,t:T,type:'lowpass'})},
+ /* ---- DPI ---- */
+ fabric(){aN({d:.22,f:500,f1:1400,q:.6,v:.06,a:.06});aN({d:.2,f:1300,f1:520,q:.6,v:.05,a:.05,t:.2})},
+ zip(){aG(26,.34,(t,k)=>aN({d:.012,f:1500+k*3700,q:3,v:.034,t:Math.max(0,t)}));aN({d:.014,f:2600,q:4,v:.05,t:.37})},
+ zipfab(){AK.fabric();setTimeout(AK.zip,330)},
+ shoes(){for(const t of[0,.3]){aN({d:.1,f:120,v:.19,t,type:'lowpass'});aN({d:.03,f:1700,q:1.5,v:.03,t})}aG(5,.2,t=>aN({d:.03,f:aR(2500,4500),q:1,v:.025,t}),.42)},
+ helmet(){aP({f:410,p:[1,2.07,3.2],d:.13,v:.085,w:'triangle'});aN({d:.03,f:700,q:1,v:.06});aG(5,.2,t=>aN({d:.012,f:3000,q:5,v:.05,t}),.2)},
+ goggles(){for(const t of[0,.13])aP({f:1900,p:[1,1.6],d:.035,v:.05,t});aN({d:.1,f:3800,q:1,v:.018,t:.03,a:.03})},
+ glove(){aP({f:280,f1:820,d:.2,v:.028,w:'triangle',a:.03});aN({d:.18,f:2200,q:.8,v:.022,a:.05});aN({d:.035,f:2400,v:.12,t:.24,type:'highpass'});aP({f:700,f1:420,d:.05,v:.04,t:.24})},
+ glove2(){AK.glove();setTimeout(AK.glove,330)},
+ rubber(){aP({f:210,f1:520,d:.28,v:.035,w:'triangle',a:.04});aP({f:260,f1:640,d:.24,v:.03,w:'triangle',a:.04,t:.3});aN({d:.05,f:900,v:.13,t:.6,type:'lowpass'});aN({d:.03,f:1900,q:1.2,v:.06,t:.6})},
+ mask(){for(const t of[0,.16])aP({f:190,f1:150,p:[1,2,3],d:.17,v:.04,w:'triangle',t});aG(3,.16,t=>aN({d:.04,f:aR(3000,5500),q:.7,v:.03,t,type:'highpass'}),.05)},
+ crinkle(){aG(13,.5,t=>aN({d:aR(.015,.04),f:aR(4000,8500),q:.7,v:.05,t:Math.max(0,t),type:'highpass'}));aN({d:.4,f:900,q:.5,v:.02,a:.1})},
+ blower(){aN({d:.012,f:2600,q:4,v:.05});aP({f:90,f1:250,d:1.0,v:.03,w:'triangle',a:.25});aN({d:1.15,f:1200,f1:2700,q:.5,v:.04,a:.45,t:.05})},
+ flex(){aP({f:160,f1:92,p:[1,1.5],d:.3,v:.05,w:'triangle'});aN({d:.014,f:2300,q:4,v:.05,t:.28})},
+ flap(){aN({d:.25,f:600,v:.09,a:.05,type:'lowpass'});aN({d:.22,f:520,v:.07,a:.05,t:.24,type:'lowpass'});aN({d:.014,f:2700,q:4,v:.055,t:.5})},
+ device(){aN({d:.012,f:2800,q:4,v:.05});aP({f:2400,d:.07,v:.03,t:.08});aP({f:3200,d:.09,v:.03,t:.18})},
+ /* ---- schermi e fogli ---- */
+ tap(){aN({d:.03,f:260,v:.11,type:'lowpass'});aN({d:.012,f:3400,q:3,v:.028})},
+ key(){aN({d:.012,f:3200,q:5,v:.05});aN({d:.025,f:500,v:.05,type:'lowpass'})},
+ tick(){aN({d:.008,f:4200,q:6,v:.045})},
+ sheet(){aN({d:.16,f:900,f1:2200,q:.5,v:.022,a:.05})},
+ okk(){aN({d:.012,f:3000,q:5,v:.04});aP({f:1320,p:[1,2.01],d:.22,v:.022,t:.03});aP({f:1760,d:.26,v:.016,t:.12})},
+ deny(){for(const t of[0,.13])aN({d:.06,f:190,v:.13,t,type:'lowpass'});aP({f:210,f1:170,d:.16,v:.03,w:'triangle'})}};
+const AMAP={mv:'valve',util:'valve',vp:'valve',gnd:'clamp',tag:'paper',sifo:'paper',saf:'paper',loto:'lock',cal:'sticker',insp:'knock',smp:'sample',sg:'glass',lab:'glass',ppe:'door',lot:'drum',drum:'drum',drums:'drum',bag:'powder',seed:'powder',cat:'powder',bal:'scale',hood:'sw',pan:'tap',dcs:'key',cs:'btn',lift:'btn',estop:'estop',shower:'water'};
+const APPE={tuta:'zipfab',scarpe:'shoes',casco:'helmet',occhiali:'goggles',guanti:'glove',gasdet:'device',mono:'crinkle',resp:'mask',papr:'blower',guanti2:'glove2',visiera:'flex',gchim:'rubber',grembiule:'flap'};
+/* bilanciamento: i tocchi dell'interfaccia sono brevissimi e vanno alzati, gli schiocchi dei guanti abbassati */
+const AV={tap:2.6,key:2.8,tick:3.2,sheet:2.6,btn:2.8,zip:2.6,shoes:2.6,pen:2.2,scale:1.7,fabric:1.7,zipfab:1.7,flap:1.7,device:1.5,deny:1.6,okk:1.4,sticker:1.6,blower:1.5,liquid:1.3,valve:1.4,glove:.7,glove2:.6};
+function aPlay(k,d){if(!aCtx())return false;const f=AK[k]||AK.tap;ASMR.trim=AV[AK[k]?k:'tap']||1;try{f(d||0)}catch(e){}ASMR.trim=1;ASMR.n++;ASMR.lastK=k;return true}
+function aKind(id){const k=String(id).split(':')[0];return AMAP[k]||null}
+/* ---- agganci: il suono generico «click» diventa quello dell'oggetto toccato ---- */
+{const sfx0=sfx,use0=gmUse,job0=typeof jobStart==='function'?jobStart:null;
+ sfx=function(k){if(k==='click'||k==='valve'){if(performance.now()-ASMR.skip<45)return;if(ASMR.id){if(ASMR.fin||ASMR.done===ASMR.tok)return;ASMR.done=ASMR.tok;const kind=aKind(ASMR.id);if(kind){if(!aPlay(kind,ASMR.dur))sfx0(k);return}if(/^(mess|npc)$/.test(String(ASMR.id).split(':')[0]))return sfx0('radio')}if(!aPlay(k==='valve'?'valve':'tap'))sfx0(k);return}
+  if(k==='ok'){if(!aPlay('okk'))sfx0(k);return}if(k==='deny'){if(!aPlay('deny'))sfx0(k);return}sfx0(k)};
+ gmUse=function(id){ASMR.id=id;ASMR.dur=0;ASMR.tok++;try{return use0(id)}finally{ASMR.id=null}};
+ if(job0)jobStart=function(id,dur,fn){if(FXS.job)return job0(id,dur,fn);const pid=ASMR.id;ASMR.id=id;ASMR.dur=dur;ASMR.tok++;try{return job0(id,dur,function(){const p2=ASMR.id;ASMR.id=id;ASMR.fin=true;try{return fn&&fn.apply(this,arguments)}finally{ASMR.id=p2;ASMR.fin=false}})}finally{ASMR.id=pid;ASMR.dur=0}};
+ /* interfaccia: ogni tipo di comando ha il suo tocco */
+ document.addEventListener('click',e=>{if(!aCtx()||!e.target.closest)return;const el=e.target.closest('[data-p],button,.opt,label,summary,input,select,[data-sel],#phases li');if(!el||el.closest('#hsl,#prompt'))return;const tx=(el.textContent||'').slice(0,60);let k='tap';
+  if(el.dataset&&el.dataset.p)k=APPE[el.dataset.p]||'fabric';
+  else if(el.matches('input[type=checkbox],input[type=radio],select')||el.closest('#spd'))k='tick';
+  else if(/firm|unterschr|unterzeich|sign/i.test(tx))k='pen';
+  else if(/etichett|etikett/i.test(tx))k='sticker';
+  else if(el.closest('#side'))k='key';
+  else if(el.closest('#brw'))k=el.matches('input')?'tick':'paper';
+  else if(el.id==='tabbtn'||el.id==='cx'||el.closest('.cx'))k='sheet';
+  else if(el.classList.contains('big'))k='btn';
+  aPlay(k);ASMR.skip=performance.now()},true)}
+window.ASMRDBG={aPlay,AK,ASMR,SFX,sfxInit};
+
+/* ================= INGRESSO DIRETTO: SI GIOCA SUBITO =================
+   Prima c'era un modulo d'iscrizione: profilo, otto lezioni, pacchetti, modalità, prerequisiti. Passava la voglia.
+   Adesso: un tasto. «Gioca» ti mette nello spogliatoio con la prossima missione, guidata, senza blocchi.
+   Il reparto, le procedure e i controlli sono identici; cambia solo quanta burocrazia c'è prima di entrare.
+   Il percorso con qualifiche (Accademia) resta, ma è una scelta e non una porta chiusa. */
+const GTA={k:'pharma-gta-v1',nk:'pharma-gta-next',order:['m1','m2','m3','m4','m5','full'],lvl:0,saved:null,fresh:false};
+function gtaStore(){try{const s=JSON.parse(localStorage.getItem(GTA.k)||'{}');return s&&typeof s==='object'&&!Array.isArray(s)?s:{}}catch(e){return {}}}
+function gtaSave(s){try{localStorage.setItem(GTA.k,JSON.stringify(s))}catch(e){}}
+function gtaNext(){const d=gtaStore().done||{};return GTA.order.find(m=>!d[m])||'full'}
+function gtaLabel(m){return m.id==='full'?acL('Lotto completo','Ganze Charge'):acL('Missione','Mission')+' '+(GTA.order.indexOf(m.id)+1)}
+const gtaNarrow=()=>matchMedia('(max-width:700px)').matches,gtaTouch=()=>matchMedia('(pointer:coarse)').matches;
+
+/* ---------- schermata del titolo ---------- */
+function gtaMenu(saved){GTA.saved=saved;const el=$('#modal'),d=gtaStore().done||{},nd=GTA.order.filter(m=>d[m]).length;let view='home';
+ function home(){const m=MIS.find(x=>x.id===gtaNext());
+  return `<div class="gt-logo"><i>Pharma</i><b>Simulator</b><span>${acL('Reparto API · sintesi del paracetamolo','API-Betrieb · Paracetamol-Synthese')}</span></div>
+  <div class="gt-act">${!W3.ok?`<p class="gt-warn">${acL('Grafica 3D non disponibile su questo dispositivo.','3D-Grafik auf diesem Gerät nicht verfügbar.')}</p>`:''}
+   ${saved?`<button class="gt-play" id="gt-res"><b>${acL('Continua','Weiter')}</b><small>${esc(saved)}</small></button>`:''}
+   <button class="gt-play ${saved?'alt':''}" id="gt-go" ${W3.ok?'':'disabled'}><b>${saved?acL('Nuovo turno','Neue Schicht'):acL('Gioca','Spielen')}</b><small>${esc(gtaLabel(m))} · ${esc(t(m.n))}${m.id!=='full'?' · '+esc(t(m.dur)):''}</small></button>
+   <div class="gt-links"><button id="gt-mis">${acL('Missioni','Missionen')} <em>${nd}/6</em></button><button id="gt-ac">${acL('Accademia','Akademie')}</button></div></div>`}
+ function list(){return `<div class="gt-panel"><div class="gt-ph"><button id="gt-back" aria-label="${acL('Indietro','Zurück')}">←</button><b>${acL('Scegli la missione','Mission wählen')}</b></div>
+   <div class="gt-lv" role="group">${[0,1,2].map(i=>`<button data-lvl="${i}" aria-pressed="${GTA.lvl===i}">${esc(t(LVL[i][0]))}</button>`).join('')}</div><p class="gt-lvd">${esc(t(LVL[GTA.lvl][1]))}</p>
+   <div class="gt-list">${GTA.order.map((id,i)=>{const m=MIS.find(x=>x.id===id);return `<button class="gt-m ${d[id]?'done':''}" data-mid="${id}" ${W3.ok?'':'disabled'}><i>${String(i+1).padStart(2,'0')}</i><span><b>${esc(t(m.n))}</b><small>${esc(t(m.dur))}</small></span><em>${d[id]?'✓':'▶'}</em></button>`}).join('')}</div></div>`}
+ function draw(){el.innerHTML=`<div class="gt ${view}"><div class="gt-bar"><span>GMP · Batch · API</span><span class="gt-lang"><button data-l="it" aria-pressed="${LANG==='it'}">IT</button><button data-l="de" aria-pressed="${LANG==='de'}">DE</button></span></div>
+  <div class="gt-mid">${view==='home'?home():list()}</div><p class="gt-foot">${acL('Ambiente didattico · processo e dati generici e pubblici, nessun dato aziendale','Lernumgebung · generischer Prozess, öffentliche Daten, keine Firmendaten')}</p></div>`;
+  $$('#modal [data-l]').forEach(b=>b.onclick=()=>{setLang(b.dataset.l);draw()});
+  if(view==='home'){$('#gt-go').onclick=()=>gtaStart(gtaNext(),0);if($('#gt-res'))$('#gt-res').onclick=()=>{gmResume();gtaAfter()};$('#gt-mis').onclick=()=>{view='list';draw()};$('#gt-ac').onclick=()=>trMenu(saved)}
+  else{$('#gt-back').onclick=()=>{view='home';draw()};$$('#modal [data-lvl]').forEach(b=>b.onclick=()=>{GTA.lvl=+b.dataset.lvl;draw()});$$('#modal [data-mid]').forEach(b=>b.onclick=()=>gtaStart(b.dataset.mid,GTA.lvl))}}
+ draw();el.hidden=false;
+ /* «Prossima missione» dal rapporto: dopo il ricaricamento si entra direttamente */
+ let nx=null;try{nx=JSON.parse(localStorage.getItem(GTA.nk)||'null');localStorage.removeItem(GTA.nk)}catch(e){}
+ if(nx&&W3.ok&&MIS.some(m=>m.id===nx.mid)){el.innerHTML='<div class="gt wait"></div>';setTimeout(()=>gtaStart(nx.mid,[0,1,2].includes(nx.lvl)?nx.lvl:0),60)}}
+gmMenu=function(saved){gtaMenu(saved)};
+
+/* ---------- partenza: niente schede, il reparto davanti ---------- */
+function gtaStart(mid,lvl){if(!W3.ok)return;GM.training=false;GM.trainingVersion=TR_VERSION;GM.trainingRecorded=false;GTA.fresh=true;let ok;try{ok=gmStart(mid,lvl,gtaStore().name||'OP1')}finally{GTA.fresh=false}if(ok===false)return;gtaAfter(true)}
+function gtaAfter(fresh){if(W3.spin){W3.spin=false;setView('fp')}gmTablet(false);if(fresh)gtaSplash()}
+function gtaSplash(){let s=$('#gt-splash');if(!s){s=document.createElement('div');s.id='gt-splash';$('#stage').appendChild(s)}const m=GM.mis;s.innerHTML=`<small>${esc(gtaLabel(m))}${m.id!=='full'?' · '+esc(t(m.dur)):''} · ${esc(t(LVL[GM.lvl][0]))}</small><b>${esc(t(m.n))}</b>`;s.classList.remove('on');void s.offsetWidth;s.classList.add('on')}
+function gtaHint(){let h=$('#gt-hint');if(!h){h=document.createElement('div');h.id='gt-hint';$('#stage').appendChild(h)}
+ h.innerHTML=gtaTouch()?`<span><i class="j"></i>${acL('cammina','gehen')}</span><span><i class="d"></i>${acL('trascina per guardare','ziehen: umsehen')}</span><span><i class="u"></i>${acL('tocca i cerchi per usare','Kreise antippen: benutzen')}</span>`
+  :`<span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>${acL('cammina','gehen')}</span><span><kbd>🖱</kbd>${acL('trascina per guardare','ziehen: umsehen')}</span><span><kbd class="y">E</kbd>${acL('usa','benutzen')}</span><span><kbd>Tab</kbd>Tablet</span><span><kbd>M</kbd>${acL('impianto','Anlage')}</span>`;
+ h.classList.add('on');clearTimeout(GTA.ht);GTA.ht=setTimeout(()=>h.classList.remove('on'),12000)}
+{const ci0=cardIntro;cardIntro=function(){if(GTA.fresh){gtaHint();return}ci0()}}
+
+/* ---------- l'obiettivo resta sempre a schermo: quando il prossimo gesto è sul tablet lo dice ---------- */
+{const wt0=wayTick;wayTick=function(){wt0();const el=$('#way'),tb=$('#tabbtn'),app=$('#app');if(!el.hidden){if(el.classList.contains('tab')){el.classList.remove('tab');tb.classList.remove('pulse')}return}
+  const on=GM.started&&!GM.over&&VIEW==='fp'&&!PL.sg&&guided()&&gmCurQ&&!app.classList.contains('tab-on')&&!app.classList.contains('dcs-on'),txt=on?gmWayText():'';
+  if(!txt){if(el.classList.contains('tab')){el.classList.remove('tab');tb.classList.remove('pulse')}return}
+  el.hidden=false;el.classList.add('tab');tb.classList.add('pulse');const sig='gt|'+txt;if(el.dataset.s!==sig){el.dataset.s=sig;el.innerHTML=`<svg viewBox="0 0 24 24"><rect x="5" y="2.5" width="14" height="19" rx="2.5" fill="none" stroke="#171b1f" stroke-width="2"/><path d="M9 8h6M9 12h6M9 16h3" stroke="#171b1f" stroke-width="2" stroke-linecap="round"/></svg><span>${esc(txt)}</span><small>Tablet</small>`}};
+ $('#way').addEventListener('click',()=>{if($('#way').classList.contains('tab'))gmTablet(true)})}
+
+/* ---------- fine missione: si va avanti con un tocco ---------- */
+{const rep0=gmReport;gmReport=function(){rep0();try{const done=SIM.stepI>=GM.end,s=gtaStore(),i=GTA.order.indexOf(GM.mis.id),nid=done?GTA.order[i+1]:GM.mis.id,box=$('#modal .mbtn');
+   if(done){(s.done||(s.done={}))[GM.mis.id]=1;gtaSave(s)}
+   if(box&&$('#rnew')){$('#rnew').textContent='Menu';$('#rnew').classList.remove('big');if(nid){const nm=MIS.find(m=>m.id===nid),b=document.createElement('button');b.className='b big acc';b.id='gt-next';b.textContent=(done?acL('Prossima missione','Nächste Mission')+' · '+t(nm.n):acL('Riprova la missione','Mission wiederholen'))+' →';
+     b.onclick=()=>{try{localStorage.removeItem(SK3);localStorage.setItem(GTA.nk,JSON.stringify({mid:nid,lvl:GM.lvl}))}catch(e){}location.reload()};box.appendChild(b)}}}catch(e){}};report=gmReport}
+
+/* ---------- telefono: la velocità è un solo tasto che cicla ---------- */
+$('#spd').addEventListener('click',e=>{if(!gtaNarrow())return;const b=e.target.closest('button');if(!b)return;e.stopPropagation();const L=[.1667,1,5,20,60,0],cur=SIM.paused?0:SIM.speed,i=L.findIndex(v=>Math.abs(v-cur)<.01);setSpeed(L[(i+1)%L.length])},true);
+addEventListener('pointerdown',()=>{if(GM.started&&typeof sfxInit==='function')sfxInit()},{passive:true});
+
+/* ---------- la schermata del titolo lascia vedere il reparto; dall'Accademia si torna indietro ---------- */
+function gtaTitle(){const m=$('#modal'),on=!!m.querySelector('.gt');m.classList.toggle('gt-on',on);$('#app').classList.toggle('gt-title',on&&!m.hidden)}
+new MutationObserver(()=>{const m=$('#modal');gtaTitle();const h=m.querySelector('.ac-head');if(h&&!m.querySelector('#gt-acback')&&!GM.started){const b=document.createElement('button');b.id='gt-acback';b.type='button';b.textContent='← '+acL('Gioca subito','Sofort spielen');b.onclick=()=>gtaMenu(GTA.saved);h.prepend(b)}}).observe($('#modal'),{childList:true,attributes:true,attributeFilter:['hidden']});
+window.GTADBG={GTA,gtaStart,gtaStore,gtaNext};
 
 gmBoot();
 }
