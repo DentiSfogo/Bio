@@ -181,7 +181,16 @@ const WHY={
  J5:['Lo stato “da pulire” impedisce di usare l’equipment prima della pulizia.','Der Status „zu reinigen“ verhindert, dass das Equipment vor der Reinigung benutzt wird.'],
  J6:['QA rilascia il lotto solo con un batch record completo e verificato.','QA gibt die Charge nur mit vollständigem und geprüftem Batch Record frei.']};
 /* passaggi completi di una riga: specifici + generici (controlli, attese, campioni, firme) */
-function guideOf(s){const L=(GD[s.id]||[]).slice();
+function guideOf(s){let L=(GD[s.id]||[]).slice();
+ if(typeof FLD!=='undefined'&&FLD.on){const f=FTASK[s.id]||{},fq=q=>({it:q.it,get de(){return t(q.it)},ok:q.ok,a:q.hs?'hs:'+q.hs:null,fld:1});
+  L=f.skipGD?[]:L.filter(q=>!q.a||!/^(charge:(pNP|cat|dit|crude|carb|seed)|weigh:|hood|vready|drums|qc)/.test(q.a)).map(q=>q.a&&q.a.startsWith('sel:')?Q(`Apri l’HMI di ${q.eq}: dal pannello locale accanto all’apparecchio oppure dalla stazione DCS in sala controllo`,`HMI von ${q.eq} öffnen: am Vor-Ort-Panel neben dem Apparat oder an der DCS-Station in der Leitwarte`,()=>selEq===q.eq&&canOperate(q.eq)&&$('#app').classList.contains('dcs-on'),'hs:pan:'+q.eq,q.eq):q);
+  L=[...(f.pre||[]).map(fq),...L,...(f.post||[]).map(fq)];
+  if(s.chk)L.push(Q('Le voci dell’elenco si spuntano quando fai il controllo sul posto; quelle che restano le spunti tu (N/A solo con giustificazione)','Die Punkte der Liste werden abgehakt, wenn du die Kontrolle vor Ort machst; die übrigen hakst du selbst ab (N/A nur mit Begründung)',()=>s.ck.every(Boolean)));
+  if(s.hold)L.push(Q(`Mantieni la condizione “${s.hold.lbl}” per ${s.hold.min} min. Per non aspettare premi “Avanza fino a riga completa”`,`Bedingung „${t(s.hold.lbl)}“ ${s.hold.min} min halten. Um nicht zu warten, „Vorspulen bis Zeile erfüllt“ drücken`,()=>s.ht>=s.hold.min));
+  if(s.ipc)L.push(Q('Aspetta il risultato del laboratorio (tablet, scheda Campioni). Se non è conforme, prosegui il processo e ripeti il campione','Laborresultat abwarten (Tablet, Reiter Proben). Ist es nicht konform, Prozess weiterführen und Probe wiederholen',()=>!!(s.ipcS&&s.ipcS.res&&s.ipcS.res.ok)));
+  if(s.ent)L.push(Q(`Leggi il valore e scrivilo nel campo “${s.ent[0]}”, poi Registra`,`Wert ablesen und im Feld „${t(s.ent[0])}“ eintragen, dann Erfassen`,()=>s.entV!=null,'ent'));
+  L.push(Q('Quando tutto è verde firma sul tablet con “Firma operatore”','Wenn alles grün ist, auf dem Tablet mit „Visum Operator“ visieren',()=>!!s.op1||s.done,'sgO'));
+  if(s.ver)L.push(Q('Chiama il collega per la verifica a 4 occhi: viene da te, controlla e firma','Kollegen für die 4-Augen-Kontrolle rufen: er kommt zu dir, kontrolliert und visiert',()=>s.done,'sgV'));return L}
  if(s.chk)L.push(Q('Controlla sul posto e spunta le voci dell’elenco qui sotto (N/A solo con giustificazione)','Vor Ort prüfen und die Punkte in der Liste unten abhaken (N/A nur mit Begründung)',()=>s.ck.every(Boolean)));
  if(s.hold)L.push(Q(`Mantieni la condizione “${s.hold.lbl}” per ${s.hold.min} min: il timer si riempie da solo. Per non aspettare premi “Avanza fino a riga completa”`,`Bedingung „${t(s.hold.lbl)}“ ${s.hold.min} min halten: der Timer füllt sich selbst. Um nicht zu warten, „Vorspulen bis Zeile erfüllt“ drücken`,()=>stepReady(s)));
  if(s.ipc)L.push(Q('Premi “Preleva campione”: il laboratorio risponde dopo qualche minuto. Se non è conforme, aspetta e preleva di nuovo','„Probe ziehen“ drücken: das Labor antwortet nach einigen Minuten. Ist sie nicht konform, warten und neu ziehen',()=>!!(s.ipcS&&s.ipcS.res&&s.ipcS.res.ok),'smp'));

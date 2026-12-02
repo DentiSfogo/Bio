@@ -1,0 +1,24 @@
+#!/usr/bin/env node
+/* Assembla i moduli di sim/ in file unici.
+   node build.js
+   → index.html            three.js incluso: un solo file, funziona offline e in intranet
+   → index-cdn.html        three.js da CDN (file più leggero)                                  */
+const fs=require('fs'),path=require('path');
+const D=path.join(__dirname,'sim'),V=path.join(__dirname,'vendor');
+const MODS=[['I18N','i18n.js'],['ENGINE','engine.js'],['STEPS','steps.js'],['DCS','dcs.js'],['GUIDE','guide.js'],
+ ['FIELD','field.js'],['EVENTS','events.js'],['INSPECTOR','inspector.js'],['MANUAL','manual.js'],
+ ['UI','ui.js'],['GAME','game.js'],['SCENE','scene.js'],['WORLD','world.js'],['AUDIO','audio.js']];
+let h=fs.readFileSync(path.join(D,'shell.html'),'utf8');
+for(const [k,f] of MODS){const p=path.join(D,f);const src=fs.existsSync(p)?fs.readFileSync(p,'utf8'):'';
+ if(!h.includes('/*'+k+'*/'))throw new Error('segnaposto mancante: '+k);h=h.split('/*'+k+'*/').join(src)}
+fs.writeFileSync(path.join(__dirname,'index-cdn.html'),h);
+const inl=f=>'<script>\n'+fs.readFileSync(path.join(V,f),'utf8').replace(/<\/script/gi,'<\\/script')+'\n</script>';
+const off=h.replace(/<script src="[^"]*three\.min\.js"><\/script>/,()=>'<!-- three.js r128 · licenza MIT · vendor/LICENSE-three.txt -->\n'+inl('three.min.js'))
+ .replace(/<script src="[^"]*OrbitControls\.js"><\/script>/,()=>inl('OrbitControls.js'))
+ .replace(/<script src="[^"]*RoomEnvironment\.js"><\/script>/,()=>inl('RoomEnvironment.js'));
+if(/<script src=/.test(off))throw new Error('script esterni rimasti nella build offline');
+fs.writeFileSync(path.join(__dirname,'index.html'),off);
+/* controllo di sintassi dello script principale */
+const m=h.match(/<script>\s*\{[\s\S]*\}\s*<\/script>\s*<\/body>/);
+if(m){const js=m[0].replace(/^<script>/,'').replace(/<\/script>\s*<\/body>$/,'');try{new Function(js)}catch(e){console.error('ERRORE DI SINTASSI:',e.message);process.exit(1)}}
+console.log('index.html',(off.length/1024|0)+' kB · index-cdn.html',(h.length/1024|0)+' kB')

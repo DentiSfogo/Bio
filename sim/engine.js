@@ -1,7 +1,7 @@
 /* ================= MOTORE DI PROCESSO ================= */
 const MW={pNP:139.11,pAP:109.13,APAP:151.16,Ac2O:102.09,AcOH:60.05,H2O:18.02};
 const CN={pNP:['p-Nitrofenolo','C₆H₅NO₃'],pAP:['p-Amminofenolo','C₆H₇NO'],APAP:['Paracetamolo','C₈H₉NO₂'],Ac2O:['Anidride acetica','C₄H₆O₃'],AcOH:['Acido acetico','C₂H₄O₂'],H2O:['Acqua','H₂O'],cat:['Catalizzatore Pd/C','Pd/C'],carb:['Carbone attivo','C'],dit:['Sodio ditionito','Na₂S₂O₄'],diac:['Impurezza diacetilata','C₁₀H₁₁NO₃'],col:['Prodotti colorati (ossidazione)','–']};
-const S_APAP=[[0,5,25,50,70,80,90,100],[6.5,7.5,14,22,33,38,44,52]];   // g di paracetamolo per kg di solvente (didattico)
+const S_APAP=[[0,5,10,15,20,25,30,50,70,80,90,100],[7.21,8.21,9.44,10.97,12.78,14.90,17.39,26,33,38,44,52]];   // g/kg d’acqua: 0–30 °C misurati (Granberg e Rasmuson, J. Chem. Eng. Data 1999, 44, 1391); da 50 °C in su ipotesi prudente del modello
 const S_PAP=[[0,20,40,60,80,95],[8,15,30,60,110,160]];           // g di p-amminofenolo per kg di solvente (didattico)
 const lerpT=(tab,T)=>{const xs=tab[0],ys=tab[1];if(T<=xs[0])return ys[0];for(let i=1;i<xs.length;i++)if(T<=xs[i]){const f=(T-xs[i-1])/(xs[i]-xs[i-1]);return ys[i-1]+f*(ys[i]-ys[i-1])}return ys[ys.length-1]};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -73,7 +73,7 @@ function oxid(v,dt){const pap=v.m.pAP||0;if(pap<0.05)return;if((v.m.dit||0)>0.02
 function busyTick(v,dt){const b=v.busy;if(b.held)return;b.left-=dt;
  if(b.kind==='inert'&&b.left<=0&&v.id==='Z1')FAULT.o2z1=false;
  if(b.kind==='inert'){const ph=Math.sin((b.dur-b.left)/b.dur*Math.PI*6);if(v.type==='dry')v.P=1013-850*Math.abs(ph);else if(v.type!=='cent')v.P=0.2+0.5*ph;if(b.left<=0){v.O2=v.hydro?0.4:2.0;if(v.type==='dry')v.P=1013;else if(v.type!=='cent'){v.P=0.2;v.Pset=0.2};log('info',`${v.id}: inertizzazione completata, O₂ ${v.O2.toFixed(1)} %`)}}
- if(b.kind==='leak'){v.Pset=6;if(b.left<=0){F.leak={drop:0.03};log('info',`${v.id}: prova di tenuta superata, calo di pressione 0,03 bar in 15 min`)}}
+ if(b.kind==='leak'){v.Pset=6;if(b.left<=0){if(typeof fldLeak==='function'&&fldLeak()){F.leak=null;log('dev',`${v.id}: prova di tenuta NON superata, calo di pressione 0,45 bar in 15 min: cercare la perdita`)}else{F.leak={drop:0.03};log('info',`${v.id}: prova di tenuta superata, calo di pressione 0,03 bar in 15 min`)}}}
  if(b.kind==='purge'){v.H2+=(0.3-v.H2)*Math.min(1,dt/4);v.P=0.2+0.4*Math.abs(Math.sin((b.dur-b.left)/b.dur*Math.PI*3));if(b.left<=0){v.H2=0.3;v.O2=0.4;v.P=0.2;v.Pset=0.2;log('info',`${v.id}: bonifica completata, H₂ nello spazio di testa 0,3 %`)}}
  if(b.kind==='peel'&&b.left<=0){const keep=Math.min(1,tot(v.m));const f=tot(v.m)>0?(tot(v.m)-keep)/tot(v.m):0;F.crude=take(v.m,f);F.crudeKg=tot(F.crude);log('info',`Z1: grezzo scaricato in sacchi, ${F.crudeKg.toFixed(1).replace('.',',')} kg umidi`)}
  if(b.left<=0)v.busy=null}
@@ -112,7 +112,7 @@ function reacTick(v,dt){const M=tot(v.m);
 }
 function filtTick(f,dt){f.T+=((f.heat?95:20)-f.T)*Math.min(1,dt/8);f.dp=0.05+(f.m.cat||0)*0.04+(f.m.carb||0)*0.12+((f.m.APAP||0)+(f.m.pAP||0))*0.08;
  if(f.dp>1.5)once('dp'+f.id,'alarm',`${f.id}: Δp ${f.dp.toFixed(1)} bar, filtro intasato`)}
-function filterPass(f,p,Tin){const Teff=f.T>=Tin-8?Tin-1:(Tin+f.T)/2;for(const k of['cat','carb']){if(p[k]){add(f.m,k,p[k]);p[k]=0}}
+function filterPass(f,p,Tin){const Teff=f.T>=Tin-8?Tin-1:(Tin+f.T)/2;const lk=typeof fieldLeakF==='function'?fieldLeakF(f.id):0;for(const k of['cat','carb']){if(p[k]){add(f.m,k,p[k]*(1-lk));p[k]*=lk}}
  const s=solvOf(p);for(const [k,tab] of[['APAP',S_APAP],['pAP',S_PAP]]){const mx=lerpT(tab,Teff)*s/1000;if((p[k]||0)>mx){const r=p[k]-mx;add(f.m,k,r);p[k]=mx;if(r>0.05)once('cr'+f.id,'dev',`${f.id}: il prodotto cristallizza nel filtro (troppo freddo): perdita di resa`)}}}
 function centTick(z,dt){if(z.busy)busyTick(z,dt);z.rpm+=(z.rpmSet-z.rpm)*Math.min(1,dt/1.5);
  if(FAULT.o2z1&&!z.busy){z.O2+=(9-z.O2)*Math.min(1,dt/8);if(z.O2>5&&z.rpmSet>0){z.rpmSet=0;if(E.R1.valve)E.R1.valve=false;log('alarm','Z1: ossigeno oltre 5 %, centrifuga in arresto: ripetere l’inertizzazione')}}
@@ -148,8 +148,8 @@ function transfers(dt){for(const id in ROUTE){const s=E[id];if(!s.valve){s.flow=
  if(M<0.05){s.valve=false;s.flow=0;log('info',`${id}: recipiente vuoto, valvola di fondo chiusa`);continue}
  const blk=routeBlock(id);if(blk){s.valve=false;s.flow=0;ilk(blk);continue}
  let rate=r.push?(s.P>=0.4?12*s.P:0):(id==='T1'?6:18);if(r.push&&s.P<0.4){s.flow=0;once('push'+id+Math.floor(SIM.t/30),'warn',`${id}: pressione di azoto insufficiente per spingere il trasferimento (≥ 0,5 barg)`);continue}
- if(r.via)rate*=clamp(1.6-E[r.via].dp,0.1,1);
- const dm=Math.min(M,rate*dt),part=take(s.m,dm/M),Tin=s[tKey(s)];if(r.via)filterPass(E[r.via],part,Tin);
+ if(r.via)rate*=clamp(1.6-E[r.via].dp,0.1,1);if(typeof fieldRouteFlow==='function')rate*=fieldRouteFlow(id);
+ const dm=Math.min(M,rate*dt),part=take(s.m,dm/M),Tin=s[tKey(s)];if(r.via)filterPass(E[r.via],part,Tin);if(typeof fieldTransfer==='function')fieldTransfer(id,part);
  if(id==='HY1'&&Tin<85)once('hyT','dev','Filtrazione del catalizzatore sotto 85 °C: il p-amminofenolo cristallizza');
  if(id==='R2'&&Tin<92)once('r2T','dev','Filtrazione a caldo con R2 sotto 92 °C');
  mixIn(E[r.to],part,Tin);s.flow=dm/dt;}}
@@ -161,7 +161,7 @@ function doseTick(dt){const d=E.D1,r=E.R1;if(!d.dosing||d.held){d.flow=0;return}
  const a=d.m.Ac2O||0;if(a<0.01){d.dosing=false;log('info','D1 vuoto: dosaggio completato');return}const dm=Math.min(a,d.rate*dt);d.m.Ac2O-=dm;mixIn(r,{Ac2O:dm},20);d.flow=dm/dt}
 
 /* ---------- avanzamento ---------- */
-function step(dt){SIM.t+=dt;feedTick(dt);doseTick(dt);transfers(dt);if(typeof alarmTick==='function')alarmTick(dt);
+function step(dt){SIM.t+=dt;feedTick(dt);doseTick(dt);transfers(dt);if(typeof alarmTick==='function')alarmTick(dt);if(typeof fieldTick==='function')fieldTick(dt,0);if(typeof eventTick==='function')eventTick(dt);
  for(const id in E){const v=E[id];if(v.type==='reac')reacTick(v,dt);else if(v.type==='filt')filtTick(v,dt);else if(v.type==='cent')centTick(v,dt);else if(v.type==='nut')nutTick(v,dt);else if(v.type==='dry')dryTick(v,dt)}
  stepsTick(dt)}
 function advance(min){let r=min;while(r>1e-9){const d=Math.min(0.2,r);step(d);r-=d}}
