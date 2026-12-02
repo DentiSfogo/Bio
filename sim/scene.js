@@ -7,8 +7,13 @@ function init3D(){
  R3D.shadowMap.enabled=true;R3D.shadowMap.type=THREE.PCFSoftShadowMap;R3D.localClippingEnabled=true;
  scene=new THREE.Scene();scene.background=new THREE.Color(0xd9dee2);scene.fog=new THREE.Fog(0xd9dee2,45,120);
  if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(R3D);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}
+ /* riflessi e luce d'ambiente da una HDRI vera di capannone (Poly Haven, CC0) */
+ const HAS=typeof ASSET!=='undefined';let HDRI=false;
+ if(HAS&&ASSET.env_warehouse_1k&&THREE.RGBELoader){try{const bin=atob(ASSET.env_warehouse_1k.split(',')[1]),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);const d=new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).parse(u.buffer);
+   const tx=new THREE.DataTexture(d.data,d.width,d.height,d.format,d.type);tx.encoding=THREE.RGBEEncoding;tx.minFilter=tx.magFilter=THREE.NearestFilter;tx.generateMipmaps=false;tx.flipY=true;tx.needsUpdate=true;const pm2=new THREE.PMREMGenerator(R3D);scene.environment=pm2.fromEquirectangular(tx).texture;tx.dispose();pm2.dispose();HDRI=true}catch(e){}}
+ const TL=new THREE.TextureLoader(),atx=(k,rx,ry,srgb)=>{const t=TL.load(ASSET[k]);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;if(srgb)t.encoding=THREE.sRGBEncoding;return t};
  cam=new THREE.PerspectiveCamera(38,1,.1,400);cam.position.set(8,15,40);ctl=new THREE.OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.target.set(-1,6.5,0);ctl.maxPolarAngle=P*.53;ctl.minDistance=2.5;ctl.maxDistance=85;
- scene.add(new THREE.HemisphereLight(0xffffff,0x7d868d,.5));const sun=new THREE.DirectionalLight(0xfff6ea,1.25);sun.position.set(14,32,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x7d868d,HDRI?.2:.5));if(HDRI)R3D.toneMappingExposure=.66;const sun=new THREE.DirectionalLight(0xfff6ea,1.25);sun.position.set(14,32,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
  Object.assign(sun.shadow.camera,{left:-26,right:26,top:22,bottom:-6,near:1,far:90});sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;scene.add(sun);
  /* --- texture --- */
  const ctex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(...rep);t.anisotropy=4;return t};
@@ -29,6 +34,8 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
  const WHITE=std(0xf4f5f6,{roughness:.35}),RED=std(0xb32020,{roughness:.4}),GRNP=std(0x4f8f5f,{roughness:.5}),BLUEW=std(0x2f6fb4,{roughness:.45}),N2C=std(0x8d969c,{roughness:.45}),H2C=std(0xb03a2e,{roughness:.45});
  const CAKE=std(0xeee5cf,{roughness:.95}),CLOTH=std(0x5a6068,{roughness:.95}),GLASS=phy(0xeef6ff,{transparent:true,opacity:.3,roughness:.02,depthWrite:false}),LAMP=std(0xfff3c4,{emissive:0xffe9a0,emissiveIntensity:1.3});
  const GRATE=std(0x7c858c,{metalness:.6,roughness:.5,alphaMap:grA,alphaTest:.5,side:THREE.DoubleSide});
+ if(HAS&&ASSET.steel_r){SS.roughnessMap=atx('steel_r',2,2);SS.normalMap=atx('steel_n',2,2);SS.normalScale=new THREE.Vector2(.3,.3);SS.bumpMap=null;SS.roughness=.55;SS.envMapIntensity=1;SSM.envMapIntensity=.9;CLAD.envMapIntensity=.9}
+ if(HAS&&ASSET.walk_c){GRATE.map=atx('walk_c',3,1,1);GRATE.alphaMap=atx('walk_o',3,1);GRATE.normalMap=atx('walk_n',3,1);GRATE.color.setHex(0xffffff);GRATE.metalness=.8}
  const clipMat=(m,x,z)=>{const c=m.clone();c.side=THREE.DoubleSide;c.clipIntersection=true;c.userData.cp=[new THREE.Plane(V(-1,0,0),x),new THREE.Plane(V(0,0,-1),z)];c.clippingPlanes=SECT?c.userData.cp:[];c.clipShadows=true;CLIP.push(c);return c};
  /* --- geometrie --- */
  const G=()=>new THREE.Group();
@@ -57,7 +64,8 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
  /* ===== EDIFICIO ===== */
  const BLD=G();scene.add(BLD);const X0=-18,X1=17,Z0=-4.6,Z1=4.6,XC=(X0+X1)/2,XL=X1-X0;
  const gr=add(BLD,new THREE.Mesh(new THREE.PlaneGeometry(120,70),std(0xffffff,{map:concT,roughness:.92})));gr.rotation.x=-P/2;
- const ep=add(BLD,new THREE.Mesh(new THREE.PlaneGeometry(XL,Z1-Z0+1),std(0xffffff,{map:epoxT,roughness:.6})),XC,.005,0);ep.rotation.x=-P/2;
+ if(HAS&&ASSET.conc_c){gr.material.map=atx('conc_c',44,26,1);gr.material.normalMap=atx('conc_n',44,26);gr.material.roughnessMap=atx('conc_r',44,26);gr.material.roughness=1;gr.material.color.setHex(0xa9adb0)}
+ const ep=add(BLD,new THREE.Mesh(new THREE.PlaneGeometry(XL,Z1-Z0+1),std(0xffffff,{map:epoxT,roughness:.6})),XC,.005,0);ep.rotation.x=-P/2;if(HAS&&ASSET.conc_n){ep.material.color.setHex(0xaab8ae);ep.material.normalMap=atx('conc_n',12,4);ep.material.normalScale=new THREE.Vector2(.25,.25);ep.material.roughness=.42}
  for(const z of[2.9,4.2]){const l=add(BLD,new THREE.Mesh(new THREE.PlaneGeometry(XL-1,.1),YEL),XC,.01,z);l.rotation.x=-P/2}
  const wall=add(BLD,new THREE.Mesh(new THREE.PlaneGeometry(XL+2,19.5),std(0xffffff,{map:panT,roughness:.7})),XC,9.75,Z0-.6);
  const win=add(BLD,new THREE.Mesh(new THREE.PlaneGeometry(XL+2,1.1),phy(0x9fc2dd,{roughness:.1,metalness:.2})),XC,17.2,Z0-.58);
@@ -223,6 +231,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
  /* ===== PIANI GRIGLIATI CON APERTURE ===== */
  const grB=ctex(64,64,(x,w,h)=>{x.fillStyle='#000';x.fillRect(0,0,w,h);x.fillStyle='#fff';for(let i=0;i<w;i+=8)x.fillRect(i,0,3,h);for(let j=0;j<h;j+=32)x.fillRect(0,j,w,3)});
  const GR2=std(0x7c858c,{metalness:.6,roughness:.5,alphaMap:grB,alphaTest:.5,side:THREE.DoubleSide});
+ if(HAS&&ASSET.walk_c){GR2.map=atx('walk_c',.5,.5,1);GR2.alphaMap=atx('walk_o',.5,.5);GR2.normalMap=atx('walk_n',.5,.5);GR2.color.setHex(0xffffff);GR2.metalness=.8}
  const HOLES={1:[],2:[],3:[]};const hc=(f,x,z,r)=>HOLES[f].push({x,z,r});
  Object.values(E).filter(v=>v.type==='reac').forEach(v=>{hc(2,v.x,v.z||0,v.R+.2);const R=v.R;hc(2,v.x-(R+.6),(v.z||0)-(R+.6)*.7,.09);hc(2,v.x-(R+.8),(v.z||0)+(R+.06)*.7,.09)});
  hc(2,-3.9,0,.12);hc(2,9.6,0,.12);hc(1,vi.Z1.fo.x+.4,.3,.12);hc(1,vi.N1.x,0,.12);hc(1,vi.N1.dout.x+.35,vi.N1.dout.z,.16);hc(1,15.8,-3.2,.1);hc(2,15.8,-3.2,.1);

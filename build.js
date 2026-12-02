@@ -7,15 +7,20 @@ const fs=require('fs'),path=require('path');
 const D=path.join(__dirname,'sim'),V=path.join(__dirname,'vendor');
 const MODS=[['I18N','i18n.js'],['I18N2','i18n2.js'],['ENGINE','engine.js'],['STEPS','steps.js'],['DCS','dcs.js'],['GUIDE','guide.js'],
  ['FIELD','field.js'],['EVENTS','events.js'],['INSPECTOR','inspector.js'],['MANUAL','manual.js'],
- ['UI','ui.js'],['GAME','game.js'],['SCENE','scene.js'],['WORLD','world.js'],['AUDIO','audio.js'],['TRAINING','training.js'],['SHIFT','shift.js'],['SAFETY','safety.js'],['GEAR','gear.js'],['ACADEMY_CSS','academy.css']];
+ ['UI','ui.js'],['GAME','game.js'],['SCENE','scene.js'],['WORLD','world.js'],['AUDIO','audio.js'],['TRAINING','training.js'],['SHIFT','shift.js'],['SAFETY','safety.js'],['GEAR','gear.js'],['FX','fx.js'],['ACADEMY_CSS','academy.css']];
 let h=fs.readFileSync(path.join(D,'shell.html'),'utf8');
+/* risorse grafiche CC0 (assets/LICENSE.md) incorporate nel file */
+const AD=path.join(__dirname,'assets'),MIME={jpg:'image/jpeg',png:'image/png',hdr:'application/octet-stream'};
+const assets={};for(const f of fs.readdirSync(AD)){const e=f.split('.').pop();if(!MIME[e])continue;assets[f.replace(/\.[^.]+$/,'')]='data:'+MIME[e]+';base64,'+fs.readFileSync(path.join(AD,f)).toString('base64')}
+h=h.split('/*ASSETS*/').join('const ASSET='+JSON.stringify(assets)+';');
 for(const [k,f] of MODS){const p=path.join(D,f);const src=fs.readFileSync(p,'utf8');
  if(!h.includes('/*'+k+'*/'))throw new Error('segnaposto mancante: '+k);h=h.split('/*'+k+'*/').join(src)}
 fs.writeFileSync(path.join(__dirname,'index-cdn.html'),h);
 const inl=f=>'<script>\n'+fs.readFileSync(path.join(V,f),'utf8').replace(/<\/script/gi,'<\\/script')+'\n</script>';
 const off=h.replace(/<script src="[^"]*three\.min\.js"><\/script>/,()=>'<!-- three.js r128 · licenza MIT · vendor/LICENSE-three.txt -->\n'+inl('three.min.js'))
  .replace(/<script src="[^"]*OrbitControls\.js"><\/script>/,()=>inl('OrbitControls.js'))
- .replace(/<script src="[^"]*RoomEnvironment\.js"><\/script>/,()=>inl('RoomEnvironment.js'));
+ .replace(/<script src="[^"]*RoomEnvironment\.js"><\/script>/,()=>inl('RoomEnvironment.js'))
+ .replace(/<script src="[^"]*RGBELoader\.js"><\/script>/,()=>inl('RGBELoader.js'));
 if(/<script src=/.test(off))throw new Error('script esterni rimasti nella build offline');
 fs.writeFileSync(path.join(__dirname,'index.html'),off);
 /* controllo di sintassi dello script principale */

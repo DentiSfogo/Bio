@@ -76,7 +76,7 @@ const GD={
  D6:[g.zrpm(1200)],
  D7:[g.zrpm(60),g.peel()],
  E1:[g.sel('R2'),g.inert('R2',5)],
- E2:[g.water('wR2',1500,'R2'),g.agit('R2'),g.rpm('R2',70)],
+ E2:[g.water('wR2',340,'R2'),g.agit('R2'),g.rpm('R2',70)],
  E3:[g.charge('dit','R2')],
  E4:[g.charge('crude','R2')],
  E5:[g.tsp('R2',96)],

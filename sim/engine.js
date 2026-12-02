@@ -1,7 +1,7 @@
 /* ================= MOTORE DI PROCESSO ================= */
 const MW={pNP:139.11,pAP:109.13,APAP:151.16,Ac2O:102.09,AcOH:60.05,H2O:18.02};
 const CN={pNP:['p-Nitrofenolo','C₆H₅NO₃'],pAP:['p-Amminofenolo','C₆H₇NO'],APAP:['Paracetamolo','C₈H₉NO₂'],Ac2O:['Anidride acetica','C₄H₆O₃'],AcOH:['Acido acetico','C₂H₄O₂'],H2O:['Acqua','H₂O'],cat:['Catalizzatore Pd/C','Pd/C'],carb:['Carbone attivo','C'],dit:['Sodio ditionito','Na₂S₂O₄'],diac:['Impurezza diacetilata','C₁₀H₁₁NO₃'],col:['Prodotti colorati (ossidazione)','–']};
-const S_APAP=[[0,5,10,15,20,25,30,50,70,80,90,100],[7.21,8.21,9.44,10.97,12.78,14.90,17.39,26,33,38,44,52]];   // g/kg d’acqua: 0–30 °C misurati (Granberg e Rasmuson, J. Chem. Eng. Data 1999, 44, 1391); da 50 °C in su ipotesi prudente del modello
+const S_APAP=[[0,5,10,15,20,25,30,40,50,60,70,80,90,95,100],[7.21,8.21,9.44,10.97,12.78,14.90,17.39,22.7,32.0,48.1,77.9,126.9,202,253,315]];   // g/kg d’acqua · 0–30 °C: Granberg e Rasmuson, J. Chem. Eng. Data 1999, 44, 1391 · 40–80 °C: de Souza et al., J. Chem. Eng. Data 2017, 62, 1689 (frazioni molari convertite) · oltre 80 °C: estrapolazione di van ’t Hoff, coerente con i 250 g/kg a 95 °C dei brevetti
 const S_PAP=[[0,20,40,60,80,95],[8,15,30,60,110,160]];           // g di p-amminofenolo per kg di solvente (didattico)
 const lerpT=(tab,T)=>{const xs=tab[0],ys=tab[1];if(T<=xs[0])return ys[0];for(let i=1;i<xs.length;i++)if(T<=xs[i]){const f=(T-xs[i-1])/(xs[i]-xs[i-1]);return ys[i-1]+f*(ys[i]-ys[i-1])}return ys[ys.length-1]};
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -101,7 +101,7 @@ function reacTick(v,dt){const M=tot(v.m);
  // cristallizzazione
  const sat=lerpT(S_APAP,v.Ti)*solvOf(v.m)/1000,A=v.m.APAP||0;
  if(A<=sat*0.995){if(v.nuc&&A>0.5&&v.id!=='R1')log('info',`${v.id}: i cristalli si sono sciolti`);v.nuc=false}
- else if(!v.nuc&&A>sat*1.12&&A>1){v.nuc=true;if(v.id==='R3'&&!v.seeded){v.fines=true;log('dev','R3: nucleazione spontanea senza seme: si formano cristalli fini (filtrazione lenta)')}}
+ else if(!v.nuc&&A>1&&A>lerpT(S_APAP,v.Ti+7)*solvOf(v.m)/1000){v.nuc=true;if(v.id==='R3'&&!v.seeded){v.fines=true;log('dev','R3: nucleazione spontanea senza seme: si formano cristalli fini (filtrazione lenta)')}}
  if(v.id==='R3'&&v.nuc&&v.dTh<-25){v.coolT+=dt;if(v.coolT>30&&!v.fines){v.fines=true;log('dev',`R3: raffreddamento troppo rapido (${Math.round(-v.dTh)} K/h): cristalli fini`)}}else v.coolT=0;
  // allarmi
  if(v.hydro&&v.h2On&&v.Ti>95){v.h2On=false;v.Pset=v.P;log('alarm','HY1: Ti oltre 95 °C, valvola dell’idrogeno chiusa (interblocco)')}

@@ -17,7 +17,7 @@ function play(S,opt){const {E,ACT,ST,SIM,F,W,CHD,FLD,advance,sign,stepReady,reqO
  const AUTO={IDR1:()=>ACT.inert('HY1'),IDR2:()=>{ACT.charge('wHY1',450);advance(16);ACT.agit('HY1',true)},IDR5:()=>ACT.leak(),IDR6:()=>{ACT.vent('HY1');ACT.tset('HY1',70)},IDR7:()=>{ACT.rpm('HY1',250);ACT.tset('HY1',83);ACT.h2(true,5)},IDR10:()=>{ACT.h2(false);ACT.purge()},
   IDR11:()=>{ACT.fheat('F0',true);ACT.inert('R1');ACT.tset('R1',90);ACT.tset('HY1',90)},IDR12:()=>{ACT.pset('HY1',1);advance(3);ACT.valve('HY1',true)},IDR13:()=>{ACT.vent('HY1');advance(5);ACT.charge('rHY1');advance(3);ACT.pset('HY1',1);for(let i=0;i<10&&CHD.rHY1===undefined;i++)advance(1);advance(3);ACT.valve('HY1',true)},
   C1:()=>{ACT.agit('R1',true);ACT.rpm('R1',110);ACT.tset('R1',55)},C2:()=>ACT.dose(true,.85),C3:()=>ACT.tset('R1',85),C5:()=>ACT.tset('R1',5,27),D1:()=>ACT.inert('Z1'),D2:()=>ACT.zrpm(400),D3:()=>ACT.valve('R1',true),D4:()=>ACT.zrpm(1000),D5:()=>{ACT.zwash(40);advance(10);ACT.zwash(40)},D6:()=>ACT.zrpm(1200),D7:()=>{ACT.zrpm(60);advance(10);ACT.peel()},
-  E1:()=>ACT.inert('R2'),E2:()=>{ACT.charge('wR2',1500);advance(30);ACT.agit('R2',true);ACT.rpm('R2',70)},E5:()=>ACT.tset('R2',96),E6:()=>{ACT.tset('R2',90);advance(45)},E7:()=>ACT.tset('R2',95),
+  E1:()=>ACT.inert('R2'),E2:()=>{ACT.charge('wR2',340);advance(30);ACT.agit('R2',true);ACT.rpm('R2',70)},E5:()=>ACT.tset('R2',96),E6:()=>{ACT.tset('R2',90);advance(45)},E7:()=>ACT.tset('R2',95),
   F1:()=>{ACT.fheat('F1',true);ACT.inert('R3');ACT.tset('R3',92)},F3:()=>{ACT.pset('R2',1);advance(3);ACT.valve('R2',true)},F4:()=>{ACT.vent('R2');advance(5);ACT.charge('rR2');advance(4);ACT.pset('R2',1);advance(2);ACT.valve('R2',true)},
   G1:()=>{ACT.agit('R3',true);ACT.rpm('R3',60)},G2:()=>{ACT.tset('R3',80);advance(40)},G3:()=>ACT.tset('R3',20,10),G4:()=>ACT.tset('R3',5),H1:()=>ACT.inert('N1'),H2:()=>ACT.valve('R3',true),H3:()=>{ACT.npset(1.5);ACT.fv(true)},H4:()=>{ACT.rot(true);ACT.pos('liscia')},
   H5:()=>{ACT.pos('alto');ACT.nwash(60);advance(20);ACT.nwash(60)},H6:()=>ACT.blow(true),H7:()=>{ACT.blow(false);ACT.inert('T1');advance(11);ACT.pos('basso');ACT.door(true)},I2:()=>{ACT.screw(true);ACT.vac(true,100)},I3:()=>ACT.tj(55),I4:()=>ACT.vac(true,10),I6:()=>{ACT.tj(20);ACT.brk()},J1:()=>ACT.valve('T1',true)};
@@ -52,7 +52,7 @@ let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('
 /* 1 · lotto pulito, tutto fatto sul campo */
 {const S=load();S.fieldStart();S.evSetup(0);S.ispPlan(0);const f=play(S);
  ok(f===0&&S.SIM.ended,'lotto completo con operazioni manuali');ok(S.F.devs.length===0,'nessuna deviazione ('+S.F.devs.map(d=>d.msg).join('; ')+')');
- ok(S.F.qc&&S.QSPEC(S.F.qc).every(r=>r[3]),'prodotto conforme');ok(S.F.yield>65&&S.F.yield<80,'resa '+(S.F.yield||0).toFixed(1)+' %');
+ ok(S.F.qc&&S.QSPEC(S.F.qc).every(r=>r[3]),'prodotto conforme');ok(S.F.yield>70&&S.F.yield<88,'resa '+(S.F.yield||0).toFixed(1)+' %');
  ok(S.fakeTicks().length===0,'nessuna spunta senza controllo');ok(S.ispChecks(null).length===0,'nessuna osservazione dell’ispettore a fine lotto ('+S.ispChecks(null).map(o=>o.txt).join('; ')+')');ok(S.FLD.lost===0,'nessuna perdita dai drenaggi')}
 /* 2 · interblocchi fisici */
 {const S=load();S.fieldStart();const {FLD,ACT,E}=S;

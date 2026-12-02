@@ -13,6 +13,8 @@ Offline educational simulator of a generic API manufacturing department. Open th
 - State-driven procedural sound is not a field recording and is not an alarm-system reference.
 - All equipment, batch values, timing, identities and operating instructions are educational assumptions unless explicitly sourced in the manual. Not a validated training system, real SOP, electronic signature, release record or digital twin. The role structure and award thresholds are illustrative; real qualifications require authorized review. Local storage is editable by the user and is not an LMS or regulated record.
 
+See `docs/AUDIT.md` for a severe review from five viewpoints (process chemists, game studio, human factors, simulator design, shop-floor user) with what was fixed and what is still open.
+
 ## Build and verify
 
     node sim/test/run.js
@@ -23,8 +25,8 @@ Offline educational simulator of a generic API manufacturing department. Open th
 
 ## Data: measured versus assumed
 
-- Measured and cited in the in-app manual: paracetamol solubility in water 0–30 °C (Granberg and Rasmuson 1999), hydrogen flammability and ignition data, acetic anhydride flash point, harmonised classification of 4-aminophenol, ICH Q7 / EU GMP clause numbers (checked against the primary texts).
-- Assumed for teaching: solubility above 50 °C, kinetics, heat-transfer coefficients, batch size, tag numbers, alarm limits, product limits shown in the QC table, and all timings. The in-app manual page "Cosa è vero e cosa è semplificato" lists them. A one-to-one copy of a real plant needs that plant's own data, which this project deliberately does not contain.
+- Measured and cited in the in-app manual: paracetamol solubility in water 0–30 °C (Granberg and Rasmuson 1999) and 40–80 °C (de Souza et al. 2017, NIST ThermoML), product limits checked against Ph. Eur. monograph 0049 (7th ed.), hydrogen flammability and ignition data, acetic anhydride flash point, harmonised classification of 4-aminophenol, ICH Q7 / EU GMP clause numbers (checked against the primary texts).
+- Assumed for teaching: solubility above 80 °C (van 't Hoff extrapolation), the 7 K metastable zone, hydrogen detector set points, kinetics, heat-transfer coefficients, batch size, tag numbers, alarm limits and all timings. The in-app manual page "Cosa è vero e cosa è semplificato" lists them. A one-to-one copy of a real plant needs that plant's own data, which this project deliberately does not contain.
 
 ## Regulatory references
 

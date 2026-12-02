@@ -30,7 +30,7 @@ console.log('   R1',JSON.stringify(Object.fromEntries(Object.entries(E.R1.m).map
 A(ACT.inert('Z1'));done();A(ACT.zrpm(400));done();A(ACT.valve('R1',true));done();A(ACT.zrpm(1000));done();
 A(ACT.zwash(40));advance(10);A(ACT.zwash(40));done();A(ACT.zrpm(1200));done();A(ACT.zrpm(60));advance(10);A(ACT.peel());done();
 console.log('   crude',F.crudeKg.toFixed(1),JSON.stringify(Object.fromEntries(Object.entries(F.crude).map(([k,v])=>[k,+v.toFixed(3)]))));done();
-A(ACT.inert('R2'));done();A(ACT.charge('wR2',1500));advance(30);A(ACT.agit('R2',true));A(ACT.rpm('R2',70));done();A(ACT.charge('dit'));done();A(ACT.charge('crude'));done();
+A(ACT.inert('R2'));done();A(ACT.charge('wR2',340));advance(30);A(ACT.agit('R2',true));A(ACT.rpm('R2',70));done();A(ACT.charge('dit'));done();A(ACT.charge('crude'));done();
 A(ACT.tset('R2',96));done();A(ACT.tset('R2',90));advance(45);A(ACT.charge('carb'));done();A(ACT.tset('R2',95));done();
 A(ACT.fheat('F1',true));A(ACT.inert('R3'));A(ACT.tset('R3',92));done();done();A(ACT.pset('R2',1));advance(3);A(ACT.valve('R2',true));done();
 A(ACT.vent('R2'));advance(5);A(ACT.charge('rR2'));advance(4);A(ACT.pset('R2',1));advance(2);A(ACT.valve('R2',true));done();

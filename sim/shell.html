@@ -133,7 +133,7 @@ html,body{height:100%}
 body{margin:0;background:#0f1215;color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .app{position:fixed;inset:0}
 .stage{position:absolute;inset:0;background:#cfd8e0}
-#c{cursor:grab}#c:active{cursor:grabbing}
+#c{cursor:grab;filter:contrast(1.07) saturate(1.1)}#c:active{cursor:grabbing}
 .app[data-view=orbit] #c{cursor:default}
 /* barra alta */
 #top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:10px 12px;z-index:8;pointer-events:none;background:linear-gradient(rgba(10,13,16,.55),rgba(10,13,16,0))}
@@ -322,6 +322,33 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 #gdl.cmp li{display:none}#gdl.cmp li.cur{display:grid;border-top:0}
 .gprog{display:flex;gap:3px;margin:0 0 8px}.gprog i{flex:1;height:5px;border-radius:3px;background:#cfdbe8}.gprog i.d{background:#1f7a3a}.gprog i.c{background:#f2c200}
 @media(max-width:860px){.lock{grid-template-columns:1fr}.lkf{position:static}}
+
+/* gesti con durata, riunione di chiusura, deviazione a passi, telefono, riscontro positivo */
+#prompt .jbar{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.22);margin-top:5px;min-width:190px;overflow:hidden}#prompt .jbar b{display:block;height:100%;width:0;background:var(--acc)}
+#gearv .gd.al{background:#c4372b;color:#fff;animation:almb 1s steps(2) infinite}
+.clz{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}.clz .k{border-radius:12px;padding:10px 12px;color:#fff;font:600 13px Archivo,system-ui,sans-serif}.clz .k b{display:block;font:700 38px/1 'Archivo Narrow',system-ui,sans-serif}
+.clz .cri{background:#b42318}.clz .maj{background:#e07a10}.clz .oth{background:#6b7782}
+.fnd{display:grid;gap:6px}.fnd>div{border-left:5px solid #6b7782;background:var(--soft);border-radius:8px;padding:8px 10px}.fnd .cri{border-color:#b42318}.fnd .maj{border-color:#e07a10}.fnd p{margin:4px 0 2px;font-size:13.5px}.fnd small{color:var(--mute);font-size:12px}
+.wz{display:flex;gap:5px;margin-bottom:10px}.wz i{flex:1;height:6px;border-radius:3px;background:var(--line)}.wz i.d{background:var(--ok)}.wz i.c{background:var(--acc)}
+.opts.big .opt{padding:14px 16px;font-size:15px;border-radius:12px}.opt.cls-min{border-left:8px solid #c9a000}.opt.cls-maj{border-left:8px solid #e07a10}.opt.cls-cri{border-left:8px solid #b42318}
+.wzr{border-radius:10px;padding:8px 11px;margin-bottom:6px;background:var(--soft);border-left:5px solid var(--line)}.wzr.ok{border-color:var(--ok)}.wzr.ko{border-color:var(--ko)}.wzr small{display:block;color:var(--mute);font-size:12px}.wzr b{font-size:14px}.wzr em{display:block;font-style:normal;font-size:12.5px;color:#14324f;margin-top:3px}
+.opt.who{flex-direction:column;align-items:center;text-align:center;gap:6px;padding:10px 6px;font-size:12.5px}.opt.who i{font-style:normal;width:46px;height:46px;border-radius:50%;background:#171b1f;color:#fff;display:grid;place-items:center;font:700 15px Archivo,system-ui,sans-serif}.opt.who i.sos{background:#c4372b}.opt.who.sel i{background:var(--enamel)}
+#pop{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:5;pointer-events:none;display:flex;align-items:center;gap:10px;background:rgba(31,138,76,.94);color:#fff;border-radius:14px;padding:10px 18px 10px 12px;font:700 16px Archivo,system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);opacity:0}
+#pop.on{animation:popi 1.6s ease-out}#pop b{width:30px;height:30px;border-radius:50%;background:#fff;color:#1f8a4c;display:grid;place-items:center;font-size:18px}
+@keyframes popi{0%{opacity:0;transform:translate(-50%,-30%) scale(.9)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-80%)}}
+.keys{display:grid;grid-template-columns:repeat(4,auto);gap:14px 22px;justify-content:center;align-items:center;margin:6px 0 14px}.keys div{text-align:center;font-size:12.5px;color:var(--mute)}
+.keys kbd{display:inline-grid;place-items:center;min-width:38px;height:38px;padding:0 8px;border-radius:8px;background:#171b1f;color:#fff;font:700 14px Archivo,system-ui,sans-serif;box-shadow:0 3px 0 #000;margin:2px}.keys kbd.y{background:var(--acc);color:#171b1f;box-shadow:0 3px 0 #9c7e00}
+@media(prefers-reduced-motion:reduce){#pop.on{animation:none;opacity:1}}
+
+/* la riga del batch record come foglio: carta, intestazione del documento, caselle di firma */
+#step{background:#fffdf6;border:1px solid #cfc9b6;border-radius:3px;box-shadow:2px 3px 0 #ebe6d6,4px 6px 0 #f3efe2;padding:0 14px 14px;position:relative}
+#step::before{content:'MBR-SIM-APAP-001 · v1.0 · SIM-0001';display:block;margin:0 -14px 10px;padding:5px 14px;background:#16191c;color:#fff;font:600 11.5px 'Archivo Narrow','Arial Narrow',system-ui,sans-serif;letter-spacing:.04em;border-radius:2px 2px 0 0}
+#step .par{background:none;border:1px solid #16191c;border-radius:0;padding:6px 9px}#step .par b{text-transform:none}
+#step .sig{gap:10px}#step .sig .b.big{flex:1;background:#fffdf6;color:#16191c;border:0;border-bottom:2px solid #16191c;border-radius:0;min-height:52px;text-align:left;padding:18px 4px 4px;font:600 12px Archivo,system-ui,sans-serif;position:relative}
+#step .sig .b.big::before{content:'✎';position:absolute;right:6px;top:8px;font-size:18px;opacity:.5}
+#step .sig .b.big:disabled{color:#8b8573;border-bottom-color:#b9b29c;background:#fffdf6}
+#step .sig .b.big.pulse{box-shadow:none!important;background:#fff3b8;animation:none}
+#step ul.req li i{border-radius:3px}#step ul.chk li{border-bottom:1px dotted #cfc9b6}
 </style>
 </head>
 <body>
@@ -333,7 +360,7 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
   <canvas id="mini" width="460" height="250" style="width:230px;height:125px" aria-label="Mappa del piano"></canvas>
   <div id="joy" hidden><i></i></div>
   <div class="vbtn"><button class="b" id="sect" aria-pressed="false">Sezione: no</button><button class="b" id="lbt" aria-pressed="true">Etichette: sì</button><button class="b" id="insd" data-i18n="Guarda dentro">Guarda dentro</button><button class="b" id="ovw" data-i18n="Vista d’insieme">Vista d’insieme</button></div>
-  <div id="fieldprogress" hidden role="status"></div><button type="button" id="shift-radio" hidden aria-label="Radio"></button><div id="fade"></div>
+  <div id="fieldprogress" hidden role="status"></div><button type="button" id="shift-radio" hidden aria-label="Radio"></button><div id="pop"><b>✓</b><span></span></div><div id="fade"></div>
  </div>
  <header id="top">
   <button class="hc" id="tabbtn"><span data-i18n="Tablet">Tablet</span> <b id="tabstep">–</b></button>
@@ -354,8 +381,10 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
 <script>
 {
+/*ASSETS*/
 /*I18N*/
 /*I18N2*/
 /*ENGINE*/
@@ -375,6 +404,7 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 /*SHIFT*/
 /*SAFETY*/
 /*GEAR*/
+/*FX*/
 gmBoot();
 }
 </script>

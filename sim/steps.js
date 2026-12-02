@@ -17,7 +17,7 @@ const CH=[
  {id:'pNP',to:'HY1',label:'p-Nitrofenolo da CS1 (valvola split)',w:'pNP',comp:'pNP',rate:8,needAgit:true},
  {id:'cat',to:'HY1',label:'Catalizzatore Pd/C come slurry in acqua',w:'cat',comp:'cat',rate:2,extraWater:3},
  {id:'rHY1',to:'HY1',label:'Acqua calda di risciacquo, 30 kg a 90 °C',water:true,fixed:30,T:90,rate:15,empty:true},
- {id:'wR2',to:'R2',label:'Acqua purificata dal contatore',water:true,def:1500,T:20,rate:60},
+ {id:'wR2',to:'R2',label:'Acqua purificata dal contatore',water:true,def:340,T:20,rate:30},
  {id:'dit',to:'R2',label:'Sodio ditionito (sotto azoto)',w:'dit',comp:'dit',rate:1},
  {id:'crude',to:'R2',label:'Grezzo umido da CS2 (valvola split)',crude:true,rate:6,needAgit:true},
  {id:'carb',to:'R2',label:'Carbone attivo a piccole porzioni',w:'carb',comp:'carb',rate:0.5,maxT:92},
@@ -84,7 +84,7 @@ const ACT={
 function quality(m){const A=m.APAP||0,M=tot(m),dry=M-(m.H2O||0)-(m.AcOH||0);return {kg:M,assay:dry>0?A/dry*100:0,pap:A>0?(m.pAP||0)/A*1e6:0,diac:A>0?(m.diac||0)/A*100:0,lod:M>0?((m.H2O||0)+(m.AcOH||0))/M*100:0,ash:dry>0?((m.dit||0)+(m.carb||0)+(m.cat||0))/dry*100:0,col:A>0?(m.col||0)/A*1e4:0}}
 const QSPEC=q=>[['Aspetto',q.col<1.5?'Polvere cristallina bianca':q.col<4?'Polvere bianco sporco':'Polvere colorata','Polvere cristallina bianca',q.col<1.5],
  ['Titolo (sostanza secca)',q.assay.toFixed(1).replace('.',',')+' %','≥ 99,0 %',q.assay>=99],['4-Amminofenolo',Math.round(q.pap)+' ppm','≤ 50 ppm',q.pap<=50],
- ['Impurezza diacetilata',q.diac.toFixed(2).replace('.',',')+' %','≤ 0,10 %',q.diac<=0.1],['Perdita all’essiccamento',q.lod.toFixed(2).replace('.',',')+' %','≤ 0,5 %',q.lod<=0.5],['Ceneri e residui inorganici',q.ash.toFixed(2).replace('.',',')+' %','≤ 0,1 %',q.ash<=0.1]];
+ ['Impurezza diacetilata',q.diac.toFixed(2).replace('.',',')+' %','≤ 0,05 %',q.diac<=0.05],['Perdita all’essiccamento',q.lod.toFixed(2).replace('.',',')+' %','≤ 0,5 %',q.lod<=0.5],['Ceneri e residui inorganici',q.ash.toFixed(2).replace('.',',')+' %','≤ 0,1 %',q.ash<=0.1]];
 
 /* ================= BATCH RECORD ================= */
 const PH=[
@@ -93,9 +93,9 @@ const PH=[
  {id:'IDR',n:'Idrogenazione (HY1, F0)',chem:'Idrogenazione catalitica: sulla superficie del palladio il gruppo nitro (–NO₂) viene ridotto ad ammina (–NH₂) con 3 molecole di idrogeno; si formano 2 molecole d’acqua. La reazione libera circa 550 kJ/mol: la camicia raffredda. Il giallo del p-nitrofenolo sparisce man mano.',eq:'C₆H₅NO₃ + 3 H₂ → C₆H₇NO + 2 H₂O'},
  {id:'C',n:'Acetilazione (R1)',chem:'Acetilazione: l’azoto dell’ammina attacca il carbonio carbonilico dell’anidride acetica; si forma un intermedio tetraedrico, esce acetato e resta il legame ammidico –NH–CO–CH₃. Reagisce l’azoto e non l’ossigeno perché l’ammina è più nucleofila del fenolo. Raffreddando, il paracetamolo, poco solubile in acqua fredda, cristallizza.',eq:'C₆H₇NO + (CH₃CO)₂O → C₈H₉NO₂ + CH₃COOH'},
  {id:'D',n:'Separazione del grezzo (Z1)',chem:'Separazione solido-liquido: i cristalli di paracetamolo grezzo restano nel cesto; acqua, acido acetico e impurezze disciolte (p-amminofenolo residuo, prodotti colorati) vanno nelle acque madri.'},
- {id:'E',n:'Ridissoluzione e decolorazione (R2)',chem:'Ricristallizzazione: il grezzo si scioglie in acqua quasi bollente (solubilità circa 45 g/kg a 95 °C). Il sodio ditionito impedisce l’ossidazione; il carbone attivo adsorbe i prodotti colorati.'},
+ {id:'E',n:'Ridissoluzione e decolorazione (R2)',chem:'Ricristallizzazione: il grezzo si scioglie in acqua quasi bollente (solubilità oltre 250 g/kg a 95 °C, contro circa 8 g/kg a 5 °C). Il sodio ditionito impedisce l’ossidazione; il carbone attivo adsorbe i prodotti colorati.'},
  {id:'F',n:'Filtrazione a caldo (R2 → F1 → R3)',chem:'Il carbone, con i colorati adsorbiti, resta nelle cartucce. La soluzione deve restare sopra 90 °C, altrimenti il paracetamolo cristallizza nel filtro.'},
- {id:'G',n:'Cristallizzazione finale (R3)',chem:'Cristallizzazione: la solubilità del paracetamolo scende da circa 40 g/kg a 90 °C a circa 7 g/kg a 5 °C. Il seme guida la crescita di cristalli grandi e filtrabili; il p-amminofenolo resta in soluzione.'},
+ {id:'G',n:'Cristallizzazione finale (R3)',chem:'Cristallizzazione: la solubilità del paracetamolo scende da circa 200 g/kg a 90 °C a circa 8 g/kg a 5 °C. Il seme guida la crescita di cristalli grandi e filtrabili; il p-amminofenolo resta in soluzione.'},
  {id:'H',n:'Filtrazione e lavaggio (N1)',chem:'L’acqua fredda sposta dal cake le acque madri, che contengono il p-amminofenolo residuo e l’acido acetico. Un cake con crepe si lava male.'},
  {id:'I',n:'Essiccamento (T1)',chem:'Sotto vuoto l’acqua bolle a bassa temperatura. Finché c’è acqua la T prodotto resta bassa (evaporazione); quando sale verso la T camicia il prodotto è quasi secco.'},
  {id:'J',n:'Setacciatura, confezionamento e chiusura',chem:'Prodotto finale: paracetamolo cristallino, C₈H₉NO₂, 151,16 g/mol.'}];
@@ -142,7 +142,7 @@ const ST=[
  {id:'D7',ph:'D',eq:'Z1',op:'Scaricare il grezzo con il raschiatore in sacchi e pesare',par:'≤ 80 rpm · cake umido circa 65–75 kg',ver:1,req:[['Grezzo scaricato',()=>F.crudeKg>0]]},
  {id:'D8',ph:'D',eq:'Z1',op:'IPC 3: LOD del grezzo',par:'Valore registrato per la resa',ipc:{n:'LOD grezzo',d:15,f:()=>{const c=F.crude||{};const M=tot(c)||1,v=((c.H2O||0)+(c.AcOH||0))/M*100;return {v,txt:`LOD ${v.toFixed(1).replace('.',',')} %`,ok:true}}}},
  {id:'E1',ph:'E',eq:'R2',op:'Inertizzare R2',par:'O₂ ≤ 5 %',req:[['O₂ ≤ 5 %',()=>E.R2.O2<=5]]},
- {id:'E2',ph:'E',eq:'R2',op:'Caricare 1’500 kg di acqua purificata e avviare l’agitatore',par:'1’500 ± 10 kg · 70 rpm',req:[['Acqua 1’490–1’510 kg',()=>inR(CHD.wR2||0,1490,1510)],['Agitatore ≥ 60 rpm',()=>E.R2.agit&&E.R2.rpm>=60]]},
+ {id:'E2',ph:'E',eq:'R2',op:'Caricare 340 kg di acqua purificata e avviare l’agitatore',par:'340 ± 5 kg · 70 rpm',req:[['Acqua 335–345 kg',()=>inR(CHD.wR2||0,335,345)],['Agitatore ≥ 60 rpm',()=>E.R2.agit&&E.R2.rpm>=60]]},
  {id:'E3',ph:'E',eq:'R2',op:'Caricare il sodio ditionito sotto azoto',par:'Contenitore asciutto',ver:1,req:[['Ditionito caricato',()=>CHD.dit>0]]},
  {id:'E4',ph:'E',eq:'R2',op:'Caricare il grezzo umido da CS2',par:'Tutti i sacchi del lotto',ver:1,req:[['Grezzo caricato',()=>CHD.crude>0]]},
  {id:'E5',ph:'E',eq:'R2',op:'Scaldare a 95–98 °C fino a soluzione limpida',par:'Nessun solido al vetro spia per 10 min',hold:{min:10,lbl:'Ti 94–99 °C e nessun solido',c:()=>inR(E.R2.Ti,94,99)&&solA(E.R2)<0.3}},
@@ -172,7 +172,7 @@ const ST=[
  {id:'J1',ph:'J',eq:'T1',op:'Scaricare T1 attraverso il setaccio S1 nei fusti',par:'Setaccio integro · fusti messi a terra',req:[['T1 vuoto',()=>tot(E.T1.m)<=0.5&&tot(E.S1.m)>10]],chk:['Setaccio integro prima e dopo']},
  {id:'J2',ph:'J',eq:'S1',op:'Pesare ed etichettare ogni fusto',par:'Prodotto, lotto, peso netto, data, stato “quarantena”',ver:1,req:[['Fusti etichettati',()=>!!F.drums]]},
  {id:'J3',ph:'J',eq:'S1',op:'Prelevare il campione QC',par:'Secondo il piano di campionamento',req:[['Campione analizzato',()=>!!F.qc]]},
- {id:'J4',ph:'J',eq:'S1',op:'Calcolare la resa',par:'Tra 65 e 80 % del teorico (69,3 kg)',ver:1,chk:['Resa calcolata e confrontata con il range']},
+ {id:'J4',ph:'J',eq:'S1',op:'Calcolare la resa',par:'Tra 70 e 88 % del teorico (69,3 kg)',ver:1,chk:['Resa calcolata e confrontata con il range']},
  {id:'J5',ph:'J',eq:'S1',op:'Mettere l’equipment in stato “da pulire”',par:'Etichette di stato aggiornate',chk:['Etichette “da pulire” su tutto l’equipment','Catalizzatore esausto in F0 consegnato bagnato al recupero']},
  {id:'J6',ph:'J',eq:'S1',op:'Chiudere il batch record e consegnarlo a QA',par:'Batch record completo',ver:1,chk:['Tutte le righe firmate','Deviazioni descritte']}];
 ST.forEach(s=>{s.done=false;s.op1=false;s.ck=(s.chk||[]).map(()=>false);s.ht=0;s.ipcS=null});
@@ -182,7 +182,7 @@ function stepsTick(dt){const s=ST[SIM.stepI];if(!s||SIM.ended)return;if(typeof f
  if(s.ipc&&s.ipcS&&!s.ipcS.res){s.ipcS.left-=dt;if(s.ipcS.left<=0){s.ipcS.res=s.ipcS.snap;log(s.ipcS.res.ok?'info':'warn',`${s.id} ${s.ipc.n}: ${s.ipcS.res.txt} → ${s.ipcS.res.ok?'conforme':'NON conforme'}`)}}}
 function takeSample(){const s=ST[SIM.stepI];if(!s.ipc)return;if(s.ipcS&&!s.ipcS.res)return ilk('campione già in laboratorio');s.ipcS={left:s.ipc.d,res:null,snap:s.ipc.f()};log('info',`${s.id}: campione prelevato (${s.ipc.n}), risultato tra ${s.ipc.d} min`)}
 function sign(role){const s=ST[SIM.stepI];if(!s||!['op','ver'].includes(role))return ilk('firma non valida');if(role==='ver'&&(!s.ver||!s.op1||String(s.opBy||F.sig.op).toUpperCase()===String(s.verBy||F.sig.ver).toUpperCase()))return ilk('verifica indipendente richiesta');if(typeof fieldBlock==='function'){const fb=fieldBlock(s);if(fb)return ilk(fb)}if(!stepReady(s))return ilk('la riga non è completa');if(s.ent&&s.entV==null)return ilk('registrare prima il valore richiesto nel batch record');if(role==='op'){s.op1=true;if(!s.ver)finishStep(s)}else if(s.op1)finishStep(s)}
-function finishStep(s){if(typeof fieldSeal==='function')fieldSeal(s);s.done=true;F.signed[s.id]=SIM.t;recStep(s);log('ok',`${s.id} firmato`);if(s.id==='J4'){const y=F.qc?F.qc.kg/69.26*100:0;F.yield=y;if(y<65||y>80)log('dev',`Resa ${y.toFixed(1)} % fuori range: indagine da aprire`)}
+function finishStep(s){if(typeof fieldSeal==='function')fieldSeal(s);s.done=true;F.signed[s.id]=SIM.t;recStep(s);log('ok',`${s.id} firmato`);if(s.id==='J4'){const y=F.qc?F.qc.kg/69.26*100:0;F.yield=y;if(y<70||y>88)log('dev',`Resa ${y.toFixed(1)} % fuori range: indagine da aprire`)}
  SIM.stepI++;if(ST[SIM.stepI])F.start[ST[SIM.stepI].id]=SIM.t;if(SIM.stepI>=ST.length){SIM.ended=true;log('ok','Lotto completato e consegnato a QA')}}
 /* pulsanti da evidenziare in modalità guidata */
 const HL={B2:['hood'],B3:['weigh:pNP'],B4:['weigh:cat','weigh:carb','weigh:dit','weigh:seed'],B5:['weigh:Ac2O'],IDR1:['inert:HY1'],IDR2:['charge:wHY1','agit:HY1'],IDR3:['charge:pNP'],IDR4:['charge:cat'],IDR5:['leak'],IDR6:['vent:HY1','tset:HY1'],
