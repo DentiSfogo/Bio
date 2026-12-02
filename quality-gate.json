@@ -22,6 +22,13 @@
       ]
     },
     {
+      "name": "safety",
+      "command": [
+        "node",
+        "sim/test/regression-safety.js"
+      ]
+    },
+    {
       "name": "build",
       "command": [
         "node",

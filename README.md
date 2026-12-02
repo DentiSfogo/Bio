@@ -5,6 +5,11 @@ Offline educational simulator of a generic API manufacturing department. Open th
 - Academy: eight introductory scenario questions, five mission packages with guided, supervised and exam stages, then the full batch challenge. Local per-operator progress and anonymous CSV.
 - Free practice: any mission, no qualification credit.
 - Process engine, field tasks, batch records, laboratory samples, events and inspection remain based on the existing simulator.
+- On-the-job safety (`sim/safety.js`): a SiFo (Sicherheitsvorschrift) sign hangs next to every equipment status tag and opens before each activity; the operator chooses the clothing in the locker (standard set, disposable suit, FFP3 or powered respirator, double gloves, face shield, chemical gloves, apron, portable O₂/H₂ detector) and the activity does not start with the wrong set. The 3D operator shows what is worn.
+- LOTO and work permit: repairs that open equipment (centrifuge cloth, filter cartridge, Nutsche plate, flange gasket) start only after the operator has isolated, locked, tried and gas-tested in the right order.
+- Labels can be wrong: weighed containers and samples are labelled by picking one of three printed labels; a wrong one blocks charging, is refused by the laboratory and is caught by the second-person check.
+- Sight glasses: the camera goes inside the vessel; the observation recorded in the batch record is compared with what was really there.
+- Colleagues on the radio know the current step and warn about a visit; a visitor may walk up behind the operator unannounced.
 - State-driven procedural sound is not a field recording and is not an alarm-system reference.
 - All equipment, batch values, timing, identities and operating instructions are educational assumptions unless explicitly sourced in the manual. Not a validated training system, real SOP, electronic signature, release record or digital twin. The role structure and award thresholds are illustrative; real qualifications require authorized review. Local storage is editable by the user and is not an LMS or regulated record.
 
@@ -13,7 +18,13 @@ Offline educational simulator of a generic API manufacturing department. Open th
     node sim/test/run.js
     node sim/test/field.js
     node sim/test/regression-training.js
+    node sim/test/regression-safety.js
     node build.js
+
+## Data: measured versus assumed
+
+- Measured and cited in the in-app manual: paracetamol solubility in water 0–30 °C (Granberg and Rasmuson 1999), hydrogen flammability and ignition data, acetic anhydride flash point, harmonised classification of 4-aminophenol, ICH Q7 / EU GMP clause numbers (checked against the primary texts).
+- Assumed for teaching: solubility above 50 °C, kinetics, heat-transfer coefficients, batch size, tag numbers, alarm limits, product limits shown in the QC table, and all timings. The in-app manual page "Cosa è vero e cosa è semplificato" lists them. A one-to-one copy of a real plant needs that plant's own data, which this project deliberately does not contain.
 
 ## Regulatory references
 
