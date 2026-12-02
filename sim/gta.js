@@ -8,24 +8,40 @@ function gtaStore(){try{const s=JSON.parse(localStorage.getItem(GTA.k)||'{}');re
 function gtaSave(s){try{localStorage.setItem(GTA.k,JSON.stringify(s))}catch(e){}}
 function gtaNext(){const d=gtaStore().done||{};return GTA.order.find(m=>!d[m])||'full'}
 function gtaLabel(m){return m.id==='full'?acL('Lotto completo','Ganze Charge'):acL('Missione','Mission')+' '+(GTA.order.indexOf(m.id)+1)}
+/* ---------- carriera (la parte «tycoon») ----------
+   La paga è in franchi di gioco (₣): non sono prezzi né stipendi reali. Quello che la fa salire invece è vero:
+   turno completato, sicurezza, documentazione, qualità del lotto, esito dell'ispezione. */
+const GT_RANK=[[0,'Apprendista','Lernende/r'],[400,'Operatore di produzione','Produktionsmitarbeiter/in'],[1200,'Operatore esperto','Erfahrene/r Operator/in'],[2600,'Capoturno','Schichtführer/in'],[5000,'Capo reparto','Betriebsleiter/in']];
+const GT_MIN={m1:20,m2:25,m3:20,m4:20,m5:25,full:120},GT_HELM=[['w','Bianco','Weiss',0xffffff,0],['y','Giallo','Gelb',0xf2c200,150],['b','Blu','Blau',0x2d6fb4,300],['g','Verde','Grün',0x2f9e5b,450],['o','Arancione','Orange',0xf07a1a,600]];
+function gtaRank(xp){let r=0;GT_RANK.forEach((x,i)=>{if(xp>=x[0])r=i});return r}
+function gtaCar(){const s=gtaStore();return {xp:s.xp||0,cash:s.cash||0,kg:s.kg||0,shifts:s.shifts||0,clean:s.clean||0,stars:Object.values(s.best||{}).reduce((a,b)=>a+(b||0),0),best:s.best||{},own:s.own||{w:1},helm:s.helm||'w'}}
+function gtaHelm(){const h=GT_HELM.find(x=>x[0]===gtaCar().helm);return h?h[3]:0xffffff}
+const gtaStars=n=>'★'.repeat(n)+'☆'.repeat(3-n),gtaF=n=>'₣ '+String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'’');
 const gtaNarrow=()=>matchMedia('(max-width:700px)').matches,gtaTouch=()=>matchMedia('(pointer:coarse)').matches;
 
 /* ---------- schermata del titolo ---------- */
-function gtaMenu(saved){GTA.saved=saved;const el=$('#modal'),d=gtaStore().done||{},nd=GTA.order.filter(m=>d[m]).length;let view='home';
+function gtaMenu(saved){GTA.saved=saved;const el=$('#modal'),d=gtaStore().done||{},nd=GTA.order.filter(m=>d[m]).length;let view='home',C=gtaCar();
  function home(){const m=MIS.find(x=>x.id===gtaNext());
   return `<div class="gt-logo"><i>Pharma</i><b>Simulator</b><span>${acL('Reparto API · sintesi del paracetamolo','API-Betrieb · Paracetamol-Synthese')}</span></div>
   <div class="gt-act">${!W3.ok?`<p class="gt-warn">${acL('Grafica 3D non disponibile su questo dispositivo.','3D-Grafik auf diesem Gerät nicht verfügbar.')}</p>`:''}
+   <div class="gt-car"><span><b>${esc(acL(GT_RANK[gtaRank(C.xp)][1],GT_RANK[gtaRank(C.xp)][2]))}</b></span><span>${gtaF(C.cash)}</span><span>${C.stars}/18 ★</span><span>${fx(C.kg,0)} kg API</span></div>
    ${saved?`<button class="gt-play" id="gt-res"><b>${acL('Continua','Weiter')}</b><small>${esc(saved)}</small></button>`:''}
    <button class="gt-play ${saved?'alt':''}" id="gt-go" ${W3.ok?'':'disabled'}><b>${saved?acL('Nuovo turno','Neue Schicht'):acL('Gioca','Spielen')}</b><small>${esc(gtaLabel(m))} · ${esc(t(m.n))}${m.id!=='full'?' · '+esc(t(m.dur)):''}</small></button>
-   <div class="gt-links"><button id="gt-mis">${acL('Missioni','Missionen')} <em>${nd}/6</em></button><button id="gt-ac">${acL('Accademia','Akademie')}</button></div></div>`}
+   <div class="gt-links"><button id="gt-mis">${acL('Missioni','Missionen')} <em>${nd}/6</em></button><button id="gt-pl">${acL('Reparto','Betrieb')}</button><button id="gt-ac">${acL('Accademia','Akademie')}</button></div></div>`}
+ function plant(){const r=gtaRank(C.xp),nx=GT_RANK[r+1],k=(a,b)=>`<div><b>${a}</b><small>${b}</small></div>`;
+  return `<div class="gt-panel"><div class="gt-ph"><button id="gt-back" aria-label="${acL('Indietro','Zurück')}">←</button><b>${acL('Il tuo reparto','Dein Betrieb')}</b><span class="gt-cash">${gtaF(C.cash)}</span></div>
+   <div class="gt-rank"><b>${esc(acL(GT_RANK[r][1],GT_RANK[r][2]))}</b><i><u style="width:${nx?Math.min(100,(C.xp-GT_RANK[r][0])/(nx[0]-GT_RANK[r][0])*100):100}%"></u></i><small>${nx?acL('Prossimo grado','Nächste Stufe')+': '+esc(acL(nx[1],nx[2]))+' · '+gtaF(nx[0]-C.xp):acL('Grado massimo','Höchste Stufe')}</small></div>
+   <div class="gt-kpi">${k(C.shifts,acL('turni completati','Schichten abgeschlossen'))}${k(fx(C.kg,0)+' kg',acL('API conforme consegnato','konformer Wirkstoff geliefert'))}${k(C.stars+'/18',acL('stelle','Sterne'))}${k(C.clean,acL('turni senza violazioni di sicurezza','Schichten ohne Sicherheitsverstoss'))}</div>
+   <div class="gt-sh"><b>${acL('Colore del casco','Helmfarbe')}</b><div class="gt-helms">${GT_HELM.map(h=>{const own=C.own[h[0]]||!h[4],on=C.helm===h[0];return `<button data-helm="${h[0]}" class="${on?'on':''}" ${!own&&C.cash<h[4]?'disabled':''}><i style="background:#${h[3].toString(16).padStart(6,'0')}"></i><span>${esc(acL(h[1],h[2]))}</span><small>${on?acL('in uso','aktiv'):own?acL('tuo','gekauft'):gtaF(h[4])}</small></button>`}).join('')}</div></div>
+   <p class="gt-lvd">${acL('₣ sono franchi di gioco: né prezzi né stipendi reali. Li guadagni chiudendo i turni: contano sicurezza, documentazione, qualità e ispezione.','₣ sind Spielfranken: weder echte Preise noch Löhne. Du verdienst sie mit abgeschlossenen Schichten: Sicherheit, Dokumentation, Qualität und Inspektion zählen.')}</p></div>`}
  function list(){return `<div class="gt-panel"><div class="gt-ph"><button id="gt-back" aria-label="${acL('Indietro','Zurück')}">←</button><b>${acL('Scegli la missione','Mission wählen')}</b></div>
    <div class="gt-lv" role="group">${[0,1,2].map(i=>`<button data-lvl="${i}" aria-pressed="${GTA.lvl===i}">${esc(t(LVL[i][0]))}</button>`).join('')}</div><p class="gt-lvd">${esc(t(LVL[GTA.lvl][1]))}</p>
-   <div class="gt-list">${GTA.order.map((id,i)=>{const m=MIS.find(x=>x.id===id);return `<button class="gt-m ${d[id]?'done':''}" data-mid="${id}" ${W3.ok?'':'disabled'}><i>${String(i+1).padStart(2,'0')}</i><span><b>${esc(t(m.n))}</b><small>${esc(t(m.dur))}</small></span><em>${d[id]?'✓':'▶'}</em></button>`}).join('')}</div></div>`}
+   <div class="gt-list">${GTA.order.map((id,i)=>{const m=MIS.find(x=>x.id===id);return `<button class="gt-m ${d[id]?'done':''}" data-mid="${id}" ${W3.ok?'':'disabled'}><i>${String(i+1).padStart(2,'0')}</i><span><b>${esc(t(m.n))}</b><small>${esc(t(m.dur))}${C.best[id]?' · <u>'+gtaStars(C.best[id])+'</u>':''}</small></span><em>${d[id]?'✓':'▶'}</em></button>`}).join('')}</div></div>`}
  function draw(){el.innerHTML=`<div class="gt ${view}"><div class="gt-bar"><span>GMP · Batch · API</span><span class="gt-lang"><button data-l="it" aria-pressed="${LANG==='it'}">IT</button><button data-l="de" aria-pressed="${LANG==='de'}">DE</button></span></div>
-  <div class="gt-mid">${view==='home'?home():list()}</div><p class="gt-foot">${acL('Ambiente didattico · processo e dati generici e pubblici, nessun dato aziendale','Lernumgebung · generischer Prozess, öffentliche Daten, keine Firmendaten')}</p></div>`;
+  <div class="gt-mid">${view==='home'?home():view==='plant'?plant():list()}</div><p class="gt-foot">${acL('Ambiente didattico · processo e dati generici e pubblici, nessun dato aziendale','Lernumgebung · generischer Prozess, öffentliche Daten, keine Firmendaten')}</p></div>`;
   $$('#modal [data-l]').forEach(b=>b.onclick=()=>{setLang(b.dataset.l);draw()});
-  if(view==='home'){$('#gt-go').onclick=()=>gtaStart(gtaNext(),0);if($('#gt-res'))$('#gt-res').onclick=()=>{gmResume();gtaAfter()};$('#gt-mis').onclick=()=>{view='list';draw()};$('#gt-ac').onclick=()=>trMenu(saved)}
-  else{$('#gt-back').onclick=()=>{view='home';draw()};$$('#modal [data-lvl]').forEach(b=>b.onclick=()=>{GTA.lvl=+b.dataset.lvl;draw()});$$('#modal [data-mid]').forEach(b=>b.onclick=()=>gtaStart(b.dataset.mid,GTA.lvl))}}
+  if(view==='home'){$('#gt-go').onclick=()=>gtaStart(gtaNext(),0);if($('#gt-res'))$('#gt-res').onclick=()=>{gmResume();gtaAfter()};$('#gt-mis').onclick=()=>{view='list';draw()};$('#gt-pl').onclick=()=>{view='plant';draw()};$('#gt-ac').onclick=()=>trMenu(saved)}
+  else{$('#gt-back').onclick=()=>{view='home';draw()};$$('#modal [data-helm]').forEach(b=>b.onclick=()=>{const h=GT_HELM.find(x=>x[0]===b.dataset.helm),st=gtaStore();st.own=st.own||{w:1};if(!st.own[h[0]]&&h[4]){if((st.cash||0)<h[4])return;st.cash-=h[4];st.own[h[0]]=1}st.helm=h[0];gtaSave(st);C=gtaCar();draw()});$$('#modal [data-lvl]').forEach(b=>b.onclick=()=>{GTA.lvl=+b.dataset.lvl;draw()});$$('#modal [data-mid]').forEach(b=>b.onclick=()=>gtaStart(b.dataset.mid,GTA.lvl))}}
  draw();el.hidden=false;
  /* «Prossima missione» dal rapporto: dopo il ricaricamento si entra direttamente */
  let nx=null;try{nx=JSON.parse(localStorage.getItem(GTA.nk)||'null');localStorage.removeItem(GTA.nk)}catch(e){}
@@ -51,7 +67,11 @@ function gtaHint(){let h=$('#gt-hint');if(!h){h=document.createElement('div');h.
 
 /* ---------- fine missione: si va avanti con un tocco ---------- */
 {const rep0=gmReport;gmReport=function(){rep0();try{const done=SIM.stepI>=GM.end,s=gtaStore(),i=GTA.order.indexOf(GM.mis.id),nid=done?GTA.order[i+1]:GM.mis.id,box=$('#modal .mbtn');
-   if(done){(s.done||(s.done={}))[GM.mis.id]=1;gtaSave(s)}
+   const sc=$$('#modal .sc b').map(b=>+b.textContent).filter(v=>!isNaN(v)),avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:0,mult=[1,1.5,2][GM.lvl]||1,base=(GT_MIN[GM.mis.id]||20)*10,pay=done?Math.round(base*mult*avg/100):0,stars=!done?0:avg>=90&&!FLD.viol.length?3:avg>=75?2:1;
+   const key=GM.mis.id+'|'+GM.lvl+'|'+Math.round(GM.t0||0)+'|'+Math.round(SIM.t),r0=gtaRank(s.xp||0);let first=s.lastKey!==key;
+   if(first){s.lastKey=key;if(done){(s.done||(s.done={}))[GM.mis.id]=1;s.xp=(s.xp||0)+pay;s.cash=(s.cash||0)+pay;s.shifts=(s.shifts||0)+1;if(!FLD.viol.length)s.clean=(s.clean||0)+1;s.best=s.best||{};s.best[GM.mis.id]=Math.max(s.best[GM.mis.id]||0,stars);
+     try{if(F.qc&&F.qc.kg&&QSPEC(F.qc).every(r=>r[3]))s.kg=(s.kg||0)+F.qc.kg}catch(e){}}gtaSave(s)}
+   const r1=gtaRank(s.xp||0),lead=$('#modal .lead');if(lead){const d=document.createElement('div');d.className='gt-pay';d.innerHTML=`<div class="gt-st">${gtaStars(stars)}</div><div><b>${done?acL('Paga del turno','Schichtlohn')+' +'+gtaF(pay):acL('Turno non completato: nessuna paga','Schicht unvollständig: kein Lohn')}</b><small>${done?acL('base','Basis')+' '+gtaF(base)+' × '+esc(t(LVL[GM.lvl][0]))+' ×'+mult+' × '+acL('punteggio','Punkte')+' '+Math.round(avg)+' %':''}${first&&r1>r0?' · <em>'+acL('Nuovo grado','Neue Stufe')+': '+esc(acL(GT_RANK[r1][1],GT_RANK[r1][2]))+'</em>':''}</small><small>${esc(acL(GT_RANK[r1][1],GT_RANK[r1][2]))} · ${acL('in cassa','Kasse')} ${gtaF(s.cash||0)} · ${acL('₣ = franchi di gioco','₣ = Spielfranken')}</small></div>`;lead.after(d)}
    if(box&&$('#rnew')){$('#rnew').textContent='Menu';$('#rnew').classList.remove('big');if(nid){const nm=MIS.find(m=>m.id===nid),b=document.createElement('button');b.className='b big acc';b.id='gt-next';b.textContent=(done?acL('Prossima missione','Nächste Mission')+' · '+t(nm.n):acL('Riprova la missione','Mission wiederholen'))+' →';
      b.onclick=()=>{try{localStorage.removeItem(SK3);localStorage.setItem(GTA.nk,JSON.stringify({mid:nid,lvl:GM.lvl}))}catch(e){}location.reload()};box.appendChild(b)}}}catch(e){}};report=gmReport}
 
@@ -62,4 +82,11 @@ addEventListener('pointerdown',()=>{if(GM.started&&typeof sfxInit==='function')s
 /* ---------- la schermata del titolo lascia vedere il reparto; dall'Accademia si torna indietro ---------- */
 function gtaTitle(){const m=$('#modal'),on=!!m.querySelector('.gt');m.classList.toggle('gt-on',on);$('#app').classList.toggle('gt-title',on&&!m.hidden)}
 new MutationObserver(()=>{const m=$('#modal');gtaTitle();const h=m.querySelector('.ac-head');if(h&&!m.querySelector('#gt-acback')&&!GM.started){const b=document.createElement('button');b.id='gt-acback';b.type='button';b.textContent='← '+acL('Gioca subito','Sofort spielen');b.onclick=()=>gtaMenu(GTA.saved);h.prepend(b)}}).observe($('#modal'),{childList:true,attributes:true,attributeFilter:['hidden']});
-window.GTADBG={GTA,gtaStart,gtaStore,gtaNext};
+{const cm0=chrMe;chrMe=function(){const o=cm0();if(o&&o.helm!=null)o.helm=gtaHelm();return o}}
+/* tabellone di reparto nel corridoio: i tuoi numeri, come le lavagne di turno vere */
+{const wi0=worldInit;worldInit=function(){wi0();try{const C=gtaCar(),tx=cvT(1024,640,(x,w,h)=>{x.fillStyle='#f4f6f7';x.fillRect(0,0,w,h);x.fillStyle='#17324a';x.fillRect(0,0,w,104);x.fillStyle='#fff';x.font='800 46px Archivo, Arial, sans-serif';x.textBaseline='middle';x.fillText(acL('REPARTO API · ANDAMENTO','API-BETRIEB · KENNZAHLEN'),36,54);
+   const K=[[String(C.shifts),acL('turni completati','Schichten abgeschlossen'),'#17324a'],[fx(C.kg,0)+' kg',acL('API conforme consegnato','konformer Wirkstoff geliefert'),'#1f7a3a'],[C.stars+' / 18',acL('stelle di turno','Schichtsterne'),'#b07a00'],[String(C.clean),acL('turni senza violazioni di sicurezza','Schichten ohne Sicherheitsverstoss'),'#1f7a3a']];
+   K.forEach((k,i)=>{const cx=36+(i%2)*492,cy=136+Math.floor(i/2)*222;x.fillStyle='#fff';x.fillRect(cx,cy,460,196);x.strokeStyle='#c9d0d5';x.lineWidth=3;x.strokeRect(cx,cy,460,196);x.fillStyle=k[2];x.font='900 92px Archivo, Arial, sans-serif';x.fillText(k[0],cx+24,cy+84);x.fillStyle='#39424d';x.font='600 27px Archivo, Arial, sans-serif';x.fillText(k[1],cx+24,cy+158)});
+   x.fillStyle='#6b7680';x.font='500 22px Archivo, Arial, sans-serif';x.fillText(acL('aggiornato a inizio turno · numeri della tua partita','Stand Schichtbeginn · Zahlen deines Spielstands'),36,610)});
+  const g=new THREE.Group(),fr=new THREE.Mesh(new THREE.BoxGeometry(1.7,1.08,.04),new THREE.MeshStandardMaterial({color:0x39424d,roughness:.6,metalness:.4}));g.add(fr);const pl=plane(tx,1.6,1,0,0,.022,0,g);for(const lx of[-.7,.7]){const lg=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,1.25,10),fr.material);lg.position.set(lx,-1.16,0);g.add(lg)}g.position.set(16.25,1.78,8.02);g.rotation.y=Math.PI;scene.add(g);GTA.board=g}catch(e){console.error('board',e)}}}
+window.GTADBG={GTA,gtaStart,gtaStore,gtaNext,rep:()=>gmReport()};

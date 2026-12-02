@@ -133,7 +133,7 @@ html,body{height:100%}
 body{margin:0;background:#0f1215;color:var(--ink);font:15px/1.5 Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 .app{position:fixed;inset:0}
 .stage{position:absolute;inset:0;background:#cfd8e0}
-#c{cursor:grab;filter:contrast(1.07) saturate(1.1)}#c:active{cursor:grabbing}
+#c{cursor:grab;filter:contrast(1.13) saturate(1.24)}.stage::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,0) 58%,rgba(0,0,0,.26) 100%)}.app[data-view=orbit] .stage::after{display:none}#c:active{cursor:grabbing}
 .app[data-view=orbit] #c{cursor:default}
 /* barra alta */
 #top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:10px 12px;z-index:8;pointer-events:none;background:linear-gradient(rgba(10,13,16,.55),rgba(10,13,16,0))}
@@ -425,6 +425,8 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 /*VOICES*/
 /*ASMR*/
 /*GTA*/
+/*NAV*/
+/*GFX*/
 gmBoot();
 }
 </script>

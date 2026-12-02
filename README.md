@@ -24,6 +24,23 @@ See `docs/AUDIT.md` for a severe review from five viewpoints (process chemists, 
     node sim/test/regression-safety.js
     node build.js
 
+## Entry flow, navigation and career
+
+- **One tap to play** (`sim/gta.js`): the title screen has a single *Gioca* button that drops the player in the
+  changing room with the next mission in guided mode. No profile, lessons or prerequisites; every mission is open
+  from *Missioni*. The qualification path (*Accademia*, `sim/training.js`) is still there as an option.
+- **You cannot get lost** (`sim/nav.js`): a trail of arrows runs on the floor from the player to the current
+  objective, through the real doors, aisles and stairs (or the goods lift with a heavy cart), and a light column
+  marks the spot. The objective pill never disappears: when the next action is on the tablet it says so.
+  It is a game aid and is off in exam mode.
+- **Career** (the tycoon layer): each completed shift pays game francs (₣, not real prices or wages) computed from the
+  real scores of the report (safety, GMP/documentation, product quality, inspection), gives 1–3 stars and moves the
+  rank forward. The plant board next to the changing room shows shifts, conforming kg delivered, stars and shifts
+  without safety violations. Helmet colours can be bought.
+- **Phone HUD**: icon-only top bar, single speed button, wide objective, action button next to the joystick.
+- **Tactile sounds** (`sim/asmr.js`): 39 synthesised close-up sounds chosen by the object touched (valve, clamp,
+  paper, glass, gloves, zip, padlock, drum, powder…). No audio files.
+
 ## Graphics pipeline (free tools, no GPU, reproducible)
 
 Everything the build needs is committed; the pipeline is only for regenerating assets. It runs in a plain Linux container: no local machine, paid API, account or GPU.
