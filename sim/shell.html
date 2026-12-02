@@ -4,8 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pharma Simulator · Paracetamolo</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Archivo+Narrow:wght@500;600;700&display=swap" rel="stylesheet">
+<!-- Offline build: system fonts, no external font dependency. -->
 <style>
 
 /* VOICE: simulatore di reparto, sobrio, da sala controllo.
@@ -291,6 +290,7 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 @media(max-width:860px){#brw{left:0;right:0;top:56px;bottom:0;width:auto;border-radius:18px 18px 0 0}#side{left:0;right:0;top:56px;bottom:0;width:auto;border-radius:14px 14px 0 0}.app.tab-on #hudbl{left:12px}.app.dcs-on #mini{right:12px}#loc,#day{display:none}.start{grid-template-columns:1fr}.plate h1{font-size:34px}#mini{display:none}#spd button{padding:5px 6px}}
 @media(prefers-reduced-motion:reduce){.sheet,#fade{transition:none}.hc.alm{animation:none}}
 
+/*ACADEMY_CSS*/
 </style>
 </head>
 <body>
@@ -302,7 +302,7 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
   <canvas id="mini" width="460" height="250" style="width:230px;height:125px" aria-label="Mappa del piano"></canvas>
   <div id="joy" hidden><i></i></div>
   <div class="vbtn"><button class="b" id="sect" aria-pressed="false">Sezione: no</button><button class="b" id="lbt" aria-pressed="true">Etichette: sì</button><button class="b" id="insd" data-i18n="Guarda dentro">Guarda dentro</button><button class="b" id="ovw" data-i18n="Vista d’insieme">Vista d’insieme</button></div>
-  <div id="fade"></div>
+  <div id="fieldprogress" hidden role="status"></div><div id="fade"></div>
  </div>
  <header id="top">
   <button class="hc" id="tabbtn"><span data-i18n="Tablet">Tablet</span> <b id="tabstep">–</b></button>
@@ -339,6 +339,7 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 /*SCENE*/
 /*WORLD*/
 /*AUDIO*/
+/*TRAINING*/
 gmBoot();
 }
 </script>

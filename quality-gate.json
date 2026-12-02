@@ -1,0 +1,32 @@
+{
+  "checks": [
+    {
+      "name": "process-model",
+      "command": [
+        "node",
+        "sim/test/run.js"
+      ]
+    },
+    {
+      "name": "field",
+      "command": [
+        "node",
+        "sim/test/field.js"
+      ]
+    },
+    {
+      "name": "training-audio",
+      "command": [
+        "node",
+        "sim/test/regression-training.js"
+      ]
+    },
+    {
+      "name": "build",
+      "command": [
+        "node",
+        "build.js"
+      ]
+    }
+  ]
+}

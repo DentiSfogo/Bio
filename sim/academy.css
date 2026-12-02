@@ -1,0 +1,41 @@
+/* Academy / field UX: high contrast, readable on small screens, no decorative game rewards. */
+:root{font-family:Archivo,system-ui,-apple-system,sans-serif}
+.academy{width:min(1160px,100%);max-height:calc(100dvh - 28px);overflow:auto;display:flex;flex-direction:column;background:#10191e;color:#f2f6f5;border:1px solid #35464a;border-radius:16px;box-shadow:0 32px 100px #0009;text-align:left}
+.ac-head{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:22px 28px;border-bottom:1px solid #314148;background:linear-gradient(100deg,#15272a,#10191e)}
+.ac-kicker{font-size:11px;letter-spacing:.15em;font-weight:700;color:#a5c7bf;margin-bottom:8px}
+.ac-head h1{font-size:clamp(23px,3vw,36px);font-weight:800;line-height:1.1;letter-spacing:-.035em;margin:0}
+.ac-lang,.ac-switch,.ac-levels{display:flex;gap:6px;flex-wrap:wrap}
+.academy button{font:inherit;cursor:pointer;color:inherit}
+.academy button:disabled{opacity:.43;cursor:not-allowed}
+.academy button:focus-visible,.ac-link:focus-visible{outline:2px solid #f4d25b;outline-offset:3px}
+.ac-lang button,.ac-switch button,.ac-levels button{background:#1b282e;border:1px solid #425159;border-radius:7px;min-height:40px;padding:8px 13px;font-weight:650;font-size:13px}
+.academy button[aria-pressed=true]{background:#2c4542;border-color:#7bb8aa;color:#f2fff9}
+.ac-layout{display:grid;grid-template-columns:238px minmax(0,1fr);min-height:0}
+.ac-sidebar{padding:24px;border-right:1px solid #314148;background:#131f24}
+.ac-sidebar label{display:block;color:#b8c7c9;font-size:12px;margin-bottom:8px}
+.ac-sidebar input{width:100%;background:#0e171c;color:white;border:1px solid #43585d;border-radius:6px;padding:10px;font:inherit;min-height:42px}
+.ac-stat{padding:22px 0 18px;border-bottom:1px solid #314148}
+.ac-stat strong{display:block;font-size:33px;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.ac-stat span,.ac-disclaimer{font-size:12px;line-height:1.55;color:#aebec2}
+.ac-progress{height:5px;background:#304045;border-radius:3px;margin-top:10px;overflow:hidden}.ac-progress i{display:block;height:100%;background:#89c9ad}
+.ac-link{display:block;width:100%;text-align:left;margin-top:12px;padding:10px;background:#1c2b31;border:1px solid #3a4c54;border-radius:7px;font-size:13px!important}
+.ac-disclaimer{margin-top:18px}
+.ac-main{padding:20px 24px;display:grid;gap:20px}
+.ac-section{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:750;letter-spacing:.11em;color:#a8c5c0;margin-bottom:10px;gap:8px}.ac-section b{letter-spacing:0;color:#b4c4c9}
+.ac-lessons{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.ac-lesson{display:flex;gap:6px;align-items:flex-start;text-align:left;padding:11px 9px;background:#1c2b31;border:1px solid #384b51;border-radius:7px;min-height:60px;font-size:12px!important;line-height:1.3}.ac-lesson span{flex:1;font-weight:650}.ac-lesson small{font-size:10px;color:#9ab2b4}.ac-lesson em{font-style:normal;color:#8bd0af;font-weight:800}
+.ac-missions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ac-mission{display:flex;gap:11px;align-items:flex-start;text-align:left;border:1px solid #3d4e55;background:#1b292f;border-radius:9px;padding:13px 12px;min-height:90px}
+.ac-mission>span:nth-child(2){flex:1}.ac-mission b{display:block;font-size:13.5px;line-height:1.3}.ac-mission small{display:block;font-size:11.5px;line-height:1.35;color:#b8c9ca;margin-top:6px}
+.ac-num{font-size:12px;font-variant-numeric:tabular-nums;color:#9ac2b5;font-weight:800}.ac-dots{display:flex;gap:3px;margin-top:3px}.ac-dots i{width:7px;height:7px;border-radius:50%;background:#5a676b}.ac-dots i.done{background:#9ee1bc}
+.ac-detail,.ac-free-note{font-size:13px;color:#bac9ca;line-height:1.4;margin:8px 0 0}
+.ac-foot{display:flex;justify-content:flex-end;align-items:center;gap:10px;padding:16px 24px;border-top:1px solid #34464a;background:#16252a}.ac-foot>div{flex:1}.ac-foot b{display:block;font-size:14px}.ac-foot small{display:block;color:#becdce;font-size:12px;margin-top:4px}
+.ac-primary,.ac-secondary{min-height:44px;border-radius:7px;border:1px solid #74898c;padding:10px 16px;font-weight:750!important;font-size:13px!important;background:#26393f}.ac-primary{background:#f2ca52;color:#151a17!important;border-color:#f2ca52}
+.ac-lesson-copy{font-size:17px;line-height:1.65}.ac-rolelist{display:grid;gap:10px}.ac-rolelist>div{display:flex;gap:12px;border-bottom:1px solid var(--line);padding:8px}.ac-rolelist>div>b{min-width:50px;color:var(--mute)}.ac-rolelist strong,.ac-rolelist small{display:block}
+.opt.sel,.opt.right,.opt.wrong,.ppei.on,.bubble,.lotlab .bd{color:#14222b}.lotlab{color:#14222b}.opt:focus-visible,.b:focus-visible,.hc:focus-visible{outline:3px solid #bd9900;outline-offset:2px}
+#fieldprogress{position:absolute;z-index:4;top:62px;right:14px;max-width:245px;background:#152229eb;color:#fff;border:1px solid #5a6c71;border-radius:8px;padding:9px 12px;font-size:12px;pointer-events:none;box-shadow:0 4px 20px #0004}
+#fieldprogress[hidden]{display:none}#fieldprogress b{display:block;font-variant-numeric:tabular-nums}#fieldprogress small{color:#d1dfe0}#fieldprogress i{display:block;background:#98d1b4;height:3px;margin-top:7px;border-radius:2px}.app.dcs-on #fieldprogress{display:none}
+#top{overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}#top>*{flex-shrink:0}#top .sp{flex:1 1 10px;min-width:4px}
+@media(max-width:900px){.ac-layout{grid-template-columns:180px minmax(0,1fr)}.ac-sidebar{padding:16px}.ac-main{padding:16px}.ac-lessons{grid-template-columns:repeat(2,minmax(0,1fr))}.ac-head{padding:18px 16px}.ac-foot{padding:13px 16px}}
+@media(max-width:600px){.academy{max-height:calc(100dvh - 12px);border-radius:10px}.ac-layout{display:block}.ac-sidebar{border-right:0;border-bottom:1px solid #314148;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ac-sidebar label,.ac-sidebar input,.ac-disclaimer{grid-column:1/-1}.ac-stat{padding:4px 0 8px}.ac-stat strong{font-size:25px}.ac-link{margin:0}.ac-disclaimer{margin:0}.ac-missions{grid-template-columns:1fr}.ac-foot{flex-wrap:wrap}.ac-foot>div{flex-basis:100%}.ac-primary,.ac-secondary{flex:1}.ac-head{gap:8px}.ac-kicker{font-size:9px}.ac-lang button{padding:8px}.ac-main{gap:16px}.ac-levels button{flex:1}.ac-lesson{min-height:55px}#fieldprogress{top:62px;right:8px;max-width:140px}.app.tab-on #fieldprogress{display:none}.app.tab-on #hudbl,.app.dcs-on #hudbl{display:none}#joy{bottom:80px}#prompt{bottom:18px}.cbox{max-height:calc(100dvh - 28px)}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}.ac-progress i{transition:none}}

@@ -192,7 +192,7 @@ const hsPos=h=>{const d=h.dyn?h.dyn():null;return d?{x:d.x,y:d.y,z:d.z}:h};
 /* ---------- comandi ---------- */
 function worldInput(){const cv=$('#c');let drag=null;
  addEventListener('keydown',e=>{const tg=e.target;if(tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)))return;if(gmBlocked()){if(e.code==='Escape')gmEsc();return}
-  if(e.code==='Tab'){e.preventDefault();gmTablet();return}if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)hsUse();return}if(e.code==='KeyM'){setView(VIEW==='fp'?'orbit':'fp');return}if(e.code==='KeyT'&&!e.repeat){gmPhone();return}if(e.code==='Escape'){gmEsc();return}
+  if(e.code==='Tab'&&e.target===document.body&&!e.shiftKey){e.preventDefault();gmTablet();return}if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)hsUse();return}if(e.code==='KeyM'){setView(VIEW==='fp'?'orbit':'fp');return}if(e.code==='KeyT'&&!e.repeat){gmPhone();return}if(e.code==='Escape'){gmEsc();return}
   if(/^(Key[WASD]|Arrow|Shift)/.test(e.code)){KEYS[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()}});
  addEventListener('keyup',e=>{delete KEYS[e.code]});addEventListener('blur',()=>{for(const k in KEYS)delete KEYS[k]});
  cv.addEventListener('pointerdown',e=>{if(VIEW!=='fp')return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
@@ -206,7 +206,7 @@ function worldInput(){const cv=$('#c');let drag=null;
 function plMove(dt){if(PL.lift||PL.sg||PL.lock>0){PL.lock=Math.max(0,PL.lock-dt);PL.mv=0;return}
  let f=0,s=0;if(KEYS.KeyW||KEYS.ArrowUp)f+=1;if(KEYS.KeyS||KEYS.ArrowDown)f-=1;if(KEYS.KeyD)s+=1;if(KEYS.KeyA)s-=1;f-=W3.joy.y;s+=W3.joy.x;
  if(KEYS.ArrowLeft)PL.ry+=2.0*dt;if(KEYS.ArrowRight)PL.ry-=2.0*dt;
- const run=KEYS.ShiftLeft||KEYS.ShiftRight,v=(run?3.6:2.0)*(cartHeavy()?.8:1),m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
+ const run=KEYS.ShiftLeft||KEYS.ShiftRight,v=(run&&FLD.loc!=='prod'?2.3:1.65)*(cartHeavy()?.8:1),m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
  const fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry),rx=Math.cos(PL.ry),rz=-Math.sin(PL.ry);let dx=(fx*f+rx*s)*v*dt,dz=(fz*f+rz*s)*v*dt;PL.mv=Math.hypot(dx,dz)/Math.max(dt,1e-4);
  if(PL.st!=null){const S=STAIRS[PL.st];PL.ss+=dz*S.dir/6.6;PL.x+=(S.sx-PL.x)*Math.min(1,dt*6);PL.z=S.za+(S.zb-S.za)*clamp(PL.ss,0,1);PL.y=FLY[S.f]+4.5*clamp(PL.ss,0,1);
   if(PL.ss<0){PL.st=null;PL.fl=S.f;PL.y=FLY[S.f];PL.z=S.za-S.dir*.36}else if(PL.ss>1){PL.st=null;PL.fl=S.f+1;PL.y=FLY[S.f+1];PL.z=S.zb+S.dir*.36}return}

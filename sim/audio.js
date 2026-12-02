@@ -1,13 +1,38 @@
-/* ================= SUONI (sintetizzati, nessun file) ================= */
-const SFX={on:true,ctx:null,g:null,hum:null};
-function sfxInit(){if(SFX.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;SFX.ctx=new C();SFX.g=SFX.ctx.createGain();SFX.g.gain.value=.5;SFX.g.connect(SFX.ctx.destination);
- // rumore di fondo del reparto: ventilazione e motori
- const n=SFX.ctx.createBufferSource(),b=SFX.ctx.createBuffer(1,SFX.ctx.sampleRate*2,SFX.ctx.sampleRate),d=b.getChannelData(0);let l=0;for(let i=0;i<d.length;i++){l=l*.985+(Math.random()*2-1)*.015;d[i]=l*6}n.buffer=b;n.loop=true;const f=SFX.ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=420;const g=SFX.ctx.createGain();g.gain.value=.16;n.connect(f);f.connect(g);g.connect(SFX.g);n.start();SFX.hum=g}catch(e){}}
-function tone(f,d,type,v,slide,delay){const c=SFX.ctx;if(!c||!SFX.on)return;const t0=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,t0);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t0+d);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v||.2,t0+.012);g.gain.exponentialRampToValueAtTime(.0008,t0+d);o.connect(g);g.connect(SFX.g);o.start(t0);o.stop(t0+d+.05)}
-function noise(d,fq,v,q){const c=SFX.ctx;if(!c||!SFX.on)return;const s=c.createBufferSource(),b=c.createBuffer(1,Math.ceil(c.sampleRate*d),c.sampleRate),a=b.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);s.buffer=b;const f=c.createBiquadFilter();f.type='bandpass';f.frequency.value=fq;f.Q.value=q||1;const g=c.createGain();g.gain.value=v||.2;s.connect(f);f.connect(g);g.connect(SFX.g);s.start()}
-let sfxLast={};
-function sfx(k){if(!SFX.ctx||!SFX.on)return;const now=performance.now();if(sfxLast[k]&&now-sfxLast[k]<(k==='alarm'?1500:60))return;sfxLast[k]=now;
- if(k==='step')noise(.07,260,.1,1.2);else if(k==='stepm'){noise(.06,900,.09,3);tone(180,.08,'triangle',.03)}else if(k==='click')tone(880,.05,'square',.04);
- else if(k==='valve'){noise(.25,1800,.08,2);tone(140,.12,'triangle',.06)}else if(k==='ok'){tone(660,.1,'sine',.1);tone(990,.16,'sine',.1,null,.09)}else if(k==='deny'){tone(200,.18,'sawtooth',.07,150)}
- else if(k==='alarm'){for(let i=0;i<3;i++)tone(960,.16,'square',.07,null,i*.24)}else if(k==='dev'){tone(520,.14,'triangle',.1);tone(390,.22,'triangle',.1,null,.14)}
- else if(k==='radio'){noise(.12,2400,.07,4);tone(1200,.06,'sine',.05,null,.1)}else if(k==='lift'){tone(70,2.2,'sawtooth',.05,90)}}
+/* Procedural industrial sound design. NOT field recordings or a calibrated acoustic model. */
+const SFX={on:true,ctx:null,g:null,ambient:null,voices:{},last:{},lastSync:0,volume:.5};
+const sfxClamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function sfxMachine(v){const r=sfxClamp(Number(v.rpm)||0,0,1600),flow=Math.max(0,Number(v.flow)||0);
+ if(v.type==='reac')return {drive:v.agit?r/300:0,hiss:v.h2On||v.busy?.kind==='inert'?.18:0,flow:flow>0?.3:0,freq:35+r*.12};
+ if(v.type==='cent')return {drive:r/1200,hiss:v.busy?.kind==='inert'?.15:0,flow:0,freq:32+r*.16};
+ if(v.type==='nut')return {drive:v.rot?.35:0,hiss:v.blow?.6:0,flow:v.fv?.12:0,freq:48};
+ if(v.type==='dry')return {drive:v.screw?.28:0,hiss:0,flow:v.vac&&v.vacReady?.65:0,freq:54};
+ if(v.type==='dose')return {drive:v.dosing&&!v.held?.22:0,hiss:0,flow:v.dosing&&!v.held?.18:0,freq:65};
+ if(v.type==='wb')return {drive:v.hood?.18:0,hiss:0,flow:v.hood?.16:0,freq:55};
+ return {drive:0,hiss:0,flow:0,freq:40}}
+function sfxBuffer(seconds){const c=SFX.ctx,b=c.createBuffer(1,Math.ceil(c.sampleRate*seconds),c.sampleRate),d=b.getChannelData(0);let state=0;for(let i=0;i<d.length;i++){state=state*.87+(Math.random()*2-1)*.13;d[i]=state*2}return b}
+function sfxLoop(fq,q,out){const c=SFX.ctx,n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=SFX.buffer;n.loop=true;f.type='bandpass';f.frequency.value=fq;f.Q.value=q;g.gain.value=0;n.connect(f);f.connect(g);g.connect(out);n.start();return {n,f,g}}
+function sfxInit(){if(SFX.ctx){if(SFX.on&&SFX.ctx.state==='suspended')SFX.ctx.resume().catch(()=>{});return}try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=SFX.ctx=new C();SFX.g=c.createGain();SFX.g.gain.value=SFX.on?SFX.volume:0;
+ const lim=c.createDynamicsCompressor();lim.threshold.value=-20;lim.ratio.value=5;SFX.g.connect(lim);lim.connect(c.destination);SFX.buffer=sfxBuffer(4);SFX.ambient=sfxLoop(360,.65,SFX.g);
+ if(c.state==='suspended')c.resume().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.hidden)c.suspend().catch(()=>{});else if(SFX.on)c.resume().catch(()=>{})});
+ }catch(e){SFX.ctx=null;SFX.on=false}}
+function sfxToggle(){SFX.on=!SFX.on;if(SFX.on)sfxInit();if(SFX.g)SFX.g.gain.setTargetAtTime(SFX.on?SFX.volume:0,SFX.ctx.currentTime,.08)}
+function sfxVoice(id){if(SFX.voices[id])return SFX.voices[id];const c=SFX.ctx,g=c.createGain(),pan=typeof c.createStereoPanner==='function'?c.createStereoPanner():c.createGain();g.gain.value=0;g.connect(pan);pan.connect(SFX.g);const o=c.createOscillator(),m=c.createGain(),h=c.createOscillator(),hm=c.createGain();
+ o.type='triangle';h.type='sine';m.gain.value=0;hm.gain.value=0;o.connect(m);h.connect(hm);m.connect(g);hm.connect(g);o.start();h.start();
+ return SFX.voices[id]={g,pan,o,m,h,hm,air:sfxLoop(1100,.65,g),motor:sfxLoop(190,1.2,g)}}
+function sfxSync(){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running')return;const now=c.currentTime;if(now-SFX.lastSync<.12)return;SFX.lastSync=now;
+ const active=GM.started&&!GM.over,room=FLD.loc||'spog';const amb=room==='prod'?.12:room==='sala'?.035:.055;
+ SFX.ambient.g.gain.setTargetAtTime(active?amb:0,now,.4);
+ for(const id of Object.keys(E)){const v=E[id],a=sfxMachine(v),level=a.drive+a.hiss+a.flow;if(!level&&!SFX.voices[id])continue;const w=sfxVoice(id),dx=v.x-PL.x,dz=(v.z||0)-PL.z,dy=(v.fl-PL.fl)*4.5,dist=Math.hypot(dx,dz,dy),atten=(room==='prod'?1:.2)*(v.fl===PL.fl?1:.12)/(1+dist*.17+dist*dist*.016);
+ w.g.gain.setTargetAtTime(active?atten:0,now,.25);if(w.pan.pan)w.pan.pan.setTargetAtTime(sfxClamp((dx*Math.cos(PL.ry)-dz*Math.sin(PL.ry))/Math.max(2,dist),-1,1),now,.18);
+ w.o.frequency.setTargetAtTime(a.freq,now,.25);w.h.frequency.setTargetAtTime(a.freq*2.03,now,.25);w.m.gain.setTargetAtTime(sfxClamp(a.drive,0,1)*.11,now,.25);w.hm.gain.setTargetAtTime(sfxClamp(a.drive,0,1)*.025,now,.25);w.motor.g.gain.setTargetAtTime(sfxClamp(a.drive,0,1)*.12,now,.25);w.air.g.gain.setTargetAtTime((a.hiss+a.flow)*.16,now,.18)
+ }}
+function tone(f,d,type,v,slide,delay){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running')return;const at=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();o.type=type||'sine';o.frequency.setValueAtTime(f,at);if(slide)o.frequency.exponentialRampToValueAtTime(slide,at+d);g.gain.setValueAtTime(.0001,at);g.gain.linearRampToValueAtTime(v||.08,at+.009);g.gain.exponentialRampToValueAtTime(.0001,at+d);o.connect(g);g.connect(SFX.g);o.start(at);o.stop(at+d+.02);o.onended=()=>{o.disconnect();g.disconnect()}}
+function noise(d,fq,v,q){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running')return;const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain(),now=c.currentTime;s.buffer=SFX.buffer;f.type='bandpass';f.frequency.value=fq;f.Q.value=q||1;g.gain.setValueAtTime(.0001,now);g.gain.linearRampToValueAtTime(v,now+.009);g.gain.exponentialRampToValueAtTime(.0001,now+d);s.connect(f);f.connect(g);g.connect(SFX.g);s.start(now,Math.random()*2,d);s.onended=()=>{s.disconnect();f.disconnect();g.disconnect()}}
+function sfx(k){if(!SFX.ctx||!SFX.on)return;const now=performance.now();if(SFX.last[k]&&now-SFX.last[k]<(k==='alarm'?1400:65))return;SFX.last[k]=now;
+ if(k==='step'){noise(.12,170,.16,1);noise(.07,900,.06,1.5)}else if(k==='stepm'){noise(.09,1300,.12,3);tone(220,.11,'triangle',.025,155)}
+ else if(k==='click')noise(.035,2400,.06,3);else if(k==='valve'){noise(.29,800,.12,1.4);tone(95,.10,'triangle',.04,65)}
+ else if(k==='ok')noise(.035,1500,.04,1.8);else if(k==='deny')tone(230,.18,'triangle',.07,160);
+ else if(k==='alarm'){tone(780,.18,'triangle',.13);tone(780,.18,'triangle',.13,null,.34);tone(780,.18,'triangle',.13,null,.68)}
+ else if(k==='dev')tone(430,.22,'sine',.07);else if(k==='radio'){noise(.15,2100,.09,2);noise(.06,3200,.04,3)}
+ else if(k==='lift'){tone(48,1.5,'triangle',.10,62);noise(1.4,160,.06,.8)}}
+if(typeof module!=='undefined')module.exports={sfxMachine,sfxClamp};

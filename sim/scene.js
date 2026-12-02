@@ -3,12 +3,12 @@ const FLY=[0,4.5,9,13.5];
 let R3D,scene,cam,ctl;const VIS={},FLOWS={},VALV={};let camTween=null,SECT=true;const CLIP=[];
 function init3D(){
  const canvas=$('#c'),stage=$('#stage'),P=Math.PI,V=(x,y,z=0)=>new THREE.Vector3(x,y,z);
- R3D=new THREE.WebGLRenderer({canvas,antialias:true});R3D.setPixelRatio(Math.min(devicePixelRatio,2));R3D.outputEncoding=THREE.sRGBEncoding;R3D.toneMapping=THREE.ACESFilmicToneMapping;R3D.toneMappingExposure=.82;
+ R3D=new THREE.WebGLRenderer({canvas,antialias:true});R3D.setPixelRatio(Math.min(devicePixelRatio,1.75));R3D.outputEncoding=THREE.sRGBEncoding;R3D.toneMapping=THREE.ACESFilmicToneMapping;R3D.toneMappingExposure=.82;
  R3D.shadowMap.enabled=true;R3D.shadowMap.type=THREE.PCFSoftShadowMap;R3D.localClippingEnabled=true;
  scene=new THREE.Scene();scene.background=new THREE.Color(0xd9dee2);scene.fog=new THREE.Fog(0xd9dee2,45,120);
  if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(R3D);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}
  cam=new THREE.PerspectiveCamera(38,1,.1,400);cam.position.set(8,15,40);ctl=new THREE.OrbitControls(cam,canvas);ctl.enableDamping=true;ctl.target.set(-1,6.5,0);ctl.maxPolarAngle=P*.53;ctl.minDistance=2.5;ctl.maxDistance=85;
- scene.add(new THREE.HemisphereLight(0xffffff,0x7d868d,.5));const sun=new THREE.DirectionalLight(0xfff6ea,1.25);sun.position.set(14,32,22);sun.castShadow=true;sun.shadow.mapSize.set(4096,4096);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x7d868d,.5));const sun=new THREE.DirectionalLight(0xfff6ea,1.25);sun.position.set(14,32,22);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
  Object.assign(sun.shadow.camera,{left:-26,right:26,top:22,bottom:-6,near:1,far:90});sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;scene.add(sun);
  /* --- texture --- */
  const ctex=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(...rep);t.anisotropy=4;return t};
@@ -272,7 +272,7 @@ function render3D(dt){if(!R3D)return;
  const tt=performance.now()/1000;for(const k in FLOWS){const f=FLOWS[k],on=act[k];f.dots.forEach((d,i)=>{d.visible=!!on;if(!on)return;let s=((tt*.9+i/f.dots.length)%1)*f.SL,j=0;while(j<f.L.length-1&&s>f.L[j]){s-=f.L[j];j++}d.position.lerpVectors(f.pts[j],f.pts[j+1],Math.min(1,s/f.L[j]))})}
  if(typeof worldPre==='function')worldPre(dt);else ctl.update();R3D.render(scene,cam);if(typeof worldPost==='function')worldPost(dt);
  const w=R3D.domElement.clientWidth,h=R3D.domElement.clientHeight,cur=ST[SIM.stepI],p=new THREE.Vector3();
- for(const id in E){const s=VIS[id];if(!s||!s.lab)continue;p.set(s.x,s.top,s.z||0).project(cam);if(p.z>1||Math.abs(p.x)>1.05||Math.abs(p.y)>1.05){s.lab.style.display='none';continue}s.lab.style.display='';s.lab.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*h}px) translate(-50%,-100%)`;s.lab.classList.toggle('cur',!!cur&&cur.eq===id);s.lab.classList.toggle('sel',selEq===id)}}
+ for(const id in E){const s=VIS[id];if(!s||!s.lab)continue;p.set(s.x,s.top,s.z||0).project(cam);if(p.z < -1||p.z>1||Math.abs(p.x)>1.05||Math.abs(p.y)>1.05){s.lab.style.display='none';continue}s.lab.style.display='';s.lab.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*h}px) translate(-50%,-100%)`;s.lab.classList.toggle('cur',!!cur&&cur.eq===id);s.lab.classList.toggle('sel',selEq===id)}}
 function updateLabels(){for(const id in E){const s=VIS[id],v=E[id];if(!s||!s.lab)continue;let t='';
  if(v.type==='reac')t=`${fx(v.Ti)} °C · ${fx(tot(v.m),0)} kg`;else if(v.type==='filt')t=`${fx(v.T,0)} °C · Δp ${fx(v.dp,2)} bar`;else if(v.type==='cent')t=`${fx(v.rpm,0)} rpm`;else if(v.type==='nut')t=`${fx(v.P,1)} barg · ${fx(tot(v.m),0)} kg`;
  else if(v.type==='dry')t=`${fx(v.P,0)} mbar · ${fx(v.Tp)} °C`;else if(v.type==='dose')t=`${fx(v.m.Ac2O||0,1)} kg`;else if(v.type==='tank'||v.type==='pack')t=`${fx(tot(v.m),0)} kg`;else t=v.hood?tr('aspirazione accesa'):'';
