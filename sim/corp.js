@@ -8,20 +8,28 @@
    4. Feedback di fine turno: frasi costruite sui punteggi veri del rapporto, non testo fisso. */
 const CP={k:'pharma-audio-v1',unl:false,sil:null,vox:true,paNext:0,paLast:-1,paH:0,first:false,h2:false,lmra:true,
  ios:/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)};
-{let s={};try{s=JSON.parse(localStorage.getItem(CP.k)||'{}')||{}}catch(e){}SFX.volume=typeof s.v==='number'?Math.max(0,Math.min(1,s.v)):.7;if(s.on===false)SFX.on=false;if(s.vox===false)CP.vox=false}
-function cpSave(){try{localStorage.setItem(CP.k,JSON.stringify({v:SFX.volume,on:SFX.on,vox:CP.vox}))}catch(e){}}
-function cpSilent(){try{const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>{for(let i=0;i<s.length;i++)b[o+i]=s.charCodeAt(i)};
- w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);
- let s='';for(let i=0;i<b.length;i++)s+=String.fromCharCode(b[i]);const a=new Audio('data:audio/wav;base64,'+btoa(s));a.loop=true;a.setAttribute('playsinline','');a.volume=.01;CP.sil=a;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+{let s={};try{s=JSON.parse(localStorage.getItem(CP.k)||'{}')||{}}catch(e){}CP.coarse=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);SFX.volume=typeof s.v==='number'?Math.max(0,Math.min(1.5,s.v)):CP.coarse?1.1:.7;CP.compat=s.compat===true;if(s.on===false)SFX.on=false;if(s.vox===false)CP.vox=false}
+function cpSave(){try{localStorage.setItem(CP.k,JSON.stringify({v:SFX.volume,on:SFX.on,vox:CP.vox,compat:!!CP.compat}))}catch(e){}}
+function cpSilent(){try{const sr=22050,n=sr*2,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>{for(let i=0;i<s.length;i++)b[o+i]=s.charCodeAt(i)};
+ w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n,true);
+ let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));const a=new Audio();a.preload='auto';a.loop=true;a.setAttribute('playsinline','');a.setAttribute('x-webkit-airplay','deny');try{a.disableRemotePlayback=true}catch(e){}a.src='data:audio/wav;base64,'+btoa(s);CP.sil=a;CP.silErr='';const p=a.play();if(p&&p.catch)p.catch(e=>{CP.silErr=(e&&e.name)||'err'})}catch(e){CP.silErr='x'}}
+/* uscita: presenza per gli altoparlanti piccoli, limitatore, e — in modalità compatibile — un <audio> al posto dell'uscita diretta
+   (un elemento multimediale non viene zittito dall'interruttore del silenzioso) */
+function cpRoute(compat){const c=SFX.ctx;if(!c||!SFX.g)return false;try{if(!CP.lim){CP.eq=c.createBiquadFilter();CP.eq.type='peaking';CP.eq.frequency.value=2300;CP.eq.Q.value=.7;CP.eq.gain.value=CP.coarse?5:0;CP.lim=c.createDynamicsCompressor();CP.lim.threshold.value=-16;CP.lim.knee.value=8;CP.lim.ratio.value=8;CP.eq.connect(CP.lim)}
+  SFX.g.disconnect();SFX.g.connect(CP.eq);CP.lim.disconnect();
+  if(compat&&c.createMediaStreamDestination){if(!CP.ms){CP.ms=c.createMediaStreamDestination();CP.el=new Audio();CP.el.setAttribute('playsinline','');CP.el.srcObject=CP.ms.stream}CP.lim.connect(CP.ms);const p=CP.el.play();if(p&&p.catch)p.catch(()=>{});CP.compat=true}
+  else{if(CP.el)CP.el.pause();CP.lim.connect(c.destination);CP.compat=false}return true}catch(e){try{SFX.g.connect(c.destination)}catch(x){}return false}}
 function cpUnlock(){if(!SFX.on)return;
  try{if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'}catch(e){}
  sfxInit();const c=SFX.ctx;if(!c)return;if(c.state!=='running'){try{const p=c.resume();if(p&&p.catch)p.catch(()=>{})}catch(e){}}
+ if(!CP.routed){CP.routed=true;cpRoute(CP.compat)}else if(CP.compat&&CP.el&&CP.el.paused&&!document.hidden){const p=CP.el.play();if(p&&p.catch)p.catch(()=>{})}
+ if(!CP.hello){const go=()=>{if(c.state==='running'&&!CP.hello&&SFX.on){CP.hello=true;CPS.take5()}};go();if(!CP.hello&&!CP.helloL){CP.helloL=true;try{c.addEventListener('statechange',go)}catch(e){}}}
  if(!CP.unl){CP.unl=true;try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}catch(e){}
   try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}
-  if(CP.ios&&!navigator.audioSession)cpSilent()}
+  if(CP.ios)cpSilent()}
  else if(CP.sil&&CP.sil.paused&&!document.hidden){const p=CP.sil.play();if(p&&p.catch)p.catch(()=>{})}}
 ['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,cpUnlock,{capture:true,passive:true}));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){if(CP.sil)CP.sil.pause();try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){if(CP.sil)CP.sil.pause();if(CP.el)CP.el.pause();try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}}});
 
 /* ---- suoni nuovi: gong dell'altoparlante e segnali di esito ---- */
 const CPS={
@@ -101,17 +109,21 @@ function cpFeedback(rk0){const box=$('#modal .mbox.rep'),sco=box&&box.querySelec
  if(up)sfx('rank');else sfx(done&&avg>=75?'win':'fail');if(done&&$('#modal .gt-pay'))setTimeout(()=>sfx('cash'),950);setTimeout(()=>cpSpeak(open,.95),1300)}
 {const r0=gmReport;gmReport=function(){let rk0=null;try{rk0=gtaRank(gtaStore().xp||0)}catch(e){}r0();try{cpFeedback(rk0)}catch(e){console.error('corp',e)}};report=gmReport}
 
+/* ---- prova audio dalla schermata iniziale ---- */
+function cpTitleAudio(){if(!SFX.on){sfxToggle();cpSave()}cpUnlock();const m=$('#gt-aum');if(m)m.textContent='…';setTimeout(()=>{const c=SFX.ctx,ok=c&&c.state==='running';if(ok)CPS.gong();if(m)m.textContent=!c?acL('Questo browser non offre audio.','Dieser Browser bietet kein Audio.'):ok?acL('Sentito il gong? Se no: togli il silenzioso (levetta sul fianco) e alza il volume con i tasti. Ancora muto: Menu → Audio → Modalità iPhone.','Gong gehört? Wenn nicht: Stummschalter (seitlich) aus und Lautstärke mit den Tasten erhöhen. Immer noch stumm: Menü → Audio → iPhone-Modus.'):acL('Audio bloccato (stato: ','Audio blockiert (Status: ')+c.state+acL('). Tocca di nuovo; se resta così apri il link in Safari.','). Nochmals tippen; sonst den Link in Safari öffnen.')},420)}
+function cpTech(){const c=SFX.ctx;let a='-';try{a=navigator.audioSession?navigator.audioSession.type:'n/d'}catch(e){}return (c?c.state+' · '+c.sampleRate+' Hz':'no ctx')+' · session '+a+(CP.ios?' · loop '+(CP.sil?(CP.sil.paused?'fermo':'ok')+(CP.silErr?' '+CP.silErr:''):'-'):'')+(CP.compat?' · compat '+(CP.el&&!CP.el.paused?'ok':'fermo'):'')}
+
 /* ---- pannello Audio: stato, volume, prove ---- */
 function cpAudio(){const C=window.AudioContext||window.webkitAudioContext,st=()=>!C?['k',acL('Audio non disponibile in questo browser','Audio in diesem Browser nicht verfügbar')]:!SFX.on?['w',acL('Suoni spenti','Töne aus')]:SFX.ctx&&SFX.ctx.state==='running'?['g',acL('Audio attivo','Audio aktiv')]:['w',acL('In attesa: tocca una prova qui sotto','Wartet: tippe unten auf einen Test')];
  const T=[['click',acL('Clic','Klick')],['valve',acL('Valvola','Ventil')],['alarm',acL('Allarme','Alarm')],['win',acL('Premio','Belohnung')],['pa',acL('Annuncio','Durchsage')],['vox',acL('Voce','Stimme')]];
  card({title:'Audio',sub:acL('Stato, volume e prove','Status, Lautstärke und Tests'),body:`<div class="au"><p class="au-st" id="au-st"></p>
-  <label class="au-row"><span>${acL('Volume','Lautstärke')}</span><input type="range" id="au-v" min="0" max="100" step="5" value="${Math.round(SFX.volume*100)}"></label>
-  <div class="au-tg"><button class="lmq ${SFX.on?'on':''}" id="au-on"><span>${acL('Suoni','Töne')}</span></button><button class="lmq ${CP.vox?'on':''}" id="au-vx"><span>${acL('Voci e annunci','Stimmen und Durchsagen')}</span></button></div>
+  <label class="au-row"><span>${acL('Volume','Lautstärke')}</span><input type="range" id="au-v" min="0" max="150" step="5" value="${Math.round(SFX.volume*100)}"></label>
+  <div class="au-tg"><button class="lmq ${SFX.on?'on':''}" id="au-on"><span>${acL('Suoni','Töne')}</span></button><button class="lmq ${CP.vox?'on':''}" id="au-vx"><span>${acL('Voci e annunci','Stimmen und Durchsagen')}</span></button><button class="lmq ${CP.compat?'on':''}" id="au-cp" style="grid-column:1/-1"><span>${acL('Modalità iPhone · se resta muto','iPhone-Modus · falls es stumm bleibt')}</span></button></div>
   <div class="au-t">${T.map(x=>`<button class="b" data-au="${x[0]}">${esc(x[1])}</button>`).join('')}</div>
-  <p class="au-n">${CP.ios?acL('iPhone: se non senti nulla alza il volume con i tasti laterali e togli il silenzioso.','iPhone: Wenn nichts zu hören ist, Lautstärke mit den Seitentasten erhöhen und Stummschaltung aufheben.'):acL('Se non senti nulla controlla il volume del dispositivo.','Wenn nichts zu hören ist, die Gerätelautstärke prüfen.')}</p><p class="au-n" id="au-vn"></p></div>`,btns:[{l:'Chiudi',c:'big'}],
-  after:()=>{const up=()=>{const e=$('#au-st');if(!e){clearInterval(iv);return}const s=st();e.className='au-st '+s[0];e.textContent=s[1];const v=window.speechSynthesis?cpVoice():null;$('#au-vn').textContent=v?acL('Voce del dispositivo: ','Gerätestimme: ')+v.name:acL('Nessuna voce in italiano su questo dispositivo: gli annunci restano a schermo.','Keine deutsche Stimme auf diesem Gerät: Durchsagen bleiben auf dem Bildschirm.')},iv=setInterval(up,400);up();
+  <p class="au-n">${CP.ios?acL('iPhone: se non senti nulla alza il volume con i tasti laterali e togli il silenzioso.','iPhone: Wenn nichts zu hören ist, Lautstärke mit den Seitentasten erhöhen und Stummschaltung aufheben.'):acL('Se non senti nulla controlla il volume del dispositivo.','Wenn nichts zu hören ist, die Gerätelautstärke prüfen.')}</p><p class="au-n" id="au-vn"></p><p class="au-n au-k" id="au-tk"></p></div>`,btns:[{l:'Chiudi',c:'big'}],
+  after:()=>{const up=()=>{const e=$('#au-st');if(!e){clearInterval(iv);return}const s=st();e.className='au-st '+s[0];e.textContent=s[1];const v=window.speechSynthesis?cpVoice():null;$('#au-tk').textContent=cpTech();$('#au-vn').textContent=v?acL('Voce del dispositivo: ','Gerätestimme: ')+v.name:acL('Nessuna voce in italiano su questo dispositivo: gli annunci restano a schermo.','Keine deutsche Stimme auf diesem Gerät: Durchsagen bleiben auf dem Bildschirm.')},iv=setInterval(up,400);up();
    $('#au-v').oninput=e=>{SFX.volume=+e.target.value/100;if(SFX.g)SFX.g.gain.setTargetAtTime(SFX.on?SFX.volume:0,SFX.ctx.currentTime,.05);cpSave()};$('#au-v').onchange=()=>sfx('click');
-   $('#au-on').onclick=e=>{sfxToggle();e.currentTarget.classList.toggle('on',SFX.on);cpSave();if(SFX.on)cpUnlock();up()};$('#au-vx').onclick=e=>{CP.vox=!CP.vox;e.currentTarget.classList.toggle('on',CP.vox);cpSave();if(!CP.vox)try{speechSynthesis.cancel()}catch(x){}};
+   $('#au-on').onclick=e=>{sfxToggle();e.currentTarget.classList.toggle('on',SFX.on);cpSave();if(SFX.on)cpUnlock();up()};$('#au-cp').onclick=e=>{cpUnlock();cpRoute(!CP.compat);e.currentTarget.classList.toggle('on',CP.compat);cpSave();setTimeout(()=>{SFX.last.gong=0;sfx('gong')},250);up()};$('#au-vx').onclick=e=>{CP.vox=!CP.vox;e.currentTarget.classList.toggle('on',CP.vox);cpSave();if(!CP.vox)try{speechSynthesis.cancel()}catch(x){}};
    $$('#card [data-au]').forEach(b=>b.onclick=()=>{const k=b.dataset.au;if(k==='pa')cpPA('Prova dell’altoparlante: questo è un annuncio di prova.','Lautsprechertest: dies ist eine Testdurchsage.',6000);else if(k==='vox'){if(!cpSpeak(acL('Prova voce. Uno, due, tre.','Stimmtest. Eins, zwei, drei.')))toast(acL('Voce non disponibile o spenta','Stimme nicht verfügbar oder aus'))}else{SFX.last[k]=0;sfx(k)}})}})}
 {const m0=gmMenuBtn;gmMenuBtn=function(){m0();const b=$('#m5');if(b)b.onclick=()=>{closeCard();cpAudio()}}}
-window.CORPDBG={CP,cpPA,cpLmra,cpAudio,cpUnlock,cpSpeak,CPS,PA_POOL};
+window.CORPDBG={cpRoute,cpTech,cpTitleAudio,CP,cpPA,cpLmra,cpAudio,cpUnlock,cpSpeak,CPS,PA_POOL};
