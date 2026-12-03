@@ -17,6 +17,14 @@ Training-simulator prototype: generic process, illustrative data, no site SOPs, 
 - Browser gate before release: see integration-evidence/rc-bdb4599 (run on this tree).
 
 ## Unreleased (bio/integration-v2)
+- Teaching before deciding: every Konform / Nicht konform on the check cards (incl. Betriebsmedien), the plant panel and the status tag first explains what is checked, why, the acceptance criterion with its source (labelled «Simulator-Annahme» or a named public reference; the site SOP governs), how to read the value (gauges) and what to do if it fails. Guided: lesson, line-by-line rating and worked examples before the decision; practice: less help; exam: task only.
+- Colleagues certify most of the plant before the shift (each with a different second checker); the learner prepares WB1, R1 and HY1, colleagues take R2/R3 after the R1 demonstration. Units with a training defect are never pre-certified.
+- The colleague's second check is quicker (0.6 min per item instead of 1).
+- Visum: the personal code is visible while it is chosen, can be shown or hidden, and «Code vergessen?» resets it (simulated shift-lead reset, audited).
+- Alex is female only: the male synthetic (Piper) voices are no longer in the release.
+- Smaller download: index.html 18.8 MB → 15.7 MB (male voices and unused changing-room models removed; new control-room consoles, QC bench and IBC added).
+- Graphics: procedural changing room with the player's locker, spawn walk fix, less washed-out lighting, target marker hidden behind cards.
+- Academy: visual m1 introduction lesson (4 cards).
 - Integration adapter: `sim/bus.js` (module notifications) and `sim/lifecycle.js` (start / end / restart events). No visible change.
 - Tests: bus unit test; lifecycle browser test with real input (early exit, report, menu, replay, no stuck keys).
 - QA tools: WebKit smoke with pass/fail; public-site check after each release.
