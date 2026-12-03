@@ -194,11 +194,11 @@ const hsPos=h=>{const d=h.dyn?h.dyn():null;return d?{x:d.x,y:d.y,z:d.z}:h};
 
 /* ---------- comandi ---------- */
 function worldInput(){const cv=$('#c');let drag=null;
- addEventListener('keydown',e=>{const tg=e.target;if(tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)))return;if(typeof hxKey==='function'&&hxKey(e))return;if(gmBlocked()){if(e.code==='Escape')gmEsc();return}
+ addEventListener('keydown',e=>{const tg=e.target;if(tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)))return;if(!gmBlocked()&&/^(KeyE|Enter|Space)$/.test(e.code)&&typeof hsActionFocus==='function')W3.foc=hsActionFocus();if(typeof hxKey==='function'&&hxKey(e))return;if(gmBlocked()){if(e.code==='Escape')gmEsc();return}
   if(e.code==='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&typeof gmTabKey==='function'&&gmTabKey(e))return;if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)hsUse();return}if(e.code==='KeyM'){setView(VIEW==='fp'?'orbit':'fp');return}if(e.code==='KeyT'&&!e.repeat){gmPhone();return}if(e.code==='KeyH'&&!e.repeat&&typeof gmHelp==='function'){gmHelp();return}if(e.code==='Escape'){gmEsc();return}
   if(/^(Key[WASD]|Arrow|Shift)/.test(e.code)){KEYS[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()}});
  addEventListener('keyup',e=>{delete KEYS[e.code];if(typeof hxKeyUp==='function')hxKeyUp(e)});addEventListener('blur',()=>{for(const k in KEYS)delete KEYS[k]});
- cv.addEventListener('pointerdown',e=>{if(VIEW!=='fp'||FPC.lock)return;if(typeof hxDown==='function'&&hxDown(e))return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+ cv.addEventListener('pointerdown',e=>{if(VIEW!=='fp'||FPC.lock||gmBlocked())return;if(typeof hxDown==='function'&&hxDown(e))return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
  cv.addEventListener('pointermove',e=>{if(!drag||VIEW!=='fp')return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);const k=(e.pointerType==='touch'?.006:.0042)*FPC.sens;fpLook(-dx*k,-dy*k)});
  const up=()=>{drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{if(VIEW==='fp')e.preventDefault()},{passive:false});
@@ -256,18 +256,20 @@ function fpCamAim(dt){const L=FPC.last;if(L&&!PL.lift){let dy=PL.ry-L.ry-FPC.inD
  return {ry:PL.ry-FPC.off.ry,pt:clamp(PL.pt-FPC.off.pt,-1.3,1.3)}}
 function fpcCanLock(){const a=$('#app');return VIEW==='fp'&&typeof GM!=='undefined'&&GM.started&&!GM.over&&!gmBlocked()&&!a.classList.contains('tab-on')&&!a.classList.contains('dcs-on')&&!PL.sg}
 function fpcRelease(){if(document.pointerLockElement)try{document.exitPointerLock()}catch(e){}}
+/* A click on a manual object is an interaction, not a request to capture the mouse. */
+function fpcClickLock(x,y){if(!fpcCanLock())return false;if(typeof HX!=='undefined'&&(HX.mode!=='idle'||HX.car||performance.now()-HX.just<700))return false;return typeof hxPick!=='function'||!hxPick(x,y,false)}
 function fpcInit(){const cv=$('#c');if(!cv||!cv.requestPointerLock)return;
  const dot=document.createElement('div');dot.id='fpdot';dot.hidden=true;dot.setAttribute('aria-hidden','true');dot.style.cssText='position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 0 0 1.5px rgba(10,14,18,.55);pointer-events:none;z-index:6';document.body.appendChild(dot);
  const tip=document.createElement('div');tip.id='fplock';tip.hidden=true;tip.style.cssText='position:fixed;left:50%;top:58%;transform:translateX(-50%);padding:6px 12px;border-radius:8px;background:rgba(14,18,22,.72);color:#eef2f4;font:600 13px/1.3 system-ui,-apple-system,sans-serif;pointer-events:none;z-index:6;white-space:nowrap';tip.textContent=acL('Clicca nella vista per guardarti intorno col mouse · Esc libera il mouse','Klicke in die Ansicht, um dich mit der Maus umzusehen · Esc gibt die Maus frei');document.body.appendChild(tip);
  /* a click (not a drag) on the 3D view captures the mouse */
  let dn=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)dn={x:e.clientX,y:e.clientY,t:performance.now()}},true);
- cv.addEventListener('click',e=>{const d=dn;dn=null;if(FPC.lock||!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6||!fpcCanLock())return;FPC.want=true;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(x){}});
+ cv.addEventListener('click',e=>{const d=dn;dn=null;if(FPC.lock||!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6||!fpcClickLock(e.clientX,e.clientY))return;FPC.want=true;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(x){}});
  document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement===cv;if(FPC.lock&&!on){for(const k in KEYS)delete KEYS[k];if(typeof hxKeyUp==='function')try{hxKeyUp({code:'KeyE'})}catch(x){}}FPC.lock=on;FPC.lockT=performance.now();dot.hidden=!on});
  document.addEventListener('pointerlockerror',()=>{FPC.lock=false;FPC.want=false;dot.hidden=true});
  document.addEventListener('mousemove',e=>{if(!FPC.lock||VIEW!=='fp'||(typeof HX!=='undefined'&&HX.mode!=='idle'))return;let mx=e.movementX||0,my=e.movementY||0;if(performance.now()-FPC.lockT<80||Math.abs(mx)>400||Math.abs(my)>400)return;
   const k=.0022*FPC.sens;fpLook(-mx*k,-(FPC.inv?-my:my)*k)});
  /* while the mouse is captured the left button does what E does (use / hold to operate) */
- document.addEventListener('mousedown',e=>{if(!FPC.lock||e.button!==0)return;e.preventDefault();if(gmBlocked())return;const ev={code:'KeyE',key:'e',repeat:false,shiftKey:false,ctrlKey:false,altKey:false,metaKey:false,target:document.body,preventDefault(){},stopPropagation(){}};
+ document.addEventListener('mousedown',e=>{if(!FPC.lock||e.button!==0)return;if(gmBlocked()){fpcRelease();return}e.preventDefault();const ev={code:'KeyE',key:'e',repeat:false,shiftKey:false,ctrlKey:false,altKey:false,metaKey:false,target:document.body,preventDefault(){},stopPropagation(){}};
   if(typeof hxKey==='function'&&hxKey(ev))return;hsUse()});
  document.addEventListener('mouseup',e=>{if(!FPC.lock||e.button!==0)return;if(typeof hxKeyUp==='function')hxKeyUp({code:'KeyE'})});
  addEventListener('blur',()=>{for(const k in KEYS)delete KEYS[k]});document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const k in KEYS)delete KEYS[k]})}
@@ -317,7 +319,9 @@ function hsSpot(h){const q=hsPos(h),fl=h.fl,rq=fl===0?roomOf({x:q.x,z:q.z,fl}):'
 /* tocco su un segnaposto lontano: ci vai e lo usi, senza cercare il punto giusto a mano (in esame si cammina) */
 function hsGo(h){if((typeof MODE!=='undefined'&&MODE==='exam')||h.fl!==PL.fl||PL.lift||PL.sg)return false;const s=hsSpot(h);$('#fade').classList.add('on');
  setTimeout(()=>{teleport({x:s.x,z:s.z,fl:s.fl},s.ry);PL.pt=s.pt;$('#fade').classList.remove('on');setTimeout(()=>{if(hsReach(h))gmUse(h.id)},160)},240);return true}
-function hsUse(){if(PL.sg){sightOut();return}if(W3.foc)gmUse(W3.foc.id)}
+/* Interaction focus is derived from the current world state, never a stale frame. */
+function hsActionFocus(){if(gmBlocked())return null;hsDyn();const todo=typeof gmTodoHS==='function'?gmTodoHS():{},fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry);let best=null,bs=Infinity;for(const h of HS){if(h.fl!==PL.fl||!hsVisible(h)||!hsReach(h))continue;const q=hsPos(h),dx=q.x-PL.x,dz=q.z-PL.z,d=Math.hypot(dx,dz),ang=d<.3?0:Math.acos(clamp((dx*fx+dz*fz)/d,-1,1)),sc=ang*2.2+d*.5-(todo[h.id]?.6:0);if(ang<1.05&&sc<bs){best=h;bs=sc}}return best}
+function hsUse(){if(gmBlocked())return;if(PL.sg){sightOut();return}const h=hsActionFocus();W3.foc=h;if(h)gmUse(h.id)}
 function wayTo(id){W3.way=id&&HSI[id]?id:null}
 function wayTick(){const el=$('#way'),h=W3.way?HSI[W3.way]:null;if(!h||VIEW!=='fp'||PL.sg){el.hidden=true;return}const q=hsPos(h),dx=q.x-PL.x,dz=q.z-PL.z,d=Math.hypot(dx,dz),df=h.fl-PL.fl;
  let a=Math.atan2(dx,-dz)+PL.ry;const txt=typeof gmWayText==='function'?gmWayText():h.lbl();

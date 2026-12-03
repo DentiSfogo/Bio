@@ -139,7 +139,7 @@ const crStyle=()=>{if(document.getElementById('cr-css'))return;const st=document
 /* Plant teaching controls are mounted after their equipment decisions exist. */
 if(typeof plantPanel==='function'){const pp0=plantPanel;plantPanel=function(id,from){const r=pp0.apply(this,arguments);try{
  const ev=document.querySelector('#card .pu-ev');if(r&&ev&&PUI.sel){const v=eqView(id),it=v&&v.items.find(i=>i.key===PUI.sel),kind=it&&crKind(it.k||it.key);
-  if(kind&&CR[kind]){crStyle();const act=ev.querySelector('.pu-decision'),d=document.createElement('div');ev.insertBefore(d,act);crMount(d,kind,it.facts,act.querySelectorAll('#pu-ok,#pu-ko'));crAlex(kind)}}
+  if(kind&&CR[kind]&&!ev.querySelector('.cr-host')){crStyle();const act=ev.querySelector('.pu-decision'),d=document.createElement('div');ev.insertBefore(d,act);crMount(d,kind,it.facts,act.querySelectorAll('#pu-ok,#pu-ko'));crAlex(kind)}}
  if(crMode()==='exam')document.querySelectorAll('#card .calst.ko').forEach(e=>e.classList.remove('ko'))}catch(e){console.warn('criteria/plant',e)}return r}}
 /* on-site check cards (cardInsp: Betriebsmedien, safety devices, plaques, order vs batch record) are taught by sim/teach.js (Academy) */
 /* Status tags use the same scoped lesson; never lock the close control. */

@@ -225,6 +225,13 @@
         "node",
         "sim/test/regression-character-clearance.js"
       ]
+    },
+    {
+      "name": "input-route-regression",
+      "command": [
+        "node",
+        "sim/test/regression-input-routing.js"
+      ]
     }
   ]
 }
