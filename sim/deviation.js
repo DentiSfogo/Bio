@@ -32,3 +32,5 @@ new MutationObserver(()=>{const c=$('#card');if(!c||c.hidden||!c.querySelector('
  for(const b of c.querySelectorAll('button[disabled]'))if(/^Abweichungstraining/.test(b.textContent.trim())){b.disabled=false;b.title='';b.textContent='Abweichungstraining';b.onclick=dvtPick}
  if(!c.querySelector('#dvt-staff')&&pgStaff()&&c.querySelector('[data-pgs="full|0"]')){const row=c.querySelector('[data-pgs="full|0"]').parentNode;const x=document.createElement('button');x.id='dvt-staff';x.className='b';x.textContent='Abweichungstraining';x.onclick=dvtPick;row.appendChild(x)}}).observe($('#card'),{childList:true,subtree:true});
 window.DVTDBG={DVT,DVT_SC,dvtPick};
+/* Die alte «Akademie» (Fragebogen) ist durch das praktische Training ersetzt: der Knopf öffnet die Trainingsübersicht */
+trMenu=function(){pgScreen()};
