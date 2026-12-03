@@ -32,7 +32,9 @@ for(const c of['operator','labcoat','alex']){const GLB=path.join(AD,'characters'
 /* Assets as separate ~1.5 MB <script> chunks before the game code: each chunk runs as soon as it has arrived (parsing overlaps the
    download instead of waiting for one 15 MB script) and moves a real progress bar in #load (share of bytes already parsed).
    The game still reads one global ASSET object. */
-{const CH=1.5*1048576,keys=Object.keys(assets),chunks=[];let cur={},n=0;
+const h0=h;
+function emit(assets){let h=h0;
+ const CH=1.5*1048576,keys=Object.keys(assets),chunks=[];let cur={},n=0;
  for(const k of keys){cur[k]=assets[k];n+=assets[k].length;if(n>=CH){chunks.push(cur);cur={};n=0}}if(Object.keys(cur).length)chunks.push(cur);
  const tot=chunks.reduce((a,c)=>a+JSON.stringify(c).length,0);let done=0;
  const lp=`<script>window.__BA={};window.__lp=function(p,tx){var e=document.getElementById('load');if(!e)return;e.innerHTML='<div class="lp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><b>'+tx+'</b><i><u style="width:'+p+'%"></u></i><small>'+p+' %</small></div>'};__lp(3,'Operator Training wird geladen');</script>\n`;
@@ -41,20 +43,27 @@ for(const c of['operator','labcoat','alex']){const GLB=path.join(AD,'characters'
  const at=h.indexOf('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js');if(at<0)throw new Error('three.js tag not found');
  const main=h.indexOf('<script>',at+1);if(main<0)throw new Error('main script not found');
  h=h.slice(0,at)+lp+h.slice(at,main)+parts.join('\n')+'\n'+tail+h.slice(main);
- h=h.split('/*ASSETS*/').join('const ASSET=window.__BA;')}
-for(const [k,f] of MODS){const p=path.join(D,f);const src=fs.readFileSync(p,'utf8');
- if(!h.includes('/*'+k+'*/'))throw new Error('segnaposto mancante: '+k);h=h.split('/*'+k+'*/').join(src)}
-fs.writeFileSync(path.join(__dirname,'index-cdn.html'),h);
-const inl=f=>'<script>\n'+fs.readFileSync(path.join(V,f),'utf8').replace(/<\/script/gi,'<\\/script')+'\n</script>';
-const off=h.replace(/<script src="[^"]*three\.min\.js"><\/script>/,()=>'<!-- three.js r128 · licenza MIT · vendor/LICENSE-three.txt -->\n'+inl('three.min.js'))
- .replace(/<script src="[^"]*OrbitControls\.js"><\/script>/,()=>inl('OrbitControls.js'))
- .replace(/<script src="[^"]*RoomEnvironment\.js"><\/script>/,()=>inl('RoomEnvironment.js'))
- .replace(/<script src="[^"]*RGBELoader\.js"><\/script>/,()=>inl('RGBELoader.js'))
- .replace(/<script src="[^"]*GLTFLoader\.js"><\/script>/,()=>inl('GLTFLoader.js'))
- .replace(/<script src="[^"]*SkeletonUtils\.js"><\/script>/,()=>inl('SkeletonUtils.js'));
-if(/<script src=/.test(off))throw new Error('script esterni rimasti nella build offline');
-fs.writeFileSync(path.join(__dirname,'index.html'),off);
-/* controllo di sintassi dello script principale */
-const m=h.match(/<script>\s*\{[\s\S]*\}\s*<\/script>\s*<\/body>/);
-if(m){const js=m[0].replace(/^<script>/,'').replace(/<\/script>\s*<\/body>$/,'');try{new Function(js)}catch(e){console.error('ERRORE DI SINTASSI:',e.stack||e.message);try{new(require('vm').Script)(js,{filename:'simulator-bundle.js'})}catch(v){console.error('VM PARSER:',v.stack||v.message)}process.exit(1)}}
-console.log('index.html',(off.length/1024|0)+' kB · index-cdn.html',(h.length/1024|0)+' kB')
+ h=h.split('/*ASSETS*/').join('const ASSET=window.__BA;');
+ for(const [k,f] of MODS){const p=path.join(D,f);const src=fs.readFileSync(p,'utf8');
+  if(!h.includes('/*'+k+'*/'))throw new Error('segnaposto mancante: '+k);h=h.split('/*'+k+'*/').join(src)}
+ const inl=f=>'<script>\n'+fs.readFileSync(path.join(V,f),'utf8').replace(/<\/script/gi,'<\\/script')+'\n</script>';
+ const off=h.replace(/<script src="[^"]*three\.min\.js"><\/script>/,()=>'<!-- three.js r128 · licenza MIT · vendor/LICENSE-three.txt -->\n'+inl('three.min.js'))
+  .replace(/<script src="[^"]*OrbitControls\.js"><\/script>/,()=>inl('OrbitControls.js'))
+  .replace(/<script src="[^"]*RoomEnvironment\.js"><\/script>/,()=>inl('RoomEnvironment.js'))
+  .replace(/<script src="[^"]*RGBELoader\.js"><\/script>/,()=>inl('RGBELoader.js'))
+  .replace(/<script src="[^"]*GLTFLoader\.js"><\/script>/,()=>inl('GLTFLoader.js'))
+  .replace(/<script src="[^"]*SkeletonUtils\.js"><\/script>/,()=>inl('SkeletonUtils.js'));
+ if(/<script src=/.test(off))throw new Error('script esterni rimasti nella build offline');
+ /* controllo di sintassi dello script principale */
+ const m=h.match(/<script>\s*\{[\s\S]*\}\s*<\/script>\s*<\/body>/);
+ if(m){const js=m[0].replace(/^<script>/,'').replace(/<\/script>\s*<\/body>$/,'');try{new Function(js)}catch(e){console.error('ERRORE DI SINTASSI:',e.stack||e.message);try{new(require('vm').Script)(js,{filename:'simulator-bundle.js'})}catch(v){console.error('VM PARSER:',v.stack||v.message)}process.exit(1)}}
+ return {cdn:h,off}}
+/* index.html / index-cdn.html (GitHub Pages, intranet web server): the cast voice clips stay files next to the page
+   (assets/voice/el/<code>.mp3?v=<content hash>), fetched when a line is first spoken and prefetched into the HTTP cache once the
+   game is playable (sim/voices.js vxPrefetch) — 5 MB less before the first frame. index-offline.html embeds everything
+   (one file, works from a USB stick / file://). */
+const lazy=Object.assign({},assets);
+{const ED=path.join(AD,'voice','el');if(fs.existsSync(ED))for(const f of fs.readdirSync(ED)){const m=f.match(/^([a-z0-9_]+)\.(mp3|ogg|m4a|wav|webm)$/);if(m&&lazy['voice_el_'+m[1]])lazy['voice_el_'+m[1]]='assets/voice/el/'+f+'?v='+require('crypto').createHash('sha256').update(fs.readFileSync(path.join(ED,f))).digest('hex').slice(0,10)}}
+const L=emit(lazy),O=emit(assets);
+fs.writeFileSync(path.join(__dirname,'index-cdn.html'),L.cdn);fs.writeFileSync(path.join(__dirname,'index.html'),L.off);fs.writeFileSync(path.join(__dirname,'index-offline.html'),O.off);
+console.log('index.html',(L.off.length/1024|0)+' kB · index-cdn.html',(L.cdn.length/1024|0)+' kB · index-offline.html',(O.off.length/1024|0)+' kB')
