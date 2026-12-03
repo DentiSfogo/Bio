@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="e359f3f 2026-12-03 20:30 UTC">
+<meta name="bio-build" content="7ac4903 2026-12-03 20:35 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Operator Training</title>
@@ -855,6 +855,75 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 @media (max-width:640px){.l1-ppe{grid-template-columns:1fr 1fr}.l1-tags{grid-template-columns:1fr}}
 .tq-r{padding:8px 12px}.tq-rh strong{font-size:16px}.tq-ch{margin-top:6px}.tq-ch .b{min-height:34px;padding:4px 12px}
 .tq-r:has(.tq-fb:not(:empty)) .tq-ch{display:inline-flex}.tq-r .tq-fb{display:inline-block;margin-left:10px;vertical-align:middle}
+
+/* ===== Tablet OS (coach.js tos*) — dark operator OS, icon dock at the bottom ===== */
+#brw .scr{display:flex;flex-direction:column;background:#0f1418}
+#brw #ux-sb{background:#0f1418}
+#ux-ab.tos-ab{background:linear-gradient(180deg,#1b232b,#151b21);border-bottom:1px solid #2b353e;padding:10px 14px;gap:12px}
+#ux-ab.tos-ab i{width:36px;height:36px;border-radius:10px;background:#f2c200;display:grid;place-items:center}
+#ux-ab.tos-ab i svg{width:22px;height:22px;fill:none;stroke:#171b1f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ux-ab.tos-ab b{font:800 16px/1.1 Archivo,system-ui,sans-serif;color:#f4f6f8}#ux-ab.tos-ab small{font:500 12px/1.2 Archivo,system-ui,sans-serif;color:#9fb0bd}
+#ux-ab.tos-dev i{background:#ef8a3c}#ux-ab.tos-smp i{background:#5fb4e8}#ux-ab.tos-man i{background:#b9a5f0}#ux-ab.tos-eqp i{background:#7fd1a0}
+#brw .tpan{flex:1 1 auto;min-height:0;overflow:auto;background:#f4f6f8}
+#ttabs.tos-dock{order:99;flex:none;display:flex!important;justify-content:space-around;gap:2px;padding:6px 6px 8px!important;background:#151b21!important;border-top:1px solid #2b353e;grid-template-columns:none!important}
+#ttabs.tos-dock button{flex:1 1 0;display:flex!important;flex-direction:column;align-items:center;gap:3px;padding:6px 2px!important;min-width:0;background:transparent!important;color:#9fb0bd!important;border:0!important;border-radius:10px;
+ font:700 10.5px/1.1 Archivo,system-ui,sans-serif!important;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:auto!important;position:relative}
+#ttabs.tos-dock button .tos-i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#ttabs.tos-dock button.on{color:#f2c200!important;background:rgba(242,194,0,.1)!important}
+#ttabs.tos-dock button.on::before{content:'';position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:#f2c200}
+#ttabs.tos-dock button:hover{color:#f4f6f8!important}
+#ttabs.tos-dock button em{position:absolute;top:2px;right:18%;min-width:16px;height:16px;border-radius:8px;background:#ef5a4c;color:#fff;font:800 10px/16px Archivo,system-ui,sans-serif;font-style:normal}
+#ttabs.tos-dock .ck-tabbtn{background:transparent!important}
+@media (prefers-reduced-motion:no-preference){#brw .tpan:not([hidden]){animation:tosIn .22s ease-out}@keyframes tosIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+
+/* ===== Production order vs batch record: two documents ===== */
+.tq-paper2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0 6px;padding:14px;border-radius:12px;background:#3a4650;box-shadow:inset 0 2px 10px rgba(0,0,0,.35)}
+.tq-paper{background:#fffef9;border-radius:3px;padding:12px 14px 10px;box-shadow:0 6px 16px rgba(0,0,0,.35);font-family:Archivo,system-ui,sans-serif;color:#1d2530;transform:rotate(-.6deg);display:flex;flex-direction:column;gap:6px}
+.tq-paper.br{transform:rotate(.5deg);background:#fbfcff;border-top:5px solid #1e4fa0}
+.tq-paper header{border-bottom:2px solid #1d2530;padding-bottom:6px;margin-bottom:2px}.tq-paper header small{display:block;font:700 11px Archivo,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#4a5660}.tq-paper header b{font:800 17px Archivo,system-ui,sans-serif}
+.tq-df{padding:5px 7px;border-radius:5px;transition:background .15s,box-shadow .15s}
+.tq-df small{display:block;font:600 11px Archivo,system-ui,sans-serif;color:#4a5660;text-transform:uppercase;letter-spacing:.05em}.tq-df b{font:700 15px/1.25 'Courier New',ui-monospace,monospace}
+.tq-df.hl{background:#fff2a8;box-shadow:0 0 0 2px #f2c200}
+.tq-paper footer{margin-top:auto;padding-top:6px;border-top:1px dashed #b9c4cc;font:500 11px Archivo,system-ui,sans-serif;color:#6b7782}
+.tq-zoombtn{margin:0 0 8px;min-height:34px}
+.cbox.tq-zoom{max-width:min(1100px,calc(100vw - 16px))!important}.cbox.tq-zoom .tq-df b{font-size:19px}.cbox.tq-zoom .tq-paper{transform:none}
+.tq-pairs .tq-rh strong{font:700 15px 'Courier New',ui-monospace,monospace}
+@media (max-width:700px){.tq-paper2{grid-template-columns:1fr}}
+
+/* ===== Betriebsmedien as an operator HMI ===== */
+#card .cbox.tq-hmi .cbd{background:#11171c;color:#e6edf2}
+.tq-hmi .tq-les>div{background:#1b232b;border-left-color:#4f6272}.tq-hmi .tq-les small{color:#9fb0bd}.tq-hmi .tq-les p{color:#e6edf2}
+.tq-hmi .tq-les .tq-rule{background:#2a2510;border-left-color:#f2c200}
+.tq-rule em{display:block;margin-top:4px;font:500 12px/1.3 Archivo,system-ui,sans-serif;font-style:normal;color:#6b5d1a}.tq-hmi .tq-rule em{color:#c9b65a}
+.tq-hmi .tq-rows{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tq-hmi .tq-r{background:#1b232b;border-color:#2f3b46;color:#e6edf2}
+.tq-hmi .tq-rh{flex-direction:column;align-items:flex-start;gap:2px}
+.tq-hmi .tq-rh span{color:#9fb0bd;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
+.tq-hmi .tq-rh strong{font:700 24px/1.1 'Courier New',ui-monospace,monospace;color:#7fe0ff;text-align:left;text-shadow:0 0 8px rgba(127,224,255,.25)}
+.tq-hmi .tq-gt{background:#2f3b46}.tq-hmi .tq-zone{background:#2f7d55}.tq-hmi .tq-lim{background:#f4f6f8}.tq-hmi .tq-lim b,.tq-hmi .tq-cmp,.tq-hmi .tq-fb{color:#e6edf2}.tq-hmi .tq-tip{color:#9fb0bd}
+.tq-hmi .tq-val{background:#7fe0ff;border-color:#11171c}
+.tq-hmi .tq-r.tq-good{border-color:#3fbf78;background:#163024}.tq-hmi .tq-r.tq-bad{border-color:#e08a00;background:#33260f}
+.tq-hmi .tq-ch .b{background:#11171c;color:#e6edf2;border-color:#4f6272}
+.tq-hmi .tq-step{color:#9fb0bd}.tq-hmi .tq-nc{background:#2d1714;color:#f4d8d4}
+@media (max-width:760px){.tq-hmi .tq-rows{grid-template-columns:1fr}}
+
+/* ===== Academy V3 (teach.js acDecorate) ===== */
+.academy.ac-v3{background:radial-gradient(1200px 500px at 85% -10%,#24384d 0%,rgba(36,56,77,0) 60%),#10161b;color:#e6edf2}
+.academy.ac-v3 .ac-head h1{color:#f4f6f8}
+.ac3-hero{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center;margin:0 0 14px;padding:16px 18px;border-radius:16px;background:linear-gradient(110deg,#1b2a3a,#16202a 60%);border:1px solid #2b3a48}
+.ac3-av{grid-row:span 2;width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #f2c200;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.ac3-say small{font:800 12px Archivo,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#f2c200}
+.ac3-say p{margin:4px 0 10px;font:600 18px/1.35 Archivo,system-ui,sans-serif;color:#f4f6f8;max-width:52ch}
+.ac3-go{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:#f2c200;color:#171b1f;font:800 15px Archivo,system-ui,sans-serif;cursor:pointer}
+.ac3-go span{font-weight:600;font-size:12.5px;opacity:.75}.ac3-go:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ac3-path{grid-column:2;list-style:none;margin:6px 0 0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.ac3-path li{display:flex;align-items:center;gap:7px;padding:5px 11px 5px 5px;border-radius:999px;background:#0f161c;border:1px solid #2b3a48;font:700 13px Archivo,system-ui,sans-serif;color:#9fb0bd}
+.ac3-path i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#2b3a48;color:#e6edf2;font:800 11.5px Archivo,system-ui,sans-serif;font-style:normal}
+.ac3-path li.done{color:#bfe8cf}.ac3-path li.done i{background:#1f8a4c}
+.ac3-path li.now{color:#171b1f;background:#f2c200;border-color:#f2c200}.ac3-path li.now i{background:#171b1f;color:#f2c200}
+.ac-v3 .ac-lesson{display:flex;align-items:center;gap:10px}
+.ac3-ic{flex:none;width:30px;height:30px;padding:5px;border-radius:9px;background:#1e2b37;fill:none;stroke:#f2c200;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:760px){.ac3-hero{grid-template-columns:1fr}.ac3-av{grid-row:auto;width:72px;height:72px}.ac3-path{grid-column:1}}
 
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
@@ -9455,6 +9524,28 @@ function ckBind(el,c){el.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>
 window.CKDBG={ckCur,ckKind,CK};
 if(typeof module!=='undefined')module.exports={CK,ckKind,ckPpeSet};
 
+/* ---------- Tablet OS: app dock with icons + per-app header (V3) ----------
+   The rugged device frame stays (ux.css). The software becomes a small operator OS: one app per job,
+   icon dock at the bottom like a real tablet, the header names the open app and its context. */
+const TOS={sig:''};
+const TOS_I={task:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11"/><circle cx="5" cy="18" r="1.6"/>',
+ br:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 15h7M9 19h4"/>',
+ ord:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M8.5 10l2 2 4-4M8.5 16h7"/>',
+ dev:'<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5v.5"/>',
+ smp:'<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7.5 15h9"/>',
+ man:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13M8 7h7"/>',
+ eqp:'<circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M7 13h1.5M12 8v1.5M16.5 13H15"/>'};
+const TOS_N={task:['Compito','Aufgabe','Il prossimo passo e come farlo','Nächster Schritt und wie'],br:['Batch record','Batch Record','MBR-SIM-APAP-001 · lotto SIM-0001','MBR-SIM-APAP-001 · Charge SIM-0001'],
+ ord:['Ordine','Auftrag','Ordine di produzione PO-4471','Produktionsauftrag PO-4471'],dev:['Deviazioni','Abweichungen','Segnalare e documentare','Melden und dokumentieren'],
+ smp:['Campioni','Proben','Prelievi e risultati','Probenahmen und Resultate'],man:['Manuale','Handbuch','Istruzioni e principi','Anweisungen und Grundsätze'],eqp:['Impianti','Anlagen','Stato degli apparecchi','Status der Apparate']};
+function tosDock(){const tabs=$('#ttabs');if(!tabs)return;tabs.classList.add('tos-dock');tabs.setAttribute('role','tablist');
+ tabs.querySelectorAll('button[data-tt]').forEach(b=>{const k=b.dataset.tt;b.setAttribute('role','tab');b.setAttribute('aria-selected',b.classList.contains('on')?'true':'false');
+  if(!b.querySelector('svg.tos-i')&&TOS_I[k])b.insertAdjacentHTML('afterbegin',`<svg class="tos-i" viewBox="0 0 24 24" aria-hidden="true">${TOS_I[k]}</svg>`)})}
+function tosHead(){const ab=$('#ux-ab');if(!ab)return;const k=GM.tt||'br',n=TOS_N[k]||TOS_N.br,sig=k+'|'+LANG;if(ab.dataset.tos===sig)return;
+ ab.dataset.tos=sig;ab.className='tos-ab tos-'+k;ab.innerHTML=`<i><svg viewBox="0 0 24 24" aria-hidden="true">${TOS_I[k]||TOS_I.br}</svg></i><div><b>${acL(n[0],n[1])}</b><small>${acL(n[2],n[3])}</small></div>`}
+{const uc0=uxChrome;uxChrome=function(...a){const r=uc0(...a);try{const ab=$('#ux-ab');if(ab&&!ab.querySelector('svg'))ab.dataset.tos='';tosHead()}catch(e){}return r}}
+{const tt1=ttab;ttab=function(k){const r=tt1(k);try{tosDock();tosHead();$$('#ttabs button[data-tt]').forEach(b=>b.setAttribute('aria-selected',b.classList.contains('on')?'true':'false'))}catch(e){}return r}}
+
 /* ---------- Teaching layer for on-site conformity checks (V3) ----------
    Every "Konform / Nicht konform" card (cardInsp) becomes a short reasoning exercise instead of a guess:
    1 what am I checking, 2 where is the evidence, 3 why it matters, 4 the documented simulation criterion,
@@ -9507,14 +9598,38 @@ function tqGauge(p,guided){const top=Math.max(p.kind==='min'?p.lim*2:p.lim*1.6,p
  const okFrom=p.kind==='min'?pc(p.lim):0,okTo=p.kind==='min'?100:pc(p.lim);
  return `<div class="tq-g" role="img" aria-label="${esc(p.vs+' '+p.u+' · '+p.kind+' '+p.ls)}"><div class="tq-gt"><i class="tq-zone" style="left:${okFrom}%;width:${okTo-okFrom}%"></i><i class="tq-lim" style="left:${pc(p.lim)}%"><b>${p.kind} ${esc(p.ls)}</b></i><i class="tq-val" style="left:${pc(p.v)}%"></i></div>
   ${guided?`<p class="tq-cmp">${acL('Ist','Ist')} <b>${esc(p.vs)}</b> ${esc(p.u)} · ${acL('deve essere','muss')} ${p.kind==='min'?'≥':'≤'} <b>${esc(p.ls)}</b> ${acL('','sein')}</p>`:''}</div>`}
+/* production order vs batch record: two documents side by side, the player confirms each pair */
+function tqDoc(box,I){const guided=MODE==='guided',F=I.facts(),X=TQX.doc;box.classList.add('wide','tq','tq-docs');
+ const ver=s=>String(s).split(' ').pop(),P=[
+  {k:acL('Prodotto','Produkt'),a:'Paracetamol',b:'Paracetamol (APAP)',ok:true,tip:acL('Stesso principio attivo su entrambi.','Gleicher Wirkstoff auf beiden.')},
+  {k:acL('Lotto','Charge'),a:F[1][1],b:F[2][1],ok:F[1][1]===F[2][1],tip:acL('Il numero di lotto deve essere identico, cifra per cifra.','Die Chargennummer muss Ziffer für Ziffer identisch sein.')},
+  {k:acL('Versione del batch record','Version des Batch Records'),a:F[3][1],b:F[4][1],ok:!F[3][2],tip:acL('L’ordine chiede una versione: quella stampata deve essere la stessa.','Der Auftrag verlangt eine Version: die gedruckte muss dieselbe sein.')},
+  {k:acL('Pagine','Seiten'),a:'—',b:F[5][1],ok:!F[5][2],tip:acL('Pagine numerate «1 di n», nessuna mancante.','Seiten nummeriert «1 von n», keine fehlt.')}];
+ const fld=(i,v)=>`<div class="tq-df" data-p="${i}"><small>${esc(P[i].k)}</small><b>${esc(v)}</b></div>`;
+ box.querySelector('.cbd').innerHTML=`<div class="tq-les"><div><small>${acL('Cosa controllo','Was prüfe ich?')}</small><p>${esc(X.what)}</p></div><div class="tq-rule"><small>${acL('Criterio','Kriterium')}</small><p>${esc(X.rule)}</p></div></div>
+  <div class="tq-paper2"><article class="tq-paper"><header><small>${acL('Ordine di produzione','Produktionsauftrag')}</small><b>PO-4471</b></header>${fld(0,P[0].a)}${fld(1,P[1].a)}${fld(2,P[2].a)}<footer>${acL('Pianificazione · rilasciato','Planung · freigegeben')}</footer></article>
+   <article class="tq-paper br"><header><small>Batch Record · ${acL('frontespizio','Deckblatt')}</small><b>MBR-SIM-APAP-001</b></header>${fld(0,P[0].b)}${fld(1,P[1].b)}${fld(2,ver(P[2].b))}${fld(3,P[3].b)}<footer>${acL('Pagina','Seite')} 1 / 14</footer></article></div>
+  <button class="b tq-zoombtn" type="button">${acL('Modalità lettura','Lesemodus')}</button>
+  <ol class="tq-rows tq-pairs">${P.map((p,i)=>`<li class="tq-r" data-i="${i}"><div class="tq-rh"><span>${esc(p.k)}</span><strong>${esc(p.a==='—'?p.b:p.a+'  ↔  '+(i===2?ver(p.b):p.b))}</strong></div>${guided?`<p class="tq-tip">${esc(p.tip)}</p>`:''}
+   <div class="tq-ch"><button class="b tq-y" data-tq="1">${i===3?acL('Completo','Vollständig'):acL('Coincide','Stimmt überein')}</button><button class="b tq-n" data-tq="0">${i===3?acL('Manca qualcosa','Fehlt etwas'):acL('Diverso','Weicht ab')}</button></div><p class="tq-fb" aria-live="polite"></p></li>`).join('')}</ol>
+  <details class="tq-nc"${guided?' open':''}><summary>${acL('Se qualcosa non coincide','Wenn etwas nicht übereinstimmt')}</summary><p>${acL('Non iniziare e non correggere a mano. «Non conforme», poi avvisa la pianificazione (T).','Nicht beginnen und nicht von Hand korrigieren. «Nicht konform», dann die Planung informieren (T).')}</p></details>`;
+ const fin=[...box.querySelectorAll('.cft button[data-cb]')];fin.forEach(b=>b.disabled=true);const st={ans:{}};
+ box.querySelector('.tq-zoombtn').onclick=()=>box.classList.toggle('tq-zoom');
+ box.querySelectorAll('.tq-r').forEach(li=>{const i=+li.dataset.i;li.addEventListener('pointerenter',()=>box.querySelectorAll(`.tq-df[data-p="${i}"]`).forEach(x=>x.classList.add('hl')));li.addEventListener('pointerleave',()=>box.querySelectorAll('.tq-df.hl').forEach(x=>x.classList.remove('hl')));
+  li.querySelectorAll('.tq-ch button').forEach(b=>b.onclick=()=>{const v=b.dataset.tq==='1';st.ans[i]=v;li.querySelectorAll('.tq-ch button').forEach(x=>x.classList.toggle('on',x===b));li.classList.remove('tq-good','tq-bad');
+   box.querySelectorAll('.tq-df.hl').forEach(x=>x.classList.remove('hl'));box.querySelectorAll(`.tq-df[data-p="${i}"]`).forEach(x=>x.classList.add('hl'));
+   const fb=li.querySelector('.tq-fb');if(guided){const ok=v===P[i].ok;li.classList.add(ok?'tq-good':'tq-bad');fb.textContent=ok?acL('Giusto.','Richtig.'):acL('Guarda di nuovo i due documenti: ','Schau beide Dokumente nochmals an: ')+P[i].tip}else fb.textContent='';
+   if(Object.keys(st.ans).length===P.length)fin.forEach(x=>x.disabled=false)})});
+ fin.forEach(b=>b.addEventListener('click',()=>{let r=0;P.forEach((p,i)=>{if(st.ans[i]===p.ok)r++});TQ.log.doc={right:r,n:P.length,mode:MODE,t:SIM.t};FLD.tq=TQ.log},true))}
 function tqRender(id){const I=INSP[id];if(!I||MODE==='exam'||FLD.judged[id])return;const box=$('#card .cbox');if(!box)return;
+ if(id==='doc')return tqDoc(box,I);if(id==='util')box.classList.add('tq-hmi');
  const guided=MODE==='guided',k=tqKey(id),X=k?TQX[k]:null,F=I.facts();box.classList.add('wide','tq');
  const tbl=box.querySelector('.cbd table.facts');if(!tbl)return;
  const rows=F.map((f,i)=>{const p=tqParse(f[1]),tip=TQ_ROW[f[0]];return `<li class="tq-r" data-i="${i}"><div class="tq-rh"><span>${esc(t(f[0]))}</span><strong>${esc(f[1])}</strong></div>
    ${p?tqGauge(p,guided):''}${guided&&tip?`<p class="tq-tip">${esc(tip)}</p>`:''}
    <div class="tq-ch" role="group" aria-label="${esc(t(f[0]))}"><button class="b tq-y" data-tq="1">${acL('Va bene','Passt')}</button><button class="b tq-n" data-tq="0">${acL('Non va','Passt nicht')}</button></div><p class="tq-fb" aria-live="polite"></p></li>`}).join('');
  const lesson=X?`<div class="tq-les"><div><small>${acL('Cosa controllo','Was prüfe ich?')}</small><p>${esc(X.what)}</p></div><div><small>${acL('Dove','Wo ist der Nachweis?')}</small><p>${esc(X.where)}</p></div>
-   ${guided?`<div><small>${acL('Perché','Warum?')}</small><p>${esc(X.why)}</p></div>`:''}<div class="tq-rule"><small>${acL('Criterio','Kriterium')}</small><p>${esc(X.rule)}</p></div></div>`:'';
+   ${guided?`<div><small>${acL('Perché','Warum?')}</small><p>${esc(X.why)}</p></div>`:''}<div class="tq-rule"><small>${acL('Criterio','Kriterium')}</small><p>${esc(X.rule)}</p><em>${acL('Fonte: specifica del simulatore (valori sulla scheda). Non è una SOP di sito.','Quelle: Simulator-Vorgabe (Werte auf der Karte). Keine Standort-SOP.')}</em></div></div>`:'';
  tbl.outerHTML=`${lesson}<ol class="tq-rows">${rows}</ol>
   <p class="tq-step">${guided?acL('1 Valuta ogni riga · 2 Decidi per l’insieme','1 Jede Zeile beurteilen · 2 Gesamtentscheid treffen'):acL('Valuta ogni riga, poi decidi.','Jede Zeile beurteilen, dann entscheiden.')}</p>
   <details class="tq-nc"${guided?' open':''}><summary>${acL('Se qualcosa non va','Wenn etwas nicht passt')}</summary><p>${acL('Non usare e non riparare da solo. Scegli «Non conforme»: si apre la deviazione. Avvisa via radio (T) chi è indicato.','Nicht verwenden und nicht selbst beheben. «Nicht konform» wählen: die Abweichung wird eröffnet. Über Funk (T) die angegebene Stelle informieren.')}</p></details>
@@ -9572,6 +9687,30 @@ if(typeof ckRender==='function'){const r0=ckRender;ckRender=function(){r0();try{
   const b=document.createElement('button');b.className='b l1-entry'+(L1.done?'':' acc');b.textContent=(L1.done?'✓ ':'')+acL('Lezione breve: primo giorno (2 min)','Kurzlektion: Erster Tag (2 Min.)');b.onclick=()=>l1Open(0);
   const ck=el.querySelector('.ck');if(ck)ck.prepend(b)}catch(e){}}}
 if(typeof window!=='undefined')window.l1Open=l1Open;
+
+/* ---------- Academy V3: Alex as host, learning journey, illustrated modules ----------
+   Decorates the existing Academy (training.js trMenu) instead of replacing its gating/credit logic.
+   Avatar: cropped from Graphics' Alex render (bio-team-handoff/graphics-evidence/alex-portrait.png), assets/ui/alex-avatar.jpg. */
+const ALEX_ALT='Alex, deine Ausbilderin · Porträt',ALEX_AV='data:image/jpeg;base64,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';
+const AC_I={gmp:'<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',gdp:'<path d="M5 3h10l4 4v14H5z"/><path d="M8 13l3 3 5-6"/>',
+ material:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',equipment:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+ safety:'<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5v.5"/>',dev:'<path d="M4 4h16v12H8l-4 4z"/><path d="M12 7v4M12 13.5v.5"/>',quality:'<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/>',
+ data:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'};
+function acDecorate(){const ac=$('#modal .academy');if(!ac||ac.classList.contains('ac-v3'))return;ac.classList.add('ac-v3');
+ const lg=ac.querySelector('.ac-lang');if(lg)lg.remove();
+ let p=null;try{p=trProfile(($('#opn')||{}).value||GM.name||'OP1',trStore())}catch(e){}
+ const md=(p&&p.missions&&p.missions.m1)||[],done=p?TR_LESSONS.filter(l=>p.lessons[l.id]).length:0;
+ const J=[[acL('Imparare','Lernen'),L1.done||done>0],[acL('Vedere','Zuschauen'),!!md[0]],[acL('Esercitarsi','Üben'),!!md[0]],[acL('Da solo','Selbständig'),!!md[1]],[acL('Esame','Prüfung'),!!md[2]]];
+ const cur=J.findIndex(j=>!j[1]);
+ const hero=document.createElement('section');hero.className='ac3-hero';
+ hero.innerHTML=`<img class="ac3-av" src="${ALEX_AV}" alt="${ALEX_ALT}"><div class="ac3-say"><small>Alex · ${acL('la tua formatrice','deine Ausbilderin')}</small>
+  <p>${L1.done?acL('Bene. Ora in reparto: ti mostro ogni passo, poi lo fai tu.','Gut. Jetzt in die Produktion: ich zeige dir jeden Schritt, dann machst du ihn.'):acL('Primo giorno? Due minuti di lezione, poi ti mostro tutto sul posto.','Erster Tag? Zwei Minuten Lektion, dann zeige ich dir alles vor Ort.')}</p>
+  <button class="ac3-go" id="ac3-l1">${L1.done?'✓ ':''}${acL('Lezione: primo giorno','Lektion: Erster Tag')} <span>2 Min.</span></button></div>
+  <ol class="ac3-path">${J.map((j,i)=>`<li class="${j[1]?'done':i===cur?'now':''}"><i>${j[1]?'✓':i+1}</i><span>${esc(j[0])}</span></li>`).join('')}</ol>`;
+ const head=ac.querySelector('.ac-head');(head||ac.firstChild).after(hero);
+ hero.querySelector('#ac3-l1').onclick=()=>l1Open(0);
+ ac.querySelectorAll('.ac-lesson').forEach(b=>{const id=b.dataset.lesson;if(!b.querySelector('.ac3-ic'))b.insertAdjacentHTML('afterbegin',`<svg class="ac3-ic" viewBox="0 0 24 24" aria-hidden="true">${AC_I[id]||AC_I.gdp}</svg>`)})}
+if(typeof MutationObserver!=='undefined'&&typeof document!=='undefined'){const go=()=>{const m=$('#modal');if(!m)return setTimeout(go,500);new MutationObserver(()=>{try{acDecorate()}catch(e){console.error('academy',e)}}).observe(m,{childList:true})};go()}
 
 /* ================= SPEECH DIRECTOR (sim/speech.js, Audio team) =================
    One person speaks at a time and one communication card is on screen at a time, below the action, never over the objective.
