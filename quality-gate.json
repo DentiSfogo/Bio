@@ -165,6 +165,15 @@
         "node",
         "sim/test/e2e/audio.js"
       ]
+    },
+    {
+      "name": "browser-wb1-criteria",
+      "browser": true,
+      "timeoutMinutes": 10,
+      "command": [
+        "node",
+        "sim/test/e2e/criteria-ui.js"
+      ]
     }
   ]
 }

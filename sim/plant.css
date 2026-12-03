@@ -26,3 +26,16 @@
 .pu-eql td{border-top:1px solid var(--line);padding:5px 4px}.pu-eql tr[data-eqp]{cursor:pointer}.pu-eql tr[data-eqp]:hover td{background:var(--soft)}
 .pu-list h3{margin:4px 0}
 @media (max-width:560px){.pu-sig{grid-template-columns:1fr}.pu-ver th:nth-child(2),.pu-ver td:nth-child(2){display:none}}
+
+/* Separate worked examples from the actual plant decision. */
+#card .cbox.pu{width:min(820px,100%);max-height:calc(100dvh - 28px)}
+.pu .cbd{min-height:0;overscroll-behavior:contain}
+.pu .pu-items{gap:8px}.pu .pu-items>li{padding:10px 12px}
+.pu .pu-row{gap:12px}.pu .pu-nm{line-height:1.4}
+.pu .pu-row button,.pu .pu-act button{min-height:42px}
+.pu .pu-feedback{margin:8px 0 12px}
+.pu .pu-decision{padding:10px 0 2px;background:var(--pn);border-top:1px solid var(--line)}
+.pu .pu-decision-title{font-size:12px;letter-spacing:.02em;font-weight:700;color:var(--mute)}
+.pu .pu-decision .pu-act{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:7px 0 0}
+.pu button:focus-visible{outline:3px solid #b08b00;outline-offset:2px}
+@media(max-width:560px){.pu .pu-items>li{padding:8px}.pu .pu-row{gap:7px}.pu .pu-nm{font-size:13px}.pu .pu-by{white-space:normal}}
