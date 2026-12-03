@@ -28,4 +28,21 @@ jobs:
         run: node build.js
       - name: Browser gates
         run: |
-          node tools/quality-gate.js browser-p0 browser-audio browser-wb1-criteria
+          node tools/quality-gate.js browser-p0 browser-audio
+
+  wb1:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Focused lifecycle regression
+        run: node sim/test/regression-plant-panel.js
+      - name: Build
+        run: node build.js
+      - name: Real pointer checks
+        run: node tools/quality-gate.js browser-wb1-criteria
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: wb1-evidence
+          path: wb1-evidence/

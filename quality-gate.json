@@ -167,6 +167,13 @@
       ]
     },
     {
+      "name": "plant-panel-regression",
+      "command": [
+        "node",
+        "sim/test/regression-plant-panel.js"
+      ]
+    },
+    {
       "name": "browser-wb1-criteria",
       "browser": true,
       "timeoutMinutes": 10,

@@ -4,7 +4,8 @@
    mit «prüfen» (Evidenz der Welt, Urteil konform / nicht konform), Visum «durchgeführt», Zweitkontrolle (erfasst vs. beobachtet,
    je Punkt «angesehen», Bestätigen / Ablehnen mit Begründung, Visum) und die Inbetriebnahme (frei oder gesperrt mit Grund).
    Geprüft und visiert wird nur vor Ort; vom Tablet aus ist das Panel eine Übersicht. Visum = simulierte Signatur. */
-const PUI={id:null,from:'world',sel:null,disc:{},note:'',feedback:null,press:null,evn:-1,sig:''};
+const PUI={id:null,from:'world',sel:null,disc:{},note:'',evn:-1,sig:'',drawing:false,feedback:null};
+function puReset(){if(PUI.drawing)return;PUI.id=null;PUI.sel=null;PUI.disc={};PUI.note='';PUI.feedback=null;PUI.sig=''}
 const PUST={unknown:['APERTO','OFFEN'],'in-check':['IN CONTROLLO','IN PRÜFUNG'],checked:['ATTENDE LA SECONDA VERIFICA','WARTET AUF ZWEITKONTROLLE'],verified:['VERIFICATO','GEPRÜFT'],
  rejected:['RESPINTO · BLOCCATO','ABGELEHNT · GESPERRT'],blocked:['BLOCCATO','GESPERRT'],ready:['PRONTO','BEREIT'],'in-use':['IN USO','IN GEBRAUCH'],'to-clean':['DA PULIRE','ZU REINIGEN']};
 const puSt=s=>xL(...(PUST[s]||[s,s]));
@@ -36,7 +37,7 @@ function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI
  if(act!=='verify'){b+=`<div class="qh">${xL('Punti di controllo','Prüfpunkte')}</div><ul class="pu-items">`+v.items.map(i=>{const sel=PUI.sel===i.key&&i.st==='open',mineOpen=i.st==='open'&&['prep','correct','sign'].includes(act);
    return `<li class="st-${i.st} ${sel?'sel':''}"><div class="pu-row"><i></i><span class="pu-nm">${esc(i.name)}${i.cal?` <small class="pu-cal">${xL('stato di taratura, non taratura','Status prüfen, nicht kalibrieren')}</small>`:''}${i.st==='open'&&i.why?`<small class="pu-re">${xL('da ricontrollare','neu zu prüfen')}: ${esc(i.why)}</small>`:''}</span>
     <span class="pu-by">${i.st==='open'?'':(i.st==='ok'?'✓ ':'✗ ')+esc(opInfo(i.by).initials)+' · '+puT(i.t)}</span>${mineOpen&&!sel?`<button class="b" data-pk="${i.key}" ${can?'':'disabled'}>${xL('Controlla','Prüfen')}</button>`:''}</div>
-    ${sel?`<div class="pu-ev">${puFacts(i.facts)}<div class="pu-decision"><div class="pu-decision-title">${xL('Decisione sull’apparecchio','Entscheidung an der Anlage')}</div><div class="pu-act"><button type="button" class="b ko" id="pu-ko" ${can?'':'disabled'}>${xL('Non conforme','Nicht konform')}</button><button type="button" class="b ok" id="pu-ok" ${can?'':'disabled'}>${xL('Conforme','Konform')}</button></div></div></div>`:''}</li>`}).join('')+'</ul>'}
+    ${sel?`<div class="pu-ev"><div class="pu-section">${xL('Dati osservati','Beobachtete Werte')}</div>${puFacts(i.facts)}<div class="pu-decision"><div class="pu-section">${xL('Decisione sull’apparecchio','Anlage beurteilen')}</div><div class="pu-act"><button type="button" class="b ko" id="pu-ko" ${can?'':'disabled'}>${xL('Non conforme','Nicht konform')}</button><button type="button" class="b ok" id="pu-ok" ${can?'':'disabled'}>${xL('Conforme','Konform')}</button></div></div></div>`:''}</li>`}).join('')+'</ul>'}
  if(act==='impact')b+=`<div class="note w"><b>${esc(n.why||'')}</b><br>${xL('Lo strumento era fuori taratura: cosa si fa oltre alla nuova taratura?','Das Instrument war ausserhalb der Kalibrierung: was ist ausser der neuen Kalibrierung zu tun?')}</div><div class="opts">${[1,0,2].map(i=>`<button class="opt" data-im="${i}" ${can?'':'disabled'}><u></u><span>${esc(xL(...PL_IMPACT[i]))}</span></button>`).join('')}</div>`;
  if(act==='sign')b+=`<div class="pu-act"><button class="b big acc" id="pu-sign" ${can?'':'disabled'}>${xL('Visto (simulato): eseguito','Visum (simuliert): durchgeführt')}</button></div>`;
  /* --- Inbetriebnahme --- */
@@ -45,36 +46,28 @@ function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI
  else b+=`<div class="note g">${xL('In uso dal ','In Gebrauch seit ')}${puT(v.com&&v.com.t)} · ${puWho(v.com&&v.com.by)}</div>`;
  const lb=(FLD.logb[id]||[]).slice(-3);if(lb.length)b+=`<details class="pu-log"><summary>${xL('Logbook dell’apparecchio','Logbuch der Anlage')}</summary><table class="facts">${lb.map(l=>`<tr><td>${typeof dts==='function'?dts(l.t):''}</td><td>${esc(t(l.txt))} · ${esc(l.by)}</td></tr>`).join('')}</table></details>`;
  b+=`<p class="qs pu-sim">${xL('Visto = firma simulata (sigla e ora), non una firma elettronica qualificata.','Visum = simulierte Signatur (Kürzel und Zeit), keine qualifizierte elektronische Unterschrift.')}</p>`;
- card({title:id+' · '+t(v.eq.name),sub:xL('Pannello dell’apparecchio','Anlagen-Panel')+(PUI.from==='tab'?' · Tablet':''),wide:true,body:b,btns:[...(!here&&MODE!=='exam'&&act!=='done'?[{l:xL('Mostrami la strada','Zeig mir den Weg'),fn:()=>{wayTo('tag:'+id)}}]:[]),{l:xL('Chiudi','Schliessen'),c:'big'}],onClose:()=>{PUI.id=null;PUI.sel=null;PUI.feedback=null;PUI.press=null},after:()=>puBind(id)});
+ /* card() runs the previous onClose even on a redraw. Do not clear this panel's live state. */
+ PUI.drawing=true;try{card({title:id+' · '+t(v.eq.name),sub:xL('Pannello dell’apparecchio','Anlagen-Panel')+(PUI.from==='tab'?' · Tablet':''),wide:true,body:b,btns:[...(!here&&MODE!=='exam'&&act!=='done'?[{l:xL('Mostrami la strada','Zeig mir den Weg'),fn:()=>{wayTo('tag:'+id)}}]:[]),{l:xL('Chiudi','Schliessen'),c:'big'}],onClose:puReset,after:()=>puBind(id)});}finally{PUI.drawing=false}
  const bd=$('#card .cbd');if(bd)bd.scrollTop=sc;$('#card .cbox').classList.add('pu');PUI.evn=(FLD.plant&&FLD.plant.evn)||0;PUI.sig=puSig(id);return true}
 const gmBlockedExceptCard=()=>!$('#dlg').hidden||!$('#modal').hidden||!$('#brdoc').hidden;
 const puSig=id=>{const v=eqView(id);return v?[v.status,v.items.map(i=>i.st+i.by).join(),v.record&&v.record.status,JSON.stringify(v.inspected),puNear(id),plantNext(id).act,LANG].join('|'):''};
 function puMsg(r){if(!r)return;if(r.msg)toast(r.msg);if(r.ok&&typeof gmSave==='function')gmSave()}
 function puDecision(id,me,value){
- const v=eqView(id),it=v&&v.items.find(i=>i.key===PUI.sel&&i.st==='open');
- if(PUI.id!==id||!it||!puNear(id)||gmBlockedExceptCard())return;
+ const v=eqView(id),n=plantNext(id,me),it=v&&v.items.find(i=>i.key===PUI.sel&&i.st==='open');
+ if(PUI.id!==id||!it||!puNear(id)||gmBlockedExceptCard()||!n||!['prep','correct','sign'].includes(n.act))return;
  const kind=typeof crKind==='function'?crKind(it.k||it.key):null;
  if(kind&&typeof crLocked==='function'&&crLocked(kind))return;
- const r=eqCheck(id,it.key,me,value);
- PUI.feedback={ok:r.ok&&value==='ok',msg:r.msg||''};
- if(r.ok){
-  if(kind&&typeof crCount==='function')crCount(kind);
-  PUI.sel=null;
-  if(value==='ok'&&MODE==='guided'){const n=plantNext(id,me),next=eqView(id).items.find(i=>i.st==='open');
-   if(n&&['prep','correct','sign'].includes(n.act)&&next)PUI.sel=next.key}
-  if(typeof gmSave==='function')gmSave();
- }
- if(typeof sfx==='function')sfx(r.ok?'click':'fail');
- plantPanel(id);
- const bd=$('#card .cbd'),next=$('#card .pu-items li.sel'),focus=next&&next.querySelector('.cr-host button:not(:disabled),#pu-ok:not(:disabled)')||$('#card #pu-sign:not(:disabled),#card [data-pk]:not(:disabled),#card #pu-com:not(:disabled)');
- if(next&&bd){const y=next.getBoundingClientRect().top-bd.getBoundingClientRect().top;bd.scrollTop+=y-12}
- else if(bd)bd.scrollTop=0;
- if(focus)focus.focus({preventScroll:true});
+ const r=eqCheck(id,it.key,me,value);PUI.feedback={ok:r.ok&&value==='ok',msg:r.msg||''};
+ if(r.ok){if(kind&&typeof crCount==='function')crCount(kind);PUI.sel=null;
+  if(value==='ok'&&MODE==='guided'){const a=plantNext(id,me),next=eqView(id).items.find(i=>i.st==='open');if(a&&['prep','correct'].includes(a.act)&&next)PUI.sel=next.key}}
+ if(typeof gmSave==='function')gmSave();if(typeof sfx==='function')sfx(r.ok?'click':'fail');
+ plantPanel(id);const bd=$('#card .cbd');if(bd)bd.scrollTop=0;
 }
 function puBind(id){const me=plantMe(),re=()=>plantPanel(id);
  $$('#card [data-pk]').forEach(b=>b.onclick=()=>{PUI.sel=b.dataset.pk;PUI.feedback=null;re()});
  if($('#pu-ok'))$('#pu-ok').onclick=()=>puDecision(id,me,'ok');
  if($('#pu-ko'))$('#pu-ko').onclick=()=>puDecision(id,me,'ko');
+ $$('#card [data-im]').forEach(b=>b.onclick=()=>{puMsg(eqImpact(id,me,+b.dataset.im));re()});
  if($('#pu-sign'))$('#pu-sign').onclick=()=>{puMsg(eqSign1(id,me));re()};
  if($('#pu-com'))$('#pu-com').onclick=()=>{const r=eqCommission(id,me);puMsg(r);if(r.ok&&typeof sfx==='function')sfx('ok');re()};
  $$('#card [data-pi]').forEach(b=>b.onclick=()=>{const v=eqView(id);if(v.record){const r=eqInspect(v.record.id,b.dataset.pi,me);if(!r.ok)toast(r.msg)}re()});
@@ -83,14 +76,7 @@ function puBind(id){const me=plantMe(),re=()=>plantPanel(id);
  const vr=(res)=>{const v=eqView(id);if(!v.record)return;const D=Object.keys(PUI.disc).filter(k=>PUI.disc[k]).map(k=>({k,note:PUI.note}));const r=eqVerify(v.record.id,me,res,D);puMsg(r);if(r.ok){PUI.disc={};PUI.note=''}re()};
  if($('#pu-conf'))$('#pu-conf').onclick=()=>vr('confirmed');if($('#pu-rej'))$('#pu-rej').onclick=()=>vr('rejected')}
 /* offenes Panel folgt der Welt (Kollege bestätigt, Punkt läuft ab, man geht weg) */
-/* A colleague's world update must not replace a control during a pointer gesture. */
-document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#card .cbox.pu'))PUI.press=e.pointerId},true);
-document.addEventListener('pointerup',e=>{if(PUI.press===e.pointerId)setTimeout(()=>{if(PUI.press===e.pointerId)PUI.press=null},0)},true);
-document.addEventListener('pointercancel',e=>{if(PUI.press===e.pointerId)PUI.press=null},true);
-addEventListener('blur',()=>{PUI.press=null});
-function puTick(){if(!PUI.id||$('#card').hidden||!$('#card .cbox.pu')){PUI.id=null;PUI.press=null;return}
- if(PUI.press!==null||document.activeElement&&document.activeElement.id==='pu-note')return;
- const s=puSig(PUI.id);if(s!==PUI.sig)plantPanel(PUI.id)}
+function puTick(){if(!PUI.id||$('#card').hidden||!$('#card .cbox.pu')){if($('#card').hidden||!$('#card .cbox.pu'))puReset();return}if(document.activeElement&&document.activeElement.id==='pu-note')return;const s=puSig(PUI.id);if(s!==PUI.sig)plantPanel(PUI.id)}
 
 /* ---------- Tablet: Reiter «Anlagen» (Ausrüstungsliste) ---------- */
 function puList(){const el=$('#tt-eqp');if(!el)return;if(!plOn()){el.innerHTML='';return}const me=plantMe();

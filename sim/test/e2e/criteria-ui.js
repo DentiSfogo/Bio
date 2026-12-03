@@ -3,7 +3,7 @@
    Not a substitute for an end-to-end operator journey. */
 const assert=require('node:assert/strict');
 const {open}=require('./harness');
-(async()=>{const h=await open(),{js,wait,tap,at,sleep,shot}=h;let error;
+(async()=>{const h=await open({out:'wb1-evidence'}),{js,wait,tap,at,sleep,shot}=h;let error;
  const visible=async s=>{await js('document.querySelector('+JSON.stringify(s)+').scrollIntoView({block:"center",behavior:"instant"});true');await wait(async()=>{const p=await at(s);return p&&!p.off&&p.hit},s+' hit target',20000);await tap(s)};
  try{
   await h.viewport(1440,900);await h.load(true);
@@ -40,6 +40,11 @@ const {open}=require('./harness');
   await visible('#pu-ok');
   await wait(()=>js('eqView("WB1").items.filter(i=>i.st==="ok").length==='+ (initial+2)),'second actual check',20000);
   assert.equal(await js('document.querySelector("#card").hidden'),false);
+  await shot('wb1-two-checks');
+  await visible('#card #cx');
+  assert.equal(await js('document.querySelector("#card").hidden'),true,'close control works');
+  await js('PLANTDBG.plantPanel("WB1","world");true');
+  assert.equal(await js('eqView("WB1").items.filter(i=>i.st==="ok").length'),initial+2,'reopen preserves recorded checks');
   assert.deepEqual(h.errors,[],'no uncaught browser exceptions');
   console.log('PASS WB1 wrong example -> retry -> two successive actual checks without reopening');
  }catch(e){error=e;console.error(e);try{await shot('wb1-regression-failure')}catch(_){}}

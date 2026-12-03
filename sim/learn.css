@@ -241,11 +241,3 @@
 .ac-v3 .ac-lesson{display:flex;align-items:center;gap:10px}
 .ac3-ic{flex:none;width:30px;height:30px;padding:5px;border-radius:9px;background:#1e2b37;fill:none;stroke:#f2c200;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
 @media (max-width:760px){.ac3-hero{grid-template-columns:1fr}.ac3-av{grid-row:auto;width:72px;height:72px}.ac3-path{grid-column:1}}
-
-/* Keep industrial tablet navigation readable on narrow screens. */
-#ttabs.tos-dock{align-items:stretch;gap:3px}
-#ttabs.tos-dock button{min-height:54px;justify-content:center;white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
-#ttabs.tos-dock button .tos-i{width:20px;height:20px}
-#ttabs.tos-dock button span{max-width:100%;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;line-height:1.13}
-@media(max-width:500px){#ttabs.tos-dock{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:3px}
- #ttabs.tos-dock button{min-height:46px;padding:5px 2px!important}}
