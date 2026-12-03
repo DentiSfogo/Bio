@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="ea93227 2026-12-03 22:49 UTC">
+<meta name="bio-build" content="e9d3d0d 2026-12-03 22:59 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Operator Training</title>
@@ -1074,6 +1074,16 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 .pu .pu-feedback{font-size:14px;line-height:1.45;padding:11px 13px}.pu .pu-blocked{border:1px solid light-dark(#dfb2ac,#7a4740);background:light-dark(#fff2ef,#36221f);padding:14px;border-radius:10px;line-height:1.5;margin:12px 0}.pu .pu-blocked b{font-size:16px;color:light-dark(#942b20,#ffb8ae)}.pu .pu-blocked p{margin:6px 0}.pu .pu-blocked .pu-act{justify-content:flex-start}
 @media(max-width:620px){#card{padding:8px}#card .cbox{max-height:calc(100dvh - 16px)}#card .chd,#card .cbd,#card .cft{padding:12px}#card .chd h3{font-size:18px}.pu .pu-next{align-items:flex-start;flex-direction:column}.pu .pu-next .b{align-self:flex-end}.pu .pu-items>li{padding:10px}.pu .pu-focused>li{padding:10px}.pu .pu-decision .b{font-size:13px}}
 @media(prefers-reduced-motion:reduce){#card *,#brw *{scroll-behavior:auto!important}}
+
+/* Equipment console: focused, high-contrast game surface instead of a generic white form. */
+#card .cbox.pu{color-scheme:dark;--pn:#15212b;--ink:#edf3f7;--mute:#a9bdcb;--line:#3b4d5c;--soft:#213341;background:var(--pn);color:var(--ink);border-color:#536779}
+#card .cbox.pu .chd,#card .cbox.pu .cft{background:#101a23;border-color:var(--line);color:var(--ink)}
+#card .pu .b:not(.ok):not(.ko):not(.acc){background:#263d4e;color:#edf3f7;border-color:#53697a}#card .pu .b:disabled{background:#21313d!important;color:#8fa3b2!important;border-color:#3b4d5c!important}
+#card .pu .pu-items>li{background:#1a2935}#card .pu .pu-focused>li{background:#172630}#card .pu .pu-prog{height:9px}#card .pu .pu-next{background:#203545;border-color:#47677f;border-left:4px solid #78b7e7}#card .pu .pu-com.on{border:1px solid #478b62;background:#153629;padding:14px;border-radius:10px}#card .pu .pu-com.on .b{min-height:46px}
+#card .pu .pu-wait-live{margin:12px 0;padding:16px;background:#1a3041;border:1px solid #456b84;border-radius:12px}#card .pu .pu-wait-head{display:flex;align-items:center;gap:12px}#card .pu .pu-wait-head div{display:grid;gap:5px;flex:1;min-width:0}#card .pu .pu-wait-head b{font-size:17px}#card .pu .pu-wait-head span,#card .pu .pu-wait-live p{color:#b8d1e2;font-size:13px}#card .pu .pu-wait-head small{color:#f2c200;font-size:11px;font-weight:800}#card .pu .pu-wait-spin{width:20px;height:20px;flex:none;border:3px solid #56748a;border-top-color:#a8dbff;border-radius:50%;animation:bio-wait 1s linear infinite}@keyframes bio-wait{to{transform:rotate(360deg)}}#card .pu .pu-wait-progress{height:6px;border-radius:4px;background:#293f50;margin:14px 0 8px;overflow:hidden}#card .pu .pu-wait-progress i{display:block;height:100%;background:#73bde9;transition:width .15s linear}#card .pu .pu-wait-live p{margin:0}
+#demo-pace{font:700 11px system-ui;color:#dbe7ef;background:#263947;border:1px solid #526779;border-radius:7px;padding:5px 8px;white-space:nowrap;cursor:pointer}#demo-pace[aria-pressed=true]{color:#171b1f;background:#f2c200;border-color:#f2c200}#demo-pace[hidden]{display:none}
+body:has(#card:not([hidden])) :is(#prompt,#mhud,#uxskip){visibility:hidden!important}
+@media(prefers-reduced-motion:reduce){#card .pu .pu-wait-spin{animation:none}}
 
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
@@ -4244,6 +4254,10 @@ const crewIni=id=>{const o=typeof OPS==='object'&&OPS[id];return o?o.initials:id
 const crewFirst=id=>{const o=typeof OPS==='object'&&OPS[id];return o?o.name.split(' ')[0]:id};
 const crewQ=(id,q)=>{const o=typeof OPS==='object'&&OPS[id];return !!o&&o.quals.includes(q)};
 const crewRole=r=>r==='shift-lead'?xL('Capoturno','Schichtleiterin'):r==='qa'?'QA':xL('Operatore','Operator/in');
+/* Accelerate only guided development previews. Normal practice/exams retain process time. */
+function crewDemoFast(){return typeof GM!=='undefined'&&GM.started&&!GM.over&&typeof MODE!=='undefined'&&MODE==='guided'&&GM.demoFast!==false}
+function crewWorkDelta(dt,rdt){return crewDemoFast()?(SIM.paused?0:Math.min(.25,Math.max(0,rdt||0))*3):dt}
+function crewAbsenceSeconds(minutes){return crewDemoFast()?3:minutes*60}
 /* Arbeitszeit je Prüfpunkt (Simulationsminuten; Annahme für das Training) */
 const CREW_MIN={ident:1,clean:1.5,area:1.5,tcal:1.5,psv:2,gnd:1,seal:1.5,h2det:2,ancal:1.5,n2:1,balcal:1.5,pcal:1.5,lccal:1.5};
 /* das eine geplante Versehen (Szenario): Anlage, Prüfpunkt, Weltzustand, der den Mangel erzeugt */
@@ -4311,7 +4325,7 @@ function crewNpc(o){const id=CREW_LOOK[o.id].npc;return typeof NPC!=='undefined'
 function crewPlace(eq,op){const p=PLACES[eq]||PLACES.sala,off=(CREW_LOOK[op]||{}).off||0;return {x:p.x+off,z:p.z,fl:p.fl}}
 function crewGo(o,to){o.dest={x:to.x,z:to.z,fl:to.fl};o.mv=1;o.arr=0;const n=crewNpc(o);
  if(n&&typeof npcGo==='function'){n.look=false;npcGo(n.id,o.dest,0,()=>{o.arr=1});o.eta=null}
- else o.eta=(Math.abs(to.x-o.x)+Math.abs(to.z-o.z)+Math.abs(to.fl-o.fl)*22)/1.9}
+ else o.eta=(Math.abs(to.x-o.x)+Math.abs(to.z-o.z)+Math.abs(to.fl-o.fl)*22)/1.9;if(crewDemoFast()&&o.eta!=null)o.eta=Math.min(o.eta,3.2)}
 function crewMoveTick(o,rdt){if(!o.mv)return;const n=crewNpc(o);
  if(n&&o.eta==null){o.x=n.x;o.z=n.z;o.fl=n.fl;if(o.arr||!n.path.length){o.mv=0;o.arr=0;o.ja=1}return}
  if(o.eta==null)o.eta=0;o.eta-=rdt;if(o.eta<=0){o.mv=0;o.ja=1;o.x=o.dest.x;o.z=o.dest.z;o.fl=o.dest.fl}}
@@ -4409,7 +4423,7 @@ function crewBlock(eq,r,by,bad,why){if(typeof eqReopen==='function'){eqReopen(r.
 const crewClock=()=>360+crewNow()-crewS().t0;
 const crewFree=id=>{const o=crewS().ops[id];return !!o&&o.st!=='away'&&o.st!=='pause'};
 function crewAvailCheck(o){for(const a of crewS().av)if(!a.done&&a.op===o.id&&a.on.items&&o.n>=a.on.items){a.done=true;crewAway(o,a)}}
-function crewAway(o,a){const tk=crewTask(o.task);if(tk)crewRelease(tk,o.id);o.task=null;o.cur=null;o.st=a.why==='pause'?'pause':'away';o.until=crewNow()+a.dur;o.why=a.why;
+function crewAway(o,a){const tk=crewTask(o.task);if(tk)crewRelease(tk,o.id);o.task=null;o.cur=null;o.st=a.why==='pause'?'pause':'away';o.until=crewNow()+a.dur;o.fastAway=crewAbsenceSeconds(a.dur);o.why=a.why;
  /* was noch nicht begonnen ist, übernimmt eine andere qualifizierte Person; Begonnenes bleibt (Visum nur für eigene Prüfungen) */
  const moved=[];for(const x of crewTasks())if(x.kind==='prep'&&x.assignee===o.id&&x.state==='open'&&!(eqView(x.eq)||{items:[]}).items.some(i=>i.by===o.id)){
   const to=crewIds().filter(id=>id!==o.id&&id!=='SL1'&&crewFree(id)&&crewCan(id,x)).sort((p,q)=>crewLoad(p)-crewLoad(q))[0];if(to&&crewReassign(x,to)){x.from=o.id;moved.push(x)}}
@@ -4449,7 +4463,7 @@ function crewRowObjective(s){if(!crewOn()||!s||!s.ver||!s.op1||s.done)return nul
  const o=tk.reservedBy?S.ops[tk.reservedBy]:null;
  if(!o)return {k:'wait',ic:'npc',title:xL('Seconda verifica richiesta','Zweitkontrolle angefragt'),sub:xL('Tutti occupati: la prossima persona libera la prende','Alle beschäftigt: die nächste freie Person übernimmt')};
  const nm=crewName(o.id);if(o.mv){const n=crewNpc(o),d=n&&o.dest?Math.round(Math.hypot(n.x-o.dest.x,n.z-o.dest.z)+Math.abs(n.fl-o.dest.fl)*12):null;return {k:'wait',ic:'npc',title:xL(nm+' viene per la verifica di '+s.id,nm+' kommt zur Zweitkontrolle von '+s.id),sub:(d!=null?d+' m · ':'')+xL('controlla sul posto, poi mette il visto o ti dice cosa non va','prüft vor Ort, dann Visum oder Hinweis, was nicht stimmt')}}
- return {k:'wait',ic:'npc',title:xL(nm+' sta verificando '+s.id,nm+' prüft '+s.id),sub:xL('ancora circa ','noch etwa ')+Math.max(1,Math.ceil(o.left))+' min'}}
+ return {k:'wait',ic:'npc',title:xL(nm+' sta verificando '+s.id,nm+' prüft '+s.id),sub:crewDemoFast()?xL('Verifica in corso · tempo compresso','Prüfung läuft · Zeitraffer'):xL('ancora circa ','noch etwa ')+Math.max(1,Math.ceil(o.left))+' min'}}
 
 /* ---------- Funk: eine Meldung zur Zeit, Anfragen mit «Jetzt» / «Später» ---------- */
 function crewSay(from,it,de,kind,ref,level){const S=crewS();const m={id:'M-'+(++S.n),t:crewNow(),from,it,de,kind:kind||'info',ref:ref||{},st:'new',n:0};S.msgs.push(m);if(S.msgs.length>80)S.msgs.splice(0,S.msgs.length-80);
@@ -4481,7 +4495,10 @@ function crewMsgTick(){const S=crewS(),now=crewNow();
 function crewTick(dt,rdt){if(!FLD.on)return;if(!FLD.crew){if(typeof GM!=='undefined'&&GM.started)crewStart();else return}
  const S=crewS();if(CREW_RT.bound!==S)crewBind();if(typeof window!=='undefined'&&!CREW_RT.hooked)crewHook();
  for(const id of crewIds())crewMoveTick(S.ops[id],rdt||0);
- if(dt>0){for(const id of crewIds()){const o=S.ops[id];if(o.st==='task')crewTaskTick(o,dt)}
+ const work=crewWorkDelta(dt,rdt);
+ if(work>0){for(const id of crewIds()){const o=S.ops[id];if(o.st==='task')crewTaskTick(o,work)}}
+ if(crewDemoFast()&&rdt>0&&!SIM.paused){for(const id of crewIds()){const o=S.ops[id];if(o.st==='away'||o.st==='pause'){o.fastAway=Math.max(0,(o.fastAway??3)-Math.min(.25,rdt));if(!o.fastAway)o.until=Math.min(o.until,crewNow())}}}
+ if(dt>0||work>0){
   for(const eq in S.score.blockAt)if(crewPlant()&&FLD.tag[eq]==='U'&&FLD.plant.eqs[eq]&&FLD.plant.eqs[eq].com){S.score.blockMin+=crewNow()-S.score.blockAt[eq];delete S.score.blockAt[eq]}
   crewAvailTick();crewSchedule();crewMsgTick()}
  if(rdt>0&&typeof document!=='undefined')try{crewUi(rdt)}catch(e){console.error('crew ui',e)}}
@@ -4527,7 +4544,8 @@ function crewPose(){if(!crewOn())return;const S=crewS(),T=performance.now()/1000
 function crewLabel(id){const o=crewS().ops[id],tk=o.task?crewTask(o.task):null;
  const what=o.st==='away'?xL('chiamato altrove','weggerufen'):o.st==='pause'?xL('in pausa','in Pause'):!tk?xL('libero','frei'):tk.kind==='prep'?xL('prepara ','bereitet vor: ')+tk.eq:tk.kind==='correct'?xL('corregge ','korrigiert ')+tk.eq:tk.kind==='verify'?xL('seconda verifica ','Zweitkontrolle ')+tk.eq:tk.kind==='verify-row'?xL('seconda verifica ','Zweitkontrolle ')+tk.step:xL('verifica a campione ','Stichprobe ')+tk.eq;
  return crewName(id)+' · '+what}
-function crewUi(rdt){const el=$('#crewr');if(!el)return;const S=crewS(),cur=CREW_RT.ui,busy=typeof GM!=='undefined'&&(GM.over||!GM.started);
+function crewPaceUI(){const bar=$('#clkw');if(!bar)return;let b=$('#demo-pace');if(!b){b=document.createElement('button');b.id='demo-pace';b.type='button';b.onclick=()=>{if(MODE!=='guided')return;GM.demoFast=!crewDemoFast();crewPaceUI()};bar.appendChild(b)}b.hidden=MODE!=='guided'||!GM.started||GM.over;const fast=crewDemoFast();b.textContent=acL(fast?'Demo rapida':'Tempo normale',fast?'Demo schnell':'Normaltempo');b.title=acL('Comprime le attese simulate dei colleghi, non i controlli.','Komprimiert die Wartezeit der Kollegen, nicht die Prüfschritte.');b.setAttribute('aria-pressed',String(fast))}
+function crewUi(rdt){crewPaceUI();const el=$('#crewr');if(!el)return;const S=crewS(),cur=CREW_RT.ui,busy=typeof GM!=='undefined'&&(GM.over||!GM.started);
  crewQueue();
  if(cur){cur.left-=rdt;const m=S.msgs.find(x=>x.id===cur.id);if(!m||cur.left<=0||['done','accepted','later'].includes(m.st)){el.classList.remove('on');CREW_RT.ui=null;if(m&&m.st==='shown')m.st='done';crewQueue(true)}return}
  if(busy)return;const m=S.msgs.find(x=>x.st==='new');if(!m)return;
@@ -6444,7 +6462,7 @@ function route(a,b){const R=[];const P=(x,z,fl,st)=>R.push({x,z,fl,y:FLY[fl],st}
   else{P(s.sx,s.zb+s.dir*.55,f+1);P(s.sx,s.zb,f+1);P(s.sx,s.za,f,1);P(s.sx,s.za-s.dir*.5,f);if(f!==1){P(f===0?-16:-14.6,-4.1,f)}c={x:f!==1?(f===0?-16:-14.6):s.sx,z:f!==1?-4.1:4.15,fl:f}}}
  flat(c,b);return R}
 const routeLen=R=>{let L=0;for(let i=1;i<R.length;i++)L+=Math.hypot(R[i].x-R[i-1].x,R[i].z-R[i-1].z,R[i].y-R[i-1].y);return L};
-function npcGo(id,to,eta,cb){const n=NPC[id];if(!n)return 0;const R=[{x:n.x,z:n.z,fl:n.fl,y:n.y},...route(n,to)];const L=routeLen(R);n.path=R.slice(1);n.v=eta?Math.max(.6,L/eta):(id==='trainer'?2.05:1.9);n.cb=cb;n.to=to;return L/Math.max(.6,n.v)}
+function npcGo(id,to,eta,cb){const n=NPC[id];if(!n)return 0;const R=[{x:n.x,z:n.z,fl:n.fl,y:n.y},...route(n,to)];const L=routeLen(R);n.path=R.slice(1);n.v=eta?Math.max(.6,L/eta):(id==='trainer'?2.05:1.9);if(typeof crewDemoFast==='function'&&crewDemoFast()&&!eta)n.v=Math.max(n.v,L/3.2);n.cb=cb;n.to=to;return L/Math.max(.6,n.v)}
 function npcTick(dt){for(const id in NPC){const n=NPC[id],m=n.m;if(n.path.length){let step=n.v*dt;while(step>0&&n.path.length){const q=n.path[0],dx=q.x-n.x,dy=q.y-n.y,dz=q.z-n.z,d=Math.hypot(dx,dy,dz);
     if(d<=step){n.x=q.x;n.y=q.y;n.z=q.z;n.fl=q.fl;step-=d;n.path.shift()}else{n.x+=dx/d*step;n.y+=dy/d*step;n.z+=dz/d*step;step=0;if(Math.hypot(dx,dz)>.01){let tr=Math.atan2(dx,dz),dr=tr-n.ry;while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;n.ry+=dr*Math.min(1,dt*8)}if(q.st)n.fl=dy>0?q.fl-1:q.fl}}
    n.ph+=dt*n.v*4.2;const s=Math.sin(n.ph)*.55;m.LL.rotation.x=s;m.LR.rotation.x=-s;m.AR.rotation.x=s*.7;if(!n.clip)m.AL.rotation.x=-s*.7;
@@ -6735,7 +6753,7 @@ function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;
   if(PL.lift){const L=PL.lift;L.k=Math.min(1,L.k+rdt/Math.max(1.6,Math.abs(L.y1-L.y0)/2.4));const e=L.k<.5?2*L.k*L.k:1-(-2*L.k+2)**2/2;PL.y=L.y0+(L.y1-L.y0)*e;W3.props.cab.position.y=PL.y;if(L.k>=1){PL.fl=L.fl;PL.y=FLY[L.fl];PL.lift=null;PL.z=4.05;PL.x=-14.9;PL.ry=0}}
   if(PL.sg)sightCam();else{if(PL.mv>.2){PL.bob+=rdt*Math.min(PL.mv,3.6)*3.1;const st=Math.floor(PL.bob/Math.PI);if(st!==W3.step){W3.step=st;if(typeof sfx==='function')sfx(PL.fl>0||PL.st!=null?'stepm':'step')}}
    fpHintTick(rdt);const c=fpCamAim(rdt),bob=FPC.calm?0:Math.sin(PL.bob)*.018*Math.min(1,PL.mv/2);cam.rotation.order='YXZ';cam.position.set(PL.x,PL.y+PL.eye+bob,PL.z);cam.rotation.set(c.pt,c.ry,0)}}
- FLD.pos={x:PL.x,z:PL.z,fl:PL.fl};FLD.loc=roomOf(PL);npcTick(dt);worldSync(dt)}
+ FLD.pos={x:PL.x,z:PL.z,fl:PL.fl};FLD.loc=roomOf(PL);npcTick(rdt);worldSync(dt)}
 function worldPost(dt){if(!W3.ok)return;fpcTick();hsTick();wayTick();if(Math.floor(W3.t*8)!==W3.mt){W3.mt=Math.floor(W3.t*8);miniDraw();const l=FLD.loc,nm=l==='prod'?LOCN.prod[PL.fl]:LOCN[l];const el=$('#loc');if(el.dataset.s!==nm+LANG){el.dataset.s=nm+LANG;el.textContent=t(nm)}}}
 /* Audio contract (bio-audio): NPC footsteps 'anim:npcStep' {id,foot,x,y,z,surf} — stride-based contact (~0.65 m per step),
    only within 12 m of the camera, at most one event per NPC per 250 ms; surf 'metal' on upper floors/platforms and stairs. */
@@ -7266,8 +7284,11 @@ function chrMeasure(K){const D={hd:{top:-9,chin:9,front:-9,back:9,hw:0},ch:{y0:9
   if(nm==='Skin')chrDom(n,(i,b)=>{if(b!=='head')return;v.fromBufferAttribute(p,i).applyMatrix4(n.matrixWorld);D.hd.top=Math.max(D.hd.top,v.y);D.hd.chin=Math.min(D.hd.chin,v.y);acc(D.hd,v)});
   if(nm==='Suit')chrDom(n,(i,b)=>{const o=b==='spine_03'?D.ch:b==='pelvis'?D.pv:null;if(!o)return;v.fromBufferAttribute(p,i).applyMatrix4(n.matrixWorld);o.y0=Math.min(o.y0,v.y);o.y1=Math.max(o.y1,v.y);acc(o,v)})});
  K.D=D}
+/* The supplied MakeHuman clips place forearms inside the torso. Correct their authored
+   local upper-arm rotations once, before blending, rather than adding frame-wise gestures. */
+function chrClearanceClip(clip){const c=clip.clone(),q=new THREE.Quaternion(),off=new THREE.Quaternion(),axis=new THREE.Vector3(0,0,1);for(const tr of c.tracks){const m=tr.name.match(/^upperarm_([lr])\.quaternion$/);if(!m)continue;off.setFromAxisAngle(axis,m[1]==='l'?.32:-.32);for(let i=0;i<tr.values.length;i+=4){q.fromArray(tr.values,i).multiply(off).normalize().toArray(tr.values,i)}}return c}
 function chrLoad(){if(typeof ASSET==='undefined'||!ASSET.char_operator||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
- for(const k of['operator','labcoat']){if(!ASSET['char_'+k])continue;try{new THREE.GLTFLoader().parse(chrBytes(ASSET['char_'+k]),'',g=>{try{const K={k,src:g.scene};if(k==='operator')g.animations.forEach(a=>{CHR.clips[a.name.toLowerCase()]=a});
+ for(const k of['operator','labcoat']){if(!ASSET['char_'+k])continue;try{new THREE.GLTFLoader().parse(chrBytes(ASSET['char_'+k]),'',g=>{try{const K={k,src:g.scene,clips:{}};g.animations.forEach(a=>{K.clips[a.name.toLowerCase()]=chrClearanceClip(a)});if(k==='operator')CHR.clips=K.clips;
    const bb=new THREE.Box3().setFromObject(g.scene),h=bb.max.y-bb.min.y;K.scale=h>0?1.77/h:1;K.y0=bb.min.y;chrMeasure(K);if(K.D.hd.top>0){CHR.S[k]=K;if(k==='operator')CHR.ok=true;if(CHR.ok)chrApply(k==='labcoat')}}catch(e){console.warn('chars',e)}},e=>{})}catch(e){}}}
 /* colore per vertice: A ovunque, B dove comanda un osso che rispetta la regola (pantaloni, guanti) */
 function chrTint(mesh,cA,cB,re,div,K){const key=K.k+mesh.material.name+'|'+cA+'|'+cB+'|'+re.source;if(CHR.gc[key])return CHR.gc[key];const g=mesh.geometry.clone(),n=g.attributes.position.count,a=new Float32Array(n*3),A=new THREE.Color(cA),B=new THREE.Color(cB);
@@ -7334,7 +7355,7 @@ function chrMake(o){const K=(o.coat&&CHR.S.labcoat)||CHR.S.operator,hs=o.h||1,s=
   const a=mk(new THREE.CylinderGeometry(1,1.16,y1-y0,16,1,true,-1.15,2.3),am,0,(y1+y0)/2,zc,ag);a.scale.set(rx,1,rz);
   for(const sd of[-1,1])mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(sd*.085,y1,zc+rz*.93),new THREE.Vector3(sd*.075,cy1+.085,zc+.03),new THREE.Vector3(sd*.03,cy1+.07,zc-rz*.8)]),10,.006,5,false),am,0,0,0,ag)}
  if(o.clip&&B.hand_r){const k=new THREE.Group(),ws=new THREE.Vector3();B.hand_r.getWorldScale(ws);k.scale.setScalar(1/ws.x);B.hand_r.add(k);const c=new THREE.Group();c.position.set(0,.13,.02);c.rotation.set(0,0,0);k.add(c);bx(.215,.31,.008,chm('clipb',()=>sm(0x6b4a2a,{roughness:.7})),0,0,0,c);bx(.19,.27,.003,chm('wh',()=>sm(0xfbfbfa,{roughness:.5})),0,-.008,.006,c);bx(.09,.022,.012,chm('alu',()=>sm(0xc9ced3,{metalness:.9,roughness:.35})),0,.14,.008,c)}
- const mixer=new THREE.AnimationMixer(root),A={};for(const k of['walk','idle'])if(CHR.clips[k]){A[k]=mixer.clipAction(CHR.clips[k]);A[k].play();A[k].setEffectiveWeight(k==='idle'?1:0)}
+ const mixer=new THREE.AnimationMixer(root),A={};for(const k of['walk','idle'])if(K.clips[k]){A[k]=mixer.clipAction(K.clips[k]);A[k].play();A[k].setEffectiveWeight(k==='idle'?1:0)}
  if(A.idle)A.idle.time=Math.random()*2.5;mixer.update(0);
  /* head and neck for the gaze/speech layer (chrHead): rest pose kept to reset bones the clips do not animate, so nothing accumulates */
  const hb=B.head||null,nb=B.neck_01||B.neck||null;return {root,mixer,A,w:0,hd:hb,nk:nb,hq0:hb?hb.quaternion.clone():null,nq0:nb?nb.quaternion.clone():null,hy:0,hp:0,sp:0,ph:Math.random()*6}}
@@ -9252,7 +9273,7 @@ function uxJump(h,sp,use){uxSkip(false);UX.walk=null;$('#fade').classList.add('o
 function uxSkip(on){const b=uxEl('button','uxskip');b.hidden=!on;if(on){b.textContent=acL('Salta il tragitto','Weg überspringen')+' ➜';b.onclick=()=>{const w=UX.walk;if(w)uxJump(w.h,w.sp,w.use)}}}
 function uxWalkTick(dt){const w=UX.walk;if(!w||gmBlocked())return;
  if(KEYS.KeyW||KEYS.KeyA||KEYS.KeyS||KEYS.KeyD||KEYS.ArrowUp||KEYS.ArrowDown||KEYS.ArrowLeft||KEYS.ArrowRight||Math.hypot(W3.joy.x,W3.joy.y)>.25){uxWalkStop();return}
- const V=3.2;let step=V*dt;
+ const V=typeof crewDemoFast==='function'&&crewDemoFast()?5.2:3.2;let step=V*dt;
  while(step>0&&w.i<w.R.length){const p=w.R[w.i],dx=p.x-PL.x,dz=p.z-PL.z,dy=p.y-PL.y,d=Math.hypot(dx,dz,dy);
   if(d<=step){PL.x=p.x;PL.z=p.z;PL.y=p.y;PL.fl=p.fl;step-=d;w.i++;w.best=1e9;w.stall=0}
   else{PL.x+=dx/d*step;PL.z+=dz/d*step;PL.y+=dy/d*step;if(p.st)PL.fl=dy>0?p.fl-1:p.fl;
@@ -9308,7 +9329,7 @@ function uxPhases(){const ul=$('#phases');if(!ul||ul.querySelector('.ux-more'))r
  /* (rimosso: la conferma prima di annullare valvola/pinza è gestita dalla manipolazione in sim/hands.js) */
  /* ogni quarto di secondo, dopo il calcolo del gioco; ogni fotogramma per freccia, cammino e sguardo */
  const gw0=gmGuideWay;gmGuideWay=function(){gw0();try{uxTick()}catch(e){console.error('ux',e)}};
- const pre0=worldPre;worldPre=function(dt){if(W3.ok&&VIEW==='fp'){try{uxWalkTick(dt);uxTurnTick(dt)}catch(e){console.error('ux walk',e);UX.walk=null}}pre0(dt);if(UX.walk&&cam)cam.position.y+=Math.sin(PL.bob)*.02};
+ const pre0=worldPre;worldPre=function(dt){if(W3.ok&&VIEW==='fp'){try{uxWalkTick(Math.max(dt,Math.min(.25,W3.rdt||dt)));uxTurnTick(dt)}catch(e){console.error('ux walk',e);UX.walk=null}}pre0(dt);if(UX.walk&&cam)cam.position.y+=Math.sin(PL.bob)*.02};
  const post0=worldPost;worldPost=function(dt){post0(dt);try{uxRender()}catch(e){}};
  /* ingresso: subito l'obiettivo e lo sguardo giusto, poi il benvenuto */
  const ga0=gtaAfter;gtaAfter=function(fresh){ga0(fresh);UX.step=null;UX.walk=null;UX.turn=null;UX.q.length=0;UX.hinted={};try{UX.o=uxObjective();UX.face=1;uxFace()}catch(e){}UX.face=1;
@@ -9384,7 +9405,7 @@ function uxDemoStart(mid){const list=(UXD.steps[mid]||[]).filter(s=>HSI[s[0]]);i
   else if(r.phase==='say'){const q=hsPos(r.h);if(PL.fl===r.h.fl){if(typeof fpLookHint==='function')fpLookHint(n.x,n.z);else{const dx=n.x-PL.x,dz=n.z-PL.z;PL.ry+=uxWrap(Math.atan2(-dx,-dz)-PL.ry)*.12}}if(r.t>7.2)next()}},200);
  next();return true}
 {const cs0=uxTick;uxTick=function(){cs0();if(UXD.run&&guided())wayTo(UXD.run.phase==='say'&&UXD.run.h?UXD.run.h.id:null)}}
-{const ga1=gtaAfter;gtaAfter=function(fresh){ga1(fresh);uxDemoStop();if(fresh&&guided()&&GM.pg&&GM.pg.demo)setTimeout(()=>uxDemoStart(GM.mis.id),2500)}}
+{const ga1=gtaAfter;gtaAfter=function(fresh){ga1(fresh);uxDemoStop();if(fresh&&guided()&&GM.pg&&GM.pg.demo)setTimeout(()=>uxDemoStart(GM.mis.id),typeof crewDemoFast==='function'&&crewDemoFast()?350:2500)}}
 window.UXDBG.UXD=UXD;
 
 /* ================= KENNZEICHNUNG: ENTWICKLUNGSVORSCHAU, BUILD ================= */
@@ -9643,6 +9664,12 @@ const puT=t0=>t0==null?'':(typeof dts==='function'?dts(t0).slice(11):Math.round(
 function puNear(id){const h=typeof HSI!=='undefined'?HSI['tag:'+id]:null;if(!h||typeof PL==='undefined')return false;const q=hsPos(h);return h.fl===PL.fl&&Math.hypot(q.x-PL.x,q.z-PL.z)<5}
 const puOwn=id=>!$('#card').hidden&&$('#card [data-pu-eq]')?.dataset.puEq===id;
 const puFacts=F2=>'<table class="facts">'+F2.map(f=>`<tr><td>${esc(f[0])}</td><td>${esc(f[1])}</td></tr>`).join('')+'</table>';
+/* Waiting is a visible task state, not a disabled form. The count comes from actual inspected evidence. */
+function puWaitState(id,n,r,v){if(n.act!=='wait'||!r||!['v2','v2-other'].includes(n.why))return null;
+ const tk=typeof crewTasks==='function'&&typeof crewS==='function'&&crewS()?crewTasks().find(x=>x.eq===id&&x.kind==='verify'&&x.rec===r.id&&!['done','cancelled'].includes(x.state)):null;
+ const who=tk&&(tk.reservedBy||tk.assignee)||n.who,o=who&&typeof crewS==='function'&&crewS()?.ops[who];
+ const count=who?Object.keys((v.inspected||{})[who]||{}).length:0,total=Object.keys(r.values||{}).length;
+ return {who:who?opInfo(who).name:xL('Collega qualificato','Qualifizierte Person'),stage:!o||!tk?.reservedBy?'queue':o.mv?'travel':'inspect',count,total,fast:typeof crewDemoFast==='function'&&crewDemoFast()}}
 function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI.from||'world';if(PUI.id!==id){PUI.id=id;PUI.sel=null;PUI.disc={};PUI.note='';PUI.feedback=null}
  const v=eqView(id),me=plantMe(),n=plantNext(id,me)||{},here=puNear(id),exam=MODE==='exam',sc=$('#card .cbd')?$('#card .cbd').scrollTop:0;
  const ok=v.items.filter(i=>i.st==='ok').length,act=n.act,can=here&&!gmBlockedExceptCard();
@@ -9657,7 +9684,9 @@ function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI
  if(!active)b+=`<div class="pu-sig"><div><small>${xL('Eseguito','Durchgeführt')}</small>${r?puWho(r.by)+' · '+puT(r.sig1.t)+' · '+r.id+(r.sup?'<br><small class="pu-sup">'+xL('sotto supervisione (training): ','unter Aufsicht (Training): ')+esc(opName(r.sup))+'</small>':''):'<em>–</em>'}</div><div><small>${xL('Verificato','Geprüft')}</small>${ver&&ver.result==='confirmed'&&r&&r.status==='verified'?puWho(ver.by)+' · '+puT(ver.t)+' · '+ver.id:r&&r.status==='rejected'&&ver?'<b class="kot">'+xL('respinto da ','abgelehnt von ')+puWho(ver.by)+'</b>':r&&r.status==='awaiting-v2'?'<em>'+xL('in sospeso','ausstehend')+'</em>':'<em>–</em>'}</div></div>`;
  if(!here&&act!=='done')b+=`<div class="note i">${xL('Si controlla sul posto: vai al cartellino di '+id+' ('+t(FLOORN[v.eq.fl])+'). Qui sul tablet vedi solo lo stato.','Geprüft wird vor Ort: geh zum Statusschild von '+id+' ('+t(FLOORN[v.eq.fl])+'). Auf dem Tablet siehst du nur den Stand.')}</div>`;
  if(act==='blocked'){b+=`<section class="pu-blocked"><b>${xL('Apparecchio bloccato','Anlage gesperrt')}</b><p>${esc(n.why||v.blockers[0]||'')}</p><p>${xL('Non avviare. Documenta la deviazione e contatta il referente secondo la procedura.','Nicht in Betrieb nehmen. Abweichung dokumentieren und zuständige Stelle gemäss Verfahren informieren.')}</p><div class="pu-act"><button type="button" class="b" id="pu-dev">${xL('Apri deviazioni','Abweichungen öffnen')}</button><button type="button" class="b" id="pu-radio">${xL('Contatta via radio','Funk öffnen')}</button></div></section>`}
- if(act==='wait'){const w=n.who?opInfo(n.who).name:xL('un collega','ein Kollege');b+=`<div class="note i">${n.why==='after-demo'?xL('Apparecchio equivalente: dopo la tua dimostrazione a '+n.dep+' lo controllano i colleghi qualificati. Tu poi verifichi la loro registrazione.','Gleichwertige Anlage: nach deinem Nachweis an '+n.dep+' prüfen sie qualifizierte Kollegen. Du prüfst danach ihre Aufzeichnung.'):n.why==='v2'||n.why==='v2-other'?xL(w+' fa la seconda verifica: confronta la registrazione con quello che vede.',w+' macht die Zweitkontrolle: vergleicht die Aufzeichnung mit dem, was zu sehen ist.'):n.why==='correct'?xL(w+' corregge i punti respinti.',w+' korrigiert die abgelehnten Punkte.'):xL(w+' controlla l’apparecchio.',w+' prüft die Anlage.')}</div>`}
+ const ws=puWaitState(id,n,r,v);
+ if(ws){b+=`<section class="pu-wait-live" role="status"><div class="pu-wait-head"><i class="pu-wait-spin"></i><div><b>${xL('Seconda verifica','Zweitkontrolle')}</b><span>${esc(ws.who)} · ${ws.stage==='queue'?xL('richiesta inviata','angefragt'):ws.stage==='travel'?xL('in arrivo','unterwegs'):xL('controllo sul posto','prüft vor Ort')}</span></div>${ws.fast?`<small>${xL('Tempo compresso','Zeitraffer')}</small>`:''}</div><div class="pu-wait-progress"><i style="width:${ws.total?100*ws.count/ws.total:0}%"></i></div><p>${ws.count} / ${ws.total} ${xL('evidenze controllate','Nachweise geprüft')} · ${xL('Attendi il secondo visto.','Zweites Visum abwarten.')}</p></section>`}
+ else if(act==='wait'){const w=n.who?opInfo(n.who).name:xL('un collega','ein Kollege');b+=`<div class="note i">${n.why==='after-demo'?xL('Apparecchio equivalente: dopo la tua dimostrazione a '+n.dep+' lo controllano i colleghi qualificati. Tu poi verifichi la loro registrazione.','Gleichwertige Anlage: nach deinem Nachweis an '+n.dep+' prüfen sie qualifizierte Kollegen. Du prüfst danach ihre Aufzeichnung.'):n.why==='v2'||n.why==='v2-other'?xL(w+' fa la seconda verifica: confronta la registrazione con quello che vede.',w+' macht die Zweitkontrolle: vergleicht die Aufzeichnung mit dem, was zu sehen ist.'):n.why==='correct'?xL(w+' corregge i punti respinti.',w+' korrigiert die abgelehnten Punkte.'):xL(w+' controlla l’apparecchio.',w+' prüft die Anlage.')}</div>`}
  /* --- Zweitkontrolle: erfasst gegen beobachtet --- */
  if(act==='verify'&&r){const mine=(v.inspected||{})[me]||{},miss=Object.keys(r.values).filter(k=>!mine[k]);
   b+=`<div class="qh">${xL('Seconda verifica della registrazione di ','Zweitkontrolle der Aufzeichnung von ')}${esc(opInfo(r.by).name)}</div><p class="qs">${xL('Guarda ogni punto sul posto e confronta con quanto registrato. Non si ripete l’operazione: si controllano evidenza e valori.','Schau jeden Punkt vor Ort an und vergleiche mit der Aufzeichnung. Die Arbeit wird nicht wiederholt: geprüft werden Evidenz und erfasste Werte.')}</p><table class="pu-ver"><thead><tr><th>${xL('Punto','Prüfpunkt')}</th><th>${xL('Registrato','Erfasst')}</th><th>${xL('Osservato','Beobachtet')}</th><th>${xL('Discrepanza','Abweichung')}</th></tr></thead><tbody>`+
@@ -9683,7 +9712,7 @@ function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI
  PUI.drawing=true;try{card({title:id+' · '+t(v.eq.name),sub:xL('Pannello dell’apparecchio','Anlagen-Panel')+(PUI.from==='tab'?' · Tablet':''),wide:true,body:b,btns:[...(!here&&MODE!=='exam'&&act!=='done'?[{l:xL('Mostrami la strada','Zeig mir den Weg'),fn:()=>{wayTo('tag:'+id)}}]:[]),{l:xL('Chiudi','Schliessen'),c:'big'}],onClose:puReset,after:()=>puBind(id)});}finally{PUI.drawing=false}
  const bd=$('#card .cbd');if(bd)bd.scrollTop=sc;$('#card .cbox').classList.add('pu');PUI.evn=(FLD.plant&&FLD.plant.evn)||0;PUI.sig=puSig(id);return true}
 const gmBlockedExceptCard=()=>!$('#dlg').hidden||!$('#modal').hidden||!$('#brdoc').hidden;
-const puSig=id=>{const v=eqView(id);return v?[v.status,v.items.map(i=>i.st+i.by).join(),v.record&&v.record.status,JSON.stringify(v.inspected),puNear(id),gmBlockedExceptCard(),plantNext(id)?.act,MODE,LANG].join('|'):''};
+const puSig=id=>{const v=eqView(id);return v?[v.status,v.items.map(i=>i.st+i.by).join(),v.record&&v.record.status,JSON.stringify(v.inspected),puNear(id),gmBlockedExceptCard(),plantNext(id)?.act,JSON.stringify(puWaitState(id,plantNext(id)||{},v.record,v)),MODE,LANG].join('|'):''};
 function puMsg(r){if(!r)return;if(r.msg)toast(r.msg);if(r.ok&&typeof gmSave==='function')gmSave()}
 /* Use the identity and item key of the rendered card, not a global selection that another
    close/redraw callback may have cleared. Never act on a stale or covered card. */
