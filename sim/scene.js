@@ -120,7 +120,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
   const ps=noz(.62*R,P*.55,.07*k,.12);add(g,cyl(.12*k,.12*k,.05,YEL,20),ps.x-x,ps.y+.03,ps.z-z);tubeM(scene,[V(ps.x,ps.y+.06,ps.z),V(ps.x,b+3.9,ps.z),V(ps.x,b+3.9,Z0+.3)],.07*k,SS);
   const dos=noz(.5*R,P*.2,.045,.12);add(g,cyl(.022,.022,H+h*.5,gl?ENAMEL:SS,10),dos.x-x,(yt+yb)/2+.1,dos.z-z);
   const bf=noz(.72*R,P*.33,.06,.12);add(g,cyl(.04*k,.04*k,H+.1,gl?ENAMEL:SS,14),bf.x-x,(yt+yb)/2-.05,bf.z-z);add(g,box(.04,.5*k,.16*k,gl?ENAMEL:SS),bf.x-x,yb+.1,bf.z-z-.08);add(g,cyl(.05,.05,.08,BLUEW,14),bf.x-x,bf.y+.06,bf.z-z);
-  const n2=noz(.72*R,P*1.38,.035,.12);tubeM(scene,[n2,V(n2.x,b+3.55,n2.z),V(n2.x,b+3.55,Z0+.85)],.025,N2C);add(g,valve(.035,false),n2.x-x,n2.y+.35,n2.z-z);
+  const n2=noz(.72*R,P*1.38,.035,.12);tubeM(scene,[n2,V(n2.x,b+3.55,n2.z),V(n2.x,b+3.55,Z0+.85)],.025,N2C);add(g,valve(.035,false),n2.x-x,n2.y+.35,n2.z-z);{const ng=add(g,gauge(.055),n2.x-x+.07,n2.y+.62,n2.z-z);const nd=plane(dialTex('bar',0,6,1.5,4,'N₂'),.094,.094,0,0,0,0);ng.add(nd);nd.position.set(0,0,.0195);(window.ARTP=window.ARTP||{}).n2g=ARTP.n2g||{};ARTP.n2g[v.id]={g:ng,fl:v.fl}}
   const pt=noz(.38*R,P*1.55,.035,.1);const pg=add(g,gauge(.06),pt.x-x,pt.y+.12,pt.z-z);pg.rotation.y=-P*.25;
   const chg=noz(.45*R,P*.05,.06*k,.15),sol=noz(.42*R,P*1.35,.09*k,.14),wat=noz(.42*R,P*.68,.045,.12);
   // azionamento
@@ -128,6 +128,13 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
   for(let q=0;q<4;q++){const a=P/4+q*P/2;add(g,box(.035,.4*k,.035,GEAR),Math.cos(a)*.16*k,dy+.37+.2*k,Math.sin(a)*.16*k)}add(g,cyl(.2*k,.2*k,.04,GEAR),0,dy+.37,0);add(g,cyl(.2*k,.2*k,.04,GEAR),0,dy+.37+.4*k,0);
   const drvP=[add(g,gearbox(.5*k,.33*k,.4*k),0,dy+.57+.4*k,0),add(g,motor(.46*k,.16*k),0,dy+.74+.4*k,0)];
   const tx=-.45*k,tz=-.32*k;add(g,cyl(.08*k,.08*k,.38*k,SS),tx,dy+.6,tz);add(g,sph(.08*k,SS),tx,dy+.6+.19*k,tz);add(g,sph(.08*k,SS),tx,dy+.6-.19*k,tz);add(g,gauge(.04),tx,dy+.6+.35*k,tz);
+  /* V3 lesson detail: thermosiphon level glass with a red MIN mark (40 %) and a readable barrier-pressure dial; the liquid follows E[id].sealL (worldPost hook below) */
+  {const lx=tx+.115*k,lh=.34*k,ly0=dy+.6-lh/2;add(g,cyl(.022,.022,.03,SS,12),lx,ly0-.015,tz);add(g,cyl(.022,.022,.03,SS,12),lx,ly0+lh+.015,tz);
+   const tube=add(g,cyl(.016,.016,lh,sealMat('glass'),12),lx,ly0+lh/2,tz);tube.castShadow=false;const liq=add(g,cyl(.012,.012,1,sealMat('liq'),10),lx,ly0,tz);liq.castShadow=false;
+   add(g,cyl(.019,.019,.008,sealMat('min'),12),lx,ly0+lh*.4,tz);const pl=plane(lgTex(),.07,.09,lx+.05,ly0+lh*.55,tz+.02,0);g.add(pl);pl.position.set(lx+.055,ly0+lh*.5,tz+.012);
+   tubeM(g,[V(tx+.07,dy+.6-.15*k,tz),V(lx,ly0-.02,tz)],.006,SS,false);tubeM(g,[V(tx+.07,dy+.6+.15*k,tz),V(lx,ly0+lh+.02,tz)],.006,SS,false);
+   const dl=plane(dialTex('bar',0,10,3,8,'Sperrdruck'),.068,.068,0,0,0,0);g.add(dl);dl.position.set(tx,dy+.6+.35*k,tz+.022);
+   (window.ARTP=window.ARTP||{}).seal=ARTP.seal||{};ARTP.seal[v.id]={liq,y0:ly0,h:lh}}
   tubeM(g,[V(tx+.06,dy+.5,tz+.04),V(-.12,dy+.22,-.05)],.01,SS,false);tubeM(g,[V(tx+.06,dy+.72,tz+.04),V(-.12,dy+.3,-.05)],.01,SS,false);
   if(v.hydro){add(g,box(.12,.18,.08,std(0xf0b400)),.9*R,yt+.25,.5*R);add(g,box(.12,.18,.08,std(0xf0b400)),-.9*R,yt+.25,-.5*R)}
   // interni
@@ -506,3 +513,16 @@ function flyTo(key){if(!cam)return;if(typeof VIEW!=='undefined'&&VIEW==='fp'){wa
  else if(key==='quar'){[tg,pb]=ENV.pts.quar.map(v=>v.clone())}else if(key==='pal'&&MFX.ST1){tg=MFX.ST1.g.position.clone().add(new THREE.Vector3(0,.5,0));pb=tg.clone().add(new THREE.Vector3(1.4,1.2,2.6))}
  else if(E[key]){focusEq(key);return}
  if(!tg)return;$('#fol').checked=false;follow=false;camTween={t0:performance.now(),a:ctl.target.clone(),b:tg,pa:cam.position.clone(),pb}}
+
+/* V3 lesson gauges: cached materials and dial/plate textures (German labels) */
+function sealMat(k){const C=sealMat.c||(sealMat.c={});if(!C[k])C[k]=k==='glass'?new THREE.MeshPhysicalMaterial({color:0xe8f4ff,transparent:true,opacity:.3,roughness:.05,metalness:0,depthWrite:false}):
+ k==='liq'?new THREE.MeshStandardMaterial({color:0x2f86c8,roughness:.25,emissive:0x0b2f4c,emissiveIntensity:.5}):new THREE.MeshStandardMaterial({color:0xd0202a,roughness:.5,emissive:0x400000});return C[k]}
+function dialTex(unit,a,b,lo,hi,lbl){const key=[unit,a,b,lo,hi,lbl].join('|'),C=dialTex.c||(dialTex.c={});if(C[key])return C[key];const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d'),c=128,R=112,A0=Math.PI*.75,A1=Math.PI*2.25,ang=v=>A0+(v-a)/(b-a)*(A1-A0);
+ x.fillStyle='#f6f6f2';x.beginPath();x.arc(c,c,124,0,7);x.fill();x.lineWidth=14;x.strokeStyle='#2e9a4a';x.beginPath();x.arc(c,c,R-10,ang(lo),ang(hi));x.stroke();x.strokeStyle='#d0202a';x.beginPath();x.arc(c,c,R-10,A0,ang(lo));x.stroke();
+ x.strokeStyle='#111';x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';x.font='700 22px Arial';for(let v=a;v<=b+1e-6;v+=(b-a)/10){const t=ang(v),maj=Math.abs(v-Math.round(v))<1e-6&&Math.round(v)%((b-a)>6?2:1)===0;x.lineWidth=maj?4:2;x.beginPath();x.moveTo(c+Math.cos(t)*(R-(maj?24:16)),c+Math.sin(t)*(R-(maj?24:16)));x.lineTo(c+Math.cos(t)*R,c+Math.sin(t)*R);x.stroke();if(maj)x.fillText(String(Math.round(v)),c+Math.cos(t)*(R-42),c+Math.sin(t)*(R-42))}
+ x.font='700 24px Arial';x.fillText(unit,c,c+46);x.font='600 20px Arial';x.fillText(lbl,c,c-40);x.fillStyle='#d0202a';x.font='700 16px Arial';x.fillText('MIN',c+Math.cos(ang(lo))*(R-62),c+Math.sin(ang(lo))*(R-62));
+ const nv=(lo+hi)/2;x.strokeStyle='#111';x.lineWidth=6;x.beginPath();x.moveTo(c-Math.cos(ang(nv))*14,c-Math.sin(ang(nv))*14);x.lineTo(c+Math.cos(ang(nv))*(R-20),c+Math.sin(ang(nv))*(R-20));x.stroke();x.beginPath();x.arc(c,c,10,0,7);x.fillStyle='#222';x.fill();
+ const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return C[key]=t}
+function lgTex(){if(lgTex.t)return lgTex.t;const cv=document.createElement('canvas');cv.width=128;cv.height=164;const x=cv.getContext('2d');x.fillStyle='#f4f4f0';x.fillRect(0,0,128,164);x.strokeStyle='#333';x.lineWidth=4;x.strokeRect(2,2,124,160);
+ x.fillStyle='#111';x.font='700 22px Arial';x.textAlign='center';x.fillText('Füllstand',64,30);x.font='600 18px Arial';x.fillText('Thermosiphon',64,54);x.fillStyle='#d0202a';x.fillRect(10,104,108,8);x.font='700 22px Arial';x.fillText('MIN 40 %',64,140);
+ const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return lgTex.t=t}

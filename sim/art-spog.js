@@ -242,7 +242,8 @@ function spogBuild(){const L=W3.props.spogLegacy;
  SPOG.qaLight=(c,i)=>{if(typeof ART_AREA!=='undefined'&&ART_AREA.spog){if(c!=null)ART_AREA.spog[0]=c;if(i!=null)ART_AREA.spog[1]=i}return ART_AREA.spog.slice()}}
 /* door: eased 0.4 s swing while the PSA card is open; contents follow what is worn */
 function spogTick(dt){const c=document.getElementById('card'),open=!!(SPOG.want&&c&&!c.hidden&&c.querySelector('.lock'));if(SPOG.want&&c&&c.hidden)SPOG.want=false;
- const tg=open?1:0;if(SPOG.k!==tg){SPOG.k=tg>SPOG.k?Math.min(1,SPOG.k+dt/.4):Math.max(0,SPOG.k-dt/.4);const k=SPOG.k,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;SPOG.door.rotation.y=e*SPOG.ang}
+ const tg=open?1:0;if(SPOG.k!==tg&&(SPOG.k===0||SPOG.k===1)&&window.BIO&&BIO.emit){const q=SPOG.door.getWorldPosition(new THREE.Vector3());try{BIO.emit('anim:locker',{id:'25',state:tg?'open':'close',x:+q.x.toFixed(2),y:+q.y.toFixed(2),z:+q.z.toFixed(2)})}catch(e){}}/* Audio: once per door move start */
+ if(SPOG.k!==tg){SPOG.k=tg>SPOG.k?Math.min(1,SPOG.k+dt/.4):Math.max(0,SPOG.k-dt/.4);const k=SPOG.k,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;SPOG.door.rotation.y=e*SPOG.ang}
  const vis=SPOG.k>0;if(SPOG.inside.visible!==vis)SPOG.inside.visible=vis;if(vis&&typeof FLD!=='undefined'&&FLD.ppe)for(const k in SPOG.items)SPOG.items[k].visible=!FLD.ppe[k]}
 {const c0=cardPPE;cardPPE=function(){SPOG.want=true;return c0.apply(this,arguments)}}
 {const c0=closeCard;closeCard=function(){SPOG.want=false;return c0.apply(this,arguments)}}
