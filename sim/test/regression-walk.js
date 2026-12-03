@@ -133,4 +133,8 @@ for(const [name,R] of Object.entries(rooms)){const door=R.out?{x:R.door[0],z:R.o
  for(const S0 of STAIRS){for(const [fl,z] of[[S0.f,S0.za-S0.dir*.35],[S0.f+1,S0.zb+S0.dir*.4]]){place(S0.sx,z,fl);PL.vx=PL.vz=0;const q=collide(S0.sx,z,fl);ok(Math.hypot(q[0]-S0.sx,q[1]-z)<.02,'pianerottolo '+(S0.f+1)+' piano '+fl+': il punto di arrivo (z '+z.toFixed(2)+') è libero');
    for(const [kx,kz] of[[1,0],[-1,0],[0,1],[0,-1]]){place(S0.sx,z,fl);PL.vx=PL.vz=0;PL.ry=Math.atan2(-kx,-kz);const w=walk(S0.sx+kx*3,z+kz*3,()=>false,1.5,{fixed:true});/* (si muove o è un muro: l'importante è non esplodere) */}}}}
 
+/* 7. partenza (contratto §7, P0 Integration): dalla posizione iniziale nello spogliatoio, W tenuto 3 s a 2 fps reali
+   (sotto-passi come worldPre) porta avanti di almeno 2 m verso gli armadietti: niente blocco iniziale */
+{place(15.4,9.2,0);PL.vx=PL.vz=0;PL.ry=Math.PI;KEYS.KeyW=1;const x0=PL.x,z0=PL.z;for(let f=0;f<6;f++){const n=Math.ceil(.5*45);for(let i=0;i<n;i++)plMove(.5/n)}
+ for(const k in KEYS)delete KEYS[k];const d=Math.hypot(PL.x-x0,PL.z-z0);ok(d>=2,'partenza: W 3 s a 2 fps dalla posizione iniziale → '+d.toFixed(2)+' m (≥ 2)')}
 console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);

@@ -14,7 +14,9 @@ h=h.replace('<head>','<head>\n<meta name="bio-build" content="'+BUILD.commit+' '
 /* risorse grafiche CC0 (assets/LICENSE.md) incorporate nel file */
 const AD=path.join(__dirname,'assets'),MIME={jpg:'image/jpeg',png:'image/png',hdr:'application/octet-stream'};
 const assets={};for(const f of fs.readdirSync(AD)){const e=f.split('.').pop();if(!MIME[e])continue;assets[f.replace(/\.[^.]+$/,'')]='data:'+MIME[e]+';base64,'+fs.readFileSync(path.join(AD,f)).toString('base64')}
-const PD=path.join(AD,'props');if(fs.existsSync(PD))for(const f of fs.readdirSync(PD))if(f.endsWith('.glb'))assets['prop_'+f.replace('.glb','')]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(PD,f)).toString('base64');
+/* changing-room Tripo GLBs: replaced by the procedural room (sim/art-spog.js SPOG_TRIPO=false), not shipped unless BIO_SPOG_TRIPO=1 (-1.3 MB) */
+const PSKIP=process.env.BIO_SPOG_TRIPO==='1'?{}:{lockers:1,bench:1,ppestation:1};
+const PD=path.join(AD,'props');if(fs.existsSync(PD))for(const f of fs.readdirSync(PD))if(f.endsWith('.glb')&&!PSKIP[f.replace('.glb','')])assets['prop_'+f.replace('.glb','')]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(PD,f)).toString('base64');
 for(const c of['operator','labcoat','alex']){const GLB=path.join(AD,'characters',c+'.glb');if(fs.existsSync(GLB))assets['char_'+c]='data:model/gltf-binary;base64,'+fs.readFileSync(GLB).toString('base64')}
 {const VD=path.join(AD,'voice'),MT={mp3:'audio/mpeg',ogg:'audio/ogg',m4a:'audio/mp4',wav:'audio/wav',webm:'audio/webm'};/* the male Piper TTS clips (assets/voice/<code>.mp3) are off at runtime (VXCFG.piper=false, sim/voices.js: Alex is female, cast voices only),
  so they are not shipped: 3.5 MB less to download and parse, and no male take in the release. BIO_PIPER=1 node build.js embeds them again. */

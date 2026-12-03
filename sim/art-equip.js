@@ -172,7 +172,7 @@ function artEnv2(){const W=(k,f)=>{if(typeof ASSET!=='undefined'&&ASSET[k])artGl
  W('prop_hosereel',(src,bb)=>{const r=artPlaceFacing(src,bb,.85,7.0,7.5,0,-1,scene);r.g.position.y=.75;r.g.position.z=7.55-r.d/2});
  W('prop_eyewash',(src,bb)=>{const r=artPlaceFacing(src,bb,1.7,9.6,7.5,0,-1,scene);artBlock(0,9.6-r.w/2,7.55-r.d,9.6+r.w/2,7.55);r.g.position.z=7.55-r.d/2});
  /* changing room east wall (inner face x 17.15): wash basin facing west */
- W('prop_sink',(src,bb)=>{const r=artPlaceFacing(src,bb,1.5,17.0,9.2,-1,0,scene);r.g.position.y=.45;r.g.position.x=17.15-r.d/2});
+ W('prop_sink',(src,bb)=>{src.traverse(n=>{const m=n.isMesh&&n.material;if(m){m.metalness=Math.min(m.metalness,.3);m.roughness=Math.max(m.roughness,.35);m.envMapIntensity=.9;if(m.color)m.color.setRGB(Math.max(m.color.r,.8),Math.max(m.color.g,.8),Math.max(m.color.b,.82))}});const r=artPlaceFacing(src,bb,1.5,17.0,9.2,-1,0,scene);r.g.position.y=.45;r.g.position.x=17.15-r.d/2});
  /* warehouse: pallet jack parked next to the pallets */
  W('prop_palletjack',(src,bb)=>{const w=artPlace(src,bb,1.2,-15.3,0,11.2,-.35,scene);w.userData.art=1;artBlock(0,-15.9,10.5,-14.7,11.9)})}
 {const wi=worldInit;worldInit=function(){wi();try{artEnv2()}catch(e){console.warn('art env2',e)}}}
