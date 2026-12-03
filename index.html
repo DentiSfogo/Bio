@@ -12145,7 +12145,7 @@ const PERF=(()=>{
   if(fps<40){lowRun++;okMs=0;if(lowRun>=2&&step(-1,'fps '+fps.toFixed(0)))S.downs++}
   else{lowRun=0;if(fps>57){okMs+=W.t;if(okMs>=20000&&S.ups<2&&S.tier!=='high'){if(step(1,'fps '+fps.toFixed(0)))S.ups++}}else okMs=0}}
  function sample(now){
-  if(document.hidden){resetWin();return}
+  if(document.hidden||S.freeze){resetWin();return}
   if(lastT){const d=now-lastT;if(d>1000||d<=0)resetWin();else{W.f++;W.t+=d}}
   lastT=now;
   if(now<warmUntil){resetWin();lastT=now;return}
