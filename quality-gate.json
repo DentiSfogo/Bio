@@ -165,6 +165,22 @@
         "node",
         "sim/test/e2e/audio.js"
       ]
+    },
+    {
+      "name": "plant-panel-regression",
+      "command": [
+        "node",
+        "sim/test/regression-plant-panel.js"
+      ]
+    },
+    {
+      "name": "browser-wb1-criteria",
+      "browser": true,
+      "timeoutMinutes": 10,
+      "command": [
+        "node",
+        "sim/test/e2e/criteria-ui.js"
+      ]
     }
   ]
 }

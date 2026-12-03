@@ -1,0 +1,35 @@
+/* UI lifecycle regression: the real plant panel and close hook, with a tiny model/DOM fixture.
+   The model tests cover GMP semantics separately. This checks rerender/close and the real button callbacks. */
+const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
+const rd=f=>fs.readFileSync(path.join(__dirname,'..',f),'utf8');
+const panel=rd('plantui.js').split('/* ---------- Tablet:')[0];
+const hook=rd('interact.js').match(/\{let pend=null;const c0=card,cc0=closeCard;[^\n]*\n[^\n]*\}/)[0];
+const fixture=`
+let MODE='guided',LANG='de',locked=false,saveCount=0,feedback=[],calls=[];
+const EQ={WB1:{name:'Wägekabine WB1',fl:0}},FLOORN=['EG'],FLD={plant:{evn:1},logb:{WB1:[]}},PL={x:0,z:0,fl:0},HSI={'tag:WB1':{x:0,z:0,fl:0}};
+const items=['ident','clean','area','balcal'].map(k=>({key:'wb-std.'+k,k,name:k,st:'open',facts:[['Soll','Ist']]}));
+const v={status:'unknown',eq:EQ.WB1,why:['Einwaage'],items,blockers:['Offen'],canCommission:false,v2:true};
+const xL=(a,b)=>b,t=x=>x,esc=x=>String(x),opInfo=id=>({name:id,initials:id,player:true}),plantMe=()=>'OP1',plOn=()=>true,hsPos=h=>h,eqView=()=>v;
+const plantNext=()=>({act:items.every(i=>i.st==='ok')?'sign':'prep'});
+const eqCheck=(id,key,me,value)=>{calls.push([id,key,value]);const i=items.find(i=>i.key===key);if(!i||i.st!=='open')return {ok:false,msg:'invalid'};if(value==='ko')return {ok:false,msg:'retry'};i.st='ok';i.by=me;i.t=1;v.status='in-check';return {ok:true,msg:'Erfasst'}};
+const crKind=k=>k,crLocked=()=>locked,crCount=()=>{},gmSave=()=>saveCount++,toast=m=>feedback.push(m),sfx=()=>{},wayTo=()=>{};
+const root={hidden:true,innerHTML:''},box={classList:{add(){}}},bd={scrollTop:0};let nodes={};
+const document={activeElement:null};
+function make(id,pk,disabled){return {id,dataset:pk?{pk}:{},disabled,focus(){},getBoundingClientRect(){return {top:0}}}}
+function card(o){root.hidden=false;root.innerHTML=o.body;nodes={};for(const m of o.body.matchAll(/<button[^>]+>/g)){let s=m[0],id=s.match(/id="([^"]+)"/),pk=s.match(/data-pk="([^"]+)"/);if(id||pk){const key=id?id[1]:'pk:'+pk[1];nodes[key]=make(key,pk&&pk[1],/\\bdisabled\\b/.test(s))}}if(o.after)o.after()}
+function closeCard(){root.hidden=true;root.innerHTML='';nodes={}}
+const $=s=>s==='#card'?root:s==='#card .cbd'?bd:s==='#card .cbox'||s==='#card .cbox.pu'?box:['#dlg','#modal','#brdoc'].includes(s)?{hidden:true}:s[0]==='#'?nodes[s.slice(1)]||null:null;
+const $$=s=>s==='#card [data-pk]'?Object.values(nodes).filter(b=>b.dataset.pk):[];
+`;
+const checks=`
+plantPanel('WB1','world');assert.equal(PUI.id,'WB1','first open');
+$$("#card [data-pk]")[0].onclick();assert.equal(PUI.id,'WB1','selection redraw must not close the panel state');assert.equal(PUI.sel,'wb-std.ident');
+plantPanel('WB1');assert.equal(PUI.sel,'wb-std.ident','lesson redraw must retain selected item');assert.ok($('#pu-ok'));
+locked=true;$('#pu-ok').onclick();assert.equal(calls.length,0,'locked exercise must not write a record');
+locked=false;$('#pu-ok').onclick();assert.equal(calls.length,1);assert.equal(items[0].st,'ok');assert.equal(PUI.id,'WB1');assert.equal(PUI.sel,'wb-std.clean','guided mode selects next check');
+$('#pu-ko').onclick();assert.equal(items[1].st,'open');assert.equal(PUI.sel,'wb-std.clean','failed decision retains item');
+$('#pu-ok').onclick();assert.equal(items[1].st,'ok');assert.equal(PUI.sel,'wb-std.area');assert.equal(items.filter(i=>i.st==='ok').length,2);
+closeCard();assert.equal(PUI.id,null,'real close clears selection');assert.equal(PUI.sel,null);
+plantPanel('WB1','world');assert.equal(items.filter(i=>i.st==='ok').length,2,'reopen does not lose records');assert.ok($$('#card [data-pk]').some(b=>b.dataset.pk==='wb-std.area'));
+console.log('WB1 panel lifecycle PASS: selection, locked answer, retry, two checks, close/reopen');`;
+vm.runInNewContext(fixture+hook+'\n'+panel+'\n'+checks,{assert,console});

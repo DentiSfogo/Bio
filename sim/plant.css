@@ -26,3 +26,23 @@
 .pu-eql td{border-top:1px solid var(--line);padding:5px 4px}.pu-eql tr[data-eqp]{cursor:pointer}.pu-eql tr[data-eqp]:hover td{background:var(--soft)}
 .pu-list h3{margin:4px 0}
 @media (max-width:560px){.pu-sig{grid-template-columns:1fr}.pu-ver th:nth-child(2),.pu-ver td:nth-child(2){display:none}}
+
+/* Focused equipment verification: distinguish the real decision from training exercises. */
+#card .cbox.pu{width:min(840px,100%);max-height:calc(100dvh - 28px)}
+.pu .cbd{min-height:0;overscroll-behavior:contain}.pu .pu-items{gap:8px}.pu .pu-items>li{padding:10px 12px}
+.pu .pu-nm{line-height:1.4;font-weight:600}.pu .pu-row button,.pu .pu-act button{min-height:42px}
+.pu .pu-section{font-size:12px;font-weight:700;letter-spacing:.04em;color:var(--mute);margin:10px 0 6px}
+.pu .pu-ev>.facts{border:1px solid var(--line);border-radius:8px}.pu .pu-feedback{margin:10px 0}
+.pu .pu-decision{padding:8px 0 2px;border-top:1px solid var(--line)}
+.pu .pu-decision .pu-act{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pu button:focus-visible{outline:3px solid #b08b00;outline-offset:2px}
+#card .cr{padding:12px;background:var(--pn);border:1px solid var(--line);color:var(--ink);line-height:1.45}
+#card .cr-note{color:var(--mute);opacity:1}#card .cr-t{fill:var(--ink)}#card .cr-lim{stroke:var(--ink)}
+#card .cr-ex{background:var(--soft);padding:10px;border-radius:10px;margin-top:12px}
+#card .cr-ex-head{display:flex;justify-content:space-between;gap:8px;color:var(--ink)}#card .cr-ex-head span{color:var(--mute);font-weight:700}
+#card .cr-exr{padding:9px 0;border-top:1px solid var(--line);margin:6px 0;gap:8px}#card .cr-exr span{flex:1 1 100%;font-weight:600}
+#card .cr-exr .b{min-height:40px;flex:1;padding:6px 10px}#card .cr-exr i{font-style:normal;font-size:.9em;font-weight:600}
+#card .cr-exr.ok i{color:light-dark(#17633a,#9ce9b8)}#card .cr-exr.no i{color:light-dark(#8d3c0b,#ffba91)}
+#card .cr-lock{font-weight:650;color:light-dark(#775100,#ffe18b);background:light-dark(#fff4d3,#382b10);padding:9px;border-radius:8px}
+#card .cr-lock.ready{color:light-dark(#17633a,#9ce9b8);background:light-dark(#e6f5eb,#173c28)}
+#card .cr-locked:disabled{opacity:1!important;background:var(--soft)!important;border-color:var(--line)!important;color:var(--mute)!important;cursor:not-allowed}
+@media(max-width:560px){.pu .pu-items>li{padding:8px}.pu .pu-row{gap:7px}.pu .pu-nm{font-size:13px}.pu .pu-by{white-space:normal}}

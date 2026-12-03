@@ -81,7 +81,7 @@ const crMode=()=>typeof MODE==='undefined'?'guided':MODE==='exam'?'exam':MODE===
 const crSt=kind=>{if(typeof FLD==='undefined')return {};FLD.learn=FLD.learn||{};return FLD.learn[kind]=FLD.learn[kind]||{ex:{},n:0}};
 /* decision locked: guided only, until both worked examples were classified correctly once */
 function crLocked(kind){if(!kind||!CR[kind]||crMode()!=='guided')return false;const s=crSt(kind);return !CR[kind].ex.every((e,i)=>s.ex[i]===1)}
-const CRLOCKMSG=()=>acL('Prima l’esempio: classifica i due casi qui sopra, poi decidi sull’apparecchio.','Zuerst das Beispiel: beurteile die zwei Fälle oben, dann entscheidest du an der Anlage.');
+const CRLOCKMSG=()=>acL('Completa i due esempi prima della verifica reale.','Löse beide Übungsbeispiele, bevor du die Anlage beurteilst.');
 /* ---- gauges from the real evidence rows (value · min/max limit, or a date against today) ---- */
 const crNum=s=>parseFloat(String(s).replace(/[−–]/g,'-').replace(',','.'));
 const crDate=s=>{const m=String(s).match(/(\d{2})\.(\d{2})\.(\d{4})/);return m?Date.UTC(+m[3],+m[2]-1,+m[1]):null};
@@ -110,15 +110,19 @@ function crBlock(kind,facts){const C=CR[kind];if(!C)return '';const md=crMode(),
   <p class="cr-note">${acL('Limiti del simulatore di training, non requisiti del sito: in reparto vale la SOP validata.','Grenzen dieses Trainingssimulators, keine Standortvorgaben: im Betrieb gilt die validierte SOP.')}</p></div>`;
  const why=`<p><b>${acL('Perché è importante?','Warum ist das wichtig?')}</b> ${esc(crL(C.why))}</p>`,read=`<p><b>${acL('Come leggo il valore?','So liest du den Wert')}</b> ${esc(crL(C.read))}</p>`,
   bad=`<p><b>${acL('Se non è conforme','Wenn nicht konform')}</b> ${esc(crL(C.bad))}</p>`,g=crGauges(facts,md==='guided');
- const ex=`<div class="cr-ex"><b>${acL('Esempio: come giudichi questi casi?','Beispiel: wie beurteilst du diese Fälle?')}</b>${C.ex.map((e,i)=>{const r=s.ex[i];return `<div class="cr-exr ${r===1?'ok':r===0?'no':''}"><span>${esc(acL(e[0],e[1]))}</span>
-   ${r===1?`<i>✓ ${esc(acL(e[3],e[4]))}</i>`:`<button class="b" data-crx="${kind}|${i}|1">${acL('Conforme','Konform')}</button><button class="b" data-crx="${kind}|${i}|0">${acL('Non conforme','Nicht konform')}</button>${r===0?`<i>${acL('Non ancora: ','Noch nicht: ')}${esc(acL(e[3],e[4]))}</i>`:''}`}</div>`}).join('')}</div>`;
- if(md==='guided')return `<div class="cr cr-guided">${what}${why}${crit}${read}${g}${bad}${ex}${crLocked(kind)?`<p class="cr-lock">🔒 ${esc(CRLOCKMSG())}</p>`:''}</div>`;
+ const ex=`<div class="cr-ex"><div class="cr-ex-head"><b>${acL('Esercitazione','Übungsbeispiele')}</b><span>${C.ex.filter((e,i)=>s.ex[i]===1).length} / ${C.ex.length}</span></div>${C.ex.map((e,i)=>{const r=s.ex[i];return `<div class="cr-exr ${r===1?'ok':r===0?'no':''}"><span>${esc(acL(e[0],e[1]))}</span>
+   ${r===1?`<i role="status">✓ ${esc(acL(e[3],e[4]))}</i>`:`<button class="b" data-crx="${kind}|${i}|1">${acL('Conforme','Konform')}</button><button class="b" data-crx="${kind}|${i}|0">${acL('Non conforme','Nicht konform')}</button>${r===0?`<i role="status">${acL('Riprova: ','Nochmals versuchen: ')}${esc(acL(e[3],e[4]))}</i>`:''}`}</div>`}).join('')}</div>`;
+ if(md==='guided')return `<div class="cr cr-guided">${what}${crit}${g}<details class="cr-help"><summary>${acL('Perché e come?','Warum und wie?')}</summary>${why}${read}${bad}</details>${ex}<p class="cr-lock ${crLocked(kind)?'':'ready'}" role="status">${esc(crLocked(kind)?CRLOCKMSG():acL('Esempi completati. Ora valuta l’apparecchio.','Beispiele abgeschlossen. Beurteile jetzt die Anlage.'))}</p></div>`;
  const fold=s.n>=2;return `<div class="cr cr-auto">${what}${fold?'':crit}${g}<details class="cr-help"><summary>${acL('Aiuto','Hilfe')}</summary>${fold?crit:''}${why}${read}${bad}${ex}</details></div>`}
-/* worked-example answers (delegated: works for every card that shows a block) */
-if(typeof document!=='undefined')document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-crx]');if(!b)return;ev.stopPropagation();const [kind,i,v]=b.dataset.crx.split('|'),C=CR[kind];if(!C)return;
- const s=crSt(kind),ok=(+v===1)===!!C.ex[+i][2];s.ex[+i]=ok?1:0;if(typeof sfx==='function')sfx(ok?'click':'fail');crRefresh()},true);
-let CRV={kind:null,facts:null,again:null};
-function crRefresh(){if(CRV.again)CRV.again()}
+/* A lesson updates only its own mounted DOM, never the whole equipment panel. */
+const CRM=new WeakMap();
+function crRender(host){const m=CRM.get(host);if(!m)return;const d=host.querySelector('.cr-help[open]');host.innerHTML=crBlock(m.kind,m.facts);if(d){const h=host.querySelector('.cr-help');if(h)h.open=true}
+ const locked=crLocked(m.kind);for(const x of m.buttons){x.b.disabled=x.wasDisabled||locked;x.b.classList.toggle('cr-locked',locked);if(x.b.disabled)x.b.setAttribute('aria-disabled','true');else x.b.removeAttribute('aria-disabled')}}
+function crMount(host,kind,facts,buttons){host.className='cr-host';CRM.set(host,{kind,facts,buttons:[...buttons].map(b=>({b,wasDisabled:b.disabled}))});crRender(host)}
+if(typeof document!=='undefined')document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-crx]'),host=b&&b.closest('.cr-host'),m=host&&CRM.get(host);if(!m||!host.isConnected)return;
+ const [kind,i,v]=b.dataset.crx.split('|'),C=CR[kind];if(kind!==m.kind||!C||!C.ex[+i]||!['0','1'].includes(v))return;
+ ev.preventDefault();ev.stopPropagation();const s=crSt(kind),ok=(+v===1)===!!C.ex[+i][2];s.ex[+i]=ok?1:0;if(typeof sfx==='function')sfx(ok?'click':'fail');crRender(host);if(typeof gmSave==='function')gmSave();
+ const next=ok?(host.querySelector('[data-crx]')||m.buttons.map(x=>x.b).find(b=>!b.disabled)):host.querySelector('[data-crx="'+kind+'|'+i+'|'+v+'"]');if(next){next.focus({preventScroll:true});next.scrollIntoView({block:'nearest'})}},true);
 /* first time a kind is taught in guided mode Alex says why it matters (voiced when the cast recording exists, else subtitle) */
 function crAlex(kind){if(crMode()!=='guided'||typeof uxSay!=='function')return;const s=crSt(kind);if(s.said)return;s.said=1;const C=CR[kind];uxSay(C.why[0],C.why[1])}
 const crCount=kind=>{if(kind)crSt(kind).n++};
@@ -132,21 +136,15 @@ const crStyle=()=>{if(document.getElementById('cr-css'))return;const st=document
 .cr-read{display:block;font-size:.85em}.cr-ex{margin-top:.5em;padding:.5em;border-radius:8px;background:rgba(0,0,0,.18)}.cr-exr{display:flex;flex-wrap:wrap;align-items:center;gap:.35em;margin:.3em 0}
 .cr-exr span{flex:1 1 200px}.cr-exr .b{padding:.25em .7em}.cr-exr i{flex-basis:100%;font-size:.86em}.cr-exr.ok i{color:#8fe0a8}.cr-exr.no i{color:#ffb38a}
 .cr-lock{font-weight:600;color:#ffd24a}.cr-help summary{cursor:pointer;font-weight:600;margin-top:.3em}`;document.head.appendChild(st)};
-/* lock decision buttons of a rendered card: they explain instead of deciding while the lesson is open */
-function crGuardBtns(sel,kind){if(!crLocked(kind))return;document.querySelectorAll(sel).forEach(b=>{if(b.dataset.crg)return;b.dataset.crg=1;b.classList.add('cr-locked');b.setAttribute('aria-disabled','true');
- const f=b.onclick;b.onclick=e=>{if(crLocked(kind)){e&&e.preventDefault&&e.preventDefault();if(typeof toast==='function')toast(CRLOCKMSG());return}return f&&f.call(b,e)}})}
-/* plant panel: the selected item */
+/* Plant teaching controls are mounted after their equipment decisions exist. */
 if(typeof plantPanel==='function'){const pp0=plantPanel;plantPanel=function(id,from){const r=pp0.apply(this,arguments);try{
-  const ev=document.querySelector('#card .pu-ev');if(ev&&PUI.sel){const v=eqView(id),it=v&&v.items.find(i=>i.key===PUI.sel),kind=it&&crKind(it.k||it.key);
-   if(kind&&CR[kind]){crStyle();const act=ev.querySelector('.pu-act');const d=document.createElement('div');d.innerHTML=crBlock(kind,it.facts);ev.insertBefore(d.firstElementChild,act);crAlex(kind);
-    CRV={kind,facts:it.facts,again:()=>{PUI.sig='';plantPanel(id)}};crGuardBtns('#pu-ok,#pu-ko',kind);
-    ['#pu-ok','#pu-ko'].forEach(q=>{const b=document.querySelector(q);if(b&&!b.dataset.crc){b.dataset.crc=1;const f=b.onclick;b.onclick=e=>{if(crLocked(kind))return f&&f.call(b,e);crCount(kind);return f&&f.call(b,e)}}})}}
-  if(crMode()==='exam')document.querySelectorAll('#card .calst.ko').forEach(e=>e.classList.remove('ko'))}catch(e){console.warn('criteria/plant',e)}return r}}
+ const ev=document.querySelector('#card .pu-ev');if(r&&ev&&PUI.sel){const v=eqView(id),it=v&&v.items.find(i=>i.key===PUI.sel),kind=it&&crKind(it.k||it.key);
+  if(kind&&CR[kind]){crStyle();const act=ev.querySelector('.pu-decision'),d=document.createElement('div');ev.insertBefore(d,act);crMount(d,kind,it.facts,act.querySelectorAll('#pu-ok,#pu-ko'));crAlex(kind)}}
+ if(crMode()==='exam')document.querySelectorAll('#card .calst.ko').forEach(e=>e.classList.remove('ko'))}catch(e){console.warn('criteria/plant',e)}return r}}
 /* on-site check cards (cardInsp: Betriebsmedien, safety devices, plaques, order vs batch record) are taught by sim/teach.js (Academy) */
-/* status tag before IN USO (line clearance) */
-if(typeof cardTag==='function'){const ct0=cardTag;cardTag=function(id){const r=ct0.apply(this,arguments);try{const dec=document.querySelectorAll('#card .cft .b.ko');if(dec.length){crStyle();const ti=FLD.tagInfo[id]||{},bd=document.querySelector('#card .cbd'),
-   facts=[[acL('Valido fino al','Gültig bis'),ti.valid||'–']],d=document.createElement('div');d.innerHTML=crBlock('tag',facts);bd.insertBefore(d.firstElementChild,bd.firstChild.nextSibling);crAlex('tag');
-   CRV={kind:'tag',facts,again:()=>cardTag(id)};crGuardBtns('#card .cft .b.ko,#card .cft .b.big','tag');
-   document.querySelectorAll('#card .cft .b.ko,#card .cft .b.big').forEach(b=>{const f=b.onclick;b.onclick=e=>{if(!crLocked('tag'))crCount('tag');return f&&f.call(b,e)}})}}catch(e){console.warn('criteria/tag',e)}return r}}
+/* Status tags use the same scoped lesson; never lock the close control. */
+if(typeof cardTag==='function'){const ct0=cardTag;cardTag=function(id){const r=ct0.apply(this,arguments);try{
+ const dec=document.querySelectorAll('#card .cft .b.ko,#card .cft .b.big');if(document.querySelector('#card .cft .b.ko')&&dec.length){crStyle();const ti=FLD.tagInfo[id]||{},bd=document.querySelector('#card .cbd'),facts=[[acL('Valido fino al','Gültig bis'),ti.valid||'–']],d=document.createElement('div');bd.insertBefore(d,bd.firstChild.nextSibling);crMount(d,'tag',facts,dec);crAlex('tag');
+ dec.forEach(b=>{const f=b.onclick;b.onclick=e=>{if(b.disabled)return;crCount('tag');return f&&f.call(b,e)}})}}catch(e){console.warn('criteria/tag',e)}return r}}
 if(typeof window!=="undefined")window.CRDBG={CR,crKind,crBlock,crLocked,crGauges,crMode,crSt};
 if(typeof module!=='undefined')module.exports={CR,CRK,crKind};
