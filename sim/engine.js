@@ -10,7 +10,7 @@ const inR=(x,a,b)=>x>=a&&x<=b;
 const SIM={t:0,speed:5,paused:false,stepI:0,ended:false};
 const W={};                 // pesate
 const CHD={};               // carichi completati
-const F={audit:[],pw:{},com:{},corr:{},rec:{},rng:{},start:{A1:0},sig:{op:'OP1',ver:'OP2'},date0:Date.now(),wZ1:[],wN1:[],devs:[],crude:null,crudeKg:0,smooth:false,leak:null,drums:null,qc:null,signed:{},once:{},yield:null};
+const F={audit:[],pw:{},com:{},corr:{},rec:{},rng:{},start:{A1:0},sig:{op:'OP1',ver:'OP2'},date0:Date.now(),wZ1:[],wN1:[],devs:[],crude:null,crudeKg:0,smooth:false,leak:null,drums:null,qc:null,signed:{},once:{},yield:null,trip:{},ph:{}};
 const LOG=[];const ALM=[];let almN=0;
 const FAULT={cloth:false,coolR1:false,coolR3:false,seal:false,o2z1:false,brine:false,cat:false};
 F.stats={ilk:{},real:{},hints:0,ack:[],pwFail:0};
@@ -49,8 +49,28 @@ const tKey=d=>d.type==='reac'?'Ti':d.type==='dry'?'Tp':'T';
 function mixIn(d,p,Tin){const M=tot(d.m),dm=tot(p);for(const k in p)add(d.m,k,p[k]);const k=tKey(d);if(d[k]!=null&&dm>0)d[k]=M<1?Tin:(d[k]*M+Tin*dm)/(M+dm)}
 
 /* ---------- registro ---------- */
-function log(type,msg){LOG.unshift({t:SIM.t,type,msg});if(LOG.length>300)LOG.pop();if(type==='alarm'||type==='dev'){F.devs.push({t:SIM.t,msg});ALM.unshift({id:++almN,t:SIM.t,msg,ack:null});SIM.ffw=false}if(type==='ilk'){SIM.ffw=false;const p=typeof ST!=='undefined'&&ST[SIM.stepI]?ST[SIM.stepI].ph:'-';F.stats.ilk[p]=(F.stats.ilk[p]||0)+1}onLog(type,msg)}
+function log(type,msg){LOG.unshift({t:SIM.t,type,msg});if(LOG.length>300)LOG.pop();if(type==='alarm'||type==='dev'||type==='trip'){F.devs.push({t:SIM.t,msg});ALM.unshift({id:++almN,t:SIM.t,msg,ack:null});SIM.ffw=false}if(type==='ilk'){SIM.ffw=false;const p=typeof ST!=='undefined'&&ST[SIM.stepI]?ST[SIM.stepI].ph:'-';F.stats.ilk[p]=(F.stats.ilk[p]||0)+1}onLog(type==='trip'?'alarm':type,msg)}
+/* tre classi di messaggio: valore non valido (validazione dell'ingresso), permissivo non soddisfatto (manca una condizione di avvio), interblocco (solo intervento automatico vero) */
 const ilk=msg=>{log('ilk','Interblocco: '+msg);return msg};
+const perm=msg=>{log('ilk','Permissivo non soddisfatto: '+msg);return msg};
+const inv=msg=>{log('ilk','Valore non valido: '+msg);return msg};
+/* limiti di allarme e di intervento: l'allarme scatta prima dell'interblocco, così l'operatore ha il tempo di agire (valori didattici) */
+const LIM={hy1Trip:95,hy1HH:93,hy1H:91,r1Trip:70,r1H:65};
+/* interblocchi con memoria: dopo l'intervento l'azione riparte solo con il reset dal faceplate, a causa eliminata */
+const TRIPDEF={h2:{u:'HY1',lbl:'H₂ chiuso (Ti oltre 95 °C)',why:'Ti di HY1 ancora sopra il limite di allarme',ok:()=>E.HY1.Ti<=LIM.hy1H},
+ dose:{u:'R1',lbl:'dosaggio fermato (Ti oltre 70 °C)',why:'Ti di R1 ancora sopra il limite di allarme',ok:()=>E.R1.Ti<=LIM.r1H},
+ agit:{u:'R1',lbl:'dosaggio fermato (agitatore)',why:'agitatore di R1 spento o sotto 100 rpm',ok:()=>E.R1.agit&&E.R1.rpm>=100}};
+const tripOn=k=>!!F.trip[k];
+const tripOf=u=>Object.keys(F.trip).filter(k=>F.trip[k]&&TRIPDEF[k].u===u);
+function tripSet(k,msg){F.trip[k]=true;log('trip',msg)}
+function tripReset(k){const d=TRIPDEF[k];if(!d||!F.trip[k])return null;if(!d.ok())return perm(`${d.u}: reset non possibile, causa ancora presente (${d.why})`);delete F.trip[k];log('info',`${d.u}: interblocco ripristinato dall’operatore, causa eliminata`);return null}
+const tripBlock=(k)=>F.trip[k]?`${TRIPDEF[k].u}: interblocco scattato, ripristinarlo dal faceplate dopo aver eliminato la causa`:null;
+/* firma elettronica: 21 CFR 11.200(a)(1), ogni firma richiede almeno un elemento che solo il firmatario conosce (qui il codice personale) */
+const hsh=s=>{let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
+function sigAuth(u,p,ref){if(!u)return 'Inserire la sigla.';if(!p||p.length<4)return 'Codice di almeno 4 caratteri.';
+ if(F.pw[u]&&F.pw[u]!==hsh(u+p)){F.stats.pwFail++;audit(u,'Firma rifiutata: codice errato',ref);return 'Codice errato.'}return null}
+/* la seconda persona firma con le credenziali proprie: il giocatore non conosce e non digita il codice di OP2 */
+function esignAudit(u,mean,ref,det,own){audit(u,`Firma elettronica: ${mean}`,ref,[det,own?t('firma con credenziali proprie'):''].filter(Boolean).join(' · '))}
 const once=(key,type,msg)=>{if(F.once[key])return;F.once[key]=1;log(type,msg)};
 
 /* ---------- reazioni ---------- */
@@ -104,8 +124,8 @@ function reacTick(v,dt){const M=tot(v.m);
  else if(!v.nuc&&A>1&&A>lerpT(S_APAP,v.Ti+7)*solvOf(v.m)/1000){v.nuc=true;if(v.id==='R3'&&!v.seeded){v.fines=true;log('dev','R3: nucleazione spontanea senza seme: si formano cristalli fini (filtrazione lenta)')}}
  if(v.id==='R3'&&v.nuc&&v.dTh<-25){v.coolT+=dt;if(v.coolT>30&&!v.fines){v.fines=true;log('dev',`R3: raffreddamento troppo rapido (${Math.round(-v.dTh)} K/h): cristalli fini`)}}else v.coolT=0;
  // allarmi
- if(v.hydro&&v.h2On&&v.Ti>95){v.h2On=false;v.Pset=v.P;log('alarm','HY1: Ti oltre 95 °C, valvola dell’idrogeno chiusa (interblocco)')}
- if(v.id==='R1'&&E.D1.dosing&&v.Ti>70){E.D1.dosing=false;log('alarm','R1: Ti oltre 70 °C, dosaggio dell’anidride fermato (interblocco)')}
+ if(v.hydro&&v.h2On&&v.Ti>LIM.hy1Trip){v.h2On=false;v.Pset=v.P;tripSet('h2','Interblocco: HY1 Ti oltre 95 °C, valvola dell’idrogeno chiusa. Reset dal faceplate dopo aver eliminato la causa')}
+ if(v.id==='R1'&&E.D1.dosing&&v.Ti>LIM.r1Trip){E.D1.dosing=false;tripSet('dose','Interblocco: R1 Ti oltre 70 °C, dosaggio dell’anidride fermato. Reset dal faceplate dopo aver eliminato la causa')}
  if(v.id==='R1'&&(v.m.Ac2O||0)>10)once('acc','alarm','R1: accumulo di anidride acetica (> 10 kg non reagiti): la reazione è troppo lenta, temperatura troppo bassa?');
  if(v.gl&&Math.abs(v.Tj-v.Ti)>49.5&&M>50)once('dt'+v.id,'warn',`${v.id}: ΔT camicia–massa al limite del glass-lined (50 K)`);
  if(v.id==='R2'&&(v.m.carb||0)>0&&v.Ti>=85&&(v.m.col||0)>0)v.m.col*=Math.exp(-0.06*dt);
@@ -157,7 +177,7 @@ function feedTick(dt){for(let i=feeds.length-1;i>=0;i--){if(feeds[i].held)contin
  if(f.left<=1e-6){feeds.splice(i,1);if(f.c){CHD[f.c.id]=f.total;log('info',`${v.id}: carico completato, ${f.c.label}`);if(f.c.seed)seedEffect(v)}if(f.wash)log('info',`${v.id}: lavaggio di ${f.total} kg aggiunto`)}}}
 function seedEffect(v){const sat=lerpT(S_APAP,v.Ti)*solvOf(v.m)/1000;if((v.m.APAP||0)<sat*0.98){CHD.seed=false;log('dev',`R3: il seme si è sciolto (soluzione a ${v.Ti.toFixed(0)} °C, sotto saturazione): ripetere la semina a 80 °C`)}else{v.nuc=true;v.seeded=true;log('info','R3: semina riuscita, la soluzione diventa opalescente')}}
 function doseTick(dt){const d=E.D1,r=E.R1;if(!d.dosing||d.held){d.flow=0;return}
- if(!r.agit||r.rpm<100){d.dosing=false;ilk('dosaggio fermato: agitatore di R1 spento o sotto 100 rpm');return}
+ if(!r.agit||r.rpm<100){d.dosing=false;tripSet('agit','Interblocco: dosaggio fermato, agitatore di R1 spento o sotto 100 rpm. Reset dal faceplate dopo aver eliminato la causa');return}
  const a=d.m.Ac2O||0;if(a<0.01){d.dosing=false;log('info','D1 vuoto: dosaggio completato');return}const dm=Math.min(a,d.rate*dt);d.m.Ac2O-=dm;mixIn(r,{Ac2O:dm},20);d.flow=dm/dt}
 
 /* ---------- avanzamento ---------- */

@@ -37,6 +37,13 @@
       ]
     },
     {
+      "name": "science",
+      "command": [
+        "node",
+        "sim/test/regression-science.js"
+      ]
+    },
+    {
       "name": "build",
       "command": [
         "node",

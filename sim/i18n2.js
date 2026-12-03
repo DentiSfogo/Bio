@@ -373,9 +373,9 @@ Object.assign(DE,{
 "Fusto aperto senza coperchio":"Offenes Fass ohne Deckel",
 "Fusto di anidride acetica e linea verso D1":"Fass mit Essigsäureanhydrid und Leitung nach D1",
 "Fusto di anidride acetica → D1":"Fass mit Essigsäureanhydrid → D1",
-"GA-1020 in guasto (LED giallo)":"GA-1020 gestört (gelbe LED)",
-"GA-1020: idrogeno 20 % LEL nella zona HY1, allarme gas":"GA-1020: Wasserstoff 20 % LEL im Bereich HY1, Gasalarm",
-"GA-1020: idrogeno 40 % LEL, arresto automatico: idrogeno chiuso e reattore sfiatato":"GA-1020: Wasserstoff 40 % LEL, automatische Abschaltung: Wasserstoff geschlossen und Reaktor entspannt",
+"AT-1020 in guasto (LED giallo)":"AT-1020 gestört (gelbe LED)",
+"AT-1020: idrogeno 20 % LEL nella zona HY1, allarme gas":"AT-1020: Wasserstoff 20 % LEL im Bereich HY1, Gasalarm",
+"AT-1020: idrogeno 40 % LEL, arresto automatico: idrogeno chiuso e reattore sfiatato":"AT-1020: Wasserstoff 40 % LEL, automatische Abschaltung: Wasserstoff geschlossen und Reaktor entspannt",
 "GAS INFIAMMABILE":"ENTZÜNDBARES GAS",
 "Gabbia quarantena":"Quarantänekäfig",
 "Giro dell’impianto, controlli prima del lotto, magazzino e pesata delle materie prime.":"Rundgang durch die Anlage, Kontrollen vor der Charge, Lager und Einwaage der Rohstoffe.",
@@ -824,7 +824,7 @@ Object.assign(DE,{
 "Righe firmate fino a {0}. Si riparte da {1}: {2}.":"Zeilen visiert bis {0}. Weiter geht es bei {1}: {2}.",
 "Rilasciabile dopo la chiusura delle deviazioni":"Freigabefähig nach Abschluss der Abweichungen",
 "Rilasciabile: batch record completo, nessuna deviazione":"Freigabefähig: Batch Record vollständig, keine Abweichung",
-"Rilevatore di idrogeno GA-1020 in guasto":"Wasserstoffdetektor GA-1020 gestört",
+"Rilevatore di idrogeno AT-1020 in guasto":"Wasserstoffdetektor AT-1020 gestört",
 "Rilevatore portatile":"Tragbares Gaswarngerät",
 "Rilevatore portatile O₂ / H₂":"Tragbares Gaswarngerät O₂ / H₂",
 "Rilevatore portatile acceso quando c’è idrogeno":"Tragbares Gaswarngerät eingeschaltet, wenn Wasserstoff vorhanden ist",
@@ -1207,4 +1207,84 @@ Object.assign(DE,{
 "{0}: valvola di drenaggio {1} aperta durante il trasferimento: prodotto perso verso lo scarico":"{0}: Entleerungsventil {1} während des Transfers offen: Produkt in den Ablauf verloren",
 "{0}: valvola di fondo aperta ma il livello non scende: controllare sul posto le valvole manuali del percorso":"{0}: Bodenventil offen, aber das Niveau sinkt nicht: die Handventile des Transferwegs vor Ort kontrollieren",
 "{0}: valvola manuale {1}":"{0}: Handventil {1}"
+});
+/* correzioni della revisione scientifica: gruppo 1 */
+Object.assign(DE,{
+"Inserisci la tua sigla e il codice personale. Ogni firma richiede di nuovo il codice. “Esci” chiude la sessione.":"Gib dein Kürzel und deinen persönlichen Code ein. Jede Unterschrift verlangt den Code erneut. «Abmelden» beendet die Sitzung.",
+"firma con credenziali proprie":"Unterschrift mit eigenen Zugangsdaten",
+"Iscrizione degli account e gestione delle identità sono semplificate: la sigla nasce al primo uso, non c’è un amministratore né una revisione degli accessi. Il collega OP2 firma con le sue credenziali, che il giocatore non digita mai.":"Kontoanlage und Identitätsverwaltung sind vereinfacht: das Kürzel entsteht bei der ersten Nutzung, es gibt weder Administrator noch Überprüfung der Zugriffe. Der Kollege OP2 unterschreibt mit seinen eigenen Zugangsdaten, die der Spieler nie eintippt.",
+"Ferma l’apparecchio con la procedura normale di arresto e avvisa chi lavora nell’area":"Fahre den Apparat mit dem normalen Abschaltverfahren herunter und informiere alle, die im Bereich arbeiten",
+"Prima si arresta in modo ordinato e si sa quali energie ci sono: così non si creano pericoli nuovi.":"Zuerst wird geordnet abgeschaltet und man weiss, welche Energien vorhanden sind: so entstehen keine neuen Gefahren.",
+"Ogni persona che lavora applica il proprio lucchetto e il proprio cartellino (cassetta di gruppo)":"Jede arbeitende Person bringt ihr eigenes Schloss und ihr eigenes Schild an (Gruppen-Sperrkasten)",
+"Un lucchetto per persona: la chiave resta a chi lavora e ognuno toglie il suo.":"Ein Schloss pro Person: der Schlüssel bleibt bei der arbeitenden Person und jede entfernt ihr eigenes.",
+"Scarica l’energia residua: sfiata e drena, poi verifica 0 bar sul manometro":"Entlade die Restenergie: entlüften und entleeren, dann am Manometer 0 bar prüfen",
+"Dopo il lucchetto si eliminano pressione, temperatura e prodotto rimasti nelle linee: i sezionamenti da soli non li tolgono.":"Nach dem Schloss werden Druck, Temperatur und Produktreste in den Leitungen beseitigt: die Trennstellen allein entfernen sie nicht.",
+"Misura l’atmosfera con il rilevatore: ossigeno 19,5–23,5 %, infiammabili sotto il 10 % del limite inferiore, gas tossico pertinente":"Miss die Atmosphäre mit dem Detektor: Sauerstoff 19,5–23,5 %, brennbare Gase unter 10 % der unteren Explosionsgrenze, relevantes toxisches Gas",
+"H₂ e linee di processo: doppio blocco e sfiato o flangia cieca":"H₂ und Prozessleitungen: doppelte Absperrung mit Entlüftung oder Blindflansch"
+});
+/* correzioni della revisione scientifica: gruppo 2 */
+Object.assign(DE,{
+"Tacita":"Hupe stumm",
+"Conferma allarmi":"Alarme quittieren",
+"Messaggi ed eventi":"Meldungen und Ereignisse",
+"Messaggi da confermare":"Zu quittierende Meldungen",
+"Conferma messaggi":"Meldungen quittieren",
+"Nessun messaggio da confermare.":"Keine Meldungen zu quittieren.",
+"Tag, limiti e tempi sono ipotesi didattiche.":"Tags, Grenzwerte und Zeiten sind didaktische Annahmen.",
+"fasi di apparecchio (semplificate)":"Equipment-Phasen (vereinfacht)",
+"Interblocco scattato":"Verriegelung ausgelöst",
+"Reset interblocco":"Verriegelung zurücksetzen",
+"Il reset è possibile solo dopo aver eliminato la causa.":"Zurücksetzen ist erst möglich, wenn die Ursache beseitigt ist.",
+"Sirena tacitata":"Hupe stummgeschaltet",
+"H₂ chiuso (Ti oltre 95 °C)":"H₂ geschlossen (Ti über 95 °C)",
+"dosaggio fermato (Ti oltre 70 °C)":"Dosierung gestoppt (Ti über 70 °C)",
+"dosaggio fermato (agitatore)":"Dosierung gestoppt (Rührwerk)",
+"Permissivo non soddisfatto: ":"Freigabebedingung nicht erfüllt: ",
+"Valore non valido: ":"Ungültiger Wert: ",
+"abortita: serve il reset":"abgebrochen: Reset nötig",
+"Temperatura idrogenatore molto alta con idrogeno aperto":"Hydrierer-Temperatur sehr hoch bei offenem Wasserstoff",
+"Temperatura idrogenatore alta con idrogeno aperto":"Hydrierer-Temperatur hoch bei offenem Wasserstoff",
+"Temperatura molto alta (vicino all’ebollizione)":"Temperatur sehr hoch (nahe am Sieden)",
+"Interblocco: HY1 Ti oltre 95 °C, valvola dell’idrogeno chiusa. Reset dal faceplate dopo aver eliminato la causa":"Verriegelung: HY1 Ti über 95 °C, Wasserstoffventil geschlossen. Reset an der Faceplate, nachdem die Ursache beseitigt ist",
+"Interblocco: R1 Ti oltre 70 °C, dosaggio dell’anidride fermato. Reset dal faceplate dopo aver eliminato la causa":"Verriegelung: R1 Ti über 70 °C, Anhydrid-Dosierung gestoppt. Reset an der Faceplate, nachdem die Ursache beseitigt ist",
+"Interblocco: dosaggio fermato, agitatore di R1 spento o sotto 100 rpm. Reset dal faceplate dopo aver eliminato la causa":"Verriegelung: Dosierung gestoppt, Rührwerk von R1 aus oder unter 100 rpm. Reset an der Faceplate, nachdem die Ursache beseitigt ist"
+});
+/* frammenti dei messaggi di registro delle nuove classi (valore non valido, permissivo, interblocco) */
+FRAG.push(['Permissivo non soddisfatto: ','Freigabebedingung nicht erfüllt: '],['Valore non valido: ','Ungültiger Wert: '],
+ ['interblocco scattato, ripristinarlo dal faceplate dopo aver eliminato la causa','Verriegelung ausgelöst, an der Faceplate zurücksetzen, nachdem die Ursache beseitigt ist'],
+ ['reset non possibile, causa ancora presente','Zurücksetzen nicht möglich, Ursache noch vorhanden'],['ancora sopra il limite di allarme','noch über dem Alarmgrenzwert'],
+ ['interblocco ripristinato dall’operatore, causa eliminata','Verriegelung vom Bediener zurückgesetzt, Ursache beseitigt'],['fase abortita azzerata (Reset), unità di nuovo in IDLE','abgebrochene Phase zurückgesetzt (Reset), Einheit wieder in IDLE']);
+/* correzioni della revisione scientifica: gruppo 3 */
+Object.assign(DE,{
+"RITEST SUPERATO":"RETEST ÜBERSCHRITTEN",
+"Tra 70 e 88 % del teorico (69,2 kg)":"Zwischen 70 und 88 % der Theorie (69,2 kg)",
+"4-Nitrofenolo (materia prima di questa via)":"4-Nitrophenol (Ausgangsstoff dieser Route)",
+"Impurezze totali (somma di quelle del modello)":"Gesamtverunreinigungen (Summe der im Modell berechneten)",
+"99,0–101,0 %":"99,0–101,0 %",
+"≤ 0,2 %":"≤ 0,2 %",
+"Zona con atmosfere esplosive (EX); la classificazione della zona è un’ipotesi didattica":"Zone mit explosionsfähiger Atmosphäre (EX); die Zoneneinteilung ist eine didaktische Annahme",
+"Idrogeno: estremamente infiammabile, 4–75 % in aria; gruppo di gas IIC, classe di temperatura T1":"Wasserstoff: extrem entzündbar, 4–75 % in Luft; Gasgruppe IIC, Temperaturklasse T1",
+"Catalizzatore sempre bagnato; per maneggiarlo guanti, visiera e indumenti ignifughi; anche esausto resta bagnato":"Katalysator immer feucht; zum Handhaben Handschuhe, Gesichtsschutz und flammhemmende Kleidung; auch verbraucht bleibt er feucht",
+"Catalizzatore: guanti, visiera e indumenti ignifughi; non deve mai seccare, nemmeno quello esausto":"Katalysator: Handschuhe, Gesichtsschutz und flammhemmende Kleidung; er darf nie austrocknen, auch der verbrauchte nicht",
+"Idrogeno: infiammabile in aria tra il 4 e il 75 % in volume; energia minima di accensione circa 0,02 mJ; gruppo di gas IIC, classe di temperatura T1 (IEC 60079-20-1). Concentrazione limite di ossigeno con azoto: circa 5 %.":"Wasserstoff: in Luft zwischen 4 und 75 Vol.-% entzündbar; minimale Zündenergie etwa 0,02 mJ; Gasgruppe IIC, Temperaturklasse T1 (IEC 60079-20-1). Sauerstoffgrenzkonzentration mit Stickstoff: etwa 5 %.",
+"Limiti di qualità del paracetamolo secondo la monografia 0049 (testo della 11ª edizione, 04/2022): titolo 99,0–101,0 % sulla sostanza secca; 4-amminofenolo (impurezza K) al massimo 50 ppm; ogni altra impurezza non specificata al massimo 0,05 % (vale anche per il 4-nitrofenolo, impurezza F); impurezze totali al massimo 0,2 %; perdita all’essiccamento al massimo 0,5 %; ceneri solforiche al massimo 0,1 %; punto di fusione 168–172 °C. I limiti cambiano da un’edizione all’altra: nella 7ª edizione, per esempio, il 4-nitrofenolo era limitato a 0,05 % e le altre impurezze insieme a 0,1 %. Fa fede l’edizione in vigore, da controllare sempre.":"Qualitätsgrenzen für Paracetamol nach Monographie 0049 (Text der 11. Ausgabe, 04/2022): Gehalt 99,0–101,0 % bezogen auf die getrocknete Substanz; 4-Aminophenol (Verunreinigung K) höchstens 50 ppm; jede weitere nicht spezifizierte Verunreinigung höchstens 0,05 % (gilt auch für 4-Nitrophenol, Verunreinigung F); Gesamtverunreinigungen höchstens 0,2 %; Trocknungsverlust höchstens 0,5 %; Sulfatasche höchstens 0,1 %; Schmelzpunkt 168–172 °C. Die Grenzwerte ändern sich von Ausgabe zu Ausgabe: in der 7. Ausgabe war zum Beispiel 4-Nitrophenol auf 0,05 % und die übrigen Verunreinigungen zusammen auf 0,1 % begrenzt. Massgebend ist die gültige Ausgabe, die man immer prüft.",
+"Farmacopea Europea, 11ª edizione (testo 04/2022:0049), confrontata con la 7ª edizione, monografia “Paracetamol”":"Europäisches Arzneibuch, 11. Ausgabe (Text 04/2022:0049), verglichen mit der 7. Ausgabe, Monographie «Paracetamol»",
+"Sono ipotesi didattiche, non dati di un impianto: tutti i numeri dei tag, i limiti e le priorità degli allarmi, i punti di intervento degli interblocchi, la quantità del lotto, le righe del batch record, i numeri di lotto e di documento, i nomi dei ruoli, le regole del codice personale (PIN), il formato del LMRA, il tipo di documento della SiFo e le classi delle deviazioni.":"Es sind didaktische Annahmen, keine Anlagendaten: alle Tag-Nummern, die Grenzwerte und Prioritäten der Alarme, die Auslösepunkte der Verriegelungen, die Chargengrösse, die Zeilen des Batch Records, die Chargen- und Dokumentnummern, die Rollennamen, die Regeln für den persönlichen Code (PIN), das LMRA-Format, der Dokumenttyp der SiFo und die Abweichungsklassen.",
+"Sono ipotesi anche: la tabella di solubilità del 4-amminofenolo, il calore di acetilazione, il criterio della prova di tenuta, i limiti di O₂ e di H₂, la quantità di seme, la velocità di raffreddamento, i tempi di mantenimento, i parametri di centrifuga e Nutsche, i valori del thermosiphon, le date dei rilevatori e la finestra di resa del 70–88 %.":"Ebenfalls Annahmen sind: die Löslichkeitstabelle von 4-Aminophenol, die Acetylierungswärme, das Kriterium der Dichtheitsprüfung, die Grenzwerte für O₂ und H₂, die Impfmenge, die Abkühlgeschwindigkeit, die Haltezeiten, die Parameter von Zentrifuge und Nutsche, die Thermosiphon-Werte, die Daten der Detektoren und das Ausbeutefenster von 70–88 %.",
+"In letteratura la solubilità del paracetamolo in acqua calda non è concordante: la carica di 340 kg d’acqua dipende quindi dal modello scelto (circa 250 g/kg a 95 °C, estrapolato) e non è un dato di impianto.":"In der Literatur sind die Angaben zur Löslichkeit von Paracetamol in heissem Wasser nicht einheitlich: die Wasservorlage von 340 kg hängt daher vom gewählten Modell ab (etwa 250 g/kg bei 95 °C, extrapoliert) und ist kein Anlagenwert.",
+"La classificazione delle zone EX del reparto e le priorità degli allarmi (ripartizione indicativa tra alta, media e bassa, come linea guida ISA-18.2 / EEMUA 191) sono scelte didattiche.":"Die Einteilung der EX-Zonen der Abteilung und die Alarmprioritäten (Richtverteilung auf hoch, mittel und niedrig nach der Leitlinie ISA-18.2 / EEMUA 191) sind didaktische Entscheidungen.",
+"Il palladio residuo (impurezze elementari, ICH Q3D) è fuori dall’ambito del modello: il simulatore non calcola metalli residui nel prodotto.":"Restpalladium (elementare Verunreinigungen, ICH Q3D) liegt ausserhalb des Modellumfangs: der Simulator berechnet keine Metallrückstände im Produkt.",
+"Un carico sbilanciato dà vibrazioni: la macchina le misura e si ferma. Il cesto gira sotto azoto con l’ossigeno misurato: il solvente è acqua, quindi non c’è un vapore infiammabile, ma il p-amminofenolo residuo si ossida all’aria e il prodotto asciutto è una polvere fine che con una scarica può innescarsi.":"Eine unwuchtige Beladung erzeugt Vibrationen: die Maschine misst sie und stoppt. Der Korb dreht unter Stickstoff bei gemessenem Sauerstoff: das Lösungsmittel ist Wasser, es gibt also keinen brennbaren Dampf, aber restliches p-Aminophenol oxidiert an der Luft und das trockene Produkt ist ein feiner Staub, der sich bei einer Entladung entzünden kann.",
+"IEC 60079-20-1 (dati di infiammabilità dei gas, gruppo e classe di temperatura)":"IEC 60079-20-1 (dati di infiammabilità dei gas, gruppo e classe di temperatura)",
+"ICH Q3D, Guideline for Elemental Impurities":"ICH Q3D, Guideline for Elemental Impurities",
+"ANSI/ISA-18.2, Management of Alarm Systems; EEMUA 191":"ANSI/ISA-18.2, Management of Alarm Systems; EEMUA 191",
+"correzione in attesa di revisione (seconda persona / QA)":"Korrektur wartet auf Überprüfung (zweite Person / QA)",
+"Correzioni in attesa di revisione":"Korrekturen mit ausstehender Überprüfung",
+"in attesa di revisione":"Überprüfung ausstehend",
+"nessuna":"keine"
+});
+/* correzioni della revisione scientifica: gruppo 3b */
+Object.assign(DE,{
+"Resa fuori dall’atteso e prodotto finito nello scarico: la resa va confrontata con quella attesa e gli scostamenti indagati (ICH Q7, 8.14). Il materiale uscito dal processo non si rimette nel processo senza decisione QA (ICH Q7, 14.2).":"Ausbeute ausserhalb des erwarteten Bereichs und Produkt im Ablauf gelandet: die Ausbeute muss mit der erwarteten verglichen und Abweichungen müssen untersucht werden (ICH Q7, 8.14). Material, das den Prozess verlassen hat, kommt ohne QA-Entscheid nicht in den Prozess zurück (ICH Q7, 14.2).",
+"Uno strumento che non soddisfa i criteri di taratura non va usato (ICH Q7, 5.34). Se è già stato usato, QA deve valutare l’effetto sui lotti prodotti dall’ultima taratura valida (ICH Q7, 5.35).":"Ein Instrument, das die Kalibrierkriterien nicht erfüllt, darf nicht verwendet werden (ICH Q7, 5.34). Wurde es bereits verwendet, muss QA die Auswirkung auf die seit der letzten gültigen Kalibrierung hergestellten Chargen beurteilen (ICH Q7, 5.35)."
 });

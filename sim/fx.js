@@ -43,7 +43,7 @@ function propsBuild(){const SS=sm(0xc9d0d6,{metalness:1,roughness:.3}),WH=sm(0xf
  // pulsanti di arresto di emergenza e rilevatore fisso alla zona HY1
  FXS.estop={};for(const [id,x,y,z,fl] of[['HY1',E.HY1.x+1.75,FLY[2]+1.3,2.0,2]]){bx(.06,1.3,.06,GRY,x,FLY[fl]+.65,z);bx(.2,.2,.1,YEL,x,y,z);const b=cy(.06,.06,.05,RED,x,y,z+.07,null,16);b.rotation.x=Math.PI/2;plane(signTex(t('ARRESTO DI EMERGENZA'),'#c4372b','#fff',512,96),.4,.075,x,y+.2,z+.02,0);FXS.estop[id]=b;
   const h={id:'estop:'+id,fl,x,y,z:z+.1,ic:'sw',lbl:()=>t('Arresto di emergenza')};HS.push(h);HSI[h.id]=h}
- {const x=E.HY1.x-1.7,y=FLY[2]+2.3,z=-1.9;bx(.14,.2,.08,YEL,x,y,z);FXS.gasL=mk(new THREE.SphereGeometry(.05,10,8),sm(0x1f8a4c,{emissive:0x0a4020}),x,y+.16,z);plane(signTex('GA-1020 · H₂','#16191c','#fff',256,72),.24,.07,x,y-.17,z+.05,0)}
+ {const x=E.HY1.x-1.7,y=FLY[2]+2.3,z=-1.9;bx(.14,.2,.08,YEL,x,y,z);FXS.gasL=mk(new THREE.SphereGeometry(.05,10,8),sm(0x1f8a4c,{emissive:0x0a4020}),x,y+.16,z);plane(signTex('AT-1020 · H₂','#16191c','#fff',256,72),.24,.07,x,y-.17,z+.05,0)}
  // doccia e lavaocchi: punto usabile
  {const h={id:'shower',fl:0,x:-10.5,y:1.4,z:4.25,ic:'sw',lbl:()=>t('Doccia di emergenza e lavaocchi'),vis:()=>!!FLD.flags.splash};HS.push(h);HSI[h.id]=h}}
 function wscrTick(){if(!FXS.wscr||Math.hypot(PL.x-E.WB1.x,PL.z-E.WB1.z)>6||PL.fl)return;const k=Object.keys(W).filter(q=>q!=='Ac2O').pop(),v=k?W[k].kg:0,sig=k+v+E.WB1.hood;if(FXS.wsig===sig)return;FXS.wsig=sig;const m=FXS.wscr.material;if(m.map)m.map.dispose();
@@ -52,12 +52,12 @@ function wscrTick(){if(!FXS.wscr||Math.hypot(PL.x-E.WB1.x,PL.z-E.WB1.z)>6||PL.fl
 DVM.h2={n:_('Allarme idrogeno nella zona HY1'),cls:'cri',who:'emer',imm:[_('Arresto di emergenza, mi allontano dalla zona senza toccare interruttori e chiamo il numero di emergenza'),_('Resto vicino al reattore per cercare la perdita'),_('Confermo l’allarme e continuo l’idrogenazione')],
  cause:[_('Perdita da una flangia o da una tenuta in pressione'),_('Errore di pesata'),_('Tela danneggiata')],capa:[_('Sostituzione della guarnizione, nuova prova di tenuta e verifica periodica dei rilevatori'),_('Alzare la soglia dell’allarme'),_('Nessuna azione')],
  why:_('Idrogeno in aria vicino al limite inferiore di infiammabilità: basta una scintilla minima. Si toglie l’alimentazione, ci si allontana, si chiama l’emergenza; si rientra solo dopo il via libera e si ripete la prova di tenuta.')};
-DVKEY.unshift([/idrogeno .* LEL|GA-1020/,'h2']);
+DVKEY.unshift([/idrogeno .* LEL|AT-1020/,'h2']);
 function gasTick(dt){if(!FLD.on)return;const lk=FLD.anom.h2leak&&!(FLD.fix.h2leak&&FLD.fix.h2leak.st==='done');
  if(!FLD.anom.h2leak&&EVS.plan.includes('h2leak')&&!EVS.fired.h2leak&&E.HY1.h2On&&E.HY1.h2Nm3>6){EVS.fired.h2leak=SIM.t;FLD.anom.h2leak=1}
  const src=lk&&(E.HY1.h2On||E.HY1.P>.5&&E.HY1.H2>20);FXS.gas=clamp(FXS.gas+(src?7*dt:-4*dt),0,70);FLD.flags.h2gas=FXS.gas;
- if(FXS.gas>=20&&!FLD.flags.h2alm){FLD.flags.h2alm=SIM.t;log('alarm',t(_('GA-1020: idrogeno 20 % LEL nella zona HY1, allarme gas')));if(typeof shiftRadio==='function')shiftRadio('Leitstand','Allarme gas a HY1: arresto di emergenza, fuori dalla zona, niente interruttori. Chiama l’emergenza.','Gasalarm bei HY1: Not-Aus, raus aus der Zone, keine Schalter. Notruf wählen.','attention')}
- if(FXS.gas>=40&&E.HY1.h2On){ACT.h2(false);ACT.vent('HY1');log('alarm',t(_('GA-1020: idrogeno 40 % LEL, arresto automatico: idrogeno chiuso e reattore sfiatato')))}
+ if(FXS.gas>=20&&!FLD.flags.h2alm){FLD.flags.h2alm=SIM.t;log('alarm',t(_('AT-1020: idrogeno 20 % LEL nella zona HY1, allarme gas')));if(typeof shiftRadio==='function')shiftRadio('Leitstand','Allarme gas a HY1: arresto di emergenza, fuori dalla zona, niente interruttori. Chiama l’emergenza.','Gasalarm bei HY1: Not-Aus, raus aus der Zone, keine Schalter. Notruf wählen.','attention')}
+ if(FXS.gas>=40&&E.HY1.h2On){ACT.h2(false);ACT.vent('HY1');log('alarm',t(_('AT-1020: idrogeno 40 % LEL, arresto automatico: idrogeno chiuso e reattore sfiatato')))}
  if(FLD.flags.h2alm&&FXS.gas<5&&!lk&&!FLD.flags.h2clr){FLD.flags.h2clr=1;F.leak=null;log('info',t(_('Zona HY1 di nuovo agibile: prima di riaprire l’idrogeno va ripetuta la prova di tenuta')))}}
 function estop(id){if(typeof sfx==='function')sfx('deny');FLD.flags.estop=SIM.t;if(E.HY1.h2On)ACT.h2(false);ACT.vent('HY1');if(E.HY1.agit)ACT.agit('HY1',false);log('info',t(_('HY1: arresto di emergenza premuto, idrogeno chiuso, reattore sfiatato')));audit(F.sig.op,'Arresto di emergenza',id);
  if(!(FXS.gas>=10)&&!FLD.flags.h2alm){dvOpen('proc',t(_('HY1: arresto di emergenza premuto senza un’emergenza in corso')))}}
