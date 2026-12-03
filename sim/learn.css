@@ -172,3 +172,72 @@
 @media (max-width:640px){.l1-ppe{grid-template-columns:1fr 1fr}.l1-tags{grid-template-columns:1fr}}
 .tq-r{padding:8px 12px}.tq-rh strong{font-size:16px}.tq-ch{margin-top:6px}.tq-ch .b{min-height:34px;padding:4px 12px}
 .tq-r:has(.tq-fb:not(:empty)) .tq-ch{display:inline-flex}.tq-r .tq-fb{display:inline-block;margin-left:10px;vertical-align:middle}
+
+/* ===== Tablet OS (coach.js tos*) — dark operator OS, icon dock at the bottom ===== */
+#brw .scr{display:flex;flex-direction:column;background:#0f1418}
+#brw #ux-sb{background:#0f1418}
+#ux-ab.tos-ab{background:linear-gradient(180deg,#1b232b,#151b21);border-bottom:1px solid #2b353e;padding:10px 14px;gap:12px}
+#ux-ab.tos-ab i{width:36px;height:36px;border-radius:10px;background:#f2c200;display:grid;place-items:center}
+#ux-ab.tos-ab i svg{width:22px;height:22px;fill:none;stroke:#171b1f;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#ux-ab.tos-ab b{font:800 16px/1.1 Archivo,system-ui,sans-serif;color:#f4f6f8}#ux-ab.tos-ab small{font:500 12px/1.2 Archivo,system-ui,sans-serif;color:#9fb0bd}
+#ux-ab.tos-dev i{background:#ef8a3c}#ux-ab.tos-smp i{background:#5fb4e8}#ux-ab.tos-man i{background:#b9a5f0}#ux-ab.tos-eqp i{background:#7fd1a0}
+#brw .tpan{flex:1 1 auto;min-height:0;overflow:auto;background:#f4f6f8}
+#ttabs.tos-dock{order:99;flex:none;display:flex!important;justify-content:space-around;gap:2px;padding:6px 6px 8px!important;background:#151b21!important;border-top:1px solid #2b353e;grid-template-columns:none!important}
+#ttabs.tos-dock button{flex:1 1 0;display:flex!important;flex-direction:column;align-items:center;gap:3px;padding:6px 2px!important;min-width:0;background:transparent!important;color:#9fb0bd!important;border:0!important;border-radius:10px;
+ font:700 10.5px/1.1 Archivo,system-ui,sans-serif!important;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;grid-column:auto!important;position:relative}
+#ttabs.tos-dock button .tos-i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#ttabs.tos-dock button.on{color:#f2c200!important;background:rgba(242,194,0,.1)!important}
+#ttabs.tos-dock button.on::before{content:'';position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:#f2c200}
+#ttabs.tos-dock button:hover{color:#f4f6f8!important}
+#ttabs.tos-dock button em{position:absolute;top:2px;right:18%;min-width:16px;height:16px;border-radius:8px;background:#ef5a4c;color:#fff;font:800 10px/16px Archivo,system-ui,sans-serif;font-style:normal}
+#ttabs.tos-dock .ck-tabbtn{background:transparent!important}
+@media (prefers-reduced-motion:no-preference){#brw .tpan:not([hidden]){animation:tosIn .22s ease-out}@keyframes tosIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}}
+
+/* ===== Production order vs batch record: two documents ===== */
+.tq-paper2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:10px 0 6px;padding:14px;border-radius:12px;background:#3a4650;box-shadow:inset 0 2px 10px rgba(0,0,0,.35)}
+.tq-paper{background:#fffef9;border-radius:3px;padding:12px 14px 10px;box-shadow:0 6px 16px rgba(0,0,0,.35);font-family:Archivo,system-ui,sans-serif;color:#1d2530;transform:rotate(-.6deg);display:flex;flex-direction:column;gap:6px}
+.tq-paper.br{transform:rotate(.5deg);background:#fbfcff;border-top:5px solid #1e4fa0}
+.tq-paper header{border-bottom:2px solid #1d2530;padding-bottom:6px;margin-bottom:2px}.tq-paper header small{display:block;font:700 11px Archivo,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#4a5660}.tq-paper header b{font:800 17px Archivo,system-ui,sans-serif}
+.tq-df{padding:5px 7px;border-radius:5px;transition:background .15s,box-shadow .15s}
+.tq-df small{display:block;font:600 11px Archivo,system-ui,sans-serif;color:#4a5660;text-transform:uppercase;letter-spacing:.05em}.tq-df b{font:700 15px/1.25 'Courier New',ui-monospace,monospace}
+.tq-df.hl{background:#fff2a8;box-shadow:0 0 0 2px #f2c200}
+.tq-paper footer{margin-top:auto;padding-top:6px;border-top:1px dashed #b9c4cc;font:500 11px Archivo,system-ui,sans-serif;color:#6b7782}
+.tq-zoombtn{margin:0 0 8px;min-height:34px}
+.cbox.tq-zoom{max-width:min(1100px,calc(100vw - 16px))!important}.cbox.tq-zoom .tq-df b{font-size:19px}.cbox.tq-zoom .tq-paper{transform:none}
+.tq-pairs .tq-rh strong{font:700 15px 'Courier New',ui-monospace,monospace}
+@media (max-width:700px){.tq-paper2{grid-template-columns:1fr}}
+
+/* ===== Betriebsmedien as an operator HMI ===== */
+#card .cbox.tq-hmi .cbd{background:#11171c;color:#e6edf2}
+.tq-hmi .tq-les>div{background:#1b232b;border-left-color:#4f6272}.tq-hmi .tq-les small{color:#9fb0bd}.tq-hmi .tq-les p{color:#e6edf2}
+.tq-hmi .tq-les .tq-rule{background:#2a2510;border-left-color:#f2c200}
+.tq-rule em{display:block;margin-top:4px;font:500 12px/1.3 Archivo,system-ui,sans-serif;font-style:normal;color:#6b5d1a}.tq-hmi .tq-rule em{color:#c9b65a}
+.tq-hmi .tq-rows{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tq-hmi .tq-r{background:#1b232b;border-color:#2f3b46;color:#e6edf2}
+.tq-hmi .tq-rh{flex-direction:column;align-items:flex-start;gap:2px}
+.tq-hmi .tq-rh span{color:#9fb0bd;font-size:12.5px;text-transform:uppercase;letter-spacing:.05em}
+.tq-hmi .tq-rh strong{font:700 24px/1.1 'Courier New',ui-monospace,monospace;color:#7fe0ff;text-align:left;text-shadow:0 0 8px rgba(127,224,255,.25)}
+.tq-hmi .tq-gt{background:#2f3b46}.tq-hmi .tq-zone{background:#2f7d55}.tq-hmi .tq-lim{background:#f4f6f8}.tq-hmi .tq-lim b,.tq-hmi .tq-cmp,.tq-hmi .tq-fb{color:#e6edf2}.tq-hmi .tq-tip{color:#9fb0bd}
+.tq-hmi .tq-val{background:#7fe0ff;border-color:#11171c}
+.tq-hmi .tq-r.tq-good{border-color:#3fbf78;background:#163024}.tq-hmi .tq-r.tq-bad{border-color:#e08a00;background:#33260f}
+.tq-hmi .tq-ch .b{background:#11171c;color:#e6edf2;border-color:#4f6272}
+.tq-hmi .tq-step{color:#9fb0bd}.tq-hmi .tq-nc{background:#2d1714;color:#f4d8d4}
+@media (max-width:760px){.tq-hmi .tq-rows{grid-template-columns:1fr}}
+
+/* ===== Academy V3 (teach.js acDecorate) ===== */
+.academy.ac-v3{background:radial-gradient(1200px 500px at 85% -10%,#24384d 0%,rgba(36,56,77,0) 60%),#10161b;color:#e6edf2}
+.academy.ac-v3 .ac-head h1{color:#f4f6f8}
+.ac3-hero{display:grid;grid-template-columns:auto 1fr;gap:6px 18px;align-items:center;margin:0 0 14px;padding:16px 18px;border-radius:16px;background:linear-gradient(110deg,#1b2a3a,#16202a 60%);border:1px solid #2b3a48}
+.ac3-av{grid-row:span 2;width:96px;height:96px;border-radius:50%;object-fit:cover;border:3px solid #f2c200;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.ac3-say small{font:800 12px Archivo,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#f2c200}
+.ac3-say p{margin:4px 0 10px;font:600 18px/1.35 Archivo,system-ui,sans-serif;color:#f4f6f8;max-width:52ch}
+.ac3-go{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:#f2c200;color:#171b1f;font:800 15px Archivo,system-ui,sans-serif;cursor:pointer}
+.ac3-go span{font-weight:600;font-size:12.5px;opacity:.75}.ac3-go:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.ac3-path{grid-column:2;list-style:none;margin:6px 0 0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.ac3-path li{display:flex;align-items:center;gap:7px;padding:5px 11px 5px 5px;border-radius:999px;background:#0f161c;border:1px solid #2b3a48;font:700 13px Archivo,system-ui,sans-serif;color:#9fb0bd}
+.ac3-path i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#2b3a48;color:#e6edf2;font:800 11.5px Archivo,system-ui,sans-serif;font-style:normal}
+.ac3-path li.done{color:#bfe8cf}.ac3-path li.done i{background:#1f8a4c}
+.ac3-path li.now{color:#171b1f;background:#f2c200;border-color:#f2c200}.ac3-path li.now i{background:#171b1f;color:#f2c200}
+.ac-v3 .ac-lesson{display:flex;align-items:center;gap:10px}
+.ac3-ic{flex:none;width:30px;height:30px;padding:5px;border-radius:9px;background:#1e2b37;fill:none;stroke:#f2c200;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:760px){.ac3-hero{grid-template-columns:1fr}.ac3-av{grid-row:auto;width:72px;height:72px}.ac3-path{grid-column:1}}

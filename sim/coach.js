@@ -153,3 +153,25 @@ function ckBind(el,c){el.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>
 {const ht0=hudTick;hudTick=function(...a){const r=ht0(...a);try{ckRender()}catch(e){console.error('coach',e)}return r}}
 window.CKDBG={ckCur,ckKind,CK};
 if(typeof module!=='undefined')module.exports={CK,ckKind,ckPpeSet};
+
+/* ---------- Tablet OS: app dock with icons + per-app header (V3) ----------
+   The rugged device frame stays (ux.css). The software becomes a small operator OS: one app per job,
+   icon dock at the bottom like a real tablet, the header names the open app and its context. */
+const TOS={sig:''};
+const TOS_I={task:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5L7.5 11"/><circle cx="5" cy="18" r="1.6"/>',
+ br:'<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 11h7M9 15h7M9 19h4"/>',
+ ord:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5h6V4M8.5 10l2 2 4-4M8.5 16h7"/>',
+ dev:'<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5v.5"/>',
+ smp:'<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7.5 15h9"/>',
+ man:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13M8 7h7"/>',
+ eqp:'<circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M7 13h1.5M12 8v1.5M16.5 13H15"/>'};
+const TOS_N={task:['Compito','Aufgabe','Il prossimo passo e come farlo','Nächster Schritt und wie'],br:['Batch record','Batch Record','MBR-SIM-APAP-001 · lotto SIM-0001','MBR-SIM-APAP-001 · Charge SIM-0001'],
+ ord:['Ordine','Auftrag','Ordine di produzione PO-4471','Produktionsauftrag PO-4471'],dev:['Deviazioni','Abweichungen','Segnalare e documentare','Melden und dokumentieren'],
+ smp:['Campioni','Proben','Prelievi e risultati','Probenahmen und Resultate'],man:['Manuale','Handbuch','Istruzioni e principi','Anweisungen und Grundsätze'],eqp:['Impianti','Anlagen','Stato degli apparecchi','Status der Apparate']};
+function tosDock(){const tabs=$('#ttabs');if(!tabs)return;tabs.classList.add('tos-dock');tabs.setAttribute('role','tablist');
+ tabs.querySelectorAll('button[data-tt]').forEach(b=>{const k=b.dataset.tt;b.setAttribute('role','tab');b.setAttribute('aria-selected',b.classList.contains('on')?'true':'false');
+  if(!b.querySelector('svg.tos-i')&&TOS_I[k])b.insertAdjacentHTML('afterbegin',`<svg class="tos-i" viewBox="0 0 24 24" aria-hidden="true">${TOS_I[k]}</svg>`)})}
+function tosHead(){const ab=$('#ux-ab');if(!ab)return;const k=GM.tt||'br',n=TOS_N[k]||TOS_N.br,sig=k+'|'+LANG;if(ab.dataset.tos===sig)return;
+ ab.dataset.tos=sig;ab.className='tos-ab tos-'+k;ab.innerHTML=`<i><svg viewBox="0 0 24 24" aria-hidden="true">${TOS_I[k]||TOS_I.br}</svg></i><div><b>${acL(n[0],n[1])}</b><small>${acL(n[2],n[3])}</small></div>`}
+{const uc0=uxChrome;uxChrome=function(...a){const r=uc0(...a);try{const ab=$('#ux-ab');if(ab&&!ab.querySelector('svg'))ab.dataset.tos='';tosHead()}catch(e){}return r}}
+{const tt1=ttab;ttab=function(k){const r=tt1(k);try{tosDock();tosHead();$$('#ttabs button[data-tt]').forEach(b=>b.setAttribute('aria-selected',b.classList.contains('on')?'true':'false'))}catch(e){}return r}}
