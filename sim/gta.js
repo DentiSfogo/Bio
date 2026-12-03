@@ -22,7 +22,7 @@ const gtaNarrow=()=>matchMedia('(max-width:700px)').matches,gtaTouch=()=>matchMe
 /* ---------- schermata del titolo ---------- */
 function gtaMenu(saved){GTA.saved=saved;const el=$('#modal'),d=gtaStore().done||{},nd=GTA.order.filter(m=>d[m]).length;let view='home',C=gtaCar();
  function home(){const m=MIS.find(x=>x.id===gtaNext());
-  return `<div class="gt-logo"><i>Pharma</i><b>Simulator</b><span>${acL('Reparto API · sintesi del paracetamolo','API-Betrieb · Paracetamol-Synthese')}</span></div>
+  return `<div class="gt-logo"><i>Operator</i><b>Training</b><span>${acL('Reparto API · sintesi del paracetamolo','API-Betrieb · Paracetamol-Synthese')}</span></div>
   <div class="gt-act">${!W3.ok?`<p class="gt-warn">${acL('Grafica 3D non disponibile su questo dispositivo.','3D-Grafik auf diesem Gerät nicht verfügbar.')}</p>`:''}
    <div class="gt-car"><span><b>${esc(acL(GT_RANK[gtaRank(C.xp)][1],GT_RANK[gtaRank(C.xp)][2]))}</b></span><span>${gtaF(C.cash)}</span><span>${C.stars}/18 ★</span><span>${fx(C.kg,0)} kg API</span></div>
    ${saved?`<button class="gt-play" id="gt-res"><b>${acL('Continua','Weiter')}</b><small>${esc(saved)}</small></button>`:''}

@@ -14,9 +14,9 @@ A=ev({rowsSigned:1,rowsClean:1,safetySteps:1,subsDone:3,ppeBeforeProd:true});ok(
 ok(A.dims.safety.st==='insufficient','1 safety step < threshold -> insufficient');ok(A.dims.gmp.st==='insufficient','1 row < threshold -> insufficient');
 ok(A.strengths.some(s=>s.k==='ppe')&&!A.strengths.some(s=>s.k==='rowsClean'),'PPE strength observed, row strength needs enough rows');ok(A.coverage.pct===11,'1 of 9 = 11 %');
 /* 4 wrong action: ticked without checking */
-A=ev({rowsSigned:3,rowsClean:2,safetySteps:2,fake:1});ok(A.dims.gmp.st==='issues','fake tick -> GMP issues');ok(A.issues.some(i=>i.k==='fake'),'fake tick listed');ok(!A.strengths.some(s=>s.k==='rowsClean'),'no clean-row strength with a fake tick');
+A=ev({rowsSigned:3,rowsClean:2,safetySteps:3,fake:1});ok(A.dims.gmp.st==='issues','fake tick -> GMP issues');ok(A.issues.some(i=>i.k==='fake'),'fake tick listed');ok(!A.strengths.some(s=>s.k==='rowsClean'),'no clean-row strength with a fake tick');
 /* 5 corrected mistake: the engine removes the fake tick when the check is really done -> clean again */
-A=ev({rowsSigned:3,rowsClean:3,safetySteps:2,fake:0});ok(A.dims.gmp.st==='ok'&&A.outcome==='incomplete','corrected and partial');
+A=ev({rowsSigned:3,rowsClean:3,safetySteps:3,fake:0});ok(A.dims.gmp.st==='ok'&&A.outcome==='incomplete','corrected and partial');
 /* 6 complete, guided, clean, enough evidence */
 A=ev({complete:true,rowsSigned:9,rowsClean:9,safetySteps:4,ppeBeforeProd:true});ok(A.outcome==='passed','complete with evidence -> passed');ok(A.dims.competency.st==='guided','guided mode never demonstrates competence');
 /* 7 complete, independent, clean */
@@ -32,5 +32,5 @@ A=ev({lvl:1,complete:true,rowsSigned:9,rowsClean:9,safetySteps:3,quality:false})
 /* labels exist for every outcome and status; thresholds are documented constants */
 for(const o of ['not_assessed','incomplete','failed','needs_work','completed','passed'])ok(typeof DB_OUT[o]==='function','outcome text '+o);
 for(const s of ['not_assessed','insufficient','ok','issues','critical','complete','partial','none','guided','demonstrated','not_demonstrated'])ok(DB_ST[s]&&typeof DB_ST[s][1]==='function','status text '+s);
-ok(AS_RULES.minSafetySteps>=2&&AS_RULES.minRows>=2,'thresholds above one observation');
+ok(AS_RULES.minSafetySteps>=3&&AS_RULES.minRows>=3,'thresholds above one observation');
 console.log('Assessment: no evidence, early exit, partial, wrong/corrected action, complete, guided vs independent, critical: PASS ('+n+' checks)');
