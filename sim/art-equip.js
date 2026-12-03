@@ -127,7 +127,14 @@ function artSigns(){const G=new THREE.Group();G.name='art-signs';(W3.props.fpOnl
  zn('WARENEINGANG · LAGER','#b5651d',-8.9,14.64,3.2,Math.PI);zn('UMKLEIDE · SCHLEUSE','#2f7a4a',15.2,14.64,2.6,Math.PI)}
 
 /* ---------- GLB props (Tripo Studio, CC0-compatible terms recorded in assets/LICENSE.md); graceful fallback ---------- */
-function artGlb(key,cb){if(typeof ASSET==='undefined'||!ASSET[key]||!THREE.GLTFLoader||typeof chrBytes!=='function'){ART.glb[key]='absent';return}
+/* V3 load time (Integration): GLB props are queued and built only after the first playable first-person frames, one every ~120 ms,
+   so they never delay the click -> first-person step. Shared geometry/materials between clones (artPlace clones). */
+const ARTQ={q:[],fr:0,t:0,first:['prop_sink','prop_floorscale','prop_eyewash','prop_hosereel']};
+function artGlb(key,cb){if(typeof ASSET==='undefined'||!ASSET[key]||!THREE.GLTFLoader||typeof chrBytes!=='function'){ART.glb[key]='absent';return}ART.glb[key]='queued';ARTQ.q.push({key,cb})}
+function artGlbPump(){if(!ARTQ.q.length)return;const fp=typeof GM!=='undefined'&&GM.started&&typeof VIEW!=='undefined'&&VIEW==='fp';if(!fp){ARTQ.fr=0;return}if(++ARTQ.fr<3)return;
+ const now=performance.now();if(now-ARTQ.t<120)return;ARTQ.t=now;let i=ARTQ.q.findIndex(e=>ARTQ.first.includes(e.key));if(i<0)i=0;const e=ARTQ.q.splice(i,1)[0];artGlbNow(e.key,e.cb)}
+{const p0=worldPost;worldPost=function(dt){p0(dt);try{artGlbPump()}catch(e){}}}
+function artGlbNow(key,cb){
  try{new THREE.GLTFLoader().parse(chrBytes(ASSET[key]),'',g=>{try{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;const m=n.material;if(m){m.envMapIntensity=.85;if(m.map)m.map.anisotropy=8}}});const bb=new THREE.Box3().setFromObject(g.scene);cb(g.scene,bb);ART.glb[key]='ok'}catch(e){ART.glb[key]='err';console.warn('art glb',key,e)}},e=>{ART.glb[key]='err';console.warn('art glb',key,e)})}catch(e){ART.glb[key]='err';console.warn('art glb',key,e)}}
 /* put a clone of a loaded GLB at (x,y,z): height h (m), yaw ry, base on y */
 function artPlace(src,bb,h,x,y,z,ry,parent){const s=h/(bb.max.y-bb.min.y),w=new THREE.Group(),o=src.clone();o.scale.setScalar(s);o.position.set(-(bb.min.x+bb.max.x)/2*s,-bb.min.y*s,-(bb.min.z+bb.max.z)/2*s);w.add(o);w.position.set(x,y,z);w.rotation.y=ry||0;(parent||scene).add(w);return w}
@@ -188,3 +195,13 @@ function artEnv3(){const W=(k,f)=>{if(typeof ASSET!=='undefined'&&ASSET[k])artGl
  /* warehouse: one IBC by the rack end */
  W('prop_ibc',(src,bb)=>{const r=artFit(src,bb,1.15,1.2,-9.1,11.55,1,0,scene);artBlock(0,-9.1-r.d/2,11.55-r.w/2,-9.1+r.d/2,11.55+r.w/2)})}
 {const wi=worldInit;worldInit=function(){wi();try{artEnv3()}catch(e){console.warn('art env3',e)}}}
+/* Audio contract (bio-audio): 'equip:near' {id,kind,x,y,z,near} for equipment that hums without process state.
+   near:true within 10 m of the player, near:false beyond 14 m (hysteresis), one event per transition, stable ids.
+   Later art modules register with artEquipNear(id,kind,x,y,z). */
+const EQN={L:[],t:0};function artEquipNear(id,kind,x,y,z){if(!EQN.L.some(e=>e.id===id))EQN.L.push({id,kind,x,y,z,on:false})}
+function artEquipTick(){if(!window.BIO||!BIO.emit||typeof PL==='undefined')return;const now=performance.now();if(now-EQN.t<250)return;EQN.t=now;const py=PL.y+(PL.eye||1.6);
+ for(const e of EQN.L){const d=Math.hypot(e.x-PL.x,e.y-py,e.z-PL.z),on=e.on?d<=14:d<10;if(on!==e.on){e.on=on;try{BIO.emit('equip:near',{id:e.id,kind:e.kind,x:e.x,y:e.y,z:e.z,near:on})}catch(er){}}}}
+{const p0=worldPost,i0=worldInit;worldPost=function(dt){p0(dt);try{artEquipTick()}catch(e){}};worldInit=function(){i0();try{
+ artEquipNear('leitwarte-pc','pc',7.7,1.0,9.6);artEquipNear('lab-hood','hood',2.3,1.6,9.4);artEquipNear('lab-hplc','pc',.75,1.1,11.6)}catch(e){}}}
+/* thermosiphon level glass follows E[id].sealL (geometry in scene.js reactorM) */
+{const p0=worldPost;worldPost=function(dt){p0(dt);try{if(window.ARTP&&ARTP.seal&&typeof E!=='undefined')for(const id in ARTP.seal){const S=ARTP.seal[id],L=Math.max(0,Math.min(100,(E[id]&&E[id].sealL!=null)?E[id].sealL:70)),hh=Math.max(.002,S.h*L/100);if(S.l!==hh){S.l=hh;S.liq.scale.y=hh;S.liq.position.y=S.y0+hh/2}}}catch(e){}}}

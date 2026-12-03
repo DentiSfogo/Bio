@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="7d8c91a 2026-12-03 20:39 UTC">
+<meta name="bio-build" content="8656116 2026-12-03 20:51 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Operator Training</title>
@@ -5654,7 +5654,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
   const ps=noz(.62*R,P*.55,.07*k,.12);add(g,cyl(.12*k,.12*k,.05,YEL,20),ps.x-x,ps.y+.03,ps.z-z);tubeM(scene,[V(ps.x,ps.y+.06,ps.z),V(ps.x,b+3.9,ps.z),V(ps.x,b+3.9,Z0+.3)],.07*k,SS);
   const dos=noz(.5*R,P*.2,.045,.12);add(g,cyl(.022,.022,H+h*.5,gl?ENAMEL:SS,10),dos.x-x,(yt+yb)/2+.1,dos.z-z);
   const bf=noz(.72*R,P*.33,.06,.12);add(g,cyl(.04*k,.04*k,H+.1,gl?ENAMEL:SS,14),bf.x-x,(yt+yb)/2-.05,bf.z-z);add(g,box(.04,.5*k,.16*k,gl?ENAMEL:SS),bf.x-x,yb+.1,bf.z-z-.08);add(g,cyl(.05,.05,.08,BLUEW,14),bf.x-x,bf.y+.06,bf.z-z);
-  const n2=noz(.72*R,P*1.38,.035,.12);tubeM(scene,[n2,V(n2.x,b+3.55,n2.z),V(n2.x,b+3.55,Z0+.85)],.025,N2C);add(g,valve(.035,false),n2.x-x,n2.y+.35,n2.z-z);
+  const n2=noz(.72*R,P*1.38,.035,.12);tubeM(scene,[n2,V(n2.x,b+3.55,n2.z),V(n2.x,b+3.55,Z0+.85)],.025,N2C);add(g,valve(.035,false),n2.x-x,n2.y+.35,n2.z-z);{const ng=add(g,gauge(.055),n2.x-x+.07,n2.y+.62,n2.z-z);const nd=plane(dialTex('bar',0,6,1.5,4,'N₂'),.094,.094,0,0,0,0);ng.add(nd);nd.position.set(0,0,.0195)}
   const pt=noz(.38*R,P*1.55,.035,.1);const pg=add(g,gauge(.06),pt.x-x,pt.y+.12,pt.z-z);pg.rotation.y=-P*.25;
   const chg=noz(.45*R,P*.05,.06*k,.15),sol=noz(.42*R,P*1.35,.09*k,.14),wat=noz(.42*R,P*.68,.045,.12);
   // azionamento
@@ -5662,6 +5662,13 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
   for(let q=0;q<4;q++){const a=P/4+q*P/2;add(g,box(.035,.4*k,.035,GEAR),Math.cos(a)*.16*k,dy+.37+.2*k,Math.sin(a)*.16*k)}add(g,cyl(.2*k,.2*k,.04,GEAR),0,dy+.37,0);add(g,cyl(.2*k,.2*k,.04,GEAR),0,dy+.37+.4*k,0);
   const drvP=[add(g,gearbox(.5*k,.33*k,.4*k),0,dy+.57+.4*k,0),add(g,motor(.46*k,.16*k),0,dy+.74+.4*k,0)];
   const tx=-.45*k,tz=-.32*k;add(g,cyl(.08*k,.08*k,.38*k,SS),tx,dy+.6,tz);add(g,sph(.08*k,SS),tx,dy+.6+.19*k,tz);add(g,sph(.08*k,SS),tx,dy+.6-.19*k,tz);add(g,gauge(.04),tx,dy+.6+.35*k,tz);
+  /* V3 lesson detail: thermosiphon level glass with a red MIN mark (40 %) and a readable barrier-pressure dial; the liquid follows E[id].sealL (worldPost hook below) */
+  {const lx=tx+.115*k,lh=.34*k,ly0=dy+.6-lh/2;add(g,cyl(.022,.022,.03,SS,12),lx,ly0-.015,tz);add(g,cyl(.022,.022,.03,SS,12),lx,ly0+lh+.015,tz);
+   const tube=add(g,cyl(.016,.016,lh,sealMat('glass'),12),lx,ly0+lh/2,tz);tube.castShadow=false;const liq=add(g,cyl(.012,.012,1,sealMat('liq'),10),lx,ly0,tz);liq.castShadow=false;
+   add(g,cyl(.019,.019,.008,sealMat('min'),12),lx,ly0+lh*.4,tz);const pl=plane(lgTex(),.07,.09,lx+.05,ly0+lh*.55,tz+.02,0);g.add(pl);pl.position.set(lx+.055,ly0+lh*.5,tz+.012);
+   tubeM(g,[V(tx+.07,dy+.6-.15*k,tz),V(lx,ly0-.02,tz)],.006,SS,false);tubeM(g,[V(tx+.07,dy+.6+.15*k,tz),V(lx,ly0+lh+.02,tz)],.006,SS,false);
+   const dl=plane(dialTex('bar',0,10,3,8,'Sperrdruck'),.068,.068,0,0,0,0);g.add(dl);dl.position.set(tx,dy+.6+.35*k,tz+.022);
+   (window.ARTP=window.ARTP||{}).seal=ARTP.seal||{};ARTP.seal[v.id]={liq,y0:ly0,h:lh}}
   tubeM(g,[V(tx+.06,dy+.5,tz+.04),V(-.12,dy+.22,-.05)],.01,SS,false);tubeM(g,[V(tx+.06,dy+.72,tz+.04),V(-.12,dy+.3,-.05)],.01,SS,false);
   if(v.hydro){add(g,box(.12,.18,.08,std(0xf0b400)),.9*R,yt+.25,.5*R);add(g,box(.12,.18,.08,std(0xf0b400)),-.9*R,yt+.25,-.5*R)}
   // interni
@@ -6041,6 +6048,19 @@ function flyTo(key){if(!cam)return;if(typeof VIEW!=='undefined'&&VIEW==='fp'){wa
  else if(E[key]){focusEq(key);return}
  if(!tg)return;$('#fol').checked=false;follow=false;camTween={t0:performance.now(),a:ctl.target.clone(),b:tg,pa:cam.position.clone(),pb}}
 
+/* V3 lesson gauges: cached materials and dial/plate textures (German labels) */
+function sealMat(k){const C=sealMat.c||(sealMat.c={});if(!C[k])C[k]=k==='glass'?new THREE.MeshPhysicalMaterial({color:0xe8f4ff,transparent:true,opacity:.3,roughness:.05,metalness:0,depthWrite:false}):
+ k==='liq'?new THREE.MeshStandardMaterial({color:0x2f86c8,roughness:.25,emissive:0x0b2f4c,emissiveIntensity:.5}):new THREE.MeshStandardMaterial({color:0xd0202a,roughness:.5,emissive:0x400000});return C[k]}
+function dialTex(unit,a,b,lo,hi,lbl){const key=[unit,a,b,lo,hi,lbl].join('|'),C=dialTex.c||(dialTex.c={});if(C[key])return C[key];const cv=document.createElement('canvas');cv.width=cv.height=256;const x=cv.getContext('2d'),c=128,R=112,A0=Math.PI*.75,A1=Math.PI*2.25,ang=v=>A0+(v-a)/(b-a)*(A1-A0);
+ x.fillStyle='#f6f6f2';x.beginPath();x.arc(c,c,124,0,7);x.fill();x.lineWidth=14;x.strokeStyle='#2e9a4a';x.beginPath();x.arc(c,c,R-10,ang(lo),ang(hi));x.stroke();x.strokeStyle='#d0202a';x.beginPath();x.arc(c,c,R-10,A0,ang(lo));x.stroke();
+ x.strokeStyle='#111';x.fillStyle='#111';x.textAlign='center';x.textBaseline='middle';x.font='700 22px Arial';for(let v=a;v<=b+1e-6;v+=(b-a)/10){const t=ang(v),maj=Math.abs(v-Math.round(v))<1e-6&&Math.round(v)%((b-a)>6?2:1)===0;x.lineWidth=maj?4:2;x.beginPath();x.moveTo(c+Math.cos(t)*(R-(maj?24:16)),c+Math.sin(t)*(R-(maj?24:16)));x.lineTo(c+Math.cos(t)*R,c+Math.sin(t)*R);x.stroke();if(maj)x.fillText(String(Math.round(v)),c+Math.cos(t)*(R-42),c+Math.sin(t)*(R-42))}
+ x.font='700 24px Arial';x.fillText(unit,c,c+46);x.font='600 20px Arial';x.fillText(lbl,c,c-40);x.fillStyle='#d0202a';x.font='700 16px Arial';x.fillText('MIN',c+Math.cos(ang(lo))*(R-62),c+Math.sin(ang(lo))*(R-62));
+ const nv=(lo+hi)/2;x.strokeStyle='#111';x.lineWidth=6;x.beginPath();x.moveTo(c-Math.cos(ang(nv))*14,c-Math.sin(ang(nv))*14);x.lineTo(c+Math.cos(ang(nv))*(R-20),c+Math.sin(ang(nv))*(R-20));x.stroke();x.beginPath();x.arc(c,c,10,0,7);x.fillStyle='#222';x.fill();
+ const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return C[key]=t}
+function lgTex(){if(lgTex.t)return lgTex.t;const cv=document.createElement('canvas');cv.width=128;cv.height=164;const x=cv.getContext('2d');x.fillStyle='#f4f4f0';x.fillRect(0,0,128,164);x.strokeStyle='#333';x.lineWidth=4;x.strokeRect(2,2,124,160);
+ x.fillStyle='#111';x.font='700 22px Arial';x.textAlign='center';x.fillText('Füllstand',64,30);x.font='600 18px Arial';x.fillText('Thermosiphon',64,54);x.fillStyle='#d0202a';x.fillRect(10,104,108,8);x.font='700 22px Arial';x.fillText('MIN 40 %',64,140);
+ const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return lgTex.t=t}
+
 /* ================= REPARTO IN PRIMA PERSONA =================
    L'operatore cammina nell'impianto: 4 piani, scale, montacarichi, magazzino, laboratorio,
    sala controllo, spogliatoio. Ogni cosa che si fa a mano è un punto interattivo (HS). */
@@ -6341,8 +6361,10 @@ function hsTick(){const el=$('#hsl');if(VIEW!=='fp'||PL.sg){W3.foc=null;$('#prom
   if(!near&&!isWay){if(m)m.style.display='none';continue}
   if(!m){m=h.el=document.createElement('button');m.className='hsm';m.innerHTML=`<i><svg viewBox="0 0 24 24">${ICON[h.ic]||ICON.eye}</svg></i><span></span>`;m.onclick=e=>{e.stopPropagation();if(W3.foc===h||hsReach(h))gmUse(h.id);else if(!hsGo(h))toast(t('Avvicinati per usarlo'))};if(typeof hxMarker==='function')hxMarker(h,m);el.appendChild(m)}
   p.set(q.x,q.y,q.z).project(cam);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1||!near){m.style.display='none';continue}
-  m.style.display='';m.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*hh}px) translate(-14px,-50%)`;const far=d>4.6;m.classList.toggle('far',far);m.classList.toggle('todo',!!todo[h.id]||isWay);m.classList.toggle('npc',!!h.npc);
-  if(!far){const sp=m.lastChild,tx=h.lbl();if(sp.textContent!==tx)sp.textContent=tx}
+  /* V3 contextual markers: task targets always; anything else only within reach range AND roughly where the player looks (no floating dots everywhere) */
+  const far=d>4.6,rel=!!todo[h.id]||isWay||W3.foc===h,va=d<.3?0:Math.acos(clamp((dx*fx+dz*fz)/d,-1,1)),show=rel||(!far&&va<.6);
+  m.style.display=show?'':'none';m.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*hh}px) translate(-14px,-50%)`;m.classList.toggle('far',far);m.classList.toggle('todo',!!todo[h.id]||isWay);m.classList.toggle('npc',!!h.npc);
+  if(show&&!far){const sp=m.lastChild,tx=h.lbl();if(sp.textContent!==tx)sp.textContent=tx}
   if(hsReach(h)){const ang=d<.3?0:Math.acos(clamp((dx*fx+dz*fz)/d,-1,1)),sc=ang*2.2+d*.5-(todo[h.id]?.6:0);if(ang<1.05&&sc<bs){bs=sc;best=h}}}
  if(W3.foc&&W3.foc!==best&&W3.foc.el)W3.foc.el.classList.remove('foc');W3.foc=best;const pr=$('#prompt');
  if(best){best.el.classList.add('foc');const a=gmVerb(best.id);pr.hidden=false;const sig=best.id+a;if(pr.dataset.s!==sig){pr.dataset.s=sig;pr.innerHTML=`<kbd>E</kbd><span>${esc(a)}<small>${esc(best.lbl())}</small></span>`}}else pr.hidden=true}
@@ -6395,6 +6417,13 @@ function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;
    fpHintTick(rdt);const c=fpCamAim(rdt),bob=FPC.calm?0:Math.sin(PL.bob)*.018*Math.min(1,PL.mv/2);cam.rotation.order='YXZ';cam.position.set(PL.x,PL.y+PL.eye+bob,PL.z);cam.rotation.set(c.pt,c.ry,0)}}
  FLD.pos={x:PL.x,z:PL.z,fl:PL.fl};FLD.loc=roomOf(PL);npcTick(dt);worldSync(dt)}
 function worldPost(dt){if(!W3.ok)return;fpcTick();hsTick();wayTick();if(Math.floor(W3.t*8)!==W3.mt){W3.mt=Math.floor(W3.t*8);miniDraw();const l=FLD.loc,nm=l==='prod'?LOCN.prod[PL.fl]:LOCN[l];const el=$('#loc');if(el.dataset.s!==nm+LANG){el.dataset.s=nm+LANG;el.textContent=t(nm)}}}
+/* Audio contract (bio-audio): NPC footsteps 'anim:npcStep' {id,foot,x,y,z,surf} — stride-based contact (~0.65 m per step),
+   only within 12 m of the camera, at most one event per NPC per 250 ms; surf 'metal' on upper floors/platforms and stairs. */
+{const nt0=npcTick,SP={};npcTick=function(dt){const p0={};for(const id in NPC)p0[id]=[NPC[id].x,NPC[id].z];nt0(dt);if(!window.BIO||!BIO.emit||!cam)return;const now=performance.now();
+ for(const id in NPC){const n=NPC[id],a=p0[id];if(!a)continue;const d=Math.hypot(n.x-a[0],n.z-a[1]);const s=SP[id]||(SP[id]={acc:0,foot:'L',t:0});if(d>1||d<1e-4){if(d>1)s.acc=0;continue}
+  s.acc+=d;if(s.acc<.65)continue;s.acc-=.65;s.foot=s.foot==='L'?'R':'L';if(now-s.t<250||!n.vis)continue;const y=n.y||FLY[n.fl||0];
+  if(Math.hypot(n.x-cam.position.x,y-cam.position.y,n.z-cam.position.z)>12)continue;s.t=now;
+  try{BIO.emit('anim:npcStep',{id,foot:s.foot,x:+n.x.toFixed(2),y:+y.toFixed(2),z:+n.z.toFixed(2),surf:(n.fl||0)>0||Math.abs(y-FLY[n.fl||0])>.05?'metal':'concrete'})}catch(e){}}}}
 
 /* Procedural industrial sound design. NOT field recordings or a calibrated acoustic model. */
 const SFX={on:true,ctx:null,g:null,ambient:null,voices:{},last:{},lastSync:0,volume:.5};
@@ -7831,7 +7860,14 @@ function artSigns(){const G=new THREE.Group();G.name='art-signs';(W3.props.fpOnl
  zn('WARENEINGANG · LAGER','#b5651d',-8.9,14.64,3.2,Math.PI);zn('UMKLEIDE · SCHLEUSE','#2f7a4a',15.2,14.64,2.6,Math.PI)}
 
 /* ---------- GLB props (Tripo Studio, CC0-compatible terms recorded in assets/LICENSE.md); graceful fallback ---------- */
-function artGlb(key,cb){if(typeof ASSET==='undefined'||!ASSET[key]||!THREE.GLTFLoader||typeof chrBytes!=='function'){ART.glb[key]='absent';return}
+/* V3 load time (Integration): GLB props are queued and built only after the first playable first-person frames, one every ~120 ms,
+   so they never delay the click -> first-person step. Shared geometry/materials between clones (artPlace clones). */
+const ARTQ={q:[],fr:0,t:0,first:['prop_sink','prop_floorscale','prop_eyewash','prop_hosereel']};
+function artGlb(key,cb){if(typeof ASSET==='undefined'||!ASSET[key]||!THREE.GLTFLoader||typeof chrBytes!=='function'){ART.glb[key]='absent';return}ART.glb[key]='queued';ARTQ.q.push({key,cb})}
+function artGlbPump(){if(!ARTQ.q.length)return;const fp=typeof GM!=='undefined'&&GM.started&&typeof VIEW!=='undefined'&&VIEW==='fp';if(!fp){ARTQ.fr=0;return}if(++ARTQ.fr<3)return;
+ const now=performance.now();if(now-ARTQ.t<120)return;ARTQ.t=now;let i=ARTQ.q.findIndex(e=>ARTQ.first.includes(e.key));if(i<0)i=0;const e=ARTQ.q.splice(i,1)[0];artGlbNow(e.key,e.cb)}
+{const p0=worldPost;worldPost=function(dt){p0(dt);try{artGlbPump()}catch(e){}}}
+function artGlbNow(key,cb){
  try{new THREE.GLTFLoader().parse(chrBytes(ASSET[key]),'',g=>{try{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;const m=n.material;if(m){m.envMapIntensity=.85;if(m.map)m.map.anisotropy=8}}});const bb=new THREE.Box3().setFromObject(g.scene);cb(g.scene,bb);ART.glb[key]='ok'}catch(e){ART.glb[key]='err';console.warn('art glb',key,e)}},e=>{ART.glb[key]='err';console.warn('art glb',key,e)})}catch(e){ART.glb[key]='err';console.warn('art glb',key,e)}}
 /* put a clone of a loaded GLB at (x,y,z): height h (m), yaw ry, base on y */
 function artPlace(src,bb,h,x,y,z,ry,parent){const s=h/(bb.max.y-bb.min.y),w=new THREE.Group(),o=src.clone();o.scale.setScalar(s);o.position.set(-(bb.min.x+bb.max.x)/2*s,-bb.min.y*s,-(bb.min.z+bb.max.z)/2*s);w.add(o);w.position.set(x,y,z);w.rotation.y=ry||0;(parent||scene).add(w);return w}
@@ -7892,6 +7928,16 @@ function artEnv3(){const W=(k,f)=>{if(typeof ASSET!=='undefined'&&ASSET[k])artGl
  /* warehouse: one IBC by the rack end */
  W('prop_ibc',(src,bb)=>{const r=artFit(src,bb,1.15,1.2,-9.1,11.55,1,0,scene);artBlock(0,-9.1-r.d/2,11.55-r.w/2,-9.1+r.d/2,11.55+r.w/2)})}
 {const wi=worldInit;worldInit=function(){wi();try{artEnv3()}catch(e){console.warn('art env3',e)}}}
+/* Audio contract (bio-audio): 'equip:near' {id,kind,x,y,z,near} for equipment that hums without process state.
+   near:true within 10 m of the player, near:false beyond 14 m (hysteresis), one event per transition, stable ids.
+   Later art modules register with artEquipNear(id,kind,x,y,z). */
+const EQN={L:[],t:0};function artEquipNear(id,kind,x,y,z){if(!EQN.L.some(e=>e.id===id))EQN.L.push({id,kind,x,y,z,on:false})}
+function artEquipTick(){if(!window.BIO||!BIO.emit||typeof PL==='undefined')return;const now=performance.now();if(now-EQN.t<250)return;EQN.t=now;const py=PL.y+(PL.eye||1.6);
+ for(const e of EQN.L){const d=Math.hypot(e.x-PL.x,e.y-py,e.z-PL.z),on=e.on?d<=14:d<10;if(on!==e.on){e.on=on;try{BIO.emit('equip:near',{id:e.id,kind:e.kind,x:e.x,y:e.y,z:e.z,near:on})}catch(er){}}}}
+{const p0=worldPost,i0=worldInit;worldPost=function(dt){p0(dt);try{artEquipTick()}catch(e){}};worldInit=function(){i0();try{
+ artEquipNear('leitwarte-pc','pc',7.7,1.0,9.6);artEquipNear('lab-hood','hood',2.3,1.6,9.4);artEquipNear('lab-hplc','pc',.75,1.1,11.6)}catch(e){}}}
+/* thermosiphon level glass follows E[id].sealL (geometry in scene.js reactorM) */
+{const p0=worldPost;worldPost=function(dt){p0(dt);try{if(window.ARTP&&ARTP.seal&&typeof E!=='undefined')for(const id in ARTP.seal){const S=ARTP.seal[id],L=Math.max(0,Math.min(100,(E[id]&&E[id].sealL!=null)?E[id].sealL:70)),hh=Math.max(.002,S.h*L/100);if(S.l!==hh){S.l=hh;S.liq.scale.y=hh;S.liq.position.y=S.y0+hh/2}}}catch(e){}}}
 
 /* ---------- procedural changing room (no external assets, no spend) ----------
    Industrial changing area of a chemical API plant: powder-coated locker bank with sloped top, louvres, number plates and
@@ -8137,7 +8183,8 @@ function spogBuild(){const L=W3.props.spogLegacy;
  SPOG.qaLight=(c,i)=>{if(typeof ART_AREA!=='undefined'&&ART_AREA.spog){if(c!=null)ART_AREA.spog[0]=c;if(i!=null)ART_AREA.spog[1]=i}return ART_AREA.spog.slice()}}
 /* door: eased 0.4 s swing while the PSA card is open; contents follow what is worn */
 function spogTick(dt){const c=document.getElementById('card'),open=!!(SPOG.want&&c&&!c.hidden&&c.querySelector('.lock'));if(SPOG.want&&c&&c.hidden)SPOG.want=false;
- const tg=open?1:0;if(SPOG.k!==tg){SPOG.k=tg>SPOG.k?Math.min(1,SPOG.k+dt/.4):Math.max(0,SPOG.k-dt/.4);const k=SPOG.k,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;SPOG.door.rotation.y=e*SPOG.ang}
+ const tg=open?1:0;if(SPOG.k!==tg&&(SPOG.k===0||SPOG.k===1)&&window.BIO&&BIO.emit){const q=SPOG.door.getWorldPosition(new THREE.Vector3());try{BIO.emit('anim:locker',{id:'25',state:tg?'open':'close',x:+q.x.toFixed(2),y:+q.y.toFixed(2),z:+q.z.toFixed(2)})}catch(e){}}/* Audio: once per door move start */
+ if(SPOG.k!==tg){SPOG.k=tg>SPOG.k?Math.min(1,SPOG.k+dt/.4):Math.max(0,SPOG.k-dt/.4);const k=SPOG.k,e=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;SPOG.door.rotation.y=e*SPOG.ang}
  const vis=SPOG.k>0;if(SPOG.inside.visible!==vis)SPOG.inside.visible=vis;if(vis&&typeof FLD!=='undefined'&&FLD.ppe)for(const k in SPOG.items)SPOG.items[k].visible=!FLD.ppe[k]}
 {const c0=cardPPE;cardPPE=function(){SPOG.want=true;return c0.apply(this,arguments)}}
 {const c0=closeCard;closeCard=function(){SPOG.want=false;return c0.apply(this,arguments)}}
