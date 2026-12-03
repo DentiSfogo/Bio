@@ -14,7 +14,7 @@ function card(o){const c=$('#card');c.innerHTML=`<div class="cbox ${o.wide?'wide
  $('#cx').onclick=()=>{closeCard();if(o.onClose)o.onClose()};$$('#card [data-cb]').forEach(el=>el.onclick=()=>{const b=o.btns[+el.dataset.cb];const r=b.fn?b.fn():null;if(typeof r==='string'){toast(r);return}if(!b.keep)closeCard()});if(o.after)o.after();if(SIM.speed>1)setSpeed(.1667)}
 function closeCard(){$('#card').hidden=true;$('#card').innerHTML=''}
 const gmBlocked=()=>!$('#card').hidden||!$('#dlg').hidden||!$('#modal').hidden||!$('#brdoc').hidden;
-function gmEsc(){if(ISP.st==='ask'&&ISP.q&&!$('#card').hidden&&$('#cx')?.hidden)return;if(PL.sg){sightOut();return}if(!$('#dlg').hidden){const b=$('#dno');if(b)b.click();return}if(!$('#card').hidden){closeCard();return}if(!$('#brdoc').hidden){$('#brdoc').hidden=true;return}if($('#app').classList.contains('dcs-on'))dcsClose()}
+function gmEsc(){if(typeof hxCancel==='function'&&hxCancel('esc'))return;if(ISP.st==='ask'&&ISP.q&&!$('#card').hidden&&$('#cx')?.hidden)return;if(PL.sg){sightOut();return}if(!$('#dlg').hidden){const b=$('#dno');if(b)b.click();return}if(!$('#card').hidden){closeCard();return}if(!$('#brdoc').hidden){$('#brdoc').hidden=true;return}if($('#app').classList.contains('dcs-on')){dcsClose();return}if($('#app').classList.contains('tab-on'))gmTablet(false)}
 const factsT=F2=>'<table class="facts">'+F2.map(f=>`<tr><td>${esc(t(f[0]))}</td><td>${esc(f[1])}</td></tr>`).join('')+'</table>';
 const guided=()=>MODE==='guided';
 
@@ -42,6 +42,8 @@ function gmVerb(id){const k=id.split(':')[0],a=id.slice(k.length+1);return t(k==
 
 /* ---------- uso dei punti interattivi ---------- */
 function gmUse(id){const k=id.split(':')[0],a=id.slice(k.length+1);if(typeof sfx==='function')sfx('click');
+ /* valvole a leva e pinze di terra si manovrano a mano (sim/hands.js): un tocco non le commuta */
+ if((k==='mv'||k==='gnd')&&typeof hxHint==='function'&&hxHint(id))return;
  if(k==='mv'){mvSet(a,!mvOpen(a));if(typeof sfx==='function')sfx('valve');return}
  if(k==='gnd'){gndSet(a,!FLD.gnd[a]);return}
  if(k==='lift'){card({title:t('Montacarichi'),sub:t('Scegli il piano'),body:'',btns:[0,1,2,3].map(f=>({l:FLOORN[f],c:f===PL.fl?'':'pri',fn:()=>liftRide(f)}))});return}

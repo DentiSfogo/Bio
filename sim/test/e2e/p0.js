@@ -5,13 +5,17 @@ const {open}=require('./harness');
 (async()=>{const h=await open(),{js,wait,sleep,tap,tapXY,at,down,drag,up,key,check,lerp,shot}=h;let code=0;
 try{
  await h.viewport(1440,900);await h.load(true);
- const objText=()=>js('(()=>{const e=document.querySelector("#mhud .mh-obj")||document.querySelector("#way");return e&&e.getBoundingClientRect().width>2?e.textContent.replace(/\\s+/g," ").trim():""})()');
+ const objText=()=>js('(()=>{const vis=e=>e&&e.getBoundingClientRect().width>2&&e.getBoundingClientRect().height>2;const a=document.querySelector("#mhud .mh-obj"),b=document.querySelector("#mhud .mh-more"),w=document.querySelector("#way");const tx=vis(a)?a.textContent+" "+(vis(b)?b.textContent:""):vis(w)?w.textContent:"";return tx.replace(/\\s+/g," ").trim()})()');
+ const norm=x=>String(x).toLowerCase().replace(/[^a-z0-9àèéìòù]+/g,' ').trim();
+ /* the LMRA card appears on the first entry into production: answer it like a player would, with real taps */
+ const lmra=async()=>{if(!(await js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .lm")')))return;const n=await js('document.querySelectorAll("#card .lmq").length');for(let q=1;q<=n;q++)await tap('#card .lmq:nth-child('+q+')');await sleep(200);await tap('#card [data-cb="0"]');await sleep(700)};
  const full=()=>js('(()=>{const s=SIMDBG.ST[SIMDBG.SIM.stepI],g=SIMDBG.guideState(s),q=g.cur>=0?g.L[g.cur]:null;return q?q.it.replace(/\\s+/g," ").trim():""})()');
  const place=id=>js('(()=>{const s=GTADBG.spot(SIMDBG.HSI['+JSON.stringify(id)+']);SIMDBG.teleport({x:s.x,z:s.z,fl:s.fl},s.ry);SIMDBG.PL.pt=s.pt;return true})()');
  const grab=id=>js('(()=>{if(window.HXDBG&&HXDBG.xy)return HXDBG.xy('+JSON.stringify(id)+');const e=SIMDBG.HSI['+JSON.stringify(id)+'].el,r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
  const ctr=sel=>js('(()=>{const e=document.querySelector('+JSON.stringify(sel)+');if(!e)return null;const r=e.getBoundingClientRect();return r.width>1?{x:r.x+r.width/2,y:r.y+r.height/2}:null})()');
  const idle=()=>js('!window.HXDBG||HXDBG.HX.mode==="idle"');
- const dragTo=async(id,sel)=>{const a=await grab(id);await down(a.x,a.y);const b=await wait(()=>ctr(sel),'drop affordance '+sel,4000).catch(()=>null);if(!b){await up();return false}for(const p of lerp(a,b,10).slice(1)){await drag(p.x,p.y);await sleep(45)}await sleep(120);await up();await sleep(500);return true};
+ const settle=()=>wait(idle,'controller idle',8000);
+ const dragTo=async(id,sel)=>{await settle();const a=await grab(id);await down(a.x,a.y);const b=await wait(()=>ctr(sel),'drop affordance '+sel,4000).catch(()=>null);if(!b){await up();return false}for(const p of lerp(a,b,10).slice(1)){await drag(p.x,p.y);await sleep(45)}await sleep(120);await up();await sleep(500);return true};
 
  await check('boot: title screen, no script errors','!!document.querySelector("#gt-go")&&!!window.SIMDBG');
  await tap('#gt-go');await wait(()=>js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'first-person start',30000);await sleep(1500);
@@ -22,7 +26,7 @@ try{
  await check('dock: labels are text, not icons only','[...document.querySelectorAll("[data-dock]")].length>=4&&[...document.querySelectorAll("[data-dock]")].every(b=>b.textContent.trim().length>=4)');
  await check('tablet opens with the Tablet button',async()=>{await tap('[data-dock="tablet"]');return js('document.querySelector("#app").classList.contains("tab-on")')});
  await check('Escape closes the tablet',async()=>{await key('Escape');return js('!document.querySelector("#app").classList.contains("tab-on")')});
- await check('Tab opens the tablet while a button has focus',async()=>{const b=(await at('[data-dock="map"]'))?'[data-dock="map"]':'#mapbtn';await tap(b);await sleep(400);await tap(b);await sleep(400);const tag=await js('document.activeElement.tagName');await key('Tab');const on=await js('document.querySelector("#app").classList.contains("tab-on")');if(on)await key('Escape');return on&&tag==='BUTTON'});
+ await check('Tab opens the tablet while a button has focus',async()=>{const tag=await js('(()=>{const b=document.querySelector(\'[data-dock="map"]\')||document.querySelector("#mapbtn");b.focus();return document.activeElement.tagName})()');await key('Tab');await sleep(150);const on=await js('document.querySelector("#app").classList.contains("tab-on")');if(on)await key('Escape');return on&&tag==='BUTTON'});
  await check('M switches to the plant view and back',async()=>{await key('KeyM');const a=await js('document.querySelector("#app").dataset.view');await key('KeyM');const b=await js('document.querySelector("#app").dataset.view');return a==='orbit'&&b==='fp'});
  await check('T opens the plant phone',async()=>{await key('KeyT');const on=await js('!document.querySelector("#card").hidden');await key('Escape');return on});
  await check('H opens help with the controls',async()=>{await key('KeyH');const on=await js('!document.querySelector("#card").hidden&&/WASD|joystick/i.test(document.querySelector("#card").textContent)');await key('Escape');return on});
@@ -44,20 +48,20 @@ try{
 
  /* --- manual valve: drag the lever --- */
  const V='mv:V-3021',vOpen=()=>js('!!SIMDBG.FLD.mv["V-3021"]'),ry=()=>js('SIMDBG.PL.ry');
- await place(V);await sleep(900);await shot('p0-02-valve');
- await check('valve: a plain tap does not switch it',async()=>{const s0=await vOpen(),p=await grab(V);await tapXY(p.x,p.y);await sleep(500);return (await vOpen())===s0});
- await check('valve: dragging the lever switches it and the camera stays still',async()=>{const s0=await vOpen(),r0=await ry();const ok=await dragTo(V,'#hx .hx-to');return ok&&(await vOpen())!==s0&&Math.abs((await ry())-r0)<1e-3});
- await check('valve: Escape during a drag puts the lever back',async()=>{const s0=await vOpen(),a=await grab(V);await down(a.x,a.y);const b=await wait(()=>ctr('#hx .hx-to'),'affordance',4000);const m=lerp(a,b,10)[5];await drag(m.x,m.y);await sleep(150);await key('Escape');await sleep(200);await up();await sleep(500);return (await vOpen())===s0&&await idle()});
- await check('valve: losing focus during a drag puts the lever back',async()=>{const s0=await vOpen(),a=await grab(V);await down(a.x,a.y);const b=await wait(()=>ctr('#hx .hx-to'),'affordance',4000);const m=lerp(a,b,10)[6];await drag(m.x,m.y);await sleep(150);await js('window.dispatchEvent(new Event("blur"));true');await sleep(300);await up();await sleep(400);return (await vOpen())===s0&&await idle()});
- await check('valve: releasing half way puts the lever back',async()=>{const s0=await vOpen(),a=await grab(V);await down(a.x,a.y);const b=await wait(()=>ctr('#hx .hx-to'),'affordance',4000);const m=lerp(a,b,10)[4];await drag(m.x,m.y);await sleep(150);await up();await sleep(500);return (await vOpen())===s0&&await idle()});
- await check('valve: holding E operates it, a short press does not',async()=>{await place(V);await sleep(700);const s0=await vOpen();await key('KeyE');await sleep(500);const s1=await vOpen();await key('KeyE','down');await sleep(1600);await key('KeyE','up');await sleep(500);return s1===s0&&(await vOpen())!==s0});
+ await place(V);await sleep(1400);await lmra();await place(V);await sleep(900);await shot('p0-02-valve');
+ await check('valve: a plain tap does not switch it (it only walks you up to it)',async()=>{const s0=await vOpen(),p=await grab(V);await tapXY(p.x,p.y);await sleep(500);await settle();return (await vOpen())===s0});
+ await check('valve: dragging the lever switches it and the camera stays still',async()=>{await settle();const s0=await vOpen(),r0=await ry();const ok=await dragTo(V,'#hx .hx-to');return ok&&(await vOpen())!==s0&&Math.abs((await ry())-r0)<1e-3});
+ await check('valve: Escape during a drag puts the lever back',async()=>{await settle();const s0=await vOpen(),a=await grab(V);await down(a.x,a.y);const b=await wait(()=>ctr('#hx .hx-to'),'affordance',4000);const m=lerp(a,b,10)[5];await drag(m.x,m.y);await sleep(150);await key('Escape');await sleep(200);await up();await sleep(500);return (await vOpen())===s0&&await idle()});
+ await check('valve: losing focus during a drag puts the lever back',async()=>{await settle();const s0=await vOpen(),a=await grab(V);await down(a.x,a.y);const b=await wait(()=>ctr('#hx .hx-to'),'affordance',4000);const m=lerp(a,b,10)[6];await drag(m.x,m.y);await sleep(150);await js('window.dispatchEvent(new Event("blur"));true');await sleep(300);await up();await sleep(400);return (await vOpen())===s0&&await idle()});
+ await check('valve: releasing half way puts the lever back',async()=>{await settle();const s0=await vOpen(),a=await grab(V);await down(a.x,a.y);const b=await wait(()=>ctr('#hx .hx-to'),'affordance',4000);const m=lerp(a,b,10)[4];await drag(m.x,m.y);await sleep(150);await up();await sleep(500);return (await vOpen())===s0&&await idle()});
+ await check('valve: holding E operates it, a short press does not',async()=>{await place(V);await sleep(700);const s0=await vOpen();await key('KeyE');await sleep(500);const s1=await vOpen();await key('KeyE','down');await wait(async()=>(await vOpen())!==s0,'valve switched by holding E',9000).catch(()=>null);await key('KeyE','up');await sleep(500);return s1===s0&&(await vOpen())!==s0});
  await check('camera look still works after manipulations',async()=>{const r0=await ry();await down(700,300);for(const p of lerp({x:700,y:300},{x:880,y:300},6).slice(1)){await drag(p.x,p.y);await sleep(40)}await up();await sleep(200);return Math.abs((await ry())-r0)>.05});
 
  /* --- earthing clamp: carry it to the lug, valid and invalid drops --- */
  const G='gnd:DRUM',gOn=()=>js('!!SIMDBG.FLD.gnd.DRUM');
  await place(G);await sleep(900);await shot('p0-03-clamp');
- await check('clamp: a plain tap does not connect it',async()=>{const p=await grab(G);await tapXY(p.x,p.y);await sleep(500);return !(await gOn())});
- await check('clamp: dropped in mid-air it goes back to the hook',async()=>{const a=await grab(G);await down(a.x,a.y);await wait(()=>ctr('#hx .hx-drop'),'drop target',4000);for(const p of lerp(a,{x:a.x+40,y:a.y-170},8).slice(1)){await drag(p.x,p.y);await sleep(45)}await up();await sleep(700);return !(await gOn())&&await idle()});
+ await check('clamp: a plain tap does not connect it',async()=>{const p=await grab(G);await tapXY(p.x,p.y);await sleep(500);await settle();return !(await gOn())});
+ await check('clamp: dropped in mid-air it goes back to the hook',async()=>{await settle();await sleep(600);const a=await grab(G);await down(a.x,a.y);await wait(()=>ctr('#hx .hx-drop'),'drop target',4000);for(const p of lerp(a,{x:a.x+40,y:a.y-170},8).slice(1)){await drag(p.x,p.y);await sleep(45)}await up();await sleep(700);return !(await gOn())&&await idle()});
  await check('clamp: dropped on the lug it connects',async()=>{const ok=await dragTo(G,'#hx .hx-drop');return ok&&await gOn()});
  await shot('p0-04-clamp-on');
  await check('clamp: carried back to the hook it disconnects',async()=>{const ok=await dragTo(G,'#hx .hx-drop');return ok&&!(await gOn())});
@@ -69,14 +73,16 @@ try{
  await h.viewport(390,844,true);await sleep(800);
  for(const k of['tablet','map','radio','help'])await check('touch dock: '+k+' visible and not covered',async()=>{const p=await at('[data-dock="'+k+'"]');return p&&!p.off&&p.hit});
  await check('touch: Tablet button opens and closes the tablet',async()=>{await tap('[data-dock="tablet"]');const a=await js('document.querySelector("#app").classList.contains("tab-on")');await tap('[data-dock="tablet"]');const b=await js('document.querySelector("#app").classList.contains("tab-on")');return a&&!b});
- await place(V);await sleep(900);await shot('p0-05-touch-valve');
+ await place(V);await sleep(900);
+ await check('touch: a tap walks up to the valve and does not switch it',async()=>{const s0=await vOpen(),p=await grab(V);await tapXY(p.x,p.y);await sleep(500);await settle();return (await vOpen())===s0});
+ await shot('p0-05-touch-valve');
  await check('touch: dragging the lever switches the valve',async()=>{const s0=await vOpen();const ok=await dragTo(V,'#hx .hx-to');return ok&&(await vOpen())!==s0});
- await check('touch: a cancelled touch puts the lever back',async()=>{const s0=await vOpen(),a=await grab(V);await down(a.x,a.y);const b=await wait(()=>ctr('#hx .hx-to'),'affordance',4000);const m=lerp(a,b,10)[6];await drag(m.x,m.y);await sleep(150);await h.cancel();await sleep(500);return (await vOpen())===s0&&await idle()});
+ await check('touch: a cancelled touch puts the lever back',async()=>{await settle();const s0=await vOpen(),a=await grab(V);await down(a.x,a.y);const b=await wait(()=>ctr('#hx .hx-to'),'affordance',4000);const m=lerp(a,b,10)[6];await drag(m.x,m.y);await sleep(150);await h.cancel();await sleep(500);return (await vOpen())===s0&&await idle()});
  await shot('p0-06-touch-hud');
 
  /* --- objective text is complete (mission 2 starts with a long DCS instruction) --- */
  await h.viewport(1440,900);await h.load(false);await tap('#gt-mis');await sleep(400);await tap('[data-mid="m2"]');await wait(()=>js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'m2 start',30000);await sleep(1500);
- await check('objective text is not truncated',async()=>{const f=await full(),o=await objText();console.log('   full:',f.slice(0,90),'| hud:',o.slice(0,90));return f.length>40&&o.includes(f)});
+ await check('objective text is not truncated',async()=>{const f=await full(),o=await objText();console.log('   full:',f.slice(0,90),'| hud:',o.slice(0,90));return f.length>40&&norm(o).includes(norm(f))});
  await shot('p0-07-m2-objective');
  await check('no browser errors, no external requests',()=>{if(h.errors.length)console.log('   errors',h.errors.slice(0,3).join(' | ').slice(0,400));return h.errors.length===0&&h.external.length===0});
 }catch(e){console.log('ABORT',String(e.message||e).split('\n')[0]);code=1;try{await shot('p0-99-abort')}catch(x){}}

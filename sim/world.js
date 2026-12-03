@@ -169,13 +169,13 @@ function buildMess(m){const g=new THREE.Group();g.position.set(m.x,FLY[m.fl],m.z
  else if(k==='fusto'){cy(.29,.29,.88,sm(0x2a5ea8,{roughness:.4,metalness:.3}),0,.44,0,g,22);cy(.27,.27,.02,sm(0xf4f2ea,{roughness:.9}),0,.86,0,g,22);const l=cy(.3,.3,.03,sm(0x2a5ea8,{roughness:.4,metalness:.3}),.5,.02,.2,g,22)}
  W3.mess[m.id]=g}
 function worldSync(dt){
- for(const k in W3.mv){const v=W3.mv[k],on=mvOpen(k),tg=(v.dir==='v'?Math.PI/2:0)+(on?0:Math.PI/2);v.a+=(tg-v.a)*Math.min(1,dt*10);v.lv.rotation.z=v.a}
- for(const k in W3.gnd){const g=W3.gnd[k],on=!!FLD.gnd[k],p=on?g.to:g.home;g.cl.position.lerp(p,Math.min(1,dt*8));g.ln.geometry.setFromPoints([g.a,g.cl.position]);g.ln.geometry.attributes.position.needsUpdate=true}
+ for(const k in W3.mv){const v=W3.mv[k];if(v.hold)continue;const on=mvOpen(k),tg=(v.dir==='v'?Math.PI/2:0)+(on?0:Math.PI/2);v.a+=(tg-v.a)*Math.min(1,dt*10);v.lv.rotation.z=v.a}
+ for(const k in W3.gnd){const g=W3.gnd[k];if(g.hold)continue;const on=!!FLD.gnd[k],p=on?g.to:g.home;g.cl.position.lerp(p,Math.min(1,dt*8));g.ln.geometry.setFromPoints([g.a,g.cl.position]);g.ln.geometry.attributes.position.needsUpdate=true}
  for(const m of FLD.mess){if(!W3.mess[m.id])buildMess(m);W3.mess[m.id].visible=!m.fixed}
  const P=W3.props;P.bagZ1.visible=!!FLD.flags.bagZ1&&!cartHas('crude')&&!(atSt('CS2','crude')||CHD.crude!=null);P.bagZ1k.visible=F.crudeKg>0;P.mis.visible=FLD.anom.lotMis==='PNP-2312'&&!(FLD.fix.lotMis&&FLD.fix.lotMis.st==='done');
  P.fpOnly.visible=VIEW==='fp';
  // carrello davanti all'operatore
- const heavy=cartHeavy();P.cart.visible=heavy&&VIEW==='fp'&&!PL.sg;if(heavy){const fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry);P.cart.position.set(PL.x+fx*.95,PL.y,PL.z+fz*.95);P.cart.rotation.y=PL.ry+Math.PI;
+ const heavy=cartHeavy();P.cart.visible=heavy&&VIEW==='fp'&&!PL.sg;if(heavy){const fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry);P.cart.position.set(PL.x+fx*.95,PL.y,PL.z+fz*.95);P.cart.rotation.y=PL.ry;/* maniglione dalla parte di chi spinge */
   const sig=FLD.cart.map(c=>c.kind+c.k+(c.lab?1:0)).join('|');if(sig!==P.cartSig){P.cartSig=sig;while(P.cartLoad.children.length)P.cartLoad.remove(P.cartLoad.children[0]);FLD.cart.filter(c=>c.kind!=='smp').forEach((c,i)=>{const col=c.kind==='crude'?0xf2f2ee:c.k==='cat'||c.k==='carb'?0x2b2b2b:c.kind==='lot'?0xe8e2cf:0x2d6fb4;const b=c.kind==='pes'?cy(.11,.11,.24,sm(col,{roughness:.5}),-.17+(i%3)*.17,.35,-.25+Math.floor(i/3)*.24,P.cartLoad,14):bx(.42,.16,.3,sm(col,{roughness:.9}),0,.31+i*.17,-.05,P.cartLoad);if(c.kind==='pes'&&c.lab)bx(.1,.08,.005,sm(0xffffff),-.17+(i%3)*.17,.37,-.14+Math.floor(i/3)*.24,P.cartLoad)})}}
  // materiali alle stazioni di carico
  if(FLD.on){const vis=(st,k,c)=>{if(st&&st.o[k])st.o[k].visible=c};vis(MFX.ST1,'pNP',!!atSt('CS1','pNP')&&CHD.pNP==null);vis(MFX.ST1,'cat',!!atSt('CS1','cat')&&CHD.cat==null);vis(MFX.ST2,'crude',!!atSt('CS2','crude')&&CHD.crude==null);vis(MFX.ST2,'dit',!!atSt('CS2','dit')&&CHD.dit==null);vis(MFX.ST2,'carb',!!atSt('CS2','carb')&&CHD.carb==null);vis(MFX.ST3,'seed',!!atSt('R3','seed')&&!(CHD.seed>0));
@@ -191,11 +191,11 @@ const hsPos=h=>{const d=h.dyn?h.dyn():null;return d?{x:d.x,y:d.y,z:d.z}:h};
 
 /* ---------- comandi ---------- */
 function worldInput(){const cv=$('#c');let drag=null;
- addEventListener('keydown',e=>{const tg=e.target;if(tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)))return;if(gmBlocked()){if(e.code==='Escape')gmEsc();return}
-  if(e.code==='Tab'&&e.target===document.body&&!e.shiftKey){e.preventDefault();gmTablet();return}if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)hsUse();return}if(e.code==='KeyM'){setView(VIEW==='fp'?'orbit':'fp');return}if(e.code==='KeyT'&&!e.repeat){gmPhone();return}if(e.code==='Escape'){gmEsc();return}
+ addEventListener('keydown',e=>{const tg=e.target;if(tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)))return;if(typeof hxKey==='function'&&hxKey(e))return;if(gmBlocked()){if(e.code==='Escape')gmEsc();return}
+  if(e.code==='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&typeof gmTabKey==='function'&&gmTabKey(e))return;if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)hsUse();return}if(e.code==='KeyM'){setView(VIEW==='fp'?'orbit':'fp');return}if(e.code==='KeyT'&&!e.repeat){gmPhone();return}if(e.code==='KeyH'&&!e.repeat&&typeof gmHelp==='function'){gmHelp();return}if(e.code==='Escape'){gmEsc();return}
   if(/^(Key[WASD]|Arrow|Shift)/.test(e.code)){KEYS[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()}});
- addEventListener('keyup',e=>{delete KEYS[e.code]});addEventListener('blur',()=>{for(const k in KEYS)delete KEYS[k]});
- cv.addEventListener('pointerdown',e=>{if(VIEW!=='fp')return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+ addEventListener('keyup',e=>{delete KEYS[e.code];if(typeof hxKeyUp==='function')hxKeyUp(e)});addEventListener('blur',()=>{for(const k in KEYS)delete KEYS[k]});
+ cv.addEventListener('pointerdown',e=>{if(VIEW!=='fp')return;if(typeof hxDown==='function'&&hxDown(e))return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
  cv.addEventListener('pointermove',e=>{if(!drag||VIEW!=='fp')return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);const k=e.pointerType==='touch'?.006:.0042;PL.ry-=dx*k;PL.pt=clamp(PL.pt-dy*k,-1.25,1.25)});
  const up=()=>{drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{if(VIEW==='fp')e.preventDefault()},{passive:false});
@@ -239,7 +239,7 @@ function hsTick(){const el=$('#hsl');if(VIEW!=='fp'||PL.sg){W3.foc=null;$('#prom
  const todo=typeof gmTodoHS==='function'?gmTodoHS():{};
  for(const h of HS){let m=h.el;const q=hsPos(h),dy=q.y-(PL.y+PL.eye),dx=q.x-PL.x,dz=q.z-PL.z,d=Math.hypot(dx,dz),near=Math.abs(q.y-PL.y-1.2)<2.6&&d<11&&hsVisible(h),isWay=W3.way===h.id;
   if(!near&&!isWay){if(m)m.style.display='none';continue}
-  if(!m){m=h.el=document.createElement('button');m.className='hsm';m.innerHTML=`<i><svg viewBox="0 0 24 24">${ICON[h.ic]||ICON.eye}</svg></i><span></span>`;m.onclick=e=>{e.stopPropagation();if(W3.foc===h||hsReach(h))gmUse(h.id);else if(!hsGo(h))toast(t('Avvicinati per usarlo'))};el.appendChild(m)}
+  if(!m){m=h.el=document.createElement('button');m.className='hsm';m.innerHTML=`<i><svg viewBox="0 0 24 24">${ICON[h.ic]||ICON.eye}</svg></i><span></span>`;m.onclick=e=>{e.stopPropagation();if(W3.foc===h||hsReach(h))gmUse(h.id);else if(!hsGo(h))toast(t('Avvicinati per usarlo'))};if(typeof hxMarker==='function')hxMarker(h,m);el.appendChild(m)}
   p.set(q.x,q.y,q.z).project(cam);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1||!near){m.style.display='none';continue}
   m.style.display='';m.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*hh}px) translate(-14px,-50%)`;const far=d>4.6;m.classList.toggle('far',far);m.classList.toggle('todo',!!todo[h.id]||isWay);m.classList.toggle('npc',!!h.npc);
   if(!far){const sp=m.lastChild,tx=h.lbl();if(sp.textContent!==tx)sp.textContent=tx}

@@ -464,6 +464,78 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 .gt-aum{margin:8px 0 0;min-height:0;color:#fff;font:500 12.5px/1.4 Archivo,system-ui,sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.7);text-align:center}
 .au-k{font:500 11px/1.4 ui-monospace,Menlo,monospace;color:#7a848d;word-break:break-word}
 
+/* ---------- mani: guida alla manovra (leva, pinza, carico) ---------- */
+#hx{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+#hx>*{position:absolute;left:0;top:0;will-change:transform}
+#hx .hx-ln{width:100%;height:100%;overflow:visible}
+#hx .hx-ln path{fill:none;stroke:#ffd23a;stroke-width:3;stroke-dasharray:3 9;stroke-linecap:round;opacity:.85;filter:drop-shadow(0 1px 2px #000a)}
+#hx.ok .hx-ln path{stroke:#4be08a}
+#hx .hx-ring{width:0;height:0}
+#hx .hx-ring::before{content:"";position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;background:conic-gradient(#ffd23a calc(var(--p,0)*360deg),#fff3 0);-webkit-mask:radial-gradient(circle,#0000 19px,#000 20px);mask:radial-gradient(circle,#0000 19px,#000 20px);filter:drop-shadow(0 1px 3px #000a)}
+#hx.ok .hx-ring::before{background:conic-gradient(#4be08a calc(var(--p,0)*360deg),#fff3 0)}
+#hx .hx-to,#hx .hx-drop{width:46px;height:46px;margin:-23px 0 0 -23px}
+#hx.pre .hx-to,#hx.pre .hx-drop,#hx.pre .hx-ln,#hx.pre .hx-tip{display:none!important}
+#hx .hx-to i,#hx .hx-drop i{position:absolute;left:0;top:0;box-sizing:border-box;width:46px;height:46px;border-radius:50%;border:3px dashed #ffd23a;background:#ffd23a22;box-shadow:0 0 0 2px #0007,0 0 18px #ffd23a88;animation:hxp 1.1s ease-in-out infinite}
+#hx.ok .hx-to i,#hx.ok .hx-drop i{border-style:solid;border-color:#4be08a;background:#4be08a33;box-shadow:0 0 0 2px #0007,0 0 22px #4be08a;animation:none}
+#hx .hx-to span,#hx .hx-drop span{position:absolute;left:-67px;top:51px;width:180px;text-align:center;font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.08em;color:#fff;text-shadow:0 1px 3px #000,0 0 8px #000}
+#hx .hx-tip{left:50%;top:auto;bottom:calc(118px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:min(86vw,440px);padding:8px 14px;border-radius:999px;background:#10151cdd;border:1px solid #ffffff30;color:#fff;font:700 13px/1.25 system-ui,sans-serif;text-align:center;white-space:nowrap}
+#hx.ok .hx-tip{background:#0f3d25ee;border-color:#4be08a}
+@keyframes hxp{0%,100%{transform:scale(1)}50%{transform:scale(1.14)}}
+@media (prefers-reduced-motion:reduce){#hx .hx-to i,#hx .hx-drop i{animation:none}}
+.hsm.man{cursor:grab}
+
+/* ---------- HUD di missione: un solo obiettivo, dove, come, a che punto ---------- */
+#way,#fieldprogress,#shift-radio,#tabbtn,#phone,#mapbtn{display:none!important}
+#mhud{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:5;width:min(580px,calc(100% - 300px));background:#10161ceb;color:#fff;border:1px solid #ffffff26;border-left:5px solid var(--acc);border-radius:14px;box-shadow:0 10px 30px #0006;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-family:Archivo,system-ui,sans-serif;overflow:hidden;transition:left .22s ease,box-shadow .3s}
+#mhud[hidden]{display:none}
+#mhud .mh-main{display:block;width:100%;text-align:left;background:none;border:0;color:inherit;font:inherit;padding:9px 14px 6px;cursor:pointer}
+#mhud .mh-main:focus-visible,#dock button:focus-visible,#mhud .mh-go:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+#mhud .mh-k{display:block;font:800 10.5px/1.2 Archivo,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}
+#mhud .mh-obj{display:block;font-weight:700;font-size:16px;line-height:1.25;margin-top:2px;text-wrap:balance}
+#mhud .mh-more{display:block;font-size:12.5px;line-height:1.35;color:#c9d3da;margin-top:4px}#mhud .mh-more[hidden]{display:none}
+#mhud .mh-row{display:flex;flex-wrap:wrap;gap:6px 8px;padding:2px 14px 8px}
+#mhud .mh-dest,#mhud .mh-ctl{display:inline-flex;align-items:center;gap:6px;min-height:26px;padding:3px 10px 3px 8px;border-radius:999px;font-weight:700;font-size:12.5px;line-height:1.2}
+#mhud .mh-dest{background:#ffffff1a;color:#fff}#mhud .mh-ctl{background:var(--acc);color:#171b1f}
+#mhud .mh-dest::before,#mhud .mh-ctl::before{content:"";width:14px;height:14px;flex:none;background:currentColor;-webkit-mask:var(--i) center/contain no-repeat;mask:var(--i) center/contain no-repeat}
+#mhud .mh-dest{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E")}
+#mhud .mh-ctl{--i:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 2.5a2 2 0 0 1 2 2V11l6.2 1.3A3 3 0 0 1 19.5 15.6l-.9 4.2A3 3 0 0 1 15.700 22H11a3 3 0 0 1-2.400-1.200L4.500 15a1.800 1.800 0 0 1 2.700-2.300L7 13V4.500a2 2 0 0 1 2-2z'/%3E%3C/svg%3E")}
+#mhud .mh-foot{display:flex;align-items:center;gap:10px;padding:6px 14px 8px;background:#0006;font-size:11.5px;color:#c9d3da;font-variant-numeric:tabular-nums}
+#mhud .mh-prog{flex:none;white-space:nowrap}#mhud .mh-bar{flex:1;min-width:30px;height:5px;border-radius:3px;background:#ffffff26;overflow:hidden}#mhud .mh-bar b{display:block;height:100%;background:#98d1b4;border-radius:3px;transition:width .4s}
+#mhud .mh-go{flex:none;min-height:30px;padding:4px 12px;border-radius:999px;border:0;background:#fff;color:#171b1f;font:800 12px Archivo,system-ui,sans-serif;cursor:pointer}#mhud .mh-go[hidden]{display:none}
+#mhud .mh-tip{margin:0;padding:7px 14px;background:#3a2f0a;color:#ffe8a3;font-size:12.5px;line-height:1.3}#mhud .mh-tip[hidden]{display:none}
+#mhud[data-st="1"],#mhud[data-st="2"],#mhud[data-st="3"]{box-shadow:0 0 0 2px var(--acc),0 10px 30px #0008}
+.app.tab-on #mhud{left:calc(50% + 200px);width:min(560px,calc(100% - 700px))}.app.dcs-on #mhud{left:calc(50% - 220px);width:min(560px,calc(100% - 760px))}.app.tab-on.dcs-on #mhud{left:50%;width:min(420px,calc(100% - 870px))}
+#toast{top:calc(var(--mhb,150px) + 12px)!important}
+/* ---------- dock: Tablet, Mappa, Radio, Aiuto sempre a portata, con il nome scritto ---------- */
+#dock{position:absolute;right:12px;top:66px;z-index:9;display:flex;flex-direction:column;gap:8px;transition:right .22s ease}#dock[hidden]{display:none}
+#dock button{position:relative;display:flex;align-items:center;gap:9px;min-width:132px;min-height:46px;padding:6px 44px 6px 11px;border-radius:13px;background:#10161ceb;color:#fff;border:1px solid #ffffff2e;font:700 14px Archivo,system-ui,sans-serif;text-align:left;cursor:pointer;box-shadow:0 6px 18px #0005;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#dock button:hover{border-color:var(--acc)}#dock svg{width:22px;height:22px;flex:none}#dock b{font-weight:700}
+#dock kbd{position:absolute;right:9px;top:50%;transform:translateY(-50%);font:700 10.5px/1 Archivo,system-ui,sans-serif;border:1px solid #ffffff59;border-radius:5px;padding:3px 5px;color:#dfe7ec;background:#ffffff14}
+#dock em{position:absolute;left:-6px;top:-6px;min-width:19px;height:19px;padding:0 4px;border-radius:10px;background:#e5484d;color:#fff;font:800 11px/19px system-ui,sans-serif;text-align:center}#dock em[hidden]{display:none}
+#dock button.on{background:var(--acc);color:#171b1f;border-color:var(--acc)}#dock button.on kbd{color:#171b1f;border-color:#171b1f66;background:none}
+#dock button.pulse{animation:dkp 1.5s ease-in-out infinite}@keyframes dkp{0%,100%{box-shadow:0 0 0 0 #ffd23a00,0 6px 18px #0005}50%{box-shadow:0 0 0 5px #ffd23a8c,0 6px 18px #0005}}
+.app.dcs-on #dock{right:456px}
+@media(pointer:coarse){#dock kbd{display:none}#dock button{padding-right:12px;min-width:0}}
+@media(max-width:700px){
+ #dock{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));top:56px;flex-direction:row;gap:6px}.app.dcs-on #dock{right:max(8px,env(safe-area-inset-right,0px))}
+ #dock button{flex:1 1 0;min-width:0;min-height:46px;flex-direction:column;justify-content:center;gap:1px;padding:4px 2px;font-size:12px;text-align:center;border-radius:12px}#dock svg{width:20px;height:20px}#dock kbd{display:none}
+ #mhud,.app.tab-on #mhud,.app.dcs-on #mhud,.app.tab-on.dcs-on #mhud{left:max(8px,env(safe-area-inset-left,0px));right:max(8px,env(safe-area-inset-right,0px));top:108px;width:auto;transform:none}
+ #mhud .mh-obj{font-size:15px}#mhud .mh-main{padding:8px 12px 5px}#mhud .mh-row{padding:2px 12px 7px}#mhud .mh-foot{padding:5px 12px 7px}#mhud .mh-prog{white-space:normal;flex:0 1 auto}
+ .app.tab-on #mhud .mh-row,.app.tab-on #mhud .mh-foot,.app.tab-on #mhud .mh-tip,.app.tab-on #mhud .mh-more,.app.dcs-on #mhud .mh-row,.app.dcs-on #mhud .mh-foot,.app.dcs-on #mhud .mh-tip,.app.dcs-on #mhud .mh-more{display:none}
+ .app.tab-on #mhud,.app.dcs-on #mhud{z-index:8}.app.tab-on #mhud .mh-obj,.app.dcs-on #mhud .mh-obj{font-size:13.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+ #brw,#side{top:calc(var(--mhb,170px) + 8px)!important}
+ #pa{top:calc(var(--mhb,200px) + 10px)!important}
+}
+@media(prefers-reduced-motion:reduce){#dock button.pulse{animation:none;box-shadow:0 0 0 3px #ffd23a8c}}
+/* scheda Aiuto */
+.hp-now{background:#171b1f;color:#fff;border-radius:12px;padding:12px 14px;border-left:5px solid var(--acc)}.hp-now small{display:block;font:800 10.5px/1.2 Archivo,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}.hp-now b{display:block;font-size:16px;line-height:1.3;margin-top:3px}.hp-now p{margin:6px 0 0;font-size:13px;line-height:1.4;color:#d5dde3}
+.hp-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.hp-meta span{background:#ffffff1f;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700}
+.hp-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:6px 22px;margin-top:12px}.hp-cols h4,.hp-out h4{margin:6px 0 6px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.hp-keys{list-style:none;margin:0;padding:0;display:grid;gap:5px}.hp-keys li{display:grid;grid-template-columns:104px 1fr;gap:10px;align-items:center;font-size:13px;line-height:1.3}
+.hp-keys .hk{display:flex;gap:3px;flex-wrap:wrap;align-items:center;font-size:11.5px;color:var(--mute)}.hp-keys kbd{display:inline-block;min-width:22px;text-align:center;padding:3px 6px;border-radius:6px;background:#171b1f;color:#fff;font:700 11.5px/1.1 Archivo,system-ui,sans-serif}
+.hp-keys i{display:inline-block;width:30px;height:30px;border-radius:50%;border:2px solid #171b1f;position:relative}.hp-keys i.hj::after{content:"";position:absolute;inset:8px;border-radius:50%;background:#171b1f}.hp-keys i.hd::after{content:"↔";position:absolute;inset:0;display:grid;place-items:center;font-weight:800}.hp-keys i.hu{background:var(--acc)}.hp-keys i.hg{border-style:dashed}.hp-keys i.hg::after{content:"✥";position:absolute;inset:0;display:grid;place-items:center;font-weight:800}.hp-keys i.hb{border-radius:8px}.hp-keys i.hb::after{content:"☰";position:absolute;inset:0;display:grid;place-items:center;font-weight:800}
+.hp-out{margin-top:12px}.hp-out p{margin:0;font-size:13px;line-height:1.4;color:var(--mute)}
+
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
 .lock{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
@@ -8328,7 +8400,7 @@ const WHY={
  J6:['QA rilascia il lotto solo con un batch record completo e verificato.','QA gibt die Charge nur mit vollständigem und geprüftem Batch Record frei.']};
 /* passaggi completi di una riga: specifici + generici (controlli, attese, campioni, firme) */
 function guideOf(s){let L=(GD[s.id]||[]).slice();
- if(typeof FLD!=='undefined'&&FLD.on){const f=FTASK[s.id]||{},fq=q=>({it:q.it,get de(){return t(q.it)},ok:q.ok,a:q.hs?'hs:'+q.hs:null,fld:1});
+ if(typeof FLD!=='undefined'&&FLD.on){const f=FTASK[s.id]||{},fq=q=>({it:q.it,get de(){return t(q.it)},ok:q.ok,a:q.hs?'hs:'+q.hs:null,fld:1,live:q.live});
   L=f.skipGD?[]:L.filter(q=>!q.a||!/^(charge:(pNP|cat|dit|crude|carb|seed)|weigh:|hood|vready|drums|qc)/.test(q.a)).map(q=>q.a&&q.a.startsWith('sel:')?Q(`Apri l’HMI di ${q.eq}: dal pannello locale accanto all’apparecchio oppure dalla stazione DCS in sala controllo`,`HMI von ${q.eq} öffnen: am Vor-Ort-Panel neben dem Apparat oder an der DCS-Station in der Leitwarte`,()=>selEq===q.eq&&canOperate(q.eq)&&$('#app').classList.contains('dcs-on'),'hs:pan:'+q.eq,q.eq):q);
   L=[...(f.pre||[]).map(fq),...L,...(f.post||[]).map(fq)];
   if(s.chk)L.push(Q('Le voci dell’elenco si spuntano quando fai il controllo sul posto; quelle che restano le spunti tu (N/A solo con giustificazione)','Die Punkte der Liste werden abgehakt, wenn du die Kontrolle vor Ort machst; die übrigen hakst du selbst ab (N/A nur mit Begründung)',()=>s.ck.every(Boolean)));
@@ -8344,7 +8416,12 @@ function guideOf(s){let L=(GD[s.id]||[]).slice();
  L.push(Q('Quando tutti i pallini sono verdi premi “Firma operatore”','Wenn alle Punkte grün sind, „Visum Operator“ drücken',()=>!!s.op1||s.done,'sgO'));
  if(s.ver)L.push(Q('La seconda persona controlla e firma con “Verifica 2ª persona”','Die zweite Person kontrolliert und visiert mit „Kontrolle 2. Person“',()=>s.done,'sgV'));
  return L}
-function guideState(s){const L=guideOf(s);s.gdn=s.gdn||[];let cur=-1;L.forEach((q,i)=>{if(q.ok){if(!s.gdn[i]&&q.ok())s.gdn[i]=true}else s.gdn[i]=true});cur=L.findIndex((q,i)=>!s.gdn[i]);return {L,cur}}
+/* Un passo fatto resta fatto, tranne i prerequisiti di sicurezza reversibili (DPI, pinza di terra, posizione di una
+   valvola manuale): finché sulla riga resta un lavoro sul campo ancora da fare, se li togli la guida torna lì.
+   A lavoro finito (per esempio dopo il travaso) scollegare la pinza o cambiare DPI non riapre il passo. */
+function guideState(s){const L=guideOf(s);s.gdn=s.gdn||[];let cur=-1;L.forEach((q,i)=>{if(q.ok){if(!s.gdn[i]&&q.ok())s.gdn[i]=true}else s.gdn[i]=true});
+ if(!s.done&&!s.op1)L.forEach((q,i)=>{if(q.live&&s.gdn[i]&&!q.ok()&&L.some((r,j)=>j>i&&r.fld&&!r.live&&!s.gdn[j]))s.gdn[i]=false});
+ cur=L.findIndex((q,i)=>!s.gdn[i]);return {L,cur}}
 /* concetti chiave: spiegati la prima volta che servono */
 const CONC={
  quar:['Quarantena, rilasciato, respinto','Ogni lotto che arriva in magazzino riceve l’etichetta gialla QUARANTENA. QA lo campiona, il laboratorio lo analizza secondo la specifica e controlla il certificato del fornitore. Solo quando tutto è conforme QA mette lo stato RILASCIATO (etichetta verde) nel sistema. Finché il periodo di quarantena non è chiuso il materiale non si può pesare né usare, anche se sembra identico. RESPINTO (rosso) = non conforme, va reso o distrutto. Dopo la data di ritest il lotto è bloccato finché non viene rianalizzato. Nel simulatore il sistema blocca i lotti non rilasciati: in 3D li vedi nella gabbia gialla del magazzino.',
@@ -8616,9 +8693,11 @@ function fieldTick(dt,rdt){if(!FLD.on)return;smpTick(dt);fixTick(dt);op2Tick(rdt
 
 /* ---------- compiti sul campo per ogni riga del batch record ---------- */
 const FT=(it,ok,hs,chk)=>({it,ok,hs,chk,fld:1});
-const ftPPE=set=>FT(set==='base'?_('Indossa i DPI di base nello spogliatoio'):set==='polveri'?_('Indossa la semimaschera FFP3 (armadietto DPI nello spogliatoio)'):_('Indossa visiera, guanti chimici e grembiule (armadietto DPI nello spogliatoio)'),()=>ppeHas(set),'ppe');
-const ftMV=(k,on,where)=>FT(on?tf(_('Apri la valvola manuale {0} · {1}'),k,t(MV[k].n)):tf(_('Controlla che {0} sia chiusa · {1}'),k,t(MV[k].n)),()=>mvOpen(k)===on,'mv:'+k);
-const ftGnd=k=>FT(tf(_('Collega la pinza di terra · {0}'),t(GND[k])),()=>!!FLD.gnd[k],'gnd:'+k);
+/* prerequisiti di sicurezza reversibili (DPI, messa a terra, posizione di una valvola): si ricontrollano sempre */
+const FTL=(it,ok,hs,chk)=>({it,ok,hs,chk,fld:1,live:1});
+const ftPPE=set=>FTL(set==='base'?_('Indossa i DPI di base nello spogliatoio'):set==='polveri'?_('Indossa la semimaschera FFP3 (armadietto DPI nello spogliatoio)'):_('Indossa visiera, guanti chimici e grembiule (armadietto DPI nello spogliatoio)'),()=>ppeHas(set),'ppe');
+const ftMV=(k,on,where)=>FTL(on?tf(_('Apri la valvola manuale {0} · {1}'),k,t(MV[k].n)):tf(_('Controlla che {0} sia chiusa · {1}'),k,t(MV[k].n)),()=>mvOpen(k)===on,'mv:'+k);
+const ftGnd=k=>FTL(tf(_('Collega la pinza di terra · {0}'),t(GND[k])),()=>!!FLD.gnd[k],'gnd:'+k);
 const ftObs=id=>FT(OBS[id].q,()=>!!FLD.obs[id],'sg:'+OBS[id].eq);
 const ftSmp=id=>[FT(tf(_('Preleva il campione al punto di prelievo di {0} ed etichettalo'),SMPAT[id]),()=>FLD.smp.some(x=>x.step===id&&x.lab&&!x.rej)||id==='J3'&&!!F.qc,'smp:'+SMPAT[id]),FT(_('Porta il campione al laboratorio IPC (piano terra)'),()=>FLD.smp.some(x=>x.step===id&&(x.st==='lab'||x.st==='done')&&!x.rej)||id==='J3'&&!!F.qc,'lab')];
 const FTASK={
@@ -9342,7 +9421,7 @@ function card(o){const c=$('#card');c.innerHTML=`<div class="cbox ${o.wide?'wide
  $('#cx').onclick=()=>{closeCard();if(o.onClose)o.onClose()};$$('#card [data-cb]').forEach(el=>el.onclick=()=>{const b=o.btns[+el.dataset.cb];const r=b.fn?b.fn():null;if(typeof r==='string'){toast(r);return}if(!b.keep)closeCard()});if(o.after)o.after();if(SIM.speed>1)setSpeed(.1667)}
 function closeCard(){$('#card').hidden=true;$('#card').innerHTML=''}
 const gmBlocked=()=>!$('#card').hidden||!$('#dlg').hidden||!$('#modal').hidden||!$('#brdoc').hidden;
-function gmEsc(){if(ISP.st==='ask'&&ISP.q&&!$('#card').hidden&&$('#cx')?.hidden)return;if(PL.sg){sightOut();return}if(!$('#dlg').hidden){const b=$('#dno');if(b)b.click();return}if(!$('#card').hidden){closeCard();return}if(!$('#brdoc').hidden){$('#brdoc').hidden=true;return}if($('#app').classList.contains('dcs-on'))dcsClose()}
+function gmEsc(){if(typeof hxCancel==='function'&&hxCancel('esc'))return;if(ISP.st==='ask'&&ISP.q&&!$('#card').hidden&&$('#cx')?.hidden)return;if(PL.sg){sightOut();return}if(!$('#dlg').hidden){const b=$('#dno');if(b)b.click();return}if(!$('#card').hidden){closeCard();return}if(!$('#brdoc').hidden){$('#brdoc').hidden=true;return}if($('#app').classList.contains('dcs-on')){dcsClose();return}if($('#app').classList.contains('tab-on'))gmTablet(false)}
 const factsT=F2=>'<table class="facts">'+F2.map(f=>`<tr><td>${esc(t(f[0]))}</td><td>${esc(f[1])}</td></tr>`).join('')+'</table>';
 const guided=()=>MODE==='guided';
 
@@ -9370,6 +9449,8 @@ function gmVerb(id){const k=id.split(':')[0],a=id.slice(k.length+1);return t(k==
 
 /* ---------- uso dei punti interattivi ---------- */
 function gmUse(id){const k=id.split(':')[0],a=id.slice(k.length+1);if(typeof sfx==='function')sfx('click');
+ /* valvole a leva e pinze di terra si manovrano a mano (sim/hands.js): un tocco non le commuta */
+ if((k==='mv'||k==='gnd')&&typeof hxHint==='function'&&hxHint(id))return;
  if(k==='mv'){mvSet(a,!mvOpen(a));if(typeof sfx==='function')sfx('valve');return}
  if(k==='gnd'){gndSet(a,!FLD.gnd[a]);return}
  if(k==='lift'){card({title:t('Montacarichi'),sub:t('Scegli il piano'),body:'',btns:[0,1,2,3].map(f=>({l:FLOORN[f],c:f===PL.fl?'':'pri',fn:()=>liftRide(f)}))});return}
@@ -10243,13 +10324,13 @@ function buildMess(m){const g=new THREE.Group();g.position.set(m.x,FLY[m.fl],m.z
  else if(k==='fusto'){cy(.29,.29,.88,sm(0x2a5ea8,{roughness:.4,metalness:.3}),0,.44,0,g,22);cy(.27,.27,.02,sm(0xf4f2ea,{roughness:.9}),0,.86,0,g,22);const l=cy(.3,.3,.03,sm(0x2a5ea8,{roughness:.4,metalness:.3}),.5,.02,.2,g,22)}
  W3.mess[m.id]=g}
 function worldSync(dt){
- for(const k in W3.mv){const v=W3.mv[k],on=mvOpen(k),tg=(v.dir==='v'?Math.PI/2:0)+(on?0:Math.PI/2);v.a+=(tg-v.a)*Math.min(1,dt*10);v.lv.rotation.z=v.a}
- for(const k in W3.gnd){const g=W3.gnd[k],on=!!FLD.gnd[k],p=on?g.to:g.home;g.cl.position.lerp(p,Math.min(1,dt*8));g.ln.geometry.setFromPoints([g.a,g.cl.position]);g.ln.geometry.attributes.position.needsUpdate=true}
+ for(const k in W3.mv){const v=W3.mv[k];if(v.hold)continue;const on=mvOpen(k),tg=(v.dir==='v'?Math.PI/2:0)+(on?0:Math.PI/2);v.a+=(tg-v.a)*Math.min(1,dt*10);v.lv.rotation.z=v.a}
+ for(const k in W3.gnd){const g=W3.gnd[k];if(g.hold)continue;const on=!!FLD.gnd[k],p=on?g.to:g.home;g.cl.position.lerp(p,Math.min(1,dt*8));g.ln.geometry.setFromPoints([g.a,g.cl.position]);g.ln.geometry.attributes.position.needsUpdate=true}
  for(const m of FLD.mess){if(!W3.mess[m.id])buildMess(m);W3.mess[m.id].visible=!m.fixed}
  const P=W3.props;P.bagZ1.visible=!!FLD.flags.bagZ1&&!cartHas('crude')&&!(atSt('CS2','crude')||CHD.crude!=null);P.bagZ1k.visible=F.crudeKg>0;P.mis.visible=FLD.anom.lotMis==='PNP-2312'&&!(FLD.fix.lotMis&&FLD.fix.lotMis.st==='done');
  P.fpOnly.visible=VIEW==='fp';
  // carrello davanti all'operatore
- const heavy=cartHeavy();P.cart.visible=heavy&&VIEW==='fp'&&!PL.sg;if(heavy){const fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry);P.cart.position.set(PL.x+fx*.95,PL.y,PL.z+fz*.95);P.cart.rotation.y=PL.ry+Math.PI;
+ const heavy=cartHeavy();P.cart.visible=heavy&&VIEW==='fp'&&!PL.sg;if(heavy){const fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry);P.cart.position.set(PL.x+fx*.95,PL.y,PL.z+fz*.95);P.cart.rotation.y=PL.ry;/* maniglione dalla parte di chi spinge */
   const sig=FLD.cart.map(c=>c.kind+c.k+(c.lab?1:0)).join('|');if(sig!==P.cartSig){P.cartSig=sig;while(P.cartLoad.children.length)P.cartLoad.remove(P.cartLoad.children[0]);FLD.cart.filter(c=>c.kind!=='smp').forEach((c,i)=>{const col=c.kind==='crude'?0xf2f2ee:c.k==='cat'||c.k==='carb'?0x2b2b2b:c.kind==='lot'?0xe8e2cf:0x2d6fb4;const b=c.kind==='pes'?cy(.11,.11,.24,sm(col,{roughness:.5}),-.17+(i%3)*.17,.35,-.25+Math.floor(i/3)*.24,P.cartLoad,14):bx(.42,.16,.3,sm(col,{roughness:.9}),0,.31+i*.17,-.05,P.cartLoad);if(c.kind==='pes'&&c.lab)bx(.1,.08,.005,sm(0xffffff),-.17+(i%3)*.17,.37,-.14+Math.floor(i/3)*.24,P.cartLoad)})}}
  // materiali alle stazioni di carico
  if(FLD.on){const vis=(st,k,c)=>{if(st&&st.o[k])st.o[k].visible=c};vis(MFX.ST1,'pNP',!!atSt('CS1','pNP')&&CHD.pNP==null);vis(MFX.ST1,'cat',!!atSt('CS1','cat')&&CHD.cat==null);vis(MFX.ST2,'crude',!!atSt('CS2','crude')&&CHD.crude==null);vis(MFX.ST2,'dit',!!atSt('CS2','dit')&&CHD.dit==null);vis(MFX.ST2,'carb',!!atSt('CS2','carb')&&CHD.carb==null);vis(MFX.ST3,'seed',!!atSt('R3','seed')&&!(CHD.seed>0));
@@ -10265,11 +10346,11 @@ const hsPos=h=>{const d=h.dyn?h.dyn():null;return d?{x:d.x,y:d.y,z:d.z}:h};
 
 /* ---------- comandi ---------- */
 function worldInput(){const cv=$('#c');let drag=null;
- addEventListener('keydown',e=>{const tg=e.target;if(tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)))return;if(gmBlocked()){if(e.code==='Escape')gmEsc();return}
-  if(e.code==='Tab'&&e.target===document.body&&!e.shiftKey){e.preventDefault();gmTablet();return}if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)hsUse();return}if(e.code==='KeyM'){setView(VIEW==='fp'?'orbit':'fp');return}if(e.code==='KeyT'&&!e.repeat){gmPhone();return}if(e.code==='Escape'){gmEsc();return}
+ addEventListener('keydown',e=>{const tg=e.target;if(tg&&(/INPUT|TEXTAREA|SELECT/.test(tg.tagName)))return;if(typeof hxKey==='function'&&hxKey(e))return;if(gmBlocked()){if(e.code==='Escape')gmEsc();return}
+  if(e.code==='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&typeof gmTabKey==='function'&&gmTabKey(e))return;if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)hsUse();return}if(e.code==='KeyM'){setView(VIEW==='fp'?'orbit':'fp');return}if(e.code==='KeyT'&&!e.repeat){gmPhone();return}if(e.code==='KeyH'&&!e.repeat&&typeof gmHelp==='function'){gmHelp();return}if(e.code==='Escape'){gmEsc();return}
   if(/^(Key[WASD]|Arrow|Shift)/.test(e.code)){KEYS[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()}});
- addEventListener('keyup',e=>{delete KEYS[e.code]});addEventListener('blur',()=>{for(const k in KEYS)delete KEYS[k]});
- cv.addEventListener('pointerdown',e=>{if(VIEW!=='fp')return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+ addEventListener('keyup',e=>{delete KEYS[e.code];if(typeof hxKeyUp==='function')hxKeyUp(e)});addEventListener('blur',()=>{for(const k in KEYS)delete KEYS[k]});
+ cv.addEventListener('pointerdown',e=>{if(VIEW!=='fp')return;if(typeof hxDown==='function'&&hxDown(e))return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
  cv.addEventListener('pointermove',e=>{if(!drag||VIEW!=='fp')return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);const k=e.pointerType==='touch'?.006:.0042;PL.ry-=dx*k;PL.pt=clamp(PL.pt-dy*k,-1.25,1.25)});
  const up=()=>{drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{if(VIEW==='fp')e.preventDefault()},{passive:false});
@@ -10313,7 +10394,7 @@ function hsTick(){const el=$('#hsl');if(VIEW!=='fp'||PL.sg){W3.foc=null;$('#prom
  const todo=typeof gmTodoHS==='function'?gmTodoHS():{};
  for(const h of HS){let m=h.el;const q=hsPos(h),dy=q.y-(PL.y+PL.eye),dx=q.x-PL.x,dz=q.z-PL.z,d=Math.hypot(dx,dz),near=Math.abs(q.y-PL.y-1.2)<2.6&&d<11&&hsVisible(h),isWay=W3.way===h.id;
   if(!near&&!isWay){if(m)m.style.display='none';continue}
-  if(!m){m=h.el=document.createElement('button');m.className='hsm';m.innerHTML=`<i><svg viewBox="0 0 24 24">${ICON[h.ic]||ICON.eye}</svg></i><span></span>`;m.onclick=e=>{e.stopPropagation();if(W3.foc===h||hsReach(h))gmUse(h.id);else if(!hsGo(h))toast(t('Avvicinati per usarlo'))};el.appendChild(m)}
+  if(!m){m=h.el=document.createElement('button');m.className='hsm';m.innerHTML=`<i><svg viewBox="0 0 24 24">${ICON[h.ic]||ICON.eye}</svg></i><span></span>`;m.onclick=e=>{e.stopPropagation();if(W3.foc===h||hsReach(h))gmUse(h.id);else if(!hsGo(h))toast(t('Avvicinati per usarlo'))};if(typeof hxMarker==='function')hxMarker(h,m);el.appendChild(m)}
   p.set(q.x,q.y,q.z).project(cam);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1||!near){m.style.display='none';continue}
   m.style.display='';m.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*hh}px) translate(-14px,-50%)`;const far=d>4.6;m.classList.toggle('far',far);m.classList.toggle('todo',!!todo[h.id]||isWay);m.classList.toggle('npc',!!h.npc);
   if(!far){const sp=m.lastChild,tx=h.lbl();if(sp.textContent!==tx)sp.textContent=tx}
@@ -11253,14 +11334,48 @@ function navBuild(){const s=new THREE.Shape();s.moveTo(0,.2);s.lineTo(.2,-.04);s
  const tx=new THREE.CanvasTexture(cv);NV.beam=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,3.2,28,1,true),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false}));NV.beam.renderOrder=6;NV.beam.visible=false;scene.add(NV.beam);
  NV.ring=new THREE.Mesh(new THREE.RingGeometry(.4,.52,40),new THREE.MeshBasicMaterial({color:0xffd21a,transparent:true,opacity:.9,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));NV.ring.rotation.x=-Math.PI/2;NV.ring.renderOrder=5;NV.ring.visible=false;scene.add(NV.ring);
  NV.m=new THREE.Matrix4();NV.q=new THREE.Quaternion();NV.e=new THREE.Euler(0,0,0,'YXZ');NV.v=new THREE.Vector3();NV.s=new THREE.Vector3(1,1,1)}
-/* dove porta la scia: l'obiettivo, oppure il montacarichi del piano se il carrello è pesante e c'è da cambiare piano */
-function navGoal(){const h=W3.way?HSI[W3.way]:null;if(!h)return null;const q=hsPos(h);if(h.fl!==PL.fl&&typeof cartHeavy==='function'&&cartHeavy()){const l=HSI['lift:'+PL.fl];if(l){const p=hsPos(l);return {x:p.x,z:p.z,fl:PL.fl,bx:p.x,bz:p.z}}}
- /* ci si ferma un passo prima dell'oggetto, dalla parte calpestabile */
- const c=collide(q.x,q.z,h.fl);return {x:c[0],z:c[1],fl:h.fl,bx:q.x,bz:q.z}}
-function navPath(){const g=navGoal();if(!g){NV.pts=[];NV.len=0;return}let R;const me={x:PL.x,z:PL.z,fl:PL.fl,y:FLY[PL.fl]},near=g.fl===PL.fl&&(Math.hypot(g.x-PL.x,g.z-PL.z)<4.5||(PL.fl===0&&typeof roomOf==='function'&&roomOf(me)===roomOf(g)&&roomOf(me)!=='prod'));
- if(near)R=[me,{x:g.x,z:g.z,fl:g.fl,y:FLY[g.fl]}];else try{R=[{x:PL.x,z:PL.z,fl:PL.fl,y:FLY[PL.fl]},...route({x:PL.x,z:PL.z,fl:PL.fl},g)]}catch(e){R=[{x:PL.x,z:PL.z,fl:PL.fl,y:FLY[PL.fl]},{x:g.x,z:g.z,fl:g.fl,y:FLY[g.fl]}]}
+/* ---------- percorsi validi: griglia di calpestabilità presa dalle stesse collisioni del giocatore ----------
+   Niente più linee rette «a occhio»: ogni tratto della scia è controllato contro collide(); dove la retta è
+   sbarrata si cerca la strada sulla griglia (A*) e poi la si raddrizza solo dove c'è visuale libera. */
+const NG={s:.25,g:[]};
+function navFree(x,z,fl){const c=collide(x,z,fl);return Math.abs(c[0]-x)<.02&&Math.abs(c[1]-z)<.02}
+function navClear(a,b,fl){const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(d/.12));for(let k=0;k<=n;k++){const x=a.x+(b.x-a.x)*k/n,z=a.z+(b.z-a.z)*k/n,c=collide(x,z,fl);if(Math.hypot(c[0]-x,c[1]-z)>.05)return false}return true}
+function navGrid(fl){if(NG.g[fl])return NG.g[fl];const b=NAV[fl].b,s=NG.s,x0=b[0]+.3,z0=b[2]+.3,w=Math.floor((b[1]-b[0]-.6)/s)+1,h=Math.floor((b[3]-b[2]-.6)/s)+1,f=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)f[j*w+i]=navFree(x0+i*s,z0+j*s,fl)?1:0;return NG.g[fl]={x0,z0,w,h,f}}
+function navCell(G,x,z){const s=NG.s,ci=clamp(Math.round((x-G.x0)/s),0,G.w-1),cj=clamp(Math.round((z-G.z0)/s),0,G.h-1);if(G.f[cj*G.w+ci])return cj*G.w+ci;let best=-1,bd=1e9;for(let r=1;r<=6&&best<0;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){const i=ci+di,j=cj+dj;if(i<0||j<0||i>=G.w||j>=G.h||!G.f[j*G.w+i])continue;const d=Math.hypot(G.x0+i*s-x,G.z0+j*s-z);if(d<bd){bd=d;best=j*G.w+i}}return best}
+function navAstar(a,b,fl){const G=navGrid(fl),s=NG.s,S=navCell(G,a.x,a.z),T=navCell(G,b.x,b.z);if(S<0||T<0)return null;const W=G.w,N=W*G.h,gs=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),open=[S],inO=new Uint8Array(N),done=new Uint8Array(N),ti=T%W,tj=(T-ti)/W,hh=k=>{const i=k%W,j=(k-i)/W,dx=Math.abs(i-ti),dz=Math.abs(j-tj);return (Math.max(dx,dz)+.414*Math.min(dx,dz))};gs[S]=0;inO[S]=1;
+ let guard=0;while(open.length&&guard++<60000){let bi=0,bf=1e9;for(let q=0;q<open.length;q++){const f=gs[open[q]]+hh(open[q]);if(f<bf){bf=f;bi=q}}const k=open.splice(bi,1)[0];inO[k]=0;if(k===T)break;done[k]=1;const i=k%W,j=(k-i)/W;
+  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=W||nj>=G.h)continue;const nk=nj*W+ni;if(!G.f[nk]||done[nk])continue;if(di&&dj&&(!G.f[j*W+ni]||!G.f[nj*W+i]))continue;const c=gs[k]+(di&&dj?1.414:1);if(c<gs[nk]){gs[nk]=c;from[nk]=k;if(!inO[nk]){inO[nk]=1;open.push(nk)}}}}
+ if(from[T]<0&&S!==T)return null;const P=[];for(let k=T;k>=0;k=from[k]){P.push({x:G.x0+(k%W)*s,z:G.z0+Math.floor(k/W)*s});if(k===S)break}P.reverse();
+ /* raddrizza: salta i punti intermedi finché la visuale è libera */
+ const pts=[{x:a.x,z:a.z},...P,{x:b.x,z:b.z}],out=[pts[0]];let i=0;while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!navClear(pts[i],pts[j],fl))j--;out.push(pts[j]);i=j}return out}
+/* un tratto sullo stesso piano, sempre percorribile: retta se libera, altrimenti griglia */
+function navLeg(a,b,fl){if(navClear(a,b,fl))return [{x:a.x,z:a.z},{x:b.x,z:b.z}];return navAstar(a,b,fl)}
+/* dove porta la scia: il punto libero da cui l'oggetto si usa, oppure il montacarichi del piano se il carrello è pesante */
+function navGoal(){const h=W3.way?HSI[W3.way]:null;if(!h)return null;const q=hsPos(h);if(h.fl!==PL.fl&&typeof cartHeavy==='function'&&cartHeavy()){const l=HSI['lift:'+PL.fl];if(l){const p=hsPos(l),sp=hsSpot(l);return {x:sp.x,z:sp.z,fl:PL.fl,bx:p.x,bz:p.z}}}
+ const sp=hsSpot(h);return {x:sp.x,z:sp.z,fl:h.fl,bx:q.x,bz:q.z}}
+/* percorso completo da un punto a una meta: ogni tratto in piano è validato, le scale restano quelle di route() */
+function navCompute(from,g){const Y=f=>FLY[f],R=[{x:from.x,z:from.z,fl:from.fl,y:Y(from.fl)}];let ok=true;
+ const leg=(a,b,fl)=>{const L=navLeg(a,b,fl);if(!L){ok=false;R.push({x:b.x,z:b.z,fl,y:Y(fl)});return}for(const p of L.slice(1))R.push({x:p.x,z:p.z,fl,y:Y(fl)})};
+ if(g.fl===from.fl){leg(from,g,g.fl);return {R,ok}}
+ let W;try{W=route({x:from.x,z:from.z,fl:from.fl},g)}catch(e){W=null}if(!W||!W.length){R.push({x:g.x,z:g.z,fl:g.fl,y:Y(g.fl)});return {R,ok:false}}
+ /* di route() si tengono solo le rampe (tratti che cambiano piano); in mezzo si cammina sulla griglia */
+ let cur={x:from.x,z:from.z,fl:from.fl};for(let i=0;i<W.length;i++){const p=W[i];if(p.fl!==cur.fl){const prev=i?W[i-1]:cur;if(prev.fl===cur.fl&&(Math.abs(prev.x-cur.x)>.05||Math.abs(prev.z-cur.z)>.05)){const c=collide(prev.x,prev.z,cur.fl),near={x:c[0],z:c[1]};leg(cur,near,cur.fl);if(Math.hypot(near.x-prev.x,near.z-prev.z)>.05)R.push({x:prev.x,z:prev.z,fl:cur.fl,y:Y(cur.fl),st:1})/* imbocco della rampa: non è pavimento */}R.push({x:p.x,z:p.z,fl:p.fl,y:Y(p.fl),st:1});cur={x:p.x,z:p.z,fl:p.fl};const c2=collide(cur.x,cur.z,cur.fl);if(Math.hypot(c2[0]-cur.x,c2[1]-cur.z)>.05){/* in cima alla rampa: primo punto calpestabile */const nx=W[i+1];if(nx&&nx.fl===cur.fl){R.push({x:nx.x,z:nx.z,fl:nx.fl,y:Y(nx.fl),st:1});cur={x:nx.x,z:nx.z,fl:nx.fl};i++}}}}
+ leg(cur,g,g.fl);return {R,ok}}
+function navPath(){const g=navGoal();if(!g){NV.pts=[];NV.len=0;return}const R=navCompute({x:PL.x,z:PL.z,fl:PL.fl},g).R;
  /* punti cumulati lungo il percorso */
  const P=[];let L=0;for(let i=0;i<R.length;i++){if(i){const d=Math.hypot(R[i].x-R[i-1].x,R[i].z-R[i-1].z,R[i].y-R[i-1].y);if(d<.02)continue;L+=d}P.push({x:R[i].x,y:R[i].y,z:R[i].z,l:L})}NV.pts=P;NV.len=L;NV.goal=g}
+/* verifica di tutte le mete: da una griglia di punti di partenza, ogni tratto in piano deve essere libero e la
+   meta deve finire a portata dell'oggetto. Usata dal banco prova (nessun tratto sbarrato ammesso). */
+function navAudit(){const keep={x:PL.x,z:PL.z,fl:PL.fl,y:PL.y,ry:PL.ry,pt:PL.pt,st:PL.st},out={paths:0,blocked:0,far:0,ex:[]};
+ try{for(let fl=0;fl<4;fl++){const G=navGrid(fl),seen=new Uint8Array(G.w*G.h),A=fl?{x:HUBS[fl][0],z:HUBS[fl][1]}:{x:15.4,z:10.4},q=[navCell(G,A.x,A.z)],starts=[];if(q[0]>=0)seen[q[0]]=1;
+   /* punti di partenza: solo dove si può stare davvero, cioè raggiungibili a piedi dall'ingresso o dalla testa della scala */
+   while(q.length){const k=q.pop(),i=k%G.w,j=(k-i)/G.w;for(const [di,dj] of[[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=G.w||nj>=G.h)continue;const nk=nj*G.w+ni;if(G.f[nk]&&!seen[nk]){seen[nk]=1;q.push(nk)}}}
+   const st=fl?8:7;for(let j=1;j<G.h;j+=st)for(let i=1;i<G.w;i+=st)if(seen[j*G.w+i])starts.push({x:G.x0+i*NG.s,z:G.z0+j*NG.s,fl});out.starts=(out.starts||0)+starts.length;
+   for(const h of HS){if(h.dyn||h.npc)continue;for(const st of starts){if(st.fl!==h.fl&&(out.paths%7))continue;PL.x=st.x;PL.z=st.z;PL.fl=st.fl;PL.y=FLY[st.fl];PL.st=null;const sp=hsSpot(h),q=hsPos(h),g={x:sp.x,z:sp.z,fl:h.fl},r=navCompute(st,g);out.paths++;let bad=!r.ok;
+     for(let i=1;i<r.R.length&&!bad;i++){const a=r.R[i-1],c=r.R[i];if(a.fl!==c.fl||c.st||a.st&&!navFree(a.x,a.z,a.fl))continue;if(!navClear(a,c,c.fl))bad=true}
+     if(bad){out.blocked++;if(out.ex.length<8)out.ex.push(h.id+' ← '+st.x.toFixed(1)+','+st.z.toFixed(1)+' p'+st.fl)}
+     if(Math.hypot(g.x-q.x,g.z-q.z)>2.5){out.far++;if(out.ex.length<8)out.ex.push('lontano '+h.id)}}}}}
+ finally{Object.assign(PL,keep)}return out}
 function navTick(dt){if(!NV.mesh)return;NV.t+=dt;const on=GM.started&&!GM.over&&VIEW==='fp'&&!PL.sg&&W3.way&&HSI[W3.way];
  if(!on){NV.mesh.count=0;NV.beam.visible=NV.ring.visible=false;NV.sig='';return}
  const sig=W3.way+'|'+Math.round(PL.x*1.6)+'|'+Math.round(PL.z*1.6)+'|'+PL.fl+'|'+(typeof cartHeavy==='function'&&cartHeavy()?1:0);if(sig!==NV.sig){NV.sig=sig;navPath()}
@@ -11273,7 +11388,7 @@ function navTick(dt){if(!NV.mesh)return;NV.t+=dt;const on=GM.started&&!GM.over&&
  NV.beam.visible=same&&d>3.6;NV.beam.position.set(g.bx,y+1.6,g.bz);NV.beam.material.opacity=.55+.35*pu;
  NV.ring.visible=same&&d>2.6;NV.ring.position.set(g.x,y+.04,g.z);NV.ring.scale.setScalar(.85+.3*pu);NV.ring.material.opacity=.95-.45*pu}
 {const init0=worldInit,post0=worldPost;worldInit=function(){init0();try{navBuild()}catch(e){console.error('nav',e)}};worldPost=function(dt){post0(dt);try{navTick(dt||0)}catch(e){}}}
-window.NAVDBG={NV};
+window.NAVDBG={NV,audit:navAudit,navCompute,navClear,navFree};
 
 /* ================= RESA: COLORE, CONTRASTO, PAVIMENTO =================
    Stessa scena e stessi materiali fisici (HDRI di capannone, acciaio, calcestruzzo: tutto CC0), ma con una resa
@@ -11419,6 +11534,253 @@ function cpAudio(){const C=window.AudioContext||window.webkitAudioContext,st=()=
    $$('#card [data-au]').forEach(b=>b.onclick=()=>{const k=b.dataset.au;if(k==='pa')cpPA('Prova dell’altoparlante: questo è un annuncio di prova.','Lautsprechertest: dies ist eine Testdurchsage.',6000);else if(k==='vox'){if(!cpSpeak(acL('Prova voce. Uno, due, tre.','Stimmtest. Eins, zwei, drei.')))toast(acL('Voce non disponibile o spenta','Stimme nicht verfügbar oder aus'))}else{SFX.last[k]=0;sfx(k)}})}})}
 {const m0=gmMenuBtn;gmMenuBtn=function(){m0();const b=$('#m5');if(b)b.onclick=()=>{closeCard();cpAudio()}}}
 window.CORPDBG={cpRoute,cpTech,cpTitleAudio,CP,cpPA,cpLmra,cpAudio,cpUnlock,cpSpeak,CPS,PA_POOL};
+
+/* ================= LE MANI: UN SOLO CONTROLLER PER AFFERRARE, TRASCINARE, POSARE, ANNULLARE =================
+   Tutto ciò che in reparto si manovra a mano passa di qui, con mouse, dito o tastiera:
+     · leva di una valvola a sfera      → la afferri e la porti di un quarto di giro (trascini lungo l'arco)
+     · pinza di terra                   → la stacchi dal gancio, la porti sul morsetto dell'apparecchio e la lasci lì
+     · contenitore di materia prima     → lo prendi dal pallet, lo porti (cammini con il carico in mano) e lo posi sul carrello
+   Regole comuni:
+     · mentre tieni qualcosa la visuale non ruota e non cammini (tranne quando porti un carico);
+     · un rilascio fuori bersaglio, Esc, la perdita del focus o un tocco annullato riportano l'oggetto dov'era:
+       lo stato dell'impianto cambia SOLO a manovra completata, e sempre con le stesse funzioni di prima
+       (mvSet, gndSet, lotPick), così registro, batch record e interblocchi restano gli stessi;
+     · alla tastiera: guardi l'oggetto e tieni premuto E; se lasci prima, non succede niente.
+   Le braccia sono quelle del personaggio operatore (stesso modello dei colleghi, con i tuoi guanti), mosse con
+   una cinematica inversa a due ossa verso il punto di presa. */
+const HX={mode:'idle',pass:null,t0:0,m:null,via:'',ptr:null,p:0,x0:0,y0:0,px:0,py:0,st:null,sk:0,hand:0,eye:1.68,just:0,tk:0,ui:null,car:null,T:null,hint:0};
+const HXM={},HXA={ok:false,sig:'',g:null,root:null,B:{},rest:{},L:[],cax:[1,0,0,1]};
+const HXV={a:null,b:null,c:null,d:null,q:null,q2:null,q3:null,ray:null,m:null};
+function hxInit(){if(typeof THREE==='undefined')return;HXV.a=V3(0,0,0);HXV.b=V3(0,0,0);HXV.c=V3(0,0,0);HXV.d=V3(0,0,0);HXV.q=new THREE.Quaternion();HXV.q2=new THREE.Quaternion();HXV.q3=new THREE.Quaternion();HXV.ray=new THREE.Raycaster();HX.T=V3(0,0,0);
+ for(const k in W3.mv)if(HSI['mv:'+k])HXM['mv:'+k]={id:'mv:'+k,kind:'lever',k,v:W3.mv[k]};
+ for(const k in W3.gnd)if(HSI['gnd:'+k])HXM['gnd:'+k]={id:'gnd:'+k,kind:'clamp',k,g:W3.gnd[k]};
+ const u=document.createElement('div');u.id='hx';u.hidden=true;u.innerHTML='<svg class="hx-ln"><path/></svg><div class="hx-ring"></div><div class="hx-to"><i></i><span></span></div><div class="hx-drop"><i></i><span></span></div><div class="hx-tip"></div>';($('#stage')||document.body).appendChild(u);HX.ui=u;
+ addEventListener('pointermove',e=>{if(HX.mode==='manip'&&e.pointerId===HX.ptr){HX.px=e.clientX;HX.py=e.clientY;e.preventDefault()}},{passive:false});
+ const end=e=>{if(HX.mode==='manip'&&(HX.via==='ptr'||HX.via==='hold')&&e.pointerId===HX.ptr)hxEnd()};addEventListener('pointerup',end);
+ addEventListener('pointercancel',e=>{if(HX.mode==='manip'&&e.pointerId===HX.ptr)hxCancel('cancel')});
+ addEventListener('blur',()=>hxCancel('blur'));document.addEventListener('visibilitychange',()=>{if(document.hidden)hxCancel('hidden')});
+ const pr=$('#prompt');if(pr)pr.addEventListener('pointerdown',e=>{const f=W3.foc&&HXM[W3.foc.id];if(!f||HX.mode!=='idle')return;e.preventDefault();hxBegin(f,'hold',e)});}
+function hxSnd(k){try{if(typeof aPlay==='function'&&aPlay(k))return;if(typeof sfx==='function')sfx(k==='valve'?'valve':'click')}catch(e){}}
+/* punto di presa nel mondo */
+function hxGrab(m,out){out=out||V3(0,0,0);if(m.kind==='lever'){m.v.lv.updateWorldMatrix(true,false);return out.set(.26,0,0).applyMatrix4(m.v.lv.matrixWorld)}if(m.kind==='clamp')return out.copy(m.g.cl.position);return out.copy(m.pos)}
+function hxScr(v){const w=R3D.domElement.clientWidth,h=R3D.domElement.clientHeight,r=R3D.domElement.getBoundingClientRect(),p=HXV.d.copy(v).project(cam);return {x:r.left+(p.x+1)/2*w,y:r.top+(1-p.y)/2*h,z:p.z}}
+function hxNear(m){const p=hxGrab(m,HXV.a);return Math.hypot(p.x-PL.x,p.z-PL.z)<2.6&&Math.abs(p.y-PL.y-1.2)<2.6&&hsVisible(HSI[m.id])}
+function hxPick(x,y,touch){let best=null,bd=touch?54:40;for(const id in HXM){const m=HXM[id];if(!hxNear(m))continue;const s=hxScr(hxGrab(m,HXV.a));if(s.z>1)continue;const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=m}}return best}
+function hxFree(){return HX.mode==='idle'&&VIEW==='fp'&&GM.started&&!GM.over&&!gmBlocked()&&!PL.sg&&!PL.lift&&PL.st==null&&!$('#app').classList.contains('dcs-on')}
+/* ---- ingressi: tela, segnaposto, tastiera, pulsante d'azione ---- */
+function hxDown(e,id){if(HX.mode!=='idle')return VIEW==='fp';/* un secondo dito non gira la visuale mentre tieni qualcosa */if(!hxFree())return false;const m=id?HXM[id]:hxPick(e.clientX,e.clientY,e.pointerType==='touch');if(!m||!hxNear(m))return false;return hxBegin(m,'ptr',e)}
+function hxMarker(h,el){if(!HXM[h.id])return;el.classList.add('man');el.style.touchAction='none';el.addEventListener('pointerdown',e=>{if(hxDown(e,h.id)){e.preventDefault();e.stopPropagation()}})}
+function hxKey(e){if(HX.mode==='manip'){if(e.code==='Escape'){hxCancel('esc');e.preventDefault()}else if(/^(KeyE|Enter|Space|Tab)$/.test(e.code))e.preventDefault();return true}
+ if(HX.car){if(e.code==='Escape'){hxCarryCancel();e.preventDefault();return true}return false}
+ if((e.code==='KeyE'||e.code==='Enter'||e.code==='Space')&&!e.repeat&&hxFree()){const f=W3.foc&&HXM[W3.foc.id];if(f){e.preventDefault();hxBegin(f,'key',null);return true}}return false}
+function hxKeyUp(e){if(HX.mode==='manip'&&HX.via==='key'&&/^(KeyE|Enter|Space)$/.test(e.code))hxEnd()}
+/* un tocco senza trascinare: non commuta, mostra come si fa */
+function hxHint(id,quiet){const m=HXM[id];if(!m||HX.pass===id)return false;if(performance.now()-HX.just<700)return true;if(HX.mode==='idle'&&(quiet||HX.hint<performance.now())){HX.hint=performance.now()+2600;toast(m.kind==='lever'?acL('Afferra la leva e trascinala (o tieni premuto E)','Hebel greifen und ziehen (oder E gedrückt halten)'):acL('Prendi la pinza e portala sul morsetto (o tieni premuto E)','Zange nehmen und an die Erdungslasche bringen (oder E gedrückt halten)'));if(!quiet&&typeof sfx==='function')sfx('deny')}return true}
+/* ---- inizio, fine, annullamento ---- */
+/* prima di mettere le mani: gli stessi prerequisiti di ogni altro uso (DPI della SiFo, SiFo letta la prima volta) */
+function hxGate(id){try{const need=typeof sifoNeedFor==='function'?sifoNeedFor(id):[],miss=need.filter(st=>!ppeHas(st));if(miss.length||(typeof SIFOAT!=='undefined'&&SIFOAT[id]&&!SAF['seen:'+id]&&MODE!=='exam')){gmUse(id);return false}}catch(e){}return true}
+/* dove mettersi: a un braccio di distanza, guardando il punto di presa (accovacciati se è in basso) */
+function hxStance(m){const G=hxGrab(m,V3(0,0,0));if(m.kind==='clamp'){const on=!!FLD.gnd[m.k];G.lerp(on?m.g.home:m.g.to,.5)}let dx=PL.x-G.x,dz=PL.z-G.z,d=Math.hypot(dx,dz);if(d<.05){dx=Math.sin(PL.ry);dz=Math.cos(PL.ry);d=1}const want=m.kind==='clamp'?.72:.62,c=collide(G.x+dx/d*want,G.z+dz/d*want,PL.fl),S={x0:PL.x,z0:PL.z,x1:c[0],z1:c[1],ry0:PL.ry,pt0:PL.pt,e0:PL.eye,e1:clamp(G.y-PL.y+.28,.98,1.68),G,k:0};
+ let dr=Math.atan2(-(G.x-c[0]),-(G.z-c[1]))-PL.ry;while(dr>Math.PI)dr-=2*Math.PI;while(dr<-Math.PI)dr+=2*Math.PI;S.ry1=PL.ry+dr;return S}
+/* la mano ci arriva da qui senza muovere i piedi? (spalla destra → presa, e per la pinza anche → bersaglio) */
+function hxInReach(m){const N=HX.near;if(N&&N.id===m.id&&Math.hypot(PL.x-N.x,PL.z-N.z)<.3)return true;/* sei già nel punto migliore davanti all'oggetto */cam.updateMatrixWorld(true);const sh=hxCam(.19,-.31,.13),R=1.12,g=hxGrab(m,HXV.a);if(sh.distanceTo(g)>R)return false;if(m.kind==='clamp'){const on=!!FLD.gnd[m.k];if(sh.distanceTo(on?m.g.home:m.g.to)>R+.1)return false}return true}
+function hxBegin(m,via,e){if(!hxFree())return false;if(!hxGate(m.id))return true;HX.t0=performance.now();HX.m=m;HX.via=via;HX.p=0;HX.tk=0;HX.sk=0;HX.ptr=e?e.pointerId:null;HX.x0=HX.px=e?e.clientX:0;HX.y0=HX.py=e?e.clientY:0;const S=HX.st=hxStance(m);
+ /* con il puntatore la visuale non si muove MAI mentre trascini: se sei lontano, il primo tocco ti porta davanti all'oggetto e basta */
+ if(via==='ptr'){if(!hxInReach(m)){HX.mode='approach';return true}S.k=1}
+ HX.mode='manip';
+ if(m.kind==='lever'){const v=m.v,on=mvOpen(m.k);v.hold=true;m.a0=(v.dir==='v'?Math.PI/2:0)+(on?0:Math.PI/2);m.a1=(v.dir==='v'?Math.PI/2:0)+(on?Math.PI/2:0);m.to=!on}
+ else if(m.kind==='clamp'){const g=m.g,on=!!FLD.gnd[m.k];g.hold=true;m.from=(on?g.to:g.home).clone();m.dst=(on?g.home:g.to).clone();m.to=!on;m.len=Math.max(g.a.distanceTo(g.to),g.a.distanceTo(g.home))*1.12+.05;m.ok=false}
+ if(e&&e.target&&e.target.setPointerCapture)try{e.target.setPointerCapture(e.pointerId)}catch(x){}
+ hxArm();HX.ui.hidden=false;HX.ui.className=m.kind+(via==='ptr'?'':' auto');hxSnd('glove');return true}
+function hxMove(S,dt,T){S.k=Math.min(1,S.k+dt/T);const e=S.k*S.k*(3-2*S.k);PL.x=S.x0+(S.x1-S.x0)*e;PL.z=S.z0+(S.z1-S.z0)*e;PL.ry=S.ry0+(S.ry1-S.ry0)*e;PL.eye=S.e0+(S.e1-S.e0)*e;const want=clamp(Math.atan2(S.G.y-(PL.y+PL.eye),Math.max(.35,Math.hypot(S.G.x-PL.x,S.G.z-PL.z))),-1,.9);PL.pt=S.pt0+(want-S.pt0)*e;if(VIEW==='fp'){cam.position.set(PL.x,PL.y+PL.eye,PL.z);cam.rotation.set(PL.pt,PL.ry,0)}}
+function hxRelease(){const m=HX.m;if(m){if(m.v)m.v.hold=false;if(m.g)m.g.hold=false;if(HX.st)HX.near={id:m.id,eye:HX.st.k>=1&&HX.mode==='manip'&&HX.via!=='ptr'||HX.mode==='approach'?HX.st.e1:PL.eye,x:PL.x,z:PL.z}}HX.mode='idle';HX.m=null;HX.ptr=null;HX.just=performance.now();if(HX.ui)HX.ui.hidden=true}
+function hxCommit(){const m=HX.m;if(!m)return;if(m.kind==='lever'){m.v.a=m.a1;m.v.lv.rotation.z=m.a1}else if(m.kind==='clamp')m.g.cl.position.copy(m.dst);
+ /* lo stato cambia passando dalla stessa catena di ogni altra azione (SiFo, registro, audit trail, suono) */
+ HX.pass=m.id;try{gmUse(m.id)}finally{HX.pass=null}
+ try{if(navigator.vibrate)navigator.vibrate(18)}catch(e){}hxRelease()}
+function hxEnd(){if(HX.mode!=='manip')return;const m=HX.m;/* si decide sul punto dove hai lasciato, non sull'ultimo fotogramma disegnato */if(HX.via==='ptr')try{hxEval(0)}catch(e){}if(HX.mode!=='manip')return;if(m.kind==='lever'?HX.p>=.86:m.ok)hxCommit();else hxCancel('release')}
+function hxCancel(why){if(HX.mode==='approach'){if(why==='release'||why==='cancel')return false;hxRelease();return true}if(HX.mode!=='manip')return false;const m=HX.m,quick=why==='release'&&HX.p<.12&&performance.now()-HX.t0<420;hxRelease();/* leva e pinza tornano da sole: la sincronizzazione del mondo le riporta allo stato vero */
+ if(quick){HX.just=0;hxHint(m.id);HX.just=performance.now()}else hxSnd('tick');return true}
+/* ---- ogni fotogramma ---- */
+function hxTick(dt){if(!HX.ui)return;if(HX.mode==='manip'||HX.car)HX.hand+=(1-HX.hand)*Math.min(1,dt*9);
+ if(HX.mode==='approach'){const S=HX.st,m=HX.m;PL.lock=.2;PL.mv=0;hxMove(S,dt,.32);if(S.k>=1){hxRelease();HX.just=0;hxHint(m.id,1);HX.just=performance.now()}return}
+ if(HX.mode!=='manip'){const N=HX.near,eye=N&&Math.hypot(PL.x-N.x,PL.z-N.z)<.3?N.eye:1.68;if(N&&eye===1.68)HX.near=null;if(Math.abs(PL.eye-eye)>.002){PL.eye+=(eye-PL.eye)*Math.min(1,dt*5);if(Math.abs(PL.eye-eye)<=.002)PL.eye=eye}
+  HX.chk=(HX.chk||0)+dt;if(HX.chk>.4){HX.chk=0;if(typeof CHR!=='undefined'&&CHR.ok&&(!HXA.ok||HXA.sig!==chrSig()))hxArm()}
+  if(HX.car){hxCarryTick(dt);return}
+  /* carrello: due mani sul maniglione · gesti a tempo (campione, lettura, cappa): la mano va sul punto di lavoro */
+  let T=null,T2=null,want=0;const P=W3.props;
+  if(typeof cartHeavy==='function'&&cartHeavy()&&P&&P.cart&&P.cart.visible){P.cart.updateMatrixWorld(true);T=HX.T.set(-.2,1.0,.43).applyMatrix4(P.cart.matrixWorld);T2=HXV.c.set(.2,1.0,.43).applyMatrix4(P.cart.matrixWorld);want=1}
+  else{const j=typeof FXS!=='undefined'?FXS.job:null,h=j?HSI[j.id]:W3.foc,a=j?1:typeof FXS!=='undefined'?Math.sin(Math.min(1,FXS.act)*Math.PI):0;if(h&&a>.02){const q=hsPos(h);T=HX.T.set(q.x,q.y,q.z);if(j)T.y+=Math.sin(W3.t*9)*.012;want=a}}
+  HX.hand+=(want-HX.hand)*Math.min(1,dt*9);hxArmPose(dt,T,T2);return}
+ const S=HX.st;PL.lock=.2;PL.mv=0;if(S.k<1)hxMove(S,dt,.24);
+ hxEval(dt);if(HX.mode==='manip')hxArmPose(dt,HX.T)}
+/* avanzamento della manovra dal puntatore (o dal tempo, se tieni premuto): usata a ogni fotogramma e al rilascio */
+function hxEval(dt){const m=HX.m,S=HX.st;
+ const ready=S.k>=1;HX.ui.classList.toggle('pre',!ready);
+ const ui=HX.ui,auto=HX.via!=='ptr';if(auto&&ready)HX.sk=Math.min(1,HX.sk+dt/1.05);
+ if(m.kind==='lever'){const v=m.v,P=v.lv.parent;P.updateWorldMatrix(true,false);const A=hxScr(HXV.a.set(.26*Math.cos(m.a0),.26*Math.sin(m.a0),.15).applyMatrix4(P.matrixWorld)),B=hxScr(HXV.b.set(.26*Math.cos(m.a1),.26*Math.sin(m.a1),.15).applyMatrix4(P.matrixWorld));
+  let ux=B.x-A.x,uy=B.y-A.y,L=Math.hypot(ux,uy);if(L<24){ux=0;uy=m.to?-1:1;L=1}ux/=L;uy/=L;const trav=clamp(L,96,210);
+  HX.p=auto?HX.sk:ready?clamp(((HX.px-HX.x0)*ux+(HX.py-HX.y0)*uy)/trav,0,1):0;const p=HX.p,e=p*p*(3-2*p);v.a=m.a0+(m.a1-m.a0)*e;v.lv.rotation.z=v.a;
+  const tk=Math.floor(p*4);if(tk!==HX.tk){HX.tk=tk;hxSnd('tick')}
+  const tip=hxGrab(m,HX.T),ts=hxScr(tip),ox=auto?ts.x:HX.x0,oy=auto?ts.y:HX.y0,tx=auto?B.x:ox+ux*trav,ty=auto?B.y:oy+uy*trav;hxUI(ts,{x:tx,y:ty},null,p,p>=.86,m.to?acL('APRI','AUF'):acL('CHIUDI','ZU'),{x:ox,y:oy});
+  if(auto&&p>=1){hxCommit();return}}
+ else if(m.kind==='clamp'){const g=m.g;let P;
+  if(auto){const e=HX.sk*HX.sk*(3-2*HX.sk);P=HXV.b.copy(m.from).lerp(m.dst,e);P.y+=Math.sin(e*Math.PI)*.08;HX.p=HX.sk}
+  else{/* il punto del raggio del puntatore più vicino al tratto gancio→morsetto, entro la lunghezza del cavo */
+   const r=R3D.domElement.getBoundingClientRect();HXV.ray.setFromCamera({x:(HX.px-r.left)/r.width*2-1,y:-((HX.py-r.top)/r.height*2-1)},cam);const O=HXV.ray.ray.origin,D=HXV.ray.ray.direction,U=HXV.c.copy(m.dst).sub(m.from),w0=HXV.a.copy(O).sub(m.from),a=D.dot(D),b=D.dot(U),c2=U.dot(U),d0=D.dot(w0),e0=U.dot(w0),den=a*c2-b*b;let sc=den>1e-6?(b*e0-c2*d0)/den:O.distanceTo(m.from);sc=clamp(sc,.25,3.2);P=HXV.b.copy(D).multiplyScalar(sc).add(O);
+   const fromA=HXV.a.copy(P).sub(g.a),l=fromA.length();if(l>m.len)P.copy(g.a).add(fromA.multiplyScalar(m.len/l));P.y=Math.max(P.y,FLY[PL.fl]+.08);HX.p=clamp(1-P.distanceTo(m.dst)/Math.max(.05,m.from.distanceTo(m.dst)),0,1)}
+  g.cl.position.copy(P);g.ln.geometry.setFromPoints([g.a,g.cl.position]);g.ln.geometry.attributes.position.needsUpdate=true;HX.T.copy(P);
+  const ds=hxScr(m.dst),cs=hxScr(P);m.ok=P.distanceTo(m.dst)<.16||(!auto&&Math.hypot(ds.x-HX.px,ds.y-HX.py)<46);
+  hxUI(cs,null,ds,HX.p,m.ok,m.to?acL('MORSETTO DI TERRA','ERDUNGSLASCHE'):acL('GANCIO','HAKEN'),null);if(auto&&HX.sk>=1){m.ok=true;hxCommit();return}}}
+function hxUI(g,to,drop,p,ok,lbl,o){const u=HX.ui,r=($('#stage')||document.body).getBoundingClientRect(),S=(e,q)=>{e.style.transform=`translate(${q.x-r.left}px,${q.y-r.top}px)`},ring=u.children[1],t2=u.children[2],dp=u.children[3],tip=u.children[4],ln=u.firstChild.firstChild;
+ S(ring,g);ring.style.setProperty('--p',p);u.classList.toggle('ok',!!ok);
+ if(to){t2.style.display='';S(t2,to);t2.lastChild.textContent=lbl;dp.style.display='none';ln.setAttribute('d',`M${o.x-r.left} ${o.y-r.top}L${to.x-r.left} ${to.y-r.top}`)}
+ else{t2.style.display='none';dp.style.display='';S(dp,drop);dp.lastChild.textContent=lbl;ln.setAttribute('d',`M${g.x-r.left} ${g.y-r.top}L${drop.x-r.left} ${drop.y-r.top}`)}
+ const tx=HX.via==='ptr'?(ok?acL('Lascia per confermare','Loslassen zum Bestätigen'):acL('Lascia qui = annulla · Esc','Hier loslassen = abbrechen · Esc')):acL('Continua a tenere premuto · lascia = annulla','Weiter gedrückt halten · loslassen = abbrechen');if(tip.textContent!==tx)tip.textContent=tx}
+
+/* ---------- braccia in prima persona: il modello dell'operatore, solo braccia, cinematica inversa a due ossa ---------- */
+function hxArm(){if(typeof CHR==='undefined'||!CHR.ok||!THREE.SkeletonUtils)return;const sig=typeof chrSig==='function'?chrSig():'';if(HXA.ok&&HXA.sig===sig)return;
+ try{if(HXA.g)scene.remove(HXA.g);HXA.L=[];const Ls=[],o=Object.assign({},chrMe(),{helm:null,glasses:false,mask:null,visor:false,apron:false,det:false,badge:null,clip:0}),c=chrMake(o),g=new THREE.Group(),B={},RE=/^(upperarm|lowerarm|hand|index|middle|ring|pinky|thumb)/;
+  c.root.traverse(n=>{if(n.isBone)B[n.name]=n});
+  c.root.traverse(n=>{if(n.isMesh&&!n.isSkinnedMesh){n.visible=false;return}if(!n.isSkinnedMesh)return;const nm=n.material.name;if(nm!=='Skin'&&nm!=='Suit'){n.visible=false;return}
+   const geo=n.geometry.clone(),gl=n.geometry.clone(),keep=new Uint8Array(geo.attributes.position.count);chrDom(n,(i,b)=>{keep[i]=RE.test(b)?(/_l$/.test(b)?2:1):0});const ix=geo.index.array,oR=[],oL=[];for(let i=0;i<ix.length;i+=3){const a=keep[ix[i]],b=keep[ix[i+1]],c=keep[ix[i+2]];if(a&&a===b&&b===c)(a===1?oR:oL).push(ix[i],ix[i+1],ix[i+2])}geo.setIndex(oR);gl.setIndex(oL);n.geometry=geo;n.castShadow=false;n.receiveShadow=false;n.frustumCulled=false;n.renderOrder=3;const L=n.clone();L.geometry=gl;L.frustumCulled=false;Ls.push([n,L])});
+  for(const [n,L] of Ls){n.parent.add(L);L.bind(n.skeleton,n.bindMatrix);HXA.L.push(L)}
+  g.add(c.root);g.visible=false;scene.add(g);HXA.g=g;HXA.root=c.root;HXA.B=B;HXA.rest={};for(const k in B)HXA.rest[k]=B[k].quaternion.clone();HXA.sig=sig;HXA.ok=!!(B.upperarm_r&&B.lowerarm_r&&B.hand_r)}catch(e){HXA.ok=false;console.warn('hands',e)}}
+function hxBone(b,from,to){/* ruota l'osso nel mondo in modo che la direzione «from» diventi «to» */
+ const q=HXV.q.setFromUnitVectors(from,to),w=b.getWorldQuaternion(HXV.q2),p=b.parent.getWorldQuaternion(HXV.q3);b.quaternion.copy(p.invert().multiply(q.multiply(w)))}
+function hxSolve(s,T,curl){const B=HXA.B,U=B['upperarm_'+s],L=B['lowerarm_'+s],H=B['hand_'+s];if(!U||!L||!H)return;const sg=s==='r'?1:-1;
+ const S=U.getWorldPosition(V3(0,0,0)),E=L.getWorldPosition(V3(0,0,0)),W=H.getWorldPosition(V3(0,0,0)),a=E.distanceTo(S),b=W.distanceTo(E),dir=V3(T.x-S.x,T.y-S.y,T.z-S.z),d0=Math.max(.02,dir.length()-.075*curl);dir.normalize();const d=clamp(d0,Math.abs(a-b)+.01,a+b-.004);
+ /* gomito verso il basso e un po' in fuori */
+ const rx=Math.cos(PL.ry),rz=-Math.sin(PL.ry),pole=V3(rx*.55*sg,-1,rz*.55*sg);pole.addScaledVector(dir,-pole.dot(dir)).normalize();const ca=clamp((a*a+d*d-b*b)/(2*a*d),-1,1),sa=Math.sqrt(1-ca*ca);
+ const E2=V3(S.x,S.y,S.z).addScaledVector(dir,a*ca).addScaledVector(pole,a*sa),T2=V3(S.x,S.y,S.z).addScaledVector(dir,d);
+ hxBone(U,E.sub(S).normalize(),V3(E2.x-S.x,E2.y-S.y,E2.z-S.z).normalize());HXA.root.updateMatrixWorld(true);
+ const E3=L.getWorldPosition(V3(0,0,0)),W3b=H.getWorldPosition(V3(0,0,0));hxBone(L,W3b.sub(E3).normalize(),T2.sub(E3).normalize());
+ /* polso: il palmo guarda la presa (verso il basso e un po' in avanti), poi le dita si chiudono verso il palmo */
+ const hp=H.getWorldPosition(V3(0,0,0)),M1=B['middle_01_'+s],T1=B['thumb_01_'+s];if(!M1||!T1||curl<.02)return;
+ const f=M1.getWorldPosition(V3(0,0,0)).sub(hp).normalize(),t=T1.getWorldPosition(V3(0,0,0)).sub(hp).normalize(),n0=s==='r'?V3(0,0,0).crossVectors(t,f):V3(0,0,0).crossVectors(f,t);n0.addScaledVector(f,-n0.dot(f)).normalize();
+ const N=V3(-Math.sin(PL.ry)*.35,-1,-Math.cos(PL.ry)*.35);N.addScaledVector(f,-N.dot(f));if(N.lengthSq()>1e-4){N.normalize();let ang=Math.acos(clamp(n0.dot(N),-1,1));if(V3(0,0,0).crossVectors(n0,N).dot(f)<0)ang=-ang;hxTurn(L,f,ang*curl);HXA.root.updateMatrixWorld(true);n0.copy(N)}
+ for(let i=1;i<=3;i++){for(const fn of['index','middle','ring','pinky']){const fb=B[fn+'_0'+i+'_'+s],nx=B[fn+'_0'+Math.min(3,i+1)+'_'+s];if(!fb)continue;if(i===1||!fb.userData.ax){const a0=fb.getWorldPosition(V3(0,0,0)),a1=(i<3&&nx?nx:fb).getWorldPosition(V3(0,0,0));const fd=i<3?a1.sub(a0).normalize():f;fb.userData.ax=V3(0,0,0).crossVectors(fd,n0).normalize()}hxTurn(fb,i===1?fb.userData.ax:B[fn+'_01_'+s].userData.ax,curl*(i===1?.62:.85))}HXA.root.updateMatrixWorld(true)}
+ const th=B['thumb_02_'+s];if(th){const a0=th.getWorldPosition(V3(0,0,0)),td=a0.sub(hp).normalize();hxTurn(th,V3(0,0,0).crossVectors(td,n0).normalize(),curl*.45);HXA.root.updateMatrixWorld(true)}}
+function hxTurn(b,axis,ang){/* ruota l'osso attorno a un asse del mondo */const q=HXV.q.setFromAxisAngle(axis,ang),w=b.getWorldQuaternion(HXV.q2),p=b.parent.getWorldQuaternion(HXV.q3);b.quaternion.copy(p.invert().multiply(q.multiply(w)))}
+function hxCam(x,y,z){return V3(x,y,z).applyMatrix4(cam.matrixWorld)}
+function hxArmPose(dt,T,T2){if(!HXA.ok||!HXA.g)return;const g=HXA.g,B=HXA.B,show=VIEW==='fp'&&!PL.sg&&GM.started&&!GM.over&&HX.hand>.02;g.visible=show;if(!show)return;
+ for(const k in HXA.rest)B[k].quaternion.copy(HXA.rest[k]);for(const L of HXA.L)L.visible=!!T2;
+ /* le spalle stanno sotto e dietro la telecamera (come in ogni visuale in prima persona): in campo entrano solo braccio e mano */
+ cam.updateMatrixWorld(true);g.rotation.y=PL.ry+Math.PI;g.position.set(0,0,0);g.updateMatrixWorld(true);
+ const sh=B.upperarm_r.getWorldPosition(V3(0,0,0)),sl=B.upperarm_l?B.upperarm_l.getWorldPosition(V3(0,0,0)):sh,mid=V3((sh.x+sl.x)/2,(sh.y+sl.y)/2,(sh.z+sl.z)/2),want=hxCam(0,-.31,.13),tgt=T||HX.T;
+ if(tgt){/* se la presa è lontana ci si sporge, ma mai tanto da far entrare la spalla nell'inquadratura */const rs=hxCam(.19,-.31,.13),v=V3(tgt.x-rs.x,tgt.y-rs.y,tgt.z-rs.z),l=v.length(),reach=.5;if(l>reach){let L=Math.min(.7,l-reach);v.multiplyScalar(1/l);const inv=HXV.m||(HXV.m=new THREE.Matrix4()),th=Math.tan(cam.fov*Math.PI/360);inv.copy(cam.matrixWorld).invert();for(;L>0;L-=.04){const c=HXV.d.copy(rs).addScaledVector(v,L).applyMatrix4(inv);if(c.z>-.04||-c.y>(-c.z)*th+.1)break}if(L>0)want.addScaledVector(v,L)}}
+ g.position.set(want.x-mid.x,want.y-mid.y,want.z-mid.z);g.updateMatrixWorld(true);
+ const k=HX.hand;if(tgt)hxSolve('r',hxCam(.2,-.5,-.24).lerp(tgt,k),k);if(T2&&B.upperarm_l)hxSolve('l',hxCam(-.2,-.5,-.24).lerp(T2,k),k)}
+
+/* ---------- trasporto: contenitore in mano dal pallet al carrello ---------- */
+function hxCarryTick(dt){/* definito sotto, quando c'è un carico in mano */if(typeof hxCarryStep==='function')hxCarryStep(dt)}
+function hxCarryCancel(){if(typeof hxCarryDrop==='function')hxCarryDrop(false)}
+
+{const i0=worldInit,p0=worldPre;worldInit=function(){i0();try{hxInit()}catch(e){console.error('hands',e)}};worldPre=function(dt){p0(dt);if(!W3.ok)return;try{hxTick(dt||0)}catch(e){console.error('hands',e);hxRelease()}}}
+/* le mani a sfere e cilindri della prima versione lasciano il posto alle braccia del personaggio */
+if(typeof handsTick==='function'){const h0=handsTick;handsTick=function(dt){if(!HXA.ok){h0(dt);return}if(FXS.hands)FXS.hands.g.visible=false;FXS.act=Math.max(0,FXS.act-dt*2.6)}}
+if(typeof JOBT!=='undefined'){delete JOBT.mv;delete JOBT.gnd}
+{const v0=gmVerb;gmVerb=function(id){const s=v0(id);return HXM[id]?s+' · '+acL('tieni premuto','gedrückt halten'):s}}
+window.HXDBG={HX,MAN:HXM,HXA,xy:id=>{const m=HXM[id];if(!m)return null;const s=hxScr(hxGrab(m,V3(0,0,0)));return {x:s.x,y:s.y}}};
+
+/* ================= HUD DI MISSIONE, DOCK E AIUTO =================
+   Una sola cosa da fare alla volta, sempre a schermo e scritta per intero:
+     · che cosa (la sotto-azione in corso della riga del batch record)
+     · dove (locale, piano, metri) oppure «sul tablet» / «all'HMI»
+     · come (il comando da usare adesso, per tastiera o per dita)
+     · a che punto (passo della riga, righe firmate della missione)
+   Quattro pulsanti con il nome scritto restano sempre visibili: Tablet, Mappa, Radio, Aiuto.
+   L'aiuto cresce da solo se resti fermo sullo stesso obiettivo, e offre due vie d'uscita che non
+   toccano mai prerequisiti, firme o interblocchi: «riportami in un punto libero» e, fuori dall'esame,
+   «ricomincia la riga dall'ultimo checkpoint». */
+const MH={el:null,dock:null,sig:'',q:null,qt:0,stage:0,ck:null,ckStep:-1,ckN:0,foc:null};
+const MH_ICO={tablet:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/>',map:'<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>',radio:'<rect x="7" y="8" width="10" height="13" rx="2"/><path d="M10 8V3M10 12h4M10 16h4"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/>'};
+const mhTouch=()=>typeof gtaTouch==='function'?gtaTouch():matchMedia('(pointer:coarse)').matches;
+function mhInit(){if(MH.el)return;const st=$('#stage'),app=$('#app');
+ const h=document.createElement('div');h.id='mhud';h.hidden=true;h.setAttribute('role','status');h.setAttribute('aria-live','polite');
+ h.innerHTML='<button class="mh-main" type="button"><span class="mh-k"></span><span class="mh-obj"></span><span class="mh-more"></span></button><div class="mh-row"><span class="mh-dest"></span><span class="mh-ctl"></span></div><div class="mh-foot"><span class="mh-prog"></span><i class="mh-bar"><b></b></i><button class="mh-go" type="button" hidden></button></div><p class="mh-tip" hidden></p>';
+ st.appendChild(h);MH.el=h;
+ const d=document.createElement('nav');d.id='dock';d.hidden=true;d.setAttribute('aria-label',acL('Strumenti','Werkzeuge'));
+ d.innerHTML=['tablet','map','radio','help'].map(k=>`<button type="button" data-dock="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MH_ICO[k]}</svg><b></b><kbd>${{tablet:'Tab',map:'M',radio:'T',help:'H'}[k]}</kbd><em hidden></em></button>`).join('');
+ app.appendChild(d);MH.dock=d;
+ const act={tablet:()=>{gmTablet();mhFocusTab()},map:()=>setView(VIEW==='fp'?'orbit':'fp'),radio:()=>mhRadio(),help:()=>gmHelp()};
+ d.querySelectorAll('[data-dock]').forEach(b=>b.addEventListener('click',e=>{if(gmBlocked())return;if(typeof hxCancel==='function')hxCancel('ui');act[b.dataset.dock]();if(e.detail>0)b.blur()}));
+ h.querySelector('.mh-main').addEventListener('click',e=>{mhPrimary();if(e.detail>0)e.currentTarget.blur()});
+ h.querySelector('.mh-go').addEventListener('click',e=>{gmGoWay();if(e.detail>0)e.currentTarget.blur()});
+ mhLabels()}
+function mhLabels(){if(!MH.dock)return;const L={tablet:'Tablet',map:acL('Mappa','Karte'),radio:acL('Radio','Funk'),help:acL('Aiuto','Hilfe')};MH.dock.querySelectorAll('[data-dock]').forEach(b=>{b.querySelector('b').textContent=L[b.dataset.dock];b.setAttribute('aria-label',L[b.dataset.dock]+' ('+b.querySelector('kbd').textContent+')')});MH.sig=''}
+function mhRadio(){const n=typeof SHIFT!=='undefined'&&SHIFT&&SHIFT.radio?SHIFT.radio.filter(m=>!m.read).length:0;if(n&&typeof shiftInbox==='function')shiftInbox();else gmPhone()}
+function mhFocusTab(){if($('#app').classList.contains('tab-on')){const f=$('#brw button:not([disabled]),#brw input,#brw select');if(f&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#dock'))return;}}
+/* Tab: apre il tablet da qualunque punto (anche con un pulsante dell'HUD a fuoco); dentro tablet e HMI
+   la navigazione con Tab resta quella del browser, Esc chiude e restituisce il fuoco al reparto */
+function gmTabKey(e){const app=$('#app');if(!GM.started||GM.over||gmBlocked())return false;const a=document.activeElement,inSheet=a&&a.closest&&a.closest('#brw,#side');
+ if(app.classList.contains('dcs-on'))return false;
+ if(app.classList.contains('tab-on')){if(inSheet)return false;const f=$('#brw .tpan:not([hidden]) button:not([disabled]),#brw .tpan:not([hidden]) input,#ttabs button');if(f){e.preventDefault();f.focus();return true}return false}
+ e.preventDefault();if(typeof hxCancel==='function')hxCancel('ui');MH.foc=a&&a!==document.body?a:null;gmTablet(true);return true}
+{const esc0=gmEsc;gmEsc=function(){const was=$('#app').classList.contains('tab-on');esc0();if(was&&!$('#app').classList.contains('tab-on')){const a=document.activeElement;if(a&&a.closest&&a.closest('#brw'))a.blur()}}}
+
+/* ---- che cosa c'è da fare adesso: una frase intera, mai tagliata ---- */
+function mhSplit(tx){tx=String(tx||'').replace(/\s+/g,' ').trim();const m=tx.match(/^(.{18,150}?[.:!?])\s+(.+)$/);return m?[m[1].replace(/[:.]$/,''),m[2]]:[tx,'']}
+function mhRows(){const start=ST.findIndex(x=>x.id===GM.mis.from),tot=Math.max(1,GM.end-start),d=Math.max(0,Math.min(tot,SIM.stepI-start));return {d,tot}}
+function mhWhere(h){const q=hsPos(h),r=roomOf({x:q.x,z:q.z,fl:h.fl}),nm=r==='prod'?FLOORN[h.fl]:LOCN[r],dist=Math.round(Math.hypot(q.x-PL.x,q.z-PL.z)),df=h.fl-PL.fl;
+ return (df?(df>0?'▲ ':'▼ ')+t(FLOORN[h.fl])+' · '+(typeof cartHeavy==='function'&&cartHeavy()?t('montacarichi'):t('scale')):t(nm)+' · '+dist+' m')}
+function mhState(){const s=ST[SIM.stepI],app=$('#app'),touch=mhTouch(),R=mhRows(),o={k:'',obj:'',more:'',dest:'',ctl:'',prog:'',bar:R.d/R.tot,go:false,tab:false};
+ if(!s){o.obj=acL('Missione completata','Mission abgeschlossen');o.dest=acL('Rapporto di fine turno','Schichtbericht');o.ctl=acL('Apri il menu','Menü öffnen');o.prog=R.d+' / '+R.tot;return o}
+ const rowTx=acL('riga','Zeile')+' '+s.id+' · '+R.d+' / '+R.tot+' '+acL('firmate','visiert');
+ if(!guided()||!FLD.on){/* esame o modalità senza guida: la riga in corso, senza suggerimenti di percorso */
+  o.k=acL('Riga del batch record','Zeile des Batch Records')+' '+s.id;o.obj=t(s.op||s.id);o.dest=MODE==='exam'?acL('Esame: la strada la trovi tu','Prüfung: den Weg findest du selbst'):acL('Dettagli sul tablet','Details auf dem Tablet');o.ctl=touch?acL('Tocca Tablet per la riga','Tablet antippen für die Zeile'):acL('Tab · tablet con la riga','Tab · Tablet mit der Zeile');o.prog=rowTx;o.tab=true;return o}
+ const g=guideState(s),q=g.cur>=0?g.L[g.cur]:null,n=g.L.length,i=g.cur<0?n:g.cur;o.prog=acL('Passo','Schritt')+' '+Math.min(n,i+1)+' / '+n+' · '+rowTx;
+ if(!q){o.k=acL('Riga','Zeile')+' '+s.id;o.obj=acL('Riga completa: firma sul tablet','Zeile erfüllt: auf dem Tablet visieren');o.dest='Tablet';o.ctl=touch?acL('Tocca Tablet','Tablet antippen'):acL('Tab · apri il tablet','Tab · Tablet öffnen');o.tab=true;return o}
+ const sp=mhSplit(L2(q.it,q.de));o.obj=sp[0];o.more=sp[1];o.k=acL('Adesso','Jetzt');const h=W3.way?HSI[W3.way]:null,a=q.a||'';
+ if(h){o.dest=mhWhere(h);const reach=h.fl===PL.fl&&hsReach(h),man=typeof HXM!=='undefined'&&HXM[h.id];
+  if(reach)o.ctl=man?(touch?acL('Trascina con il dito','Mit dem Finger ziehen'):acL('Trascina con il mouse · oppure tieni premuto E','Mit der Maus ziehen · oder E gedrückt halten')):(touch?acL('Tocca il pulsante giallo','Gelbe Taste antippen'):acL('Premi E','E drücken'));
+  else{o.ctl=acL('Segui la scia gialla a terra','Der gelben Spur am Boden folgen');o.go=MODE!=='exam'&&h.fl===PL.fl}
+  return o}
+ /* nessun punto nel reparto: il gesto è sul tablet oppure all'HMI già aperta */
+ if(app.classList.contains('dcs-on')&&q.eq){o.dest='HMI · '+q.eq;o.ctl=acL('Usa il pannello a destra','Panel rechts bedienen');return o}
+ o.tab=true;o.dest=app.classList.contains('tab-on')?acL('Tablet aperto','Tablet offen'):'Tablet';
+ o.ctl=app.classList.contains('tab-on')?(a==='sgO'||a==='sgV'?acL('Premi il pulsante di firma','Visum-Taste drücken'):acL('Fallo sul tablet','Auf dem Tablet erledigen')):(touch?acL('Tocca Tablet','Tablet antippen'):acL('Tab · apri il tablet','Tab · Tablet öffnen'));return o}
+function mhPrimary(){const o=MH.o;if(!o)return;if(o.tab){gmTablet(true);return}const h=W3.way?HSI[W3.way]:null;if(h&&h.fl===PL.fl&&hsReach(h)){if(typeof HXM!=='undefined'&&HXM[h.id]){if(typeof hxHint==='function')hxHint(h.id)}else gmUse(h.id);return}if(h&&typeof gtaFace==='function')gtaFace(8);toast(o.ctl)}
+function mhTick(dt){if(!MH.el)return;const on=GM.started&&!GM.over,app=$('#app');MH.dock.hidden=!on;MH.el.hidden=!on||!!PL.sg;if(!on)return;
+ const o=MH.o=mhState(),key=o.obj+'|'+SIM.stepI;if(key!==MH.q){MH.q=key;MH.qt=0;MH.stage=0}else if(!gmBlocked()&&document.visibilityState!=='hidden'&&typeof speed!=='undefined')MH.qt+=dt;
+ /* aiuto progressivo: più resti fermo sullo stesso obiettivo, più l'HUD ti dice */
+ const st=guided()?(MH.qt>110?3:MH.qt>55?2:MH.qt>22?1:0):0;if(st!==MH.stage){MH.stage=st;if(st===2&&typeof cpSpeak==='function'&&typeof CP!=='undefined'&&CP.vox)try{cpSpeak(o.obj,1)}catch(e){}}
+ const tip=st>=3?acL('Bloccato? Apri Aiuto: ti riporto in un punto libero o all’inizio della riga.','Blockiert? Hilfe öffnen: zurück an einen freien Ort oder an den Zeilenanfang.'):st>=2?(o.go?acL('Non trovi la strada? Tocca «Portami lì».','Weg nicht gefunden? «Bring mich hin» antippen.'):o.more?'':acL('Tocca questo riquadro: ti dico cosa usare.','Dieses Feld antippen: ich sage dir, was zu benutzen ist.')):'';
+ const n=typeof SHIFT!=='undefined'&&SHIFT&&SHIFT.radio?SHIFT.radio.filter(m=>!m.read).length:0,sig=[o.k,o.obj,o.more,o.dest,o.ctl,o.prog,o.bar.toFixed(3),o.go,st,tip,n,app.classList.contains('tab-on'),VIEW,LANG].join('|');
+ if(sig===MH.sig)return;MH.sig=sig;const E=MH.el,Q=c=>E.querySelector(c);
+ Q('.mh-k').textContent=o.k;Q('.mh-obj').textContent=o.obj;Q('.mh-more').textContent=o.more;Q('.mh-more').hidden=!Q('.mh-more').textContent;
+ Q('.mh-dest').textContent=o.dest;Q('.mh-ctl').textContent=o.ctl;Q('.mh-prog').textContent=o.prog;Q('.mh-bar b').style.width=Math.round(o.bar*100)+'%';
+ const go=Q('.mh-go');go.hidden=!(o.go&&st>=1);go.textContent=acL('Portami lì','Bring mich hin');const tp=Q('.mh-tip');tp.hidden=!tip;tp.textContent=tip;E.dataset.st=st;E.classList.toggle('tab',!!o.tab);
+ try{const st=$('#stage');st.style.setProperty('--mhb',Math.round(E.getBoundingClientRect().bottom-st.getBoundingClientRect().top)+'px')}catch(e){}
+ const rb=MH.dock.querySelector('[data-dock="radio"] em');rb.hidden=!n;rb.textContent=n;MH.dock.querySelector('[data-dock="tablet"]').classList.toggle('on',app.classList.contains('tab-on'));MH.dock.querySelector('[data-dock="map"]').classList.toggle('on',VIEW==='orbit');MH.dock.querySelector('[data-dock="tablet"]').classList.toggle('pulse',!!o.tab&&!app.classList.contains('tab-on'))}
+
+/* ---- checkpoint: lo stato all'inizio della riga in corso ---- */
+function mhSnapshot(){try{return JSON.stringify({s:snap(),FLD,DV,ISP:Object.assign({},ISP,{moving:false}),SHIFT,EVS,PL:{x:PL.x,z:PL.z,fl:PL.fl,ry:PL.ry},GM:{mis:GM.mis.id,lvl:GM.lvl,end:GM.end,name:GM.name,t0:GM.t0,training:!!GM.training,trainingVersion:GM.trainingVersion,trainingRecorded:GM.trainingRecorded,trainingPass:GM.trainingPass,trainingSaved:GM.trainingSaved,over:GM.over},messN:typeof messN!=='undefined'?messN:0})}catch(e){return null}}
+function mhCkTick(){if(!GM.started||GM.over)return;if(MH.ckStep!==SIM.stepI||MH.ckMis!==GM.mis.id+'|'+GM.t0){const j=mhSnapshot();if(j){MH.ck=j;MH.ckStep=SIM.stepI;MH.ckMis=GM.mis.id+'|'+GM.t0;MH.ckAt=typeof SIM!=='undefined'?SIM.t:0}}}
+function gmCheckpoint(){if(MODE==='exam'){toast(acL('In esame non si torna indietro','In der Prüfung gibt es kein Zurück'));return false}if(!MH.ck)return false;if(typeof hxCancel==='function')hxCancel('ui');
+ try{const keep=localStorage.getItem(SK3);localStorage.setItem(SK3,MH.ck);closeCard();const ok=gmResume();MH.ckN++;if(ok===false&&keep)localStorage.setItem(SK3,keep);
+  log('warn',acL('Riga ricominciata dal checkpoint (inizio riga): lo stato dell’impianto è quello di allora','Zeile ab Checkpoint (Zeilenanfang) neu begonnen: Anlagenzustand wie damals'));if(typeof audit==='function')audit(F.sig.op,'Checkpoint','riga '+(ST[SIM.stepI]?ST[SIM.stepI].id:''),'ripristinato');gmSave();MH.sig='';MH.q=null;toast(acL('Sei di nuovo all’inizio della riga','Du bist wieder am Zeilenanfang'));return true}catch(e){console.warn('checkpoint',e);toast(acL('Checkpoint non disponibile','Checkpoint nicht verfügbar'));return false}}
+/* punto libero più vicino sullo stesso piano: non cambia nulla dello stato dell'impianto */
+function gmUnstuck(){if(typeof hxCancel==='function')hxCancel('ui');const fl=PL.fl,try0=[[PL.x,PL.z]];for(let r=.6;r<=4.2;r+=.6)for(let a=0;a<8;a++)try0.push([PL.x+Math.cos(a*Math.PI/4)*r,PL.z+Math.sin(a*Math.PI/4)*r]);
+ let best=null;for(const [x,z] of try0){const c=collide(x,z,fl);let free=0;for(let a=0;a<8;a++){const c2=collide(c[0]+Math.cos(a*Math.PI/4)*.8,c[1]+Math.sin(a*Math.PI/4)*.8,fl);if(Math.hypot(c2[0]-c[0],c2[1]-c[1])>.6)free++}if(!best||free>best.f){best={x:c[0],z:c[1],f:free};if(free>=6)break}}
+ const h=W3.way?HSI[W3.way]:null;PL.st=null;PL.sg=null;PL.lock=0;if(best){PL.x=best.x;PL.z=best.z}PL.y=FLY[fl];PL.pt=0;if(h&&typeof gtaFace==='function')gtaFace(8);closeCard();toast(acL('Sei in un punto libero: riparti da qui','Du stehst an einem freien Ort: von hier weiter'))}
+
+/* ---- Aiuto: comandi, obiettivo per intero, vie d'uscita ---- */
+function gmHelp(){if(gmBlocked())return;if(typeof hxCancel==='function')hxCancel('ui');const o=MH.o||mhState(),touch=mhTouch(),exam=MODE==='exam';
+ const K=(k,tx)=>`<li><span class="hk">${k}</span><span>${esc(tx)}</span></li>`,kb=x=>x.split('|').map(k=>`<kbd>${k}</kbd>`).join('');
+ const keys=[K(kb('W|A|S|D'),acL('cammina (frecce uguali, Maiusc = passo svelto)','gehen (Pfeiltasten gleich, Shift = zügig)')),K(kb(acL('mouse','Maus')),acL('tieni premuto e trascina per guardarti intorno','gedrückt halten und ziehen: umsehen')),K(kb('E'),acL('usa quello che hai davanti','benutzen, was vor dir ist')),K(kb('E')+' '+acL('a lungo','lang'),acL('oppure trascina: gira una leva, porta una pinza di terra','oder ziehen: Hebel drehen, Erdungszange bringen')),K(kb('Tab'),acL('tablet: batch record, campioni, manuale','Tablet: Batch Record, Proben, Handbuch')),K(kb('M'),acL('mappa dell’impianto dall’alto','Anlagenübersicht von oben')),K(kb('T'),acL('radio e telefono di reparto','Betriebsfunk und Telefon')),K(kb('H'),acL('questo aiuto','diese Hilfe')),K(kb('Esc'),acL('chiudi, annulla, rimetti a posto','schliessen, abbrechen, zurücklegen'))].join('');
+ const tch=[K('<i class="hj"></i>',acL('joystick a sinistra: cammina','Joystick links: gehen')),K('<i class="hd"></i>',acL('trascina sullo schermo: guardati intorno','über den Bildschirm ziehen: umsehen')),K('<i class="hu"></i>',acL('tocca un cerchio giallo o il pulsante giallo: usa','gelben Kreis oder gelbe Taste antippen: benutzen')),K('<i class="hg"></i>',acL('leve e pinze: tieni il dito sopra e trascina fino al bersaglio','Hebel und Zangen: Finger drauf und bis zum Ziel ziehen')),K('<i class="hb"></i>',acL('Tablet, Mappa, Radio, Aiuto: sempre a destra','Tablet, Karte, Funk, Hilfe: immer rechts'))].join('');
+ card({title:acL('Aiuto','Hilfe'),sub:acL('Cosa fare adesso, comandi, vie d’uscita','Was jetzt zu tun ist, Bedienung, Auswege'),wide:true,
+  body:`<section class="hp-now"><small>${esc(o.k||acL('Adesso','Jetzt'))}</small><b>${esc(o.obj)}</b>${o.more?`<p>${esc(o.more)}</p>`:''}<div class="hp-meta"><span>${esc(o.dest)}</span><span>${esc(o.ctl)}</span><span>${esc(o.prog)}</span></div></section>
+   <div class="hp-cols"><section><h4>${touch?acL('Con le dita','Mit den Fingern'):acL('Tastiera e mouse','Tastatur und Maus')}</h4><ul class="hp-keys">${touch?tch:keys}</ul></section><section><h4>${touch?acL('Tastiera e mouse (WASD)','Tastatur und Maus (WASD)'):acL('Su telefono e tablet (joystick)','Auf Handy und Tablet (Joystick)')}</h4><ul class="hp-keys">${touch?keys:tch}</ul></section></div>
+   <section class="hp-out"><h4>${acL('Se sei bloccato','Wenn du feststeckst')}</h4><p>${acL('Nessuna di queste scorciatoie firma, salta prerequisiti o toglie interblocchi: lo stato dell’impianto resta vero.','Keine dieser Abkürzungen visiert, überspringt Voraussetzungen oder hebt Verriegelungen auf: der Anlagenzustand bleibt echt.')}</p></section>`,
+  btns:[{l:acL('Ho capito','Verstanden'),c:'big'},
+   ...(o.go||(!exam&&W3.way&&HSI[W3.way]&&HSI[W3.way].fl===PL.fl)?[{l:acL('Portami all’obiettivo','Bring mich zum Ziel'),fn:()=>{closeCard();gmGoWay()},keep:true}]:[]),
+   {l:acL('Riportami in un punto libero','An einen freien Ort bringen'),fn:()=>{gmUnstuck()},keep:true},
+   ...(!exam&&MH.ck?[{l:acL('Ricomincia questa riga (checkpoint)','Diese Zeile neu beginnen (Checkpoint)'),fn:()=>{gmCheckpoint()},keep:true}]:[])]})}
+
+{const i0=worldInit,p0=worldPost;worldInit=function(){i0();try{mhInit()}catch(e){console.error('hud',e)}};worldPost=function(dt){p0(dt);try{mhTick(dt||0);mhCkTick()}catch(e){console.error('hud',e)}}}
+window.HUDDBG={MH,mhState,gmCheckpoint,gmUnstuck};
 
 gmBoot();
 }

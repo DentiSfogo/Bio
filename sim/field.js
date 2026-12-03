@@ -241,9 +241,11 @@ function fieldTick(dt,rdt){if(!FLD.on)return;smpTick(dt);fixTick(dt);op2Tick(rdt
 
 /* ---------- compiti sul campo per ogni riga del batch record ---------- */
 const FT=(it,ok,hs,chk)=>({it,ok,hs,chk,fld:1});
-const ftPPE=set=>FT(set==='base'?_('Indossa i DPI di base nello spogliatoio'):set==='polveri'?_('Indossa la semimaschera FFP3 (armadietto DPI nello spogliatoio)'):_('Indossa visiera, guanti chimici e grembiule (armadietto DPI nello spogliatoio)'),()=>ppeHas(set),'ppe');
-const ftMV=(k,on,where)=>FT(on?tf(_('Apri la valvola manuale {0} · {1}'),k,t(MV[k].n)):tf(_('Controlla che {0} sia chiusa · {1}'),k,t(MV[k].n)),()=>mvOpen(k)===on,'mv:'+k);
-const ftGnd=k=>FT(tf(_('Collega la pinza di terra · {0}'),t(GND[k])),()=>!!FLD.gnd[k],'gnd:'+k);
+/* prerequisiti di sicurezza reversibili (DPI, messa a terra, posizione di una valvola): si ricontrollano sempre */
+const FTL=(it,ok,hs,chk)=>({it,ok,hs,chk,fld:1,live:1});
+const ftPPE=set=>FTL(set==='base'?_('Indossa i DPI di base nello spogliatoio'):set==='polveri'?_('Indossa la semimaschera FFP3 (armadietto DPI nello spogliatoio)'):_('Indossa visiera, guanti chimici e grembiule (armadietto DPI nello spogliatoio)'),()=>ppeHas(set),'ppe');
+const ftMV=(k,on,where)=>FTL(on?tf(_('Apri la valvola manuale {0} · {1}'),k,t(MV[k].n)):tf(_('Controlla che {0} sia chiusa · {1}'),k,t(MV[k].n)),()=>mvOpen(k)===on,'mv:'+k);
+const ftGnd=k=>FTL(tf(_('Collega la pinza di terra · {0}'),t(GND[k])),()=>!!FLD.gnd[k],'gnd:'+k);
 const ftObs=id=>FT(OBS[id].q,()=>!!FLD.obs[id],'sg:'+OBS[id].eq);
 const ftSmp=id=>[FT(tf(_('Preleva il campione al punto di prelievo di {0} ed etichettalo'),SMPAT[id]),()=>FLD.smp.some(x=>x.step===id&&x.lab&&!x.rej)||id==='J3'&&!!F.qc,'smp:'+SMPAT[id]),FT(_('Porta il campione al laboratorio IPC (piano terra)'),()=>FLD.smp.some(x=>x.step===id&&(x.st==='lab'||x.st==='done')&&!x.rej)||id==='J3'&&!!F.qc,'lab')];
 const FTASK={

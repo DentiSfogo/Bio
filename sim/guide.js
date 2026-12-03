@@ -182,7 +182,7 @@ const WHY={
  J6:['QA rilascia il lotto solo con un batch record completo e verificato.','QA gibt die Charge nur mit vollständigem und geprüftem Batch Record frei.']};
 /* passaggi completi di una riga: specifici + generici (controlli, attese, campioni, firme) */
 function guideOf(s){let L=(GD[s.id]||[]).slice();
- if(typeof FLD!=='undefined'&&FLD.on){const f=FTASK[s.id]||{},fq=q=>({it:q.it,get de(){return t(q.it)},ok:q.ok,a:q.hs?'hs:'+q.hs:null,fld:1});
+ if(typeof FLD!=='undefined'&&FLD.on){const f=FTASK[s.id]||{},fq=q=>({it:q.it,get de(){return t(q.it)},ok:q.ok,a:q.hs?'hs:'+q.hs:null,fld:1,live:q.live});
   L=f.skipGD?[]:L.filter(q=>!q.a||!/^(charge:(pNP|cat|dit|crude|carb|seed)|weigh:|hood|vready|drums|qc)/.test(q.a)).map(q=>q.a&&q.a.startsWith('sel:')?Q(`Apri l’HMI di ${q.eq}: dal pannello locale accanto all’apparecchio oppure dalla stazione DCS in sala controllo`,`HMI von ${q.eq} öffnen: am Vor-Ort-Panel neben dem Apparat oder an der DCS-Station in der Leitwarte`,()=>selEq===q.eq&&canOperate(q.eq)&&$('#app').classList.contains('dcs-on'),'hs:pan:'+q.eq,q.eq):q);
   L=[...(f.pre||[]).map(fq),...L,...(f.post||[]).map(fq)];
   if(s.chk)L.push(Q('Le voci dell’elenco si spuntano quando fai il controllo sul posto; quelle che restano le spunti tu (N/A solo con giustificazione)','Die Punkte der Liste werden abgehakt, wenn du die Kontrolle vor Ort machst; die übrigen hakst du selbst ab (N/A nur mit Begründung)',()=>s.ck.every(Boolean)));
@@ -198,7 +198,12 @@ function guideOf(s){let L=(GD[s.id]||[]).slice();
  L.push(Q('Quando tutti i pallini sono verdi premi “Firma operatore”','Wenn alle Punkte grün sind, „Visum Operator“ drücken',()=>!!s.op1||s.done,'sgO'));
  if(s.ver)L.push(Q('La seconda persona controlla e firma con “Verifica 2ª persona”','Die zweite Person kontrolliert und visiert mit „Kontrolle 2. Person“',()=>s.done,'sgV'));
  return L}
-function guideState(s){const L=guideOf(s);s.gdn=s.gdn||[];let cur=-1;L.forEach((q,i)=>{if(q.ok){if(!s.gdn[i]&&q.ok())s.gdn[i]=true}else s.gdn[i]=true});cur=L.findIndex((q,i)=>!s.gdn[i]);return {L,cur}}
+/* Un passo fatto resta fatto, tranne i prerequisiti di sicurezza reversibili (DPI, pinza di terra, posizione di una
+   valvola manuale): finché sulla riga resta un lavoro sul campo ancora da fare, se li togli la guida torna lì.
+   A lavoro finito (per esempio dopo il travaso) scollegare la pinza o cambiare DPI non riapre il passo. */
+function guideState(s){const L=guideOf(s);s.gdn=s.gdn||[];let cur=-1;L.forEach((q,i)=>{if(q.ok){if(!s.gdn[i]&&q.ok())s.gdn[i]=true}else s.gdn[i]=true});
+ if(!s.done&&!s.op1)L.forEach((q,i)=>{if(q.live&&s.gdn[i]&&!q.ok()&&L.some((r,j)=>j>i&&r.fld&&!r.live&&!s.gdn[j]))s.gdn[i]=false});
+ cur=L.findIndex((q,i)=>!s.gdn[i]);return {L,cur}}
 /* concetti chiave: spiegati la prima volta che servono */
 const CONC={
  quar:['Quarantena, rilasciato, respinto','Ogni lotto che arriva in magazzino riceve l’etichetta gialla QUARANTENA. QA lo campiona, il laboratorio lo analizza secondo la specifica e controlla il certificato del fornitore. Solo quando tutto è conforme QA mette lo stato RILASCIATO (etichetta verde) nel sistema. Finché il periodo di quarantena non è chiuso il materiale non si può pesare né usare, anche se sembra identico. RESPINTO (rosso) = non conforme, va reso o distrutto. Dopo la data di ritest il lotto è bloccato finché non viene rianalizzato. Nel simulatore il sistema blocca i lotti non rilasciati: in 3D li vedi nella gabbia gialla del magazzino.',
