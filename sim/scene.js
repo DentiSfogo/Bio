@@ -83,7 +83,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
   const ang=Math.atan2(y1-y0,Math.abs(zb-za)),L=Math.hypot(y1-y0,zb-za);for(const dx of[-.52,.52]){const s=add(BLD,box(.03,.22,L,BEAM),sx+dx,(y0+y1)/2,(za+zb)/2);s.rotation.x=dir*ang;const r=add(BLD,cyl(.022,.022,L,YEL,8),sx+dx,(y0+y1)/2+1,(za+zb)/2);r.rotation.x=P/2+dir*ang}}
  // montacarichi
  {const lx=-15.4,lz=5.6;for(const [a,b]of[[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]])add(BLD,box(.1,FLY[3]+3,.1,YEL),lx+a,(FLY[3]+3)/2,lz+b);
-  for(let f=0;f<4;f++){const m=add(BLD,box(1.6,1.6,.02,GRATE),lx,FLY[f]+.85,lz+.8);m.castShadow=false}add(BLD,box(1.5,.08,1.5,COL),lx,FLY[1]+.04,lz);plate(BLD,'MONTACARICHI',lx,FLY[0]+2.1,lz+.84,0,.9)}
+  for(let f=0;f<4;f++){const m=add(BLD,box(1.6,1.6,.02,GRATE),lx,FLY[f]+.85,lz+.8);m.castShadow=false}add(BLD,box(1.5,.08,1.5,COL),lx,FLY[1]+.04,lz);plate(BLD,'LASTENAUFZUG',lx,FLY[0]+2.1,lz+.84,0,.9)}
  // rack tubazioni sul fondo
  const rackCols=[[0xc5ccd2,.07,'Processo'],[0x2f6fb4,.06,'Acqua purificata'],[0x4f8f5f,.08,'Acqua di raffreddamento'],[0x8d969c,.05,'Azoto'],[0xb03a2e,.04,'Idrogeno'],[0xd0782a,.07,'Fluido termico']];
  for(let f=0;f<4;f++){const y=FLY[f]+3.5;rackCols.forEach(([c,r],i)=>{if(f===0&&i===4)return;const m=std(c,{metalness:c===0xc5ccd2?.9:.2,roughness:.4});const p=add(BLD,cyl(r,r,XL,m,12),XC,y+(i%2)*.14,Z0+.25+i*.2);p.rotation.z=P/2;p.castShadow=false});
@@ -92,9 +92,9 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
  // sicurezza
  const ext=(x,y,z)=>{(window.EXTM=window.EXTM||[]).push({x,y,z,m:[add(BLD,cyl(.09,.09,.5,RED,16),x,y+.45,z),add(BLD,cyl(.04,.04,.08,BLACK,10),x,y+.74,z)]});add(BLD,box(.22,.3,.012,std(0xffffff,{map:signT('FEUERLÖSCHER','#b32020','#ffffff',256,96,40)})),x,y+1.3,z+.11)};
  for(let f=0;f<4;f++){ext(-14.3,FLY[f],Z1-.3);ext(7.2,FLY[f],Z1-.3)}
- {const x=-10.5,z=Z1-.6;add(BLD,cyl(.04,.04,2.4,GRNP,10),x,1.2,z);add(BLD,cyl(.18,.12,.12,GRNP,20),x+.2,2.35,z).rotation.z=.1;plate(BLD,'DUSCHE',x,2.7,z+.05,0,.5,'#2f8f4f','#ffffff')}
+ {const x=-10.5,z=Z1-.6;add(BLD,cyl(.04,.04,2.4,GRNP,10),x,1.2,z);add(BLD,cyl(.18,.12,.12,GRNP,20),x+.2,2.35,z).rotation.z=.1;plate(BLD,'NOTDUSCHE',x,2.7,z+.05,0,.5,'#2f8f4f','#ffffff')}
  const ex=(x,y,z)=>{const t=add(BLD,new THREE.Mesh(new THREE.PlaneGeometry(.45,.4),new THREE.MeshStandardMaterial({map:ctex(128,112,(c)=>{c.fillStyle='#f0b400';c.beginPath();c.moveTo(64,6);c.lineTo(122,106);c.lineTo(6,106);c.closePath();c.fill();c.strokeStyle='#111';c.lineWidth=6;c.stroke();c.fillStyle='#111';c.font='700 38px Arial';c.textAlign='center';c.fillText('EX',64,90)}),transparent:true})),x,y,z);return t};
- ex(-10.2,FLY[2]+2.2,Z0-.5);plate(BLD,'EX-ZONE WASSERSTOFF',-8,FLY[2]+2.8,Z0-.5,0,1.1,'#b03a2e','#ffffff');ex(4,FLY[1]+2.2,Z0-.5);ex(12,FLY[0]+2.2,Z0-.5);
+ ex(-10.2,FLY[2]+2.2,Z0-.5);plate(BLD,'WASSERSTOFFZONE',-8,FLY[2]+2.8,Z0-.5,0,1.1,'#b03a2e','#ffffff');ex(4,FLY[1]+2.2,Z0-.5);ex(12,FLY[0]+2.2,Z0-.5);
  // pacco bombole idrogeno
  {const g=G();scene.add(g);g.position.set(15.8,0,-3.2);add(g,box(1.4,.1,1,COL),0,.05,0);for(let i=0;i<4;i++)for(let j=0;j<2;j++){add(g,cyl(.11,.11,1.5,H2C,16),-.5+i*.33,.85,-.22+j*.44);add(g,sph(.11,H2C),-.5+i*.33,1.6,-.22+j*.44)}
   for(const [a,b] of[[-.7,-.5],[.7,-.5],[-.7,.5],[.7,.5]])add(g,box(.05,1.8,.05,YEL),a,.9,b);plate(g,'H₂',0,2.1,.52,0,.6,'#b03a2e','#ffffff');const hp2=[V(15.8,1.9,-3.2),V(15.8,FLY[2]+3.55,-3.2),V(15.8,FLY[2]+3.55,Z0+1.05)];tubeM(scene,hp2,.03,H2C)}
@@ -204,7 +204,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
   for(let q=0;q<3;q++)add(g,box(.7,.5,.02,std(0xc9d0d6,{roughness:.9})),-.9+q*.9,1.6,-1.2);add(g,box(2.6,.06,2.4,std(0xf5f7f8,{emissive:0xffffff,emissiveIntensity:.25})),0,2.57,0);
   for(let q=0;q<10;q++){const s=add(g,box(.26,2.3,.005,new THREE.MeshPhysicalMaterial({color:0xe8f3ff,transparent:true,opacity:.18,depthWrite:false})),-1.17+q*.26,1.3,1.25);s.castShadow=false}
   add(g,box(.8,.08,.8,SS),0,.08,-.2);add(g,box(.5,.35,.05,std(0x1c2024)),0,.95,-1.15);add(g,box(.42,.2,.01,std(0x0d2a3a,{emissive:0x1d6fa0,emissiveIntensity:.5})),0,1.0,-1.12);
-  const bins={};MATS.filter(m=>m.k!=='Ac2O').forEach((m,i)=>{const c=add(g,cyl(.17,.17,.4,std(0x2d6fb4,{roughness:.5}),20),-1+i*.5,.2,.7);c.visible=false;bins[m.k]=c});plate(g,'WB1 · PESATA',0,2.4,1.27,0,.9);
+  const bins={};MATS.filter(m=>m.k!=='Ac2O').forEach((m,i)=>{const c=add(g,cyl(.17,.17,.4,std(0x2d6fb4,{roughness:.5}),20),-1+i*.5,.2,.7);c.visible=false;bins[m.k]=c});plate(g,'WB1 · EINWAAGE',0,2.4,1.27,0,.9);
   VIS.WB1={g,bins,top:b+3.3,x,z}}
  // S1 + fusti
  {const v=E.S1,x=v.x,b=FLY[0],g=G();scene.add(g);g.position.set(x,b,0);add(g,cyl(.45,.38,.4,SS,28),0,1.15,0);add(g,cyl(.46,.46,.05,SSM,28),0,1.38,0);for(let q=0;q<4;q++)add(g,box(.06,.95,.06,COL),q%2?.35:-.35,.48,q<2?.35:-.35);
@@ -402,7 +402,7 @@ function person(col,x,z,ry,y0=0,helm=0xffffff){const g=new THREE.Group();g.posit
 function screenTex(kind){return cvT(320,200,(x,w,h)=>{x.fillStyle='#0f1c27';x.fillRect(0,0,w,h);x.strokeStyle='#5d7a90';x.lineWidth=2;x.fillStyle='#9fb6c8';x.font='700 13px Arial';
  if(kind===0){for(let i=0;i<3;i++){const cx=50+i*100;x.strokeRect(cx-22,50,44,70);x.fillStyle=['#c9a227','#8fb3d9','#e8e8e8'][i];x.fillRect(cx-20,90,40,28);x.fillStyle='#9fb6c8';x.fillText(['HY1','R1','R3'][i],cx-12,40)}x.strokeStyle='#4caf50';x.beginPath();x.moveTo(72,85);x.lineTo(128,85);x.moveTo(172,85);x.lineTo(228,85);x.stroke()}
  else if(kind===1){x.strokeStyle='#2c4252';for(let i=0;i<6;i++){x.beginPath();x.moveTo(20,30+i*28);x.lineTo(300,30+i*28);x.stroke()}const tr=(c,f)=>{x.strokeStyle=c;x.lineWidth=2.5;x.beginPath();for(let i=0;i<=56;i++){const X=20+i*5,Y=f(i);i?x.lineTo(X,Y):x.moveTo(X,Y)}x.stroke()};tr('#e57373',i=>150-60*(1-Math.exp(-i/14))+Math.sin(i/3)*2);tr('#64b5f6',i=>120-30*Math.sin(i/12));tr('#81c784',i=>60+i*.6);x.fillText('TIC-1101  55,2 °C',20,20)}
- else{x.fillStyle='#16313f';x.fillRect(10,10,w-20,30);x.fillStyle='#ffcc4d';x.fillText('Aktive Alarme: 0   ·   Phasen: R1 DOSIERUNG_AC2O RUNNING',18,30);x.fillStyle='#9fb6c8';for(let i=0;i<6;i++)x.fillText(['IDR7 visiert  OP1','C1 firmato  OP1','C2 in corso','TIC-1101 AUTO SP 55,0','SIC-1107 110 rpm','WI-1508 23,4 kg'][i],18,64+i*22)}})}
+ else{x.fillStyle='#16313f';x.fillRect(10,10,w-20,30);x.fillStyle='#ffcc4d';x.fillText('Aktive Alarme: 0   ·   Phasen: R1 DOSIERUNG_AC2O RUNNING',18,30);x.fillStyle='#9fb6c8';for(let i=0;i<6;i++)x.fillText(['IDR7 visiert  OP1','C1 visiert  OP1','C2 läuft','TIC-1101 AUTO SP 55,0','SIC-1107 110 rpm','WI-1508 23,4 kg'][i],18,64+i*22)}})}
 function buildEnv(){
  const GAL=sm(0xb9c1c8,{metalness:.7,roughness:.35}),EPX=sm(0xb8c3c9,{roughness:.55}),GRY=sm(0x8a959d),WH=sm(0xf2f4f5,{roughness:.4}),GLS=new THREE.MeshPhysicalMaterial({color:0xdfefff,transparent:true,opacity:.22,roughness:.05,metalness:0,depthWrite:false});
  // pavimento del capannone davanti all'impianto
@@ -429,9 +429,9 @@ function buildEnv(){
  y=pallet(-11.0,10.6);drum(-11.3,y,10.6,0x2a5ea8);drum(-10.7,y,10.6,0x2a5ea8);lotLabel('AA-2311','Anidride acetica',null,-11.0,y+.55,10.92,0,.36);
  y=pallet(-12.4,12.6);for(let i=0;i<4;i++)sack(-12.65+(i%2)*.52,y+Math.floor(i/2)*.19,12.6,0x2b2b2b);lotLabel('CA-2305','Carbone attivo',null,-12.4,y+.42,13.03,0,.36);
  // area RESPINTO
- zone(-9.9,11.9,-8.3,13.4,0xb42318);floorTxt('RESPINTO · ZURÜCKGEWIESEN',-9.1,12.15,'#b42318',1.5);y=pallet(-9.1,12.8);for(let i=0;i<2;i++)sack(-9.3+i*.45,y,12.8,0xdfe8f0);lotLabel('DIT-2310','Sodio ditionito',null,-9.1,y+.3,13.23,0,.34);
+ zone(-9.9,11.9,-8.3,13.4,0xb42318);floorTxt('ZURÜCKGEWIESEN',-9.1,12.15,'#b42318',1.5);y=pallet(-9.1,12.8);for(let i=0;i<2;i++)sack(-9.3+i*.45,y,12.8,0xdfe8f0);lotLabel('DIT-2310','Sodio ditionito',null,-9.1,y+.3,13.23,0,.34);
  // area RILASCIATO con scaffale
- zone(-7.9,9.6,-2.9,13.4,0x2e9e57);floorTxt('RILASCIATO · FREIGEGEBEN',-5.4,9.95,'#1f7a3a',2.6);
+ zone(-7.9,9.6,-2.9,13.4,0x2e9e57);floorTxt('FREIGEGEBEN',-5.4,9.95,'#1f7a3a',2.6);
  const UP=sm(0x2f5d8a,{metalness:.4,roughness:.5}),BM=sm(0xe0731b,{metalness:.3,roughness:.5});
  for(const x of[-7.7,-5.4,-3.1])for(const z of[12.0,13.1])bx(.08,4.2,.08,UP,x,2.1,z);
  for(const yy of[.15,1.55,2.95])for(const z of[12.0,13.1]){bx(4.6,.1,.06,BM,-5.4,yy,z)}
@@ -463,7 +463,7 @@ function buildEnv(){
   person(0x2f5d8a,xc-.9,9.35,Math.PI,0,0xf2c200);plane(signTex('LEITWARTE','#16191c','#fff',768,128),2.6,.37,xc,3.25,z0,0)}
  // ---- ACCESSO / SPOGLIATOIO ----
  {bx(2.0,3,.12,sm(0xe7ebee),16.2,1.5,8.2);bx(1.2,.8,.12,sm(0xe7ebee),14.6,2.6,8.2);plane(signTex('GARDEROBE · PSA','#2f5d8a','#fff',1024,128),3.0,.38,15.2,2.6,8.13,Math.PI);
-  const ppe=cvT(256,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#1d5fb0';x.beginPath();x.arc(128,110,90,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(128,118,44,Math.PI,0);x.fill();x.fillRect(74,116,108,14);x.fillStyle='#111';x.font='700 26px Arial';x.textAlign='center';x.fillText('CASCO',128,235)});
+  const ppe=cvT(256,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#1d5fb0';x.beginPath();x.arc(128,110,90,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(128,118,44,Math.PI,0);x.fill();x.fillRect(74,116,108,14);x.fillStyle='#111';x.font='700 26px Arial';x.textAlign='center';x.fillText('HELM',128,235)});
   for(let i=0;i<3;i++)plane(ppe,.32,.32,15.8+i*.38,1.5,8.13,Math.PI);
   const ex=cvT(256,128,(x,w,h)=>{x.fillStyle='#1f8a4c';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='800 44px Arial';x.fillText('AUSGANG',70,80);x.fillRect(16,40,40,50)});const e=plane(ex,.5,.25,14.6,2.45,8.13,Math.PI);}
  // ---- CONDOTTE HVAC ----
@@ -490,7 +490,7 @@ function buildEnv(){
  if(scene.fog){scene.fog.near=70;scene.fog.far=260;scene.fog.color.set(0xdde6ee)}
  // ---- CARTELLINI DI STATO E BOLLINI DI TARATURA ----
  const OFF={reac:v=>v.R+.45,filt:()=>.6,cent:()=>1.0,nut:()=>1.15,dry:()=>1.25,pack:()=>.95,dose:()=>.5,tank:()=>.95,wb:()=>1.6};
- const cal=cvT(256,256,(x,w,h)=>{x.fillStyle='#1f7a3a';x.beginPath();x.arc(128,128,124,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(128,128,104,0,7);x.fill();x.fillStyle='#1f7a3a';x.textAlign='center';x.font='800 44px Arial';x.fillText('TARATO',128,98);x.font='700 28px Arial';x.fillText('valido fino',128,142);x.font='800 40px Arial';x.fillText('03.2027',128,190)});
+ const cal=cvT(256,256,(x,w,h)=>{x.fillStyle='#1f7a3a';x.beginPath();x.arc(128,128,124,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(128,128,104,0,7);x.fill();x.fillStyle='#1f7a3a';x.textAlign='center';x.font='800 44px Arial';x.fillText('KALIBRIERT',128,98);x.font='700 28px Arial';x.fillText('gültig bis',128,142);x.font='800 40px Arial';x.fillText('03.2027',128,190)});
  for(const id in E){const v=E[id],s=VIS[id];if(!s)continue;const o=(OFF[v.type]||(()=>1))(v),y0=FLY[v.fl]+1.55;let px=s.x-.35,pz=(s.z||0)+o;if(id==='D1'){pz=(s.z||0)-.55;px=s.x+.6}
   const tag=plane(labTex('GEREINIGT','#1f7a3a','#fff',['']),.5,.33,px,y0,pz,0);tag.castShadow=false;const cl=plane(cal,.17,.17,px-.17,y0-.29,pz,0);cl.castShadow=false;
   bx(.01,.35,.01,sm(0x333333),px,y0+.33,pz-.01).castShadow=false;ENV.tags[id]={tag,st:null,pos:new THREE.Vector3(px,y0,pz),cal:new THREE.Vector3(px-.17,y0-.29,pz)}}
