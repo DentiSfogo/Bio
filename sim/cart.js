@@ -20,7 +20,7 @@ const CART={W:.6,L:.9,hOff:.43,arm:.52,AX:[-.15,0,.15],R:.3,wheelR:.07,
  spd:{empty:.8,full:.58},tau:{empty:.12,full:.3}};
 const cartWrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
 const cFwd=ry=>({x:-Math.sin(ry),z:-Math.cos(ry)});      // «avanti» del carrello e del giocatore (stessa convenzione di plMove)
-const CX={from:null,pfrom:null,e:1,lg:null,fd:{x:0,z:0},note:null,stairs:0};  // transitori (non salvati): presa in corso, ultima posa valida, inerzia
+const CX={from:null,pfrom:null,pto:null,pt:null,e:1,lg:null,fd:{x:0,z:0},note:null,stairs:0};  // transitori (non salvati): presa in corso, ultima posa valida, inerzia
 function cartDef(){const h=CART.home;return {x:h.x,z:h.z,fl:h.fl,ry:h.ry,held:false,v:0,wr:0}}
 function cartW(){const c=FLD.cartw;if(!c||typeof c.x!=='number'||typeof c.z!=='number'||!(c.fl>=0&&c.fl<=3)||typeof c.ry!=='number')FLD.cartw=cartDef();return FLD.cartw}
 const cartLoadN=()=>FLD.cart.filter(c=>c.kind==='lot'||c.kind==='pes'||c.kind==='crude'||c.kind==='drumcat').length;
@@ -49,6 +49,9 @@ function cartFit(x,z,ry,fl,o){o=o||{};const hs=[ry,ry+Math.PI/2,ry-Math.PI/2,ry+
 
 /* il carrello in mano batte contro la rampa di una scala? (le scale sono ostacoli: il rifiuto con spiegazione parte da qui) */
 function cartAtStairs(x,z,fl){if(typeof STAIRS==='undefined')return false;for(const S of STAIRS){if(S.f!==fl&&S.f+1!==fl)continue;const z0=Math.min(S.za,S.zb),z1=Math.max(S.za,S.zb);if(x>S.sx-1.3&&x<S.sx+1.3&&z>z0-1.3&&z<z1+1.3)return true}return false}
+/* il punto libero più vicino dove puoi stare con il carrello in mano senza toccare la scala (raggio fino a 3 m, senza muri in mezzo) */
+function cartFitPlayer(ry,fl){for(let r=.25;r<=3;r+=.25)for(let k=0;k<16;k++){const a=k*Math.PI/8,x=PL.x+Math.cos(a)*r,z=PL.z+Math.sin(a)*r,c2=collide(x,z,fl);if(Math.hypot(c2[0]-x,c2[1]-z)>.012||cartAtStairs(x,z,fl))continue;
+ if(!cartLine(PL.x,PL.z,x,z,fl,0))continue;for(const h of[ry,PL.ry]){const q=cartCenterAt(x,z,PL.ry,h);if(cartFree(q.x,q.z,h,fl))return {x,z,ry:h}}}return null}
 /* ---------- in mano: un passo per fotogramma ---------- */
 function cartSnapHeld(){const c=cartW(),q=cartCenterAt(PL.x,PL.z,PL.ry,c.ry);c.fl=PL.fl;c.x=q.x;c.z=q.z;CX.lg=null;CX.e=1;CX.from=null}
 function cartHeldStep(dt){const c=cartW(),fl=PL.fl;c.fl=fl;
@@ -60,7 +63,10 @@ function cartHeldStep(dt){const c=cartW(),fl=PL.fl;c.fl=fl;
   if(wm<.004)break;if(cartAtStairs(q.x,q.z,fl))CX.sHit=true;PL.x+=wx;PL.z+=wz;const k=collide(PL.x,PL.z,fl);PL.x=k[0];PL.z=k[1];q=cartCenterAt(PL.x,PL.z,PL.ry,ry)}
  if(!cartFree(q.x,q.z,ry,fl)){const lg=CX.lg;
   if(lg&&Math.hypot(lg.px-PL.x,lg.pz-PL.z)<1.2&&cartFree(lg.cx,lg.cz,lg.cry,fl)){PL.x=lg.px;PL.z=lg.pz;PL.vx=PL.vz=0;q={x:lg.cx,z:lg.cz};ry=lg.cry}
-  else{const p=cartFit(q.x,q.z,ry,fl,{noPark:true,from:{x:PL.x,z:PL.z},avoid:{x:PL.x,z:PL.z,r:.8}});if(p){c.x=p.x;c.z=p.z;c.ry=p.ry;CX.note='rescue';cartDrop('rescue');return}else{CX.note='rescue';cartDrop('rescue');return}}}
+  else{/* ai piedi di una scala il giocatore viene riportato indietro (con il carrello non si sale); altrove il carrello viene posato accanto, così ciò che serve resta a portata */
+   const pp=(cartAtStairs(PL.x,PL.z,fl)||cartAtStairs(q.x,q.z,fl))?cartFitPlayer(ry,fl):null;
+   if(pp){PL.x=pp.x;PL.z=pp.z;PL.vx=PL.vz=0;ry=pp.ry;q=cartCenterAt(PL.x,PL.z,PL.ry,ry);CX.note='stairs'}
+   else{const p=cartFit(q.x,q.z,ry,fl,{noPark:true,from:{x:PL.x,z:PL.z},avoid:{x:PL.x,z:PL.z,r:.8}});if(p){c.x=p.x;c.z=p.z;c.ry=p.ry}CX.note='rescue';cartDrop('rescue');return}}}
  const f=cFwd(ry),s=(q.x-c.x)*f.x+(q.z-c.z)*f.z,dd=Math.hypot(q.x-c.x,q.z-c.z);
  if(dt>0){c.v+=((dd/dt)-c.v)*Math.min(1,dt*8);c.wr+=s/CART.wheelR}
  if(CX.sHit){CX.stairs++;if(CX.stairs===10&&PL.mv>.15)CX.note='stairs'}else CX.stairs=0;CX.sHit=false;
@@ -83,7 +89,7 @@ function cartGrab(why){const c=cartW();if(c.held)return {ok:false,why:'held'};
     (muro, scaffale) il carrello viene portato davanti a te dove sei, se c'è spazio */
  if(!cartLine(PL.x,PL.z,h.x,h.z,PL.fl,.5))return {ok:false,why:'blocked',msg:xL('Non ci arrivi: c’è un ostacolo in mezzo.','Da kommst du nicht hin: ein Hindernis ist im Weg.')};
  const st=cartStance(c),k=collide(st.x,st.z,PL.fl);
- if(Math.hypot(k[0]-st.x,k[1]-st.z)<.012&&cartFree(c.x,c.z,c.ry,PL.fl)){CX.pfrom={x:PL.x,z:PL.z,ry:PL.ry};CX.from=null;CX.e=1;PL.x=st.x;PL.z=st.z;PL.ry=st.ry;PL.vx=PL.vz=0}
+ if(Math.hypot(k[0]-st.x,k[1]-st.z)<.012&&cartFree(c.x,c.z,c.ry,PL.fl)){CX.pfrom={x:PL.x,z:PL.z,ry:PL.ry};CX.pto={x:st.x,z:st.z,ry:st.ry};CX.pt=null;CX.from=null;CX.e=1;PL.x=st.x;PL.z=st.z;PL.ry=st.ry;PL.vx=PL.vz=0;PL.lock=.3}
  else{let ry=c.ry;{const f=cFwd(PL.ry),a=cFwd(ry);if(a.x*f.x+a.z*f.z<.2)ry=PL.ry}let q=cartCenterAt(PL.x,PL.z,PL.ry,ry);
   if(!cartFree(q.x,q.z,ry,PL.fl)){ry=PL.ry;q=cartCenterAt(PL.x,PL.z,PL.ry,ry);if(!cartFree(q.x,q.z,ry,PL.fl))return {ok:false,why:'space',msg:xL('Non c’è spazio: mettiti dietro il maniglione, lontano dal muro.','Kein Platz: stell dich hinter den Griff, weg von der Wand.')}}
   CX.from={x:c.x,z:c.z,ry:c.ry};CX.pfrom=null;CX.e=0;c.x=q.x;c.z=q.z;c.ry=ry}

@@ -126,6 +126,16 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
   ok(s.held&&s.top==='pushing'&&s.free&&D(s.px,s.pz,before.px,before.pz)<.3,'DIAGNOSTIC · salva e riprendi mentre spingi: il carrello è ancora in mano, davanti a te, in posa lecita, giocatore tornato al punto salvato ('+D(s.px,s.pz,before.px,before.pz).toFixed(2)+' m)');
   await pg.keyboard.press('KeyF');s=await until(x=>!x.held,'rilascio dopo la ripresa',6);ok(!s.held,'dopo la ripresa il carrello si lascia con F');
 
+  /* ---- 10. una scheda si apre mentre manovri una valvola (qui il pulsante Radio, cliccato con il mouse mentre si tiene premuto E): la manovra viene annullata, la valvola resta com'era ---- */
+  await P.cards();await pg.evaluate(id=>{const s=GTADBG.spot(SIMDBG.HSI[id]);SIMDBG.teleport({x:s.x,z:s.z,fl:s.fl},s.ry);SIMDBG.PL.pt=s.pt;return true},'mv:V-3021');   // DIAGNOSTIC: solo per stare davanti alla valvola
+  await P.cards();await P.wait(1.5);const v0=await pg.evaluate(()=>!!SIMDBG.FLD.mv['V-3021']);
+  await pg.keyboard.down('KeyE');await pg.waitForFunction(()=>HXDBG.HX.mode==='manip',null,{timeout:60000,polling:100}).catch(()=>{});
+  s=await rd();const hm=await pg.evaluate(()=>HXDBG.HX.mode);ok(hm==='manip'&&/operating/.test(s.st),'tenendo premuto E la manovra della valvola è in corso: stato '+s.st+' (controllore '+hm+')');
+  await shot('10-manovra-in-corso');await pg.click('[data-dock="radio"]');await P.wait(.8);
+  const m2=await pg.evaluate(()=>({mode:HXDBG.HX.mode,card:!document.querySelector('#card').hidden,v:!!SIMDBG.FLD.mv['V-3021']}));await pg.keyboard.up('KeyE');
+  ok(m2.card&&m2.mode==='idle'&&m2.v===v0,'si apre una scheda durante la manovra: la manovra è annullata (controllore '+m2.mode+') e la valvola è com’era ('+(m2.v?'aperta':'chiusa')+')');
+  await pg.keyboard.press('Escape');await P.wait(.5);s=await rd();ok(s.top==='free','Esc chiude la scheda e si è liberi ('+s.st+')');
+
   ok(P.errs.length===0,'nessun errore di pagina: '+JSON.stringify(P.errs));
   say('screenshot',shots.join(' '));
  }catch(e){console.log('FAIL eccezione',String(e.stack||e).slice(0,700));bad++;try{await shot('failure')}catch(x){}}

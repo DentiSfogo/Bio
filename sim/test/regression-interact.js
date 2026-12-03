@@ -111,12 +111,12 @@ for(const S0 of STAIRS){reset();const c=S.cartW(),e0=collide(S0.sx,S0.za-S0.dir*
  /* davanti alla rampa, rivolti verso di essa, con il carrello in mano */
  place(ent.x,ent.z,S0.f,S0.dir>0?Math.PI:0);c.held=true;S.cartSnapHeld();IX.stack[0]={st:'pushing',obj:'cart'};let note=null;CX.note=null;
  KEYS.KeyW=1;for(let i=0;i<240;i++){frame();if(CX.note&&!note)note=CX.note}delete KEYS.KeyW;
- ok((!c.held||PL.fl===S0.f)&&c.fl===S0.f&&(PL.st==null||!c.held),'scala '+(S0.f+1)+' con il carrello in mano: non lo si porta mai su per la rampa (piano giocatore '+PL.fl+', carrello piano '+c.fl+', '+(c.held?'in mano':'posato dal sistema')+')');
+ ok(c.held&&PL.fl===S0.f&&c.fl===S0.f&&PL.st==null,'scala '+(S0.f+1)+' con il carrello in mano, anche piazzato proprio all’imbocco: con W premuto non si sale (piano giocatore '+PL.fl+', carrello piano '+c.fl+', carrello '+(c.held?'ancora in mano':'posato dal sistema')+')');
  ok(playerFree()&&(!c.held||cartOk()),'scala '+(S0.f+1)+': giocatore e carrello restano in posizioni lecite (carrello '+(c.held?'in mano':'posato dal sistema')+')');
- ok(note==='stairs'||note==='rescue','scala '+(S0.f+1)+': il gioco lo segnala (spiegazione + lift) invece di restare muto');
+ ok(note==='stairs','scala '+(S0.f+1)+': il gioco lo segnala (spiegazione + lift) invece di restare muto');
  /* non si resta bloccati: ci si gira e si va via */
- PL.ry+=Math.PI;const q0={x:PL.x,z:PL.z};KEYS.KeyW=1;for(let i=0;i<70;i++)frame();delete KEYS.KeyW;
- ok(Math.hypot(PL.x-q0.x,PL.z-q0.z)>1,'scala '+(S0.f+1)+': dopo il rifiuto ci si gira e si va via, nessun blocco');
+ {const sv={x:PL.x,z:PL.z,ry:PL.ry,c:{...c}};let best=0;for(const h of[0,Math.PI/2,Math.PI,-Math.PI/2]){Object.assign(PL,{x:sv.x,z:sv.z,ry:h});Object.assign(c,sv.c);CX.lg=null;CX.fd.x=CX.fd.z=0;KEYS.KeyW=1;for(let i=0;i<70;i++)frame();delete KEYS.KeyW;best=Math.max(best,Math.hypot(PL.x-sv.x,PL.z-sv.z))}
+  ok(best>1.5,'scala '+(S0.f+1)+': dopo il rifiuto ci si può muovere in almeno una direzione ('+best.toFixed(1)+' m), nessun blocco');Object.assign(PL,{x:sv.x,z:sv.z,ry:sv.ry});Object.assign(c,sv.c);CX.lg=null}
  /* via d'uscita: si posa il carrello (se serve spostato fuori dal passaggio), poi si sale a mani libere */
  place(ent.x,ent.z,S0.f,S0.dir>0?Math.PI:0);if(!c.held){c.x=ent.x;c.z=ent.z-S0.dir*2.2;c.fl=S0.f}else S.cartSnapHeld();
  if(c.held){let r=S.ixReleaseCart('key');

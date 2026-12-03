@@ -97,7 +97,7 @@ function ixChipTick(){const el=IXU.chip;if(!el)return;const on=GM.started&&!GM.o
 function cartSync(dt){const P=W3.props;if(!P||!W3.ok)return;if(!P.cartParts)cartBuildModel();const c=cartW();dt=dt||0;
  if(gmBlocked()){CX.fd.x=CX.fd.z=0}
  /* dopo la presa ti metti dietro il maniglione con un breve movimento; il carrello nel frattempo sta fermo */
- let still=false;if(CX.pfrom){if(CX.pt==null){CX.pt=0;CX.pto={x:PL.x,z:PL.z,ry:PL.ry}}CX.pt=Math.min(1,CX.pt+dt/.22);const e=CX.pt*CX.pt*(3-2*CX.pt),F=CX.pfrom,T=CX.pto;
+ let still=false;if(CX.pfrom&&CX.pto){if(CX.pt==null)CX.pt=0;CX.pt=Math.min(1,CX.pt+dt/.22);const e=CX.pt*CX.pt*(3-2*CX.pt),F=CX.pfrom,T=CX.pto;
   PL.x=F.x+(T.x-F.x)*e;PL.z=F.z+(T.z-F.z)*e;PL.ry=F.ry+cartWrap(T.ry-F.ry)*e;PL.lock=.2;PL.mv=0;still=CX.pt<1;if(!still){CX.pfrom=null;CX.pt=null;PL.x=T.x;PL.z=T.z;PL.ry=T.ry}}
  if(!still){const held0=c.held;cartStepAll(dt);if(held0&&!c.held&&CX.note==='rescue'){/* il passo l'ha posato: lo comunica la nota sotto */}}
  /* il watcher del carico: un contenitore nuovo sul carrello fermo accanto a te → maniglione in mano */
@@ -133,7 +133,7 @@ function cartStairsHint(){return xL('Con il carrello non si usano le scale: pren
 /* una manovra a mano (leva, pinza) richiede le mani: il carrello si posa prima, con avviso */
 {const hb0=hxBegin;hxBegin=function(m,via,e){if(IX.stack[0].st==='pushing'){const r=ixRelease('operate');if(!r.ok)return true}return hb0(m,via,e)}}
 /* E senza altro bersaglio: con il carrello in mano lo posa */
-{const hu0=hsUse;hsUse=function(){if(!PL.sg&&!W3.foc&&IX.stack[0].st==='pushing'&&IX.stack.length===1&&GM.started){ixRelease('use');return}hu0()}}
+{const hu0=hsUse;hsUse=function(){if(!PL.sg&&!W3.foc&&VIEW==='fp'&&IX.stack[0].st==='pushing'&&IX.stack.length===1&&GM.started&&!GM.over){ixRelease('use');return}hu0()}}
 /* Esc: prima chiude quello che è aperto (come prima), poi lascia il carrello: mai bloccati */
 {const ge0=gmEsc;gmEsc=function(){const was=ixOverlayN();ge0();if(was===0&&GM.started&&!GM.over&&IX.stack[0].st==='pushing'&&ixOverlayN()===0)ixRelease('esc')}}
 /* le schede chiuse con Esc o dal tasto ora eseguono sempre il loro onClose (prima una scheda di pesata chiusa con Esc lasciava correre il dosaggio) */
