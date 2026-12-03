@@ -314,7 +314,9 @@ function crewUi(rdt){const el=$('#crewr');if(!el)return;const S=crewS(),cur=CREW
  /* eine Stimme zur Zeit: nicht über Alex oder einen Funkspruch der Kollegen */
  const spr=document.getElementById('spr');if((typeof UX!=='undefined'&&UX.say)||(spr&&spr.classList.contains('on')))return;
  const req=crewReq(m),txt=acL(m.it,m.de);m.st=req?'open':'shown';m.tShow=crewNow();
- el.innerHTML=crewMsgHTML(m,txt,req);el.classList.add('on');CREW_RT.ui={id:m.id,left:clamp(3+txt.length*.06,5,11)};crewBindBtns(el)}
+ el.innerHTML=crewMsgHTML(m,txt,req);el.classList.add('on');CREW_RT.ui={id:m.id,left:clamp(3+txt.length*.06,5,11)};crewBindBtns(el)
+ /* Stimme: aufgenommene Stimmen je Person (sim/vo.js, voSay(opId, deutscher Text, Art)); ohne vo.js nur Funkton und Untertitel */
+ if(typeof voSay==='function')try{voSay(m.from,m.de,'radio')}catch(e){}}
 function crewMsgHTML(m,txt,req){const refs=[...(m.ref.recs||[]),...(m.ref.tasks||[]),...(m.ref.task?[m.ref.task]:[])].filter(Boolean);
  return `<i>${esc(crewIni(m.from))}</i><div><small>${esc(crewName(m.from))} · ${esc(xL('radio di reparto','Betriebsfunk'))}${m.remind?' · '+esc(xL('promemoria','Erinnerung')):''}</small><b>${esc(txt)}</b>${refs.length?`<em>${esc(refs.join(' · '))}</em>`:''}${req?crewBtns(m):''}</div>`}
 const crewBtns=m=>`<div class="cr-b"><button class="acc" data-cr="now" data-crid="${m.id}">${esc(xL('Adesso','Jetzt'))}</button><button data-cr="later" data-crid="${m.id}">${esc(xL('Più tardi','Später'))}</button></div>`;
