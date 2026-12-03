@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="5a974fb 2026-12-03 19:17 UTC">
+<meta name="bio-build" content="c431833 2026-12-03 19:20 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pharma Simulator</title>
@@ -12134,7 +12134,7 @@ function sifoTex(id){const S=SIFO[id],it=sifoItems(S.sets);return cvT(512,680,(x
   x.fillStyle='#5b6670';x.font='500 19px Archivo, Arial, sans-serif';x.textAlign='left';x.fillText(t('Sicherheitsvorschrift · rev. 03 · didattica'),22,h-26)})}
 function sifoBuild(){SAF.signs={};const put=(id,x,y,z,fl)=>{const p=plane(sifoTex(id),.62,.823,x,y,z,0);bx(.66,.86,.02,sm(0x56636e,{metalness:.4}),x,y,z-.012);SAF.signs[id]={p,x,y,z,fl};const h={id:'sifo:'+id,fl,x,y,z:z+.03,ic:'ppe',lbl:()=>'SiFo'};HS.push(h);HSI[h.id]=h};
  for(const id in SIFO){if(ENV.tags[id]){const g=ENV.tags[id].pos;put(id,g.x+.68,g.y-.12,g.z,E[id].fl)}}
- put('fusti',-10.1,FLY[0]+1.55,1.55,0);for(const k of['CS1','CS2']){const s=VIS[k];if(s)put(k,s.x+.95,FLY[3]+1.55,s.z+.62,3)}put('giro',14.6,1.75,8.9,0);SAF.lang=LANG}
+ put('fusti',-10.1,FLY[0]+1.55,1.55,0);for(const k of['CS1','CS2']){const s=VIS[k];if(s)put(k,s.x+.95,FLY[3]+1.55,s.z+.62,3)}put('giro',13.63,1.75,8.285,0);SAF.lang=LANG}
 function sifoRelang(){if(!SAF.signs||SAF.lang===LANG)return;SAF.lang=LANG;for(const id in SAF.signs){const m=SAF.signs[id].p.material;if(m.map)m.map.dispose();m.map=sifoTex(id);m.needsUpdate=true}}
 /* la scheda: cosa serve, cosa hai addosso, cosa manca */
 function cardSifo(id,need,after){const S=SIFO[id]||SIFO.giro,sets=need||S.sets.concat(S.smp||[]),it=sifoItems(sets),missing=sets.filter(st=>!ppeHas(st));
@@ -12505,7 +12505,10 @@ function chrTick(dt){if(!CHR.ok)return;for(const id in NPC){const n=NPC[id],c=n.
    fades in and out (no lip-sync is claimed). Speaking = the trainer during her demonstration line, or a crew member whose
    radio/colleague message is on screen. */
 const _hq=new THREE.Quaternion(),_hq2=new THREE.Quaternion(),_hpq=new THREE.Quaternion(),_hv=new THREE.Vector3(),_hax=new THREE.Vector3(),_hup=new THREE.Vector3(0,1,0);
-function chrSpeaking(id){try{if(id==='trainer'&&typeof UXD!=='undefined'&&UXD.run&&UXD.run.phase==='say'&&typeof UX!=='undefined'&&UX.say)return true;
+/* contract §2: voice:start/voice:end {code,kind,speaker} from Audio drive the talk layer of the speaking NPC only (bus.js; no-op without it) */
+const CHR_TALK={};function chrTalkBus(){if(CHR_TALK.on||!window.BIO||!BIO.on)return;CHR_TALK.on=1;
+ BIO.on('voice:start',p=>{if(p&&p.speaker)CHR_TALK[p.speaker]=performance.now()+((p.dur||8)+1)*1000});BIO.on('voice:end',p=>{if(p&&p.speaker)delete CHR_TALK[p.speaker]})}
+function chrSpeaking(id){chrTalkBus();if(CHR_TALK[id]&&performance.now()<CHR_TALK[id])return true;try{if(id==='trainer'&&typeof UXD!=='undefined'&&UXD.run&&UXD.run.phase==='say'&&typeof UX!=='undefined'&&UX.say)return true;
  if(typeof CREW_RT!=='undefined'&&CREW_RT.ui&&typeof crewS==='function'){const m=(crewS().msgs||[]).find(x=>x.id===CREW_RT.ui.id);if(m&&m.from&&typeof CREW_LOOK!=='undefined'&&CREW_LOOK[m.from]&&CREW_LOOK[m.from].npc===id)return true}}catch(e){}return false}
 function chrHeadRot(b,q0,yaw,pitch,ry){if(!b)return;if(!b.userData.anim)b.quaternion.copy(q0);b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(_hpq);
  /* yaw about world up, pitch about the NPC's (yawed) right axis, expressed in the parent's space */

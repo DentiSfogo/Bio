@@ -48,7 +48,7 @@ function sifoTex(id){const S=SIFO[id],it=sifoItems(S.sets);return cvT(512,680,(x
   x.fillStyle='#5b6670';x.font='500 19px Archivo, Arial, sans-serif';x.textAlign='left';x.fillText(t('Sicherheitsvorschrift · rev. 03 · didattica'),22,h-26)})}
 function sifoBuild(){SAF.signs={};const put=(id,x,y,z,fl)=>{const p=plane(sifoTex(id),.62,.823,x,y,z,0);bx(.66,.86,.02,sm(0x56636e,{metalness:.4}),x,y,z-.012);SAF.signs[id]={p,x,y,z,fl};const h={id:'sifo:'+id,fl,x,y,z:z+.03,ic:'ppe',lbl:()=>'SiFo'};HS.push(h);HSI[h.id]=h};
  for(const id in SIFO){if(ENV.tags[id]){const g=ENV.tags[id].pos;put(id,g.x+.68,g.y-.12,g.z,E[id].fl)}}
- put('fusti',-10.1,FLY[0]+1.55,1.55,0);for(const k of['CS1','CS2']){const s=VIS[k];if(s)put(k,s.x+.95,FLY[3]+1.55,s.z+.62,3)}put('giro',14.6,1.75,8.9,0);SAF.lang=LANG}
+ put('fusti',-10.1,FLY[0]+1.55,1.55,0);for(const k of['CS1','CS2']){const s=VIS[k];if(s)put(k,s.x+.95,FLY[3]+1.55,s.z+.62,3)}put('giro',13.63,1.75,8.285,0);SAF.lang=LANG}
 function sifoRelang(){if(!SAF.signs||SAF.lang===LANG)return;SAF.lang=LANG;for(const id in SAF.signs){const m=SAF.signs[id].p.material;if(m.map)m.map.dispose();m.map=sifoTex(id);m.needsUpdate=true}}
 /* la scheda: cosa serve, cosa hai addosso, cosa manca */
 function cardSifo(id,need,after){const S=SIFO[id]||SIFO.giro,sets=need||S.sets.concat(S.smp||[]),it=sifoItems(sets),missing=sets.filter(st=>!ppeHas(st));
