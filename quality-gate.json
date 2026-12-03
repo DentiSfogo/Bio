@@ -41,6 +41,13 @@
       "command": [
         "node",
         "sim/test/regression-science.js"
+        ]
+      },
+      {
+      "name": "softlocks",
+      "command": [
+        "node",
+        "sim/test/regression-softlocks.js"
       ]
     },
     {

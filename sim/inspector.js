@@ -35,6 +35,12 @@ function ispChecks(place){const O=[],add=(c,txt,ref)=>O.push({c,txt,ref}),s=ST[S
 function ispPlan(n,start=0,end=ST.length){ISP.visits=typeof shiftPlan==='function'?shiftPlan(n,start,end):Array.from({length:n},(_,i)=>({at:start+Math.floor((end-start)*(i===0?.3:.7)),kind:'ch',wait:0}));ISP.n=0;ISP.find=[];ISP.asked=[];ISP.st='off';ISP.done=0;ISP.q=null;ISP.kind='ch';ISP.warned=false;ISP.moving=false}
 function ispBegin(kind){const s=ST[SIM.stepI],cur=s&&PLACES[s.eq]?s.eq:'sala';ISP.kind=kind;ISP.stops=[cur,'sala'].filter((x,i,a)=>a.indexOf(x)===i);ISP.i=0;ISP.st='go';ISP.wait=0;ISP.at=null;ISP.q=null;ISP.asked=[];ISP.moving=false;ISP.warned=false;if(typeof onIsp==='function')onIsp('arrive')}
 function ispTick(rdt){if(!FLD.on)return;
+ /* macchina a stati totale: nessuno stato può tenere l'ispettore in reparto per sempre (il report aspetta ISP.st==='off') */
+ if(ISP.st==='sneak'&&!(typeof SAF!=='undefined'&&SAF.sneak)){ISP.st='look';ISP.wait=1;ISP.moving=false;ISP.at=ISP.at||(ISP.stops&&ISP.stops[0])||'sala'}
+ if(ISP.st==='ask'&&!ISP.q){ISP.i=(ISP.i||0)+1;ISP.st=ISP.stops&&ISP.i<ISP.stops.length?'go':'leave'}
+ if(ISP.st==='go'&&!(ISP.stops&&PLACES[ISP.stops[ISP.i]])){ISP.moving=false;ISP.st='leave'}
+ if(ISP.st==='look'&&!PLACES[ISP.at]){ISP.st='leave';ISP.moving=false}
+ if(!['off','go','look','ask','leave','sneak'].includes(ISP.st)){ISP.st='leave';ISP.moving=false}
  if(ISP.st==='off'){const v=ISP.visits[ISP.n];if(v&&SIM.stepI>=v.at&&!SIM.ended){if(!ISP.warned){ISP.warned=true;ISP.countdown=v.wait;if(typeof shiftRadio==='function')shiftRadio('OP2','Ho appena visto delle persone accompagnate da QA. Non so ancora di che visita si tratta. Continua a seguire il batch record.','Ich habe gerade Personen mit QA gesehen. Ich weiss noch nicht, welcher Besuch das ist. Halte dich weiter an den Batch Record.','attention')}ISP.countdown-=rdt;if(ISP.countdown<=0){ISP.n++;ispBegin(v.kind)}}return}
  if(ISP.st==='go'){if(!ISP.moving){ISP.moving=true;const p=PLACES[ISP.stops[ISP.i]];ISP.eta=typeof npcGo==='function'&&NPC.isp?npcGo('isp',{x:p.x+1.1,z:p.z+.5,fl:p.fl},0,()=>{ISP.eta=0}):8}
   ISP.eta-=rdt;if(ISP.eta<=0){ISP.moving=false;ISP.st='look';ISP.wait=14;ISP.at=ISP.stops[ISP.i]}return}

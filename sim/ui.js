@@ -162,7 +162,7 @@ function updateUI(force,fromHMI){
   const rd=stepReady(s)&&(!s.ent||s.entV!=null);if($('#entb'))$('#entb').classList.toggle('pulse',MODE==='guided'&&stepReady(s)&&s.entV==null);if($('#sgO')){$('#sgO').disabled=!rd||s.op1;$('#sgO').textContent=s.op1?t('Firmato operatore'):t('Firma operatore');$('#sgO').classList.toggle('pulse',MODE!=='exam'&&rd&&!s.op1)}
   if($('#sgV')){$('#sgV').disabled=!rd||!s.op1;$('#sgV').classList.toggle('pulse',MODE!=='exam'&&rd&&s.op1)}
   if($('#smp'))$('#smp').classList.toggle('pulse',MODE==='guided'&&reqOK(s)&&(!s.ipcS||(s.ipcS.res&&!s.ipcS.res.ok)));
-  if($('#ffw')){$('#ffw').textContent=SIM.ffw?t('Ferma avanzamento'):t('Avanza fino a riga completa');$('#ffw').classList.toggle('on',SIM.ffw);$('#ffw').hidden=rd}
+  if($('#ffw')){$('#ffw').textContent=SIM.ffw?t('Ferma avanzamento'):t('Avanza fino a riga completa');$('#ffw').classList.toggle('on',SIM.ffw);if(SIM.ffw&&!ffwWait(s))SIM.ffw=false;$('#ffw').hidden=rd||!ffwWait(s)}
   $$('#phases li.cur em').forEach(e=>{const st=ST.filter(x=>x.ph===s.ph);e.textContent=`${st.filter(x=>x.done).length}/${st.length}`})}
  const gs=s&&$('#gdl')?guideState(s):null;if(gs)renderGuide(s);const cq=MODE==='guided'&&gs&&gs.cur>=0?gs.L[gs.cur]:null,ca=cq?cq.a:null;
  $$('#hmi [data-a]').forEach(b=>b.classList.toggle('pulse',!!ca&&b.dataset.a===ca));
