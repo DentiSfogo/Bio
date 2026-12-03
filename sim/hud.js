@@ -95,4 +95,7 @@ function gmHelp(){if(gmBlocked())return;if(typeof hxCancel==='function')hxCancel
    ...(!exam&&MH.ck?[{l:acL('Ricomincia questa riga (checkpoint)','Diese Zeile neu beginnen (Checkpoint)'),fn:()=>{gmCheckpoint()},keep:true}]:[])]})}
 
 {const i0=worldInit,p0=worldPost;worldInit=function(){i0();try{mhInit()}catch(e){console.error('hud',e)}};worldPost=function(dt){p0(dt);try{mhTick(dt||0);mhCkTick()}catch(e){console.error('hud',e)}}}
+/* dock and objective are there the moment a mission starts, not only after the first rendered frame (that frame can take seconds:
+   new scene, shader compilation; CI saw a zero-size dock 1.5 s after the start click) */
+if(typeof gmStart==='function'){const gs0=gmStart;gmStart=function(){const r=gs0.apply(this,arguments);try{if(MH.el){const on=GM.started&&!GM.over;MH.dock.hidden=!on;if(on)mhTick(0)}}catch(e){console.error('hud start',e)}return r}}
 window.HUDDBG={MH,mhState,gmCheckpoint,gmUnstuck};
