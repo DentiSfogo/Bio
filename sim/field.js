@@ -242,6 +242,22 @@ function fieldTick(dt,rdt){if(!FLD.on)return;smpTick(dt);fixTick(dt);op2Tick(rdt
  // campioni dimenticati
  for(const x of FLD.smp){if(x.st==='cart'&&SIM.t-x.t>45&&!x.late){x.late=true;log('warn',tf(_('{0}: il campione è ancora con te da 45 min: portalo al laboratorio'),x.step))}}}
 
+/* ---------- prodotto perso: righe che non si possono più completare ---------- */
+/* Le tre righe che chiedono una massa minima (H3 solidi > 10 kg, J1 massa nel setaccio > 10 kg, IDR12 pAP in R1 >= 45 kg)
+   diventano impossibili se il prodotto è finito nello scarico: nessuna azione del giocatore può riportarlo.
+   Si dichiara solo quando in tutto l’impianto non ne resta abbastanza e nessun travaso è in corso. */
+function fieldDoom(s){if(!FLD.on||!s||s.done||SIM.ended||feeds.length)return null;
+ const m=id=>E[id]&&E[id].m?E[id].m:{},sol=id=>E[id]?sumO(solidsOf(m(id),E[id].T)):0;
+ if(s.id==='H3'){const have=sol('N1')+sol('R3');if(have<=10)return {need:10,have,u:'kg',what:xL('di solidi in N1','Feststoff in N1')}}
+ if(s.id==='J1'){const have=tot(m('T1'))+tot(m('S1'));if(have<=10)return {need:10,have,u:'kg',what:xL('di prodotto tra T1 e S1','Produkt in T1 und S1')}}
+ if(s.id==='IDR12'){const have=(m('HY1').pAP||0)+(m('F0').pAP||0)+(m('R1').pAP||0);if(have<45)return {need:45,have,u:'kg',what:xL('di p-Amminofenolo','p-Aminophenol')}}
+ return null}
+/* registra la deviazione e chiude il lotto nel rapporto normale (le righe rimaste restano non completate) */
+function fieldDoomClose(s,d){if(!d||SIM.ended)return false;FLD.flags.doomed=s.id;
+ const dev=dvOpen('drain',xL('Prodotto perso: la riga '+s.id+' non è più completabile ('+d.have.toFixed(1)+' kg '+d.what+', servono '+d.need+')','Produkt verloren: Zeile '+s.id+' ist nicht mehr abschliessbar ('+d.have.toFixed(1)+' kg '+d.what+', nötig '+d.need+')'),'lotto');
+ if(typeof audit==='function')audit(F.sig.op,xL('Lotto chiuso per perdita di prodotto','Charge wegen Produktverlust geschlossen'),s.id,d.have.toFixed(1)+'/'+d.need+' kg');
+ log('warn',xL('Lotto chiuso: prodotto perso, riga '+s.id+' non completabile','Charge geschlossen: Produkt verloren, Zeile '+s.id+' nicht abschliessbar'));SIM.ended=true;SIM.ffw=false;return true}
+
 /* ---------- compiti sul campo per ogni riga del batch record ---------- */
 const FT=(it,ok,hs,chk)=>({it,ok,hs,chk,fld:1});
 /* prerequisiti di sicurezza reversibili (DPI, messa a terra, posizione di una valvola): si ricontrollano sempre */
