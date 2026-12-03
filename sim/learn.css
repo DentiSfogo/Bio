@@ -1,0 +1,61 @@
+/* ---------- Academy V2: result screen, current-task checklist, tablet navigation, communication channels ----------
+   Tokens follow the existing design system (Archivo, --acc yellow, --ok/--ko). Text contrast ≥ 4.5:1 on its background. */
+:root{--db-ink:#14181c;--db-mute:#4a5660;--db-line:#d7dde2;--db-soft:#f3f5f7;--db-ok:#16733f;--db-warn:#9a5b00;--db-bad:#b3261e;--db-na:#4f5b66}
+
+/* ===== Result screen (sim/debrief.js) ===== */
+#modal:has(.mbox.db){background:rgba(8,11,14,.66);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:12px}
+#modal .mbox.db{max-width:min(940px,100%);width:100%;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;display:flex;flex-direction:column;overflow:hidden;
+ background:#fff;color:var(--db-ink);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.45);font-family:Archivo,system-ui,sans-serif}
+.db-hero{flex:none;padding:20px 26px 18px;background:#161b20;color:#fff;border-top:6px solid #8a96a0;position:relative}
+.db-hero.db-o-passed,.db-hero.db-o-completed{border-top-color:#3fbf78}
+.db-hero.db-o-needs_work,.db-hero.db-o-incomplete{border-top-color:#f2c200}
+.db-hero.db-o-failed{border-top-color:#ef5a4c}
+.db-kick{font:700 11.5px/1.3 Archivo,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b9c4cc}
+.db-hero h2{margin:6px 0 4px;font:800 30px/1.1 Archivo,system-ui,sans-serif;color:#fff;outline:none}
+.db-hero .lead{margin:0;font:500 15.5px/1.4 Archivo,system-ui,sans-serif;color:#dbe3e8;max-width:62ch}
+.db-cov{display:flex;align-items:center;gap:12px;margin-top:14px}
+.db-bar{flex:1;max-width:360px;height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+.db-bar i{display:block;height:100%;background:#f2c200;border-radius:4px;min-width:0}
+.db-cov span{font:600 13.5px/1.2 Archivo,system-ui,sans-serif;color:#fff}
+.db-body{flex:1;min-height:0;overflow:auto;padding:18px 26px 8px;overscroll-behavior:contain}
+.db-body:focus-visible{outline:3px solid #f2c200;outline-offset:-3px}
+.db-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.db-tile{background:var(--db-soft);border:1px solid var(--db-line);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.db-tile small{font:700 12px/1.2 Archivo,system-ui,sans-serif;color:var(--db-mute);text-transform:uppercase;letter-spacing:.06em}
+.db-tile p{margin:0;font:500 13.5px/1.35 Archivo,system-ui,sans-serif;color:var(--db-ink)}
+.db-chip{align-self:flex-start;font:700 13px/1 Archivo,system-ui,sans-serif;padding:6px 9px;border-radius:999px;border:1.5px solid currentColor;background:#fff}
+.db-chip.db-ok{color:var(--db-ok)}.db-chip.db-warn{color:var(--db-warn)}.db-chip.db-bad{color:var(--db-bad)}.db-chip.db-na{color:var(--db-na);border-style:dashed}
+.db-fb{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:#eef3f8;border:1px solid #d3dee8}
+.db-fb .cp-av{flex:none;width:38px;height:38px;border-radius:50%;background:#1e4fa0;color:#fff;display:grid;place-items:center;font:800 13px Archivo,system-ui,sans-serif}
+.db-fb small{font:700 11.5px Archivo,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#334a63}
+.db-fb p{margin:2px 0 0;font:600 15px/1.4 Archivo,system-ui,sans-serif;color:var(--db-ink)}
+.db-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.db-two h3,.db-next h3{margin:0 0 6px;font:800 15px/1.2 Archivo,system-ui,sans-serif;color:var(--db-ink)}
+.db-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.db-list li{padding:8px 10px 8px 12px;border-radius:10px;background:var(--db-soft);border-left:4px solid var(--db-warn);font:500 14px/1.35 Archivo,system-ui,sans-serif}
+.db-list li b{display:block;font-weight:700}.db-list li small{display:block;color:var(--db-mute);font-size:13px;margin-top:2px}
+.db-list li.db-cri{border-left-color:var(--db-bad)}.db-list li.db-info{border-left-color:#8a96a0}
+.db-list.db-good li{border-left-color:var(--db-ok)}
+.db-empty{margin:0;padding:8px 10px;border-radius:10px;border:1px dashed var(--db-line);color:var(--db-mute);font:500 14px/1.35 Archivo,system-ui,sans-serif}
+.db-next{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff8d6;border:1px solid #ecd36a}
+.db-next p{margin:0;font:600 14.5px/1.4 Archivo,system-ui,sans-serif;color:#3d3000}
+.db-body .note{margin:12px 0 0}
+.db-body .gt-pay.db-pay{display:flex;align-items:center;gap:12px;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--db-soft);border:1px solid var(--db-line);color:var(--db-ink)}
+.db-body .gt-pay.db-pay b{font:700 14px Archivo,system-ui,sans-serif}.db-body .gt-pay.db-pay small{display:block;color:var(--db-mute);font-size:12.5px}
+.db-pu{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--db-line);font:500 13.5px Archivo,system-ui,sans-serif;color:var(--db-mute)}
+.db-pu button{min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid #9aa6b0;background:#fff;color:var(--db-ink);font:600 13px Archivo,system-ui,sans-serif;cursor:pointer}
+.db-pu .cp-pn{width:100%;font-size:12px}
+.db-audit{margin:14px 0 6px;border:1px solid var(--db-line);border-radius:12px;padding:0 14px}
+.db-audit>summary{cursor:pointer;padding:12px 0;font:700 14px Archivo,system-ui,sans-serif;color:var(--db-ink);list-style-position:inside}
+.db-audit>summary:focus-visible{outline:3px solid #f2c200;outline-offset:2px;border-radius:6px}
+.db-audit[open]{padding-bottom:12px}.db-audit h4{margin:14px 0 6px;font:800 14px Archivo,system-ui,sans-serif}
+.db-rules{background:var(--db-soft);border-radius:10px;padding:10px 12px;font:500 13.5px/1.4 Archivo,system-ui,sans-serif}.db-rules ul{margin:6px 0 0;padding-left:18px}
+.db-act{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 26px;border-top:1px solid var(--db-line);background:#fafbfc}
+.db-act .b{min-height:44px;padding:8px 16px;border-radius:10px;font:700 14px Archivo,system-ui,sans-serif;flex:0 0 auto}
+.db-act .b.big.acc,#gt-next{background:var(--acc);color:#171b1f;border:1.5px solid #171b1f}
+.db-act .b:focus-visible{outline:3px solid #1e4fa0;outline-offset:2px}
+@media (max-width:760px){.db-two{grid-template-columns:1fr}.db-hero,.db-body,.db-act{padding-left:16px;padding-right:16px}.db-hero h2{font-size:25px}}
+@media (max-height:760px){.db-hero{padding-top:14px;padding-bottom:12px}.db-hero h2{font-size:26px}.db-cov{margin-top:10px}}
+/* while the result is open nothing else talks over it */
+.app:has(#modal:not([hidden]) .mbox.db) :is(#uxb,#pa,#spr,#toast){visibility:hidden!important}
+@media (prefers-reduced-motion:reduce){.db-bar i{transition:none}}

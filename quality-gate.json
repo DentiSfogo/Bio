@@ -23,6 +23,13 @@
       ]
     },
     {
+      "name": "assessment",
+      "command": [
+        "node",
+        "sim/test/regression-assess.js"
+      ]
+    },
+    {
       "name": "audio-mixer",
       "command": [
         "node",
