@@ -206,3 +206,8 @@ function uxSpot(){const cm=uxEl('div','uxcm',document.body),cl=uxEl('div','uxcl'
 {const K='pharma-lang-v1',sl1=setLang;setLang=function(l){sl1(l);try{localStorage.setItem(K,l)}catch(e){}};
  let l0='de';try{const s=localStorage.getItem(K);if(s==='it'||s==='de')l0=s}catch(e){}LANG=l0;document.documentElement.lang=l0;
  const gb0=gmBoot;gmBoot=function(){gb0();try{sl1(LANG)}catch(e){console.error('lang',e)}}}
+
+/* ================= TEDESCO: verbi di interazione ================= */
+{const V={'Leggi il cartellino':'Statusschild lesen','Apri il pannello locale':'Vor-Ort-Panel öffnen','Siediti alla stazione DCS':'An der DCS-Station Platz nehmen','Leggi l’etichetta':'Etikett lesen','Chiama il montacarichi':'Lastenaufzug rufen','Parla':'Sprechen','Apri l’armadietto':'Spind öffnen','Usa la bilancia':'Waage benutzen','Consegna i campioni':'Proben abgeben','Apri la valvola':'Ventil öffnen','Chiudi la valvola':'Ventil schliessen','Collega la pinza di terra':'Erdungsklemme anschliessen','Scollega la pinza di terra':'Erdungsklemme lösen','Guarda dal vetro spia':'Durch das Schauglas schauen','Preleva il campione':'Probe entnehmen','Accendi l’aspirazione':'Absaugung einschalten','Spegni l’aspirazione':'Absaugung ausschalten','Usa la stazione di carico':'Beschickungsstation benutzen','Usa':'Benutzen'};
+ for(const k in V)if(DE[k]==null)DE[k]=V[k]}
+{const o=$('#uxo');if(o)o.remove();const st=document.createElement('style');st.textContent='#uxo{display:none!important}';document.head.appendChild(st);const ru=uxRender;uxRender=function(){try{const e=document.getElementById('uxo');if(e)e.remove()}catch(x){}try{uxSpot()}catch(x){}}}

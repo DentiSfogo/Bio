@@ -445,15 +445,15 @@ function buildEnv(){
   for(const a of[-.42,.42]){bx(.05,2.0,.05,K,a,1.25,-.75,g);bx(.05,2.2,.05,K,a,1.1,.85,g)}bx(.9,.05,.05,K,0,2.2,.05,g);bx(.95,.05,1.65,K,0,2.24,.05,g);bx(.3,.4,.3,sm(0x333333),0,1.0,.1,g);
   for(const a of[-.25,.25])bx(.1,.04,1.0,sm(0x555555,{metalness:.6}),a,.12,1.35,g);bx(.95,1.3,.06,K,0,.8,.95,g);y=pallet(0,1.35,.14,g)}
  // ---- LABORATORIO IPC ----
- {const x0=-2.2,x1=2.8,z0=7.6,z1=12.2;bx(x1-x0,.05,z1-z0,sm(0xdfe6ea),(x0+x1)/2,.03,(z0+z1)/2);bx(x1-x0,.25,.1,WH,(x0+x1)/2,.13,z1);
-  const gw=mk(new THREE.PlaneGeometry(x1-x0,3),GLS,(x0+x1)/2,1.5,z0);gw.castShadow=false;for(const x of[x0,x1]){const s=mk(new THREE.PlaneGeometry(z1-z0,3),GLS,x,1.5,(z0+z1)/2);s.rotation.y=Math.PI/2;s.castShadow=false;bx(.06,3,.06,GRY,x,1.5,z0)}
+ {const x0=-2.2,x1=2.8,z0=7.6,z1=12.2;bx(x1-x0,.012,z1-z0,sm(0xdfe6ea),(x0+x1)/2,.007,(z0+z1)/2);bx(x1-x0,.25,.1,WH,(x0+x1)/2,.13,z1);
+  for(const [ga,gb] of [[x0,-.8],[.8,x1]]){const gw=mk(new THREE.PlaneGeometry(gb-ga,3),GLS,(ga+gb)/2,1.5,z0);gw.castShadow=false}for(const dx of[-.8,.8])bx(.08,2.3,.08,GRY,dx,1.15,z0);bx(1.68,.08,.08,GRY,0,2.3,z0);for(const x of[x0,x1]){const s=mk(new THREE.PlaneGeometry(z1-z0,3),GLS,x,1.5,(z0+z1)/2);s.rotation.y=Math.PI/2;s.castShadow=false;bx(.06,3,.06,GRY,x,1.5,z0)}
   bx(x1-x0,.08,.06,GRY,(x0+x1)/2,3,z0);bx(3.6,.05,.75,sm(0x2c3a44,{roughness:.3}),.3,.92,11.6);bx(3.6,.88,.7,WH,.3,.45,11.6);
   bx(1.3,2.2,.85,WH,-1.4,1.1,11.55);mk(new THREE.PlaneGeometry(1.1,.8),GLS,-1.4,1.25,11.12).castShadow=false;bx(1.1,.06,.06,GRY,-1.4,.85,11.12);
   for(let i=0;i<3;i++){bx(.5,.3,.55,sm(0xe9e4d6),.9,1.1+i*.3,11.55);bx(.18,.12,.01,sm(0x203040,{emissive:0x0a2030}),.9,1.12+i*.3,11.27)}
   for(let i=0;i<8;i++)cy(.035,.035,.14,sm(0x8a4b12,{roughness:.2,transparent:true,opacity:.85}),.05+(i%4)*.1,1.02,11.4+Math.floor(i/4)*.12,null,10);
   plane(signTex('LABORATORIO IPC · IPC-LABOR','#2f5d8a','#fff',768,128),2.2,.37,(x0+x1)/2,3.25,z0,0);person(0xf4f6f8,1.6,10.9,Math.PI,0,0xffffff)}
  // ---- SALA CONTROLLO (vetrata verso l'impianto, aperta verso chi guarda) ----
- {const x0=4.2,x1=11.2,z0=7.6,z1=12.2,xc=(x0+x1)/2;bx(x1-x0,.05,z1-z0,sm(0x55606a,{roughness:.8}),xc,.03,(z0+z1)/2);bx(x1-x0,.25,.1,sm(0xe7ebee),xc,.13,z1);
+ {const x0=4.2,x1=11.2,z0=7.6,z1=12.2,xc=(x0+x1)/2;bx(x1-x0,.012,z1-z0,sm(0x55606a,{roughness:.8}),xc,.007,(z0+z1)/2);bx(x1-x0,.25,.1,sm(0xe7ebee),xc,.13,z1);
   const gw=mk(new THREE.PlaneGeometry(x1-x0,2.0),GLS,xc,2.0,z0);gw.castShadow=false;bx(x1-x0,1.0,.1,sm(0xe7ebee),xc,.5,z0);bx(x1-x0,.1,.08,GRY,xc,3,z0);
   bx(.1,3,z1-z0,sm(0xe7ebee),x0,1.5,(z0+z1)/2);const s2=mk(new THREE.PlaneGeometry(z1-z0,3),GLS,x1,1.5,(z0+z1)/2);s2.rotation.y=Math.PI/2;s2.castShadow=false;bx(.08,3,.08,GRY,x1,1.5,z0);bx(.08,3,.08,GRY,x0,1.5,z0);
   const big=plane(screenTex(0),2.8,1.1,x0+.07,1.9,(z0+z1)/2,Math.PI/2);
