@@ -188,6 +188,29 @@
         "node",
         "sim/test/regression-demo-ux.js"
       ]
+    },
+    {
+      "name": "card-lifecycle",
+      "command": [
+        "node",
+        "sim/test/regression-card-lifecycle.js"
+      ]
+    },
+    {
+      "name": "nav-trail",
+      "command": [
+        "node",
+        "sim/test/regression-nav-trail.js"
+      ]
+    },
+    {
+      "name": "browser-menu-visual",
+      "browser": true,
+      "timeoutMinutes": 10,
+      "command": [
+        "node",
+        "sim/test/e2e/demo-visual.js"
+      ]
     }
   ]
 }

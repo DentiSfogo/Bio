@@ -11,7 +11,8 @@ const LVL=[[_('Apprendista'),_('Guidato passo per passo, nessuna anomalia nascos
 
 /* ---------- scheda generica ---------- */
 function card(o){const c=$('#card');c.innerHTML=`<div class="cbox ${o.wide?'wide':''}"><div class="chd"><div><h3>${esc(o.title)}</h3>${o.sub?`<p>${esc(o.sub)}</p>`:''}</div><button class="b x" id="cx" aria-label="${t('Chiudi')}">×</button></div><div class="cbd">${o.body||''}</div><div class="cft">${(o.btns||[]).map((b,i)=>`<button class="b ${b.c||''}" data-cb="${i}">${esc(t(b.l))}</button>`).join('')}</div></div>`;c.hidden=false;
- $('#cx').onclick=()=>{closeCard();if(o.onClose)o.onClose()};$$('#card [data-cb]').forEach(el=>el.onclick=()=>{const b=o.btns[+el.dataset.cb];const r=b.fn?b.fn():null;if(typeof r==='string'){toast(r);return}if(!b.keep)closeCard()});if(o.after)o.after();if(SIM.speed>1)setSpeed(.1667)}
+ /* interact.js owns disposal; do not dispose twice or close a card opened by a callback. */
+ const box=c.firstElementChild;$('#cx').onclick=()=>{if(c.firstElementChild===box)closeCard()};$$('#card [data-cb]').forEach(el=>el.onclick=()=>{if(c.firstElementChild!==box)return;const b=o.btns[+el.dataset.cb];const r=b.fn?b.fn():null;if(typeof r==='string'){toast(r);return}if(!b.keep&&c.firstElementChild===box)closeCard()});if(o.after)o.after();if(SIM.speed>1)setSpeed(.1667)}
 function closeCard(){$('#card').hidden=true;$('#card').innerHTML=''}
 const gmBlocked=()=>!$('#card').hidden||!$('#dlg').hidden||!$('#modal').hidden||!$('#brdoc').hidden;
 function gmEsc(){if(typeof hxCancel==='function'&&hxCancel('esc'))return;if(ISP.st==='ask'&&ISP.q&&!$('#card').hidden&&$('#cx')?.hidden)return;if(PL.sg){sightOut();return}if(!$('#dlg').hidden){const b=$('#dno');if(b)b.click();return}if(!$('#card').hidden){closeCard();return}if(!$('#brdoc').hidden){$('#brdoc').hidden=true;return}if($('#app').classList.contains('dcs-on')){dcsClose();return}if($('#app').classList.contains('tab-on'))gmTablet(false)}

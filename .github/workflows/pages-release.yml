@@ -1,0 +1,47 @@
+name: BIO Pages release
+on:
+  push:
+    branches: [demo/ot-review-2026-12-04]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: bio-pages
+  cancel-in-progress: true
+jobs:
+  build-and-verify:
+    if: github.ref == 'refs/heads/demo/ot-review-2026-12-04'
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: All release gates on the same fresh build
+        run: |
+          node tools/quality-gate.js --no-browser
+          node tools/quality-gate.js browser-wb1-criteria browser-menu-visual browser-p0 browser-audio
+      - name: Stage only the public generic simulator
+        run: |
+          mkdir -p site
+          cp index.html index-cdn.html index-offline.html site/
+          cp -r assets site/
+          cp docs/PRIVACY.md site/
+          git rev-parse HEAD > site/BUILD-COMMIT.txt
+          touch site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build-and-verify
+    if: github.ref == 'refs/heads/demo/ot-review-2026-12-04'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish verified build
+        id: deployment
+        uses: actions/deploy-pages@v4

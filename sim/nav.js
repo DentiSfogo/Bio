@@ -39,7 +39,9 @@ function navCompute(from,g){const Y=f=>FLY[f],R=[{x:from.x,z:from.z,fl:from.fl,y
  /* di route() si tengono solo le rampe (tratti che cambiano piano); in mezzo si cammina sulla griglia */
  let cur={x:from.x,z:from.z,fl:from.fl};for(let i=0;i<W.length;i++){const p=W[i];if(p.fl!==cur.fl){const prev=i?W[i-1]:cur;if(prev.fl===cur.fl&&(Math.abs(prev.x-cur.x)>.05||Math.abs(prev.z-cur.z)>.05)){const c=collide(prev.x,prev.z,cur.fl),near={x:c[0],z:c[1]};leg(cur,near,cur.fl);if(Math.hypot(near.x-prev.x,near.z-prev.z)>.05)R.push({x:prev.x,z:prev.z,fl:cur.fl,y:Y(cur.fl),st:1})/* imbocco della rampa: non è pavimento */}R.push({x:p.x,z:p.z,fl:p.fl,y:Y(p.fl),st:1});cur={x:p.x,z:p.z,fl:p.fl};const c2=collide(cur.x,cur.z,cur.fl);if(Math.hypot(c2[0]-cur.x,c2[1]-cur.z)>.05){/* in cima alla rampa: primo punto calpestabile */const nx=W[i+1];if(nx&&nx.fl===cur.fl){R.push({x:nx.x,z:nx.z,fl:nx.fl,y:Y(nx.fl),st:1});cur={x:nx.x,z:nx.z,fl:nx.fl};i++}}}}
  leg(cur,g,g.fl);return {R,ok}}
-function navPath(){const g=navGoal();if(!g){NV.pts=[];NV.len=0;return}const R=navCompute({x:PL.x,z:PL.z,fl:PL.fl},g).R;
+function navPath(){const g=navGoal();NV.pts=[];NV.len=0;NV.goal=null;if(!g)return;const {R,ok}=navCompute({x:PL.x,z:PL.z,fl:PL.fl},g);
+ /* Never present the straight-line error fallback as a valid walking route. */
+ if(!ok||!R||R.length<2)return;for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];if(a.fl!==b.fl||b.st||a.st&&!navFree(a.x,a.z,a.fl))continue;if(!navClear(a,b,b.fl))return}
  /* punti cumulati lungo il percorso */
  const P=[];let L=0;for(let i=0;i<R.length;i++){if(i){const d=Math.hypot(R[i].x-R[i-1].x,R[i].z-R[i-1].z,R[i].y-R[i-1].y);if(d<.02)continue;L+=d}P.push({x:R[i].x,y:R[i].y,z:R[i].z,l:L})}NV.pts=P;NV.len=L;NV.goal=g}
 /* verifica di tutte le mete: da una griglia di punti di partenza, ogni tratto in piano deve essere libero e la

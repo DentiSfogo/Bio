@@ -31,3 +31,16 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: node build.js
       - run: node tools/quality-gate.js browser-wb1-criteria browser-p0 browser-audio
+
+  visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node build.js
+      - run: node tools/quality-gate.js browser-menu-visual
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: BIO-demo-visual-evidence
+          path: demo-visual-evidence/
