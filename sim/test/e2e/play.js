@@ -28,7 +28,9 @@ async function boot(o={}){const {chromium}=loadPlaywright(),srv=await start(ROOT
   /* close every card/dialog like a player would (LMRA: tick all four, "Freie Bahn"; otherwise the last button) */
   async cards(){let n=0;for(let i=0;i<12;i++){const s=await page.evaluate(()=>{const c=document.querySelector('#card');if(c&&!c.hidden)return c.querySelector('.lm')?'lm':'card';const m=document.querySelector('#modal');if(m&&!m.hidden)return 'modal';const d=document.querySelector('#dlg');if(d&&!d.hidden)return 'dlg';return ''});
     if(!s)return n;n++;
-    if(s==='lm'){const q=await page.$$('#card .lmq');for(const b of q)await b.click().catch(()=>{});await page.waitForTimeout(150);const f=await page.$$('#card .cft button');if(f.length)await f[0].click().catch(()=>{})}
+    if(s==='lm'){const q=await page.$$('#card .lmq');for(const b of q)await b.click().catch(()=>{});await page.waitForTimeout(150);const f=await page.$$('#card .cft button');if(f.length)await f[0].click().catch(()=>{});
+     /* ohne PSA bleibt «Freie Bahn» gesperrt: dann «Stopp, ich frage» (eine bewusste Antwort) */
+     await page.waitForTimeout(300);if(await page.evaluate(()=>{const c=document.querySelector('#card');return !!c&&!c.hidden&&!!c.querySelector('.lm')})){const g=await page.$$('#card .cft button');if(g[1])await g[1].click().catch(()=>{})}}
     else if(s==='card'){const f=await page.$$('#card .cft button');if(f.length)await f[f.length-1].click().catch(()=>{});else await page.keyboard.press('Escape')}
     else await page.keyboard.press('Escape');
     await page.waitForTimeout(400)}return n},

@@ -23,7 +23,7 @@ let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
   const back=await P.page.evaluate(()=>window.CORPDBG.CP.lmraBack);ok(back>=2,'Zähler der Wiederkehr: '+back);
   /* 3. beantworten: vier Punkte antippen, «Freie Bahn» */
   for(const b of await P.page.$$('#card .lmq'))await b.click();
-  await P.page.click('#card [data-cb="0"]');await P.page.waitForTimeout(500);
+  await P.page.click('#card [data-cb="1"]');await P.page.waitForTimeout(500);   /* «Stopp, ich frage»: ohne PSA ist «Freie Bahn» gesperrt */
   ok(!(await cardUp()),'beantwortet: die Karte schliesst');
   await P.page.waitForTimeout(12000);
   ok(!(await cardUp())&&!(await P.page.evaluate(()=>window.CORPDBG.CP.lmraPend)),'beantwortet: die Karte kommt nicht mehr zurück');

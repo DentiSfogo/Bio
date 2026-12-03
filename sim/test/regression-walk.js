@@ -78,4 +78,13 @@ for(const [name,R] of Object.entries(rooms)){const door=R.out?{x:R.door[0],z:R.o
  /* dalla porta del laboratorio al bancone, a piedi, con W */
  place(0,6.3,0);const a=walk(hx,10.6,()=>Math.hypot(PL.x-hx,PL.z-10.6)<.4,40);ok(Math.hypot(PL.x-hx,PL.z-10.6)<.5&&a.worst<5,'dalla porta al bancone dell’accettazione in '+a.t.toFixed(1)+' s')}
 
+/* ---- 4. andatura: passo ~3 m/s, corsa ~4,7 m/s, rampa di velocità ~0,15 s, si scivola lungo i muri ---- */
+{const sp=()=>Math.hypot(PL.vx||0,PL.vz||0),run=(shift,T)=>{place(0,5.6,0);PL.vx=PL.vz=0;PL.ry=Math.PI;KEYS.KeyW=1;if(shift)KEYS.ShiftLeft=1;let t=0,v05=0;while(t<T){plMove(DT);t+=DT;if(Math.abs(t-.05)<DT/2)v05=sp()}const v=sp();delete KEYS.KeyW;delete KEYS.ShiftLeft;return {v,v05}};
+ const w=run(false,.5);ok(w.v>2.9&&w.v<3.1,'passo: '+w.v.toFixed(2)+' m/s');ok(w.v05<2.2,'non è un salto: a 0,05 s la velocità è '+w.v05.toFixed(2)+' m/s');
+ const r=run(true,.6);ok(r.v>4.5,'corsa fuori dal reparto: '+r.v.toFixed(2)+' m/s');
+ place(0,3.0,0);PL.vx=PL.vz=0;PL.ry=Math.PI;PL.st=null;FLD.loc='prod';KEYS.KeyW=1;KEYS.ShiftLeft=1;for(let i=0;i<30;i++)plMove(DT);const rp=sp();delete KEYS.KeyW;delete KEYS.ShiftLeft;ok(rp>3.5&&rp<4.0,'corsa in reparto: tetto gentile '+rp.toFixed(2)+' m/s (non un blocco)');FLD.loc=undefined;
+ place(0,5.6,0);PL.vx=PL.vz=0;PL.ry=Math.PI;KEYS.KeyW=1;for(let i=0;i<20;i++)plMove(DT);delete KEYS.KeyW;let t=0;while(sp()>.05&&t<1){plMove(DT);t+=DT}ok(t<.45,'rilasciando i tasti ci si ferma in '+t.toFixed(2)+' s');
+ /* parete: a 45° contro il muro del laboratorio (z=7.6) si scivola lungo il muro e non ci si ferma */
+ place(1.2,6.9,0);PL.vx=PL.vz=0;PL.ry=Math.PI*1.25;KEYS.KeyW=1;const x0=PL.x;for(let i=0;i<24;i++)plMove(DT);delete KEYS.KeyW;ok(Math.abs(PL.x-x0)>1.0&&PL.z<7.4,'contro un muro in diagonale si scivola (x '+x0.toFixed(1)+' → '+PL.x.toFixed(1)+', z '+PL.z.toFixed(2)+', non entra nel muro)')}
+
 console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);

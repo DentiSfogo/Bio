@@ -206,15 +206,19 @@ function worldInput(){const cv=$('#c');let drag=null;
 function plMove(dt){if(PL.lift||PL.sg||PL.lock>0){PL.lock=Math.max(0,PL.lock-dt);PL.mv=0;return}
  let f=0,s=0;if(KEYS.KeyW||KEYS.ArrowUp)f+=1;if(KEYS.KeyS||KEYS.ArrowDown)f-=1;if(KEYS.KeyD)s+=1;if(KEYS.KeyA)s-=1;f-=W3.joy.y;s+=W3.joy.x;
  if(KEYS.ArrowLeft)PL.ry+=2.0*dt;if(KEYS.ArrowRight)PL.ry-=2.0*dt;
- const run=KEYS.ShiftLeft||KEYS.ShiftRight,v=(run&&FLD.loc!=='prod'?2.3:1.65)*(cartHeavy()?.8:1),m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
- const fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry),rx=Math.cos(PL.ry),rz=-Math.sin(PL.ry);let dx=(fx*f+rx*s)*v*dt,dz=(fz*f+rz*s)*v*dt;PL.mv=Math.hypot(dx,dz)/Math.max(dt,1e-4);
+ /* passo 3,0 m/s, corsa 4,7 m/s (in reparto un tetto gentile di 3,8, mai un blocco), carrello pesante -20 %; la velocità
+    sale e scende in circa 0,15 s e lungo i muri si scivola (la parte della velocità contro il muro si annulla) */
+ const run=KEYS.ShiftLeft||KEYS.ShiftRight,v=(run?(FLD.loc==='prod'?3.8:4.7):3.0)*(cartHeavy()?.8:1),m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
+ const fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry),rx=Math.cos(PL.ry),rz=-Math.sin(PL.ry),tx=(fx*f+rx*s)*v,tz=(fz*f+rz*s)*v,k=1-Math.exp(-dt/(m>.01?.055:.04));
+ PL.vx=(PL.vx||0)+(tx-(PL.vx||0))*k;PL.vz=(PL.vz||0)+(tz-(PL.vz||0))*k;if(m<.01&&Math.hypot(PL.vx,PL.vz)<.05){PL.vx=PL.vz=0;PL.mv=0;if(PL.st==null)return}
+ let dx=PL.vx*dt,dz=PL.vz*dt;PL.mv=Math.hypot(PL.vx,PL.vz);
  if(PL.st!=null){const S=STAIRS[PL.st];PL.ss+=dz*S.dir/6.6;PL.x+=(S.sx-PL.x)*Math.min(1,dt*6);PL.z=S.za+(S.zb-S.za)*clamp(PL.ss,0,1);PL.y=FLY[S.f]+4.5*clamp(PL.ss,0,1);
   if(PL.ss<0){PL.st=null;PL.fl=S.f;PL.y=FLY[S.f];PL.z=S.za-S.dir*.36}else if(PL.ss>1){PL.st=null;PL.fl=S.f+1;PL.y=FLY[S.f+1];PL.z=S.zb+S.dir*.36}return}
- if(m<.01)return;
+ // (senza comando si prosegue solo per inerzia)
  // ingresso sulle scale
- for(const S of STAIRS){if(Math.abs(PL.x-S.sx)>.55)continue;const up=PL.fl===S.f&&(PL.z-S.za)*S.dir>-.75&&(PL.z-S.za)*S.dir<.05&&dz*S.dir>0,dn=PL.fl===S.f+1&&(PL.z-S.zb)*S.dir<.75&&(PL.z-S.zb)*S.dir>-.05&&dz*S.dir<0;
+ if(m>=.01)for(const S of STAIRS){if(Math.abs(PL.x-S.sx)>.55)continue;const up=PL.fl===S.f&&(PL.z-S.za)*S.dir>-.75&&(PL.z-S.za)*S.dir<.05&&dz*S.dir>0,dn=PL.fl===S.f+1&&(PL.z-S.zb)*S.dir<.75&&(PL.z-S.zb)*S.dir>-.05&&dz*S.dir<0;
   if(up||dn){if(cartHeavy()){if(!W3.stw||W3.t-W3.stw>4){W3.stw=W3.t;toast(t('Con il carrello non si usano le scale: prendi il montacarichi'))}break}PL.st=S.f;PL.ss=up?.02:.98;return}}
- const q=collide(PL.x+dx,PL.z+dz,PL.fl);PL.x=q[0];PL.z=q[1];PL.y=FLY[PL.fl]}
+ const q=collide(PL.x+dx,PL.z+dz,PL.fl);PL.vx=(q[0]-PL.x)/Math.max(dt,1e-4);PL.vz=(q[1]-PL.z)/Math.max(dt,1e-4);PL.x=q[0];PL.z=q[1];PL.y=FLY[PL.fl]}
 function teleport(p,ry){PL.st=null;PL.x=p.x;PL.z=p.z;PL.fl=p.fl;PL.y=FLY[p.fl];if(ry!=null)PL.ry=ry;PL.pt=0;const q=collide(PL.x,PL.z,PL.fl);PL.x=q[0];PL.z=q[1]}
 function liftRide(fl){if(fl===PL.fl||PL.lift)return;PL.lift={y0:PL.y,y1:FLY[fl],fl,k:0};PL.x=-15.4;PL.z=5.3;PL.ry=0;if(typeof sfx==='function')sfx('lift')}
 function setView(v){VIEW=v;$('#app').dataset.view=v;if(!cam)return;if(v==='orbit'){ctl.enabled=true;cam.fov=38;cam.updateProjectionMatrix();const o=W3.orb||{p:V3(9,16,42),t:V3(-.5,7,0)};cam.position.copy(o.p);ctl.target.copy(o.t);cam.rotation.order='XYZ'}else{W3.orb={p:cam.position.clone(),t:ctl.target.clone()};ctl.enabled=false;cam.fov=72;cam.updateProjectionMatrix();if(SECT)setSection(false)}
@@ -286,6 +290,6 @@ function worldInit(){buildNav();buildProps();buildHS();worldInput();npcAdd('op2'
 function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;if(VIEW==='orbit'){ctl.update();W3.me.g.position.set(PL.x,PL.y,PL.z);W3.me.g.rotation.y=PL.ry+Math.PI}
  else{if(!gmBlocked())plMove(dt);else PL.mv=0;
   if(PL.lift){const L=PL.lift;L.k=Math.min(1,L.k+dt/Math.max(1.6,Math.abs(L.y1-L.y0)/2.4));const e=L.k<.5?2*L.k*L.k:1-(-2*L.k+2)**2/2;PL.y=L.y0+(L.y1-L.y0)*e;W3.props.cab.position.y=PL.y;if(L.k>=1){PL.fl=L.fl;PL.y=FLY[L.fl];PL.lift=null;PL.z=4.05;PL.x=-14.9;PL.ry=0}}
-  if(PL.sg)sightCam();else{if(PL.mv>.2){PL.bob+=dt*PL.mv*3.4;const st=Math.floor(PL.bob/Math.PI);if(st!==W3.step){W3.step=st;if(typeof sfx==='function')sfx(PL.fl>0||PL.st!=null?'stepm':'step')}}cam.rotation.order='YXZ';cam.position.set(PL.x,PL.y+PL.eye+Math.sin(PL.bob)*.022*Math.min(1,PL.mv),PL.z);cam.rotation.set(PL.pt,PL.ry,0)}}
+  if(PL.sg)sightCam();else{if(PL.mv>.2){PL.bob+=dt*Math.min(PL.mv,3.4)*3.1;const st=Math.floor(PL.bob/Math.PI);if(st!==W3.step){W3.step=st;if(typeof sfx==='function')sfx(PL.fl>0||PL.st!=null?'stepm':'step')}}cam.rotation.order='YXZ';cam.position.set(PL.x,PL.y+PL.eye+Math.sin(PL.bob)*.02*Math.min(1,PL.mv/2),PL.z);cam.rotation.set(PL.pt,PL.ry,0)}}
  FLD.pos={x:PL.x,z:PL.z,fl:PL.fl};FLD.loc=roomOf(PL);npcTick(dt);worldSync(dt)}
 function worldPost(dt){if(!W3.ok)return;hsTick();wayTick();if(Math.floor(W3.t*8)!==W3.mt){W3.mt=Math.floor(W3.t*8);miniDraw();const l=FLD.loc,nm=l==='prod'?LOCN.prod[PL.fl]:LOCN[l];const el=$('#loc');if(el.dataset.s!==nm+LANG){el.dataset.s=nm+LANG;el.textContent=t(nm)}}}
