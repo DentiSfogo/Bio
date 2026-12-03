@@ -147,14 +147,10 @@ function uxPhases(){const ul=$('#phases');if(!ul||ul.querySelector('.ux-more'))r
  const gv0=gmVerify;gmVerify=function(s){const r=gv0(s);if(!r&&FLD.op2.st==='coming'&&FLD.op2.for===s.id)UX.ver=s.id;return r};
  const oo0=onOp2;onOp2=function(){oo0();const id=UX.ver;if(!id)return;setTimeout(()=>{const s=ST[SIM.stepI];if(!s||s.id!==id||s.done||!s.op1||gmBlocked())return;UX.ver=null;if(gmVerify(s)){uxVerSign(s);if(typeof pop==='function')pop(acL('OP2 ha verificato e firmato','OP2 hat geprüft und visiert'))}},700)};
  /* segnaposto lontano o pillola: si cammina invece di sparire e riapparire */
- hsGo=function(h){if(MODE==='exam'||PL.lift||PL.sg)return false;return uxWalkTo(h,true)};
+ const hg0=hsGo;hsGo=function(h){if(window.HXDBG&&HXDBG.MAN&&HXDBG.MAN[h.id])return hg0(h);/* valvole e pinze: la mano li manipola (sim/hands.js) */if(MODE==='exam'||PL.lift||PL.sg)return false;return uxWalkTo(h,true)};
  gmGoWay=function(){const h=W3.way?HSI[W3.way]:null;if(h)uxWalkTo(h,false)};
  /* un secondo uso che annullerebbe ciò che la riga chiede (valvola, pinza): mai per sbaglio */
- const use0=gmUse;gmUse=function(id){const k=id.split(':')[0];
-  if((k==='mv'||k==='gnd')&&FLD.on&&MODE!=='exam'){const s=ST[SIM.stepI],q=s?fieldTasks(s).find(x=>x.hs===id):null;
-   if(q&&q.ok()){if(performance.now()-UX.auto<1500)return;const vb=gmVerb(id);
-    card({title:acL('È già come lo chiede la riga','Ist bereits so, wie der Schritt es verlangt'),sub:HSI[id]?HSI[id].lbl():'',body:`<p>${esc(acL('Se continui annulli un’operazione che la riga '+s.id+' richiede.','Wenn du weitermachst, machst du eine Operation rückgängig, die Schritt '+s.id+' verlangt.'))}</p>`,btns:[{l:acL('Lascia così','So lassen'),c:'big'},{l:vb,fn:()=>{use0(id)}}]});return}}
-  return use0(id)};
+ /* (rimosso: la conferma prima di annullare valvola/pinza è gestita dalla manipolazione in sim/hands.js) */
  /* ogni quarto di secondo, dopo il calcolo del gioco; ogni fotogramma per freccia, cammino e sguardo */
  const gw0=gmGuideWay;gmGuideWay=function(){gw0();try{uxTick()}catch(e){console.error('ux',e)}};
  const pre0=worldPre;worldPre=function(dt){if(W3.ok&&VIEW==='fp'){try{uxWalkTick(dt);uxTurnTick(dt)}catch(e){console.error('ux walk',e);UX.walk=null}}pre0(dt);if(UX.walk&&cam)cam.position.y+=Math.sin(PL.bob)*.02};
@@ -235,3 +231,8 @@ function uxDemoStart(mid){const list=(UXD.steps[mid]||[]).filter(s=>HSI[s[0]]);i
 {const cs0=uxTick;uxTick=function(){cs0();if(UXD.run&&guided())wayTo(UXD.run.phase==='say'&&UXD.run.h?UXD.run.h.id:null)}}
 {const ga1=gtaAfter;gtaAfter=function(fresh){ga1(fresh);uxDemoStop();if(fresh&&guided()&&GM.pg&&GM.pg.demo)setTimeout(()=>uxDemoStart(GM.mis.id),2500)}}
 window.UXDBG.UXD=UXD;
+
+/* ================= KENNZEICHNUNG: ENTWICKLUNGSVORSCHAU, BUILD ================= */
+{const m=document.querySelector('meta[name="bio-build"]'),id=m?m.content:'lokal';window.BIO_BUILD=id;
+ const put=()=>{const f=document.querySelector('#modal .gt-foot');if(f&&!f.querySelector('.bio-build')){const s=document.createElement('span');s.className='bio-build';s.textContent=' · Entwicklungsvorschau · Trainings-Prototyp, keine betriebliche Qualifikation · Build '+id;f.appendChild(s)}};
+ new MutationObserver(put).observe($('#modal'),{childList:true,subtree:true});put()}
