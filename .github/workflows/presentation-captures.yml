@@ -1,0 +1,36 @@
+name: BIO presentation captures (no deployment)
+on:
+  push:
+    branches: [qa/presentation-captures-20261203]
+permissions:
+  contents: read
+jobs:
+  scenes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node build.js
+      - name: Render actual game models with diagnostic camera placement
+        env:
+          BIO_EVIDENCE: presentation-shots
+          ONLY: '04-alex|05-wb1|09-hall-eg|11-control|12-reactors'
+        run: node tools/qa/gfx-shots.js presentation index.html 1440 900
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bio-real-scenes
+          path: presentation-shots/
+  ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: node build.js
+      - name: Capture real title, Academy, guided session and early-exit report
+        run: node tools/qa/meeting-captures.js
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: bio-real-ui
+          path: presentation-ui/
