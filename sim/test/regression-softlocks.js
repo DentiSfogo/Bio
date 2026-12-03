@@ -56,4 +56,12 @@ let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('
  /* informazione senza condizione: resta fatta */
  const info=g.L.findIndex(q=>!q.ok);if(info>=0){s.gdn[info]=true;FLD.judged.doc=undefined;g=S.guideState(s);ok(s.gdn[info]===true,'voce informativa senza condizione: resta fatta')}}
 
+/* 5. batch record: la spunta automatica del controllo sul posto si vede (A1 dopo il confronto dell’ordine) */
+{const src=rd('ui.js').match(/function brCkTag\(s,i\)\{[^\n]*\}/)[0];const esc=x=>x,acL=(i,d)=>d;const brCkTag=eval('('+src.replace(/^function brCkTag/,'function')+')');
+ const S=load(),{ST,SIM,FLD}=S;S.fieldStart();SIM.stepI=ST.findIndex(x=>x.id==='A1');const s=ST[SIM.stepI];
+ ok(brCkTag(s,0)==='','riga non spuntata: nessuna etichetta');
+ s.ck[0]=true;ok(brCkTag(s,0)==='','spunta a mano: nessuna etichetta «vor Ort geprüft»');
+ s.auto=[];s.auto[0]=true;ok(/vor Ort geprüft/.test(brCkTag(s,0)),'spunta automatica dal campo: etichetta «vor Ort geprüft»');
+ ok(/brSyncChecks/.test(rd('ui.js')),'updateUI riallinea le caselle mentre si gioca')}
+
 console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);

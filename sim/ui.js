@@ -92,6 +92,10 @@ document.addEventListener('click',e=>{const s=e.target.closest('[data-sel]');if(
  renderHMI();saveSoon()});
 
 /* ---- batch record ---- */
+/* spunta messa da sola perché il controllo è stato fatto sul posto: lo si vede, non solo nei dati */
+function brCkTag(s,i){return s.ck[i]===true&&s.auto&&s.auto[i]?` <small class="vp" data-vp="${i}" style="color:var(--ok,#2e7d32);font-size:11px;margin-left:6px;white-space:nowrap">${esc(acL('verificato sul posto','vor Ort geprüft'))}</small>`:''}
+function brSyncChecks(s){if(!s||!s.chk)return;s.chk.forEach((c,i)=>{const cb=document.getElementById('ck'+i);if(!cb||s.ck[i]==='NA'||cb.disabled)return;const on=s.ck[i]===true;if(cb.checked!==on)cb.checked=on;
+  const lb=cb.nextElementSibling,tag=lb&&lb.querySelector('.vp');if(on&&s.auto&&s.auto[i]){if(lb&&!tag)lb.insertAdjacentHTML('beforeend',brCkTag(s,i))}else if(tag)tag.remove()})}
 function renderBR(){const s=ST[SIM.stepI];const ph=s?PH.find(p=>p.id===s.ph):null;
  $('#phases').innerHTML=PH.map(p=>{const st=ST.filter(x=>x.ph===p.id),d=st.every(x=>x.done),c=s&&p.id===s.ph;return `<li class="${d?'done':c?'cur':''}"><i></i><span>${p.id} · ${esc(t(p.n))}</span><em>${st.filter(x=>x.done).length}/${st.length}</em></li>`}).join('');
  if(!s){$('#step').innerHTML=`<h2>${t('Lotto completato')}</h2><p>${t('Il batch record è chiuso e consegnato a QA.')}</p><button class="b big" id="showRep">${t('Apri il report del lotto')}</button>`;$('#showRep').onclick=report;$('#next').innerHTML='';return}
@@ -99,7 +103,7 @@ function renderBR(){const s=ST[SIM.stepI];const ph=s?PH.find(p=>p.id===s.ph):nul
  if(MODE!=='exam'&&CMAP[s.id])h+=CMAP[s.id].map(k=>{const c=CONC[k];return `<details class="conc" ${MODE==='guided'&&!FLD.on?'open':''}><summary>${t('Da sapere')}: ${esc(L2(c[0],c[2]))}</summary><p>${esc(L2(c[1],c[3]))}</p></details>`}).join('');
  if(MODE==='guided'||HINT[s.id]){const w=WHY[s.id];h+=`<div class="guide"><b>${t('Cosa fare, passo per passo')}</b><ol id="gdl"></ol>${w?`<div class="why"><b>${t('Perché')}</b> ${esc(L2(w[0],w[1]))}</div>`:''}</div>`}else if(MODE==='auto')h+=`<button class="b" id="showHint">${t('Mostra i passaggi')}</button>`;
  if(s.req)h+='<ul class="req">'+s.req.map((r,i)=>`<li data-r="${i}"><i></i>${esc(t(r[0]))}</li>`).join('')+'</ul>';
- if(s.chk)h+='<ul class="chk">'+s.chk.map((c,i)=>s.ck[i]==='NA'?`<li class="nai"><input type="checkbox" id="ck${i}" checked disabled><label for="ck${i}"><s>${esc(t(c))}</s> <b>N/A</b> · ${esc(s.na[i].txt)}</label><button class="na" data-na="${i}">${t('Annulla N/A')}</button></li>`:`<li><input type="checkbox" id="ck${i}" ${s.ck[i]?'checked':''}><label for="ck${i}">${esc(t(c))}</label><button class="na" data-na="${i}" title="${t('Non applicabile, con giustificazione')}">N/A</button></li>`).join('')+'</ul>';
+ if(s.chk)h+='<ul class="chk">'+s.chk.map((c,i)=>s.ck[i]==='NA'?`<li class="nai"><input type="checkbox" id="ck${i}" checked disabled><label for="ck${i}"><s>${esc(t(c))}</s> <b>N/A</b> · ${esc(s.na[i].txt)}</label><button class="na" data-na="${i}">${t('Annulla N/A')}</button></li>`:`<li><input type="checkbox" id="ck${i}" ${s.ck[i]?'checked':''}><label for="ck${i}">${esc(t(c))}${brCkTag(s,i)}</label><button class="na" data-na="${i}" title="${t('Non applicabile, con giustificazione')}">N/A</button></li>`).join('')+'</ul>';
  if(s.ent)h+=`<div class="ent"><label for="entv">${esc(t(s.ent[0]))}</label><div><input id="entv" inputmode="decimal" value="${s.entV!=null?fx(s.entV,1):''}" style="width:90px"> <span>${s.ent[1]}</span> <button class="b" id="entb">${t('Registra')}</button>${s.entV!=null?` <small class="okt">${t('registrato')} ${fx(s.entV,1)} ${s.ent[1]} · ${esc(s.entBy||'')}</small>`:''}</div></div>`;
  if(s.hold)h+=`<div class="hold"><div><span>${esc(t(s.hold.lbl))}</span><b id="holdT"></b></div><div class="bar"><i id="holdB"></i></div></div>`;
  if(s.ipc)h+=`<div class="ipc"><button class="b" id="smp">${t('Preleva campione')} · ${esc(t(s.ipc.n))}</button><span id="ipcS"></span></div>`;
@@ -156,6 +160,7 @@ let slow=0;
 function updateUI(force,fromHMI){
  if(SIM.stepI!==lastStep){lastStep=SIM.stepI;renderBR();const s=ST[SIM.stepI];if(s&&follow){selEq=s.eq;focusEq&&focusEq(s.eq)}if(!fromHMI){renderHMI();return}}
  const s=ST[SIM.stepI];
+  if(s)brSyncChecks(s);
  if(s){(s.req||[]).forEach((r,i)=>{const li=document.querySelector(`.req li[data-r="${i}"]`);if(li)li.classList.toggle('ok',!!r[1]())});
   if(s.hold&&$('#holdT')){$('#holdT').textContent=`${Math.floor(s.ht)} / ${s.hold.min} min`;$('#holdB').style.width=(s.ht/s.hold.min*100)+'%'}
   if(s.ipc&&$('#ipcS')){const st=s.ipcS;$('#ipcS').innerHTML=!st?'':!st.res?`${t('in laboratorio')} · ${Math.ceil(st.left)} min`:`<b class="${st.res.ok?'okt':'kot'}">${esc(trMsg(st.res.txt))} · ${st.res.ok?t('conforme'):t('non conforme')}</b>`}
