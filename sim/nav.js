@@ -45,7 +45,7 @@ function navPath(){const g=navGoal();if(!g){NV.pts=[];NV.len=0;return}const R=na
 /* verifica di tutte le mete: da una griglia di punti di partenza, ogni tratto in piano deve essere libero e la
    meta deve finire a portata dell'oggetto. Usata dal banco prova (nessun tratto sbarrato ammesso). */
 function navAudit(){const keep={x:PL.x,z:PL.z,fl:PL.fl,y:PL.y,ry:PL.ry,pt:PL.pt,st:PL.st},out={paths:0,blocked:0,far:0,ex:[]};
- try{for(let fl=0;fl<4;fl++){const G=navGrid(fl),seen=new Uint8Array(G.w*G.h),A=fl?{x:HUBS[fl][0],z:HUBS[fl][1]}:{x:15.4,z:10.4},q=[navCell(G,A.x,A.z)],starts=[];if(q[0]>=0)seen[q[0]]=1;
+ try{for(let fl=0;fl<4;fl++){const G=navGrid(fl),seen=new Uint8Array(G.w*G.h),A=fl?{x:HUBS[fl][0],z:HUBS[fl][1]}:{x:15.4,z:9.2},q=[navCell(G,A.x,A.z)],starts=[];if(q[0]>=0)seen[q[0]]=1;
    /* punti di partenza: solo dove si può stare davvero, cioè raggiungibili a piedi dall'ingresso o dalla testa della scala */
    while(q.length){const k=q.pop(),i=k%G.w,j=(k-i)/G.w;for(const [di,dj] of[[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=G.w||nj>=G.h)continue;const nk=nj*G.w+ni;if(G.f[nk]&&!seen[nk]){seen[nk]=1;q.push(nk)}}}
    const st=fl?8:7;for(let j=1;j<G.h;j+=st)for(let i=1;i<G.w;i+=st)if(seen[j*G.w+i])starts.push({x:G.x0+i*NG.s,z:G.z0+j*NG.s,fl});out.starts=(out.starts||0)+starts.length;
@@ -63,7 +63,8 @@ function navTick(dt){if(!NV.mesh)return;NV.t+=dt;const on=GM.started&&!GM.over&&
   NV.v.set(a.x+dx*k,a.y+dy*k+.035,a.z+dz*k);NV.e.set(-Math.atan2(dy,Math.max(1e-4,hd)),Math.atan2(dx,dz),0);NV.q.setFromEuler(NV.e);const far=Math.min(1,(NV.len-l)/1.2),nr=Math.min(1,(l-.4)/1.2),sc=.75+.25*Math.min(far,nr);NV.s.set(sc,sc,sc);NV.m.compose(NV.v,NV.q,NV.s);NV.mesh.setMatrixAt(n++,NV.m)}
  NV.mesh.count=n;NV.mesh.instanceMatrix.needsUpdate=true;
  const y=FLY[g.fl],pu=.5+.5*Math.sin(NV.t*3.2),d=Math.hypot(g.bx-PL.x,g.bz-PL.z),same=g.fl===PL.fl;
- NV.beam.visible=same&&d>3.6;NV.beam.position.set(g.bx,y+1.6,g.bz);NV.beam.material.opacity=.55+.35*pu;
- NV.ring.visible=same&&d>2.6;NV.ring.position.set(g.x,y+.04,g.z);NV.ring.scale.setScalar(.85+.3*pu);NV.ring.material.opacity=.95-.45*pu}
+ const cardOn=(()=>{const c=document.getElementById('card');return !!c&&!c.hidden})();/* contract §5: light column only far away (>15 m); subtle floor ring; nothing while a card is open */
+ NV.beam.visible=!cardOn&&same&&d>15;NV.beam.position.set(g.bx,y+1.6,g.bz);NV.beam.material.opacity=.22+.12*pu;
+ NV.ring.visible=!cardOn&&same&&d>1.6;NV.ring.position.set(g.x,y+.02,g.z);NV.ring.scale.setScalar(.7+.08*pu);NV.ring.material.opacity=.55-.2*pu}
 {const init0=worldInit,post0=worldPost;worldInit=function(){init0();try{navBuild()}catch(e){console.error('nav',e)}};worldPost=function(dt){post0(dt);try{navTick(dt||0)}catch(e){}}}
 window.NAVDBG={NV,audit:navAudit,navCompute,navClear,navFree};

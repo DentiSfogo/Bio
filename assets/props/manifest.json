@@ -174,5 +174,38 @@
   "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan output, commercial use permitted. See assets/LICENSE.md",
   "description": "Manual pallet jack (warehouse)",
   "processing": "text prompt only"
+ },
+ {
+  "file": "props/dcsconsole.glb",
+  "bytes": 374884,
+  "sha256": "620d10b1e7b99d94f22e5f3a82413241124125280fb46599d8129caf9acc9741",
+  "source": "Tripo Studio, text-to-model HD v3.5-20261108, 2K PBR; decimated to 9k tris, WebP 1024 (tools/pipeline/process-glb.mjs)",
+  "tripo_task_id": "01a23d90-a7c6-7c33-9a88-45d608ba058e",
+  "credits_ref": 45,
+  "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan output, commercial use permitted. See assets/LICENSE.md",
+  "description": "Manual pallet jack (warehouse)",
+  "processing": "text prompt only"
+ },
+ {
+  "file": "props/labbench.glb",
+  "bytes": 485172,
+  "sha256": "15181d93ff1df5f39e1af9744c42a53a69cedebfce94ba7968068310a856f746",
+  "source": "Tripo Studio, text-to-model HD v3.5-20261108, 2K PBR; decimated to 10k tris, WebP 1024 (tools/pipeline/process-glb.mjs)",
+  "tripo_task_id": "01a23d90-aa14-74f8-b788-f24c0846267b",
+  "credits_ref": 45,
+  "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan output, commercial use permitted. See assets/LICENSE.md",
+  "description": "Manual pallet jack (warehouse)",
+  "processing": "text prompt only"
+ },
+ {
+  "file": "props/ibc.glb",
+  "bytes": 425444,
+  "sha256": "474c700f6d3eb85f00afcfed7f9fdc37969f1d2343e86cc17edf5a8083a4b67c",
+  "source": "Tripo Studio, text-to-model HD v3.5-20261108, 2K PBR; decimated to 6k tris, WebP 1024 (tools/pipeline/process-glb.mjs)",
+  "tripo_task_id": "01a23d90-ac51-7bea-8150-6ed031e08aa2",
+  "credits_ref": 45,
+  "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan output, commercial use permitted. See assets/LICENSE.md",
+  "description": "Manual pallet jack (warehouse)",
+  "processing": "text prompt only"
  }
 ]

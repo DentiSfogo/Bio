@@ -33,7 +33,7 @@ function artShell(){const G=new THREE.Group();G.name='art-shell';(W3.props.fpOnl
  B0.build(G,{shadow:false})}
 
 /* two movable point lights; colour temperature and strength follow the area the player is in */
-const ART_AREA={prod:[0xf6f3ea,1,15],corr:[0xf3f1e8,.9,12],mag:[0xf7efdf,.95,14],lab:[0xe6f1ff,1.15,7.5],sala:[0xffe0b8,1,7.5],spog:[0xffd9a6,1,6.5]};
+const ART_AREA={prod:[0xf6f3ea,1,15],corr:[0xf3f1e8,.9,12],mag:[0xf7efdf,.95,14],lab:[0xe6f1ff,1.15,7.5],sala:[0xffe0b8,1,7.5],spog:[0xfff0e0,1,6.5]};
 function artLights(){const mk=()=>{const l=new THREE.PointLight(0xffffff,0,12,1.7);l.castShadow=false;scene.add(l);return l};ART.lights={A:mk(),B:mk(),a:0,b:0,col:new THREE.Color(0xf3f1e8)}}
 function artTick(dt){const L=ART.lights;if(!L||!L.A)return;const fp=VIEW==='fp'&&!PL.sg,rm=roomOf(PL),pr=PL.fl>0||rm==='prod',k=Math.min(1,dt*3);
  /* exposure and sky light follow the view: with the shell closed the first-person interior needs a little more of both than the open orbit view */

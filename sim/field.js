@@ -11,7 +11,7 @@ const FLD={on:false,ppe:{},cart:[],gnd:{},mv:{},tag:{},tagInfo:{},logb:{},seen:{
 
 /* ---------- luoghi (per telefonate, colleghi, ispettore, mappa) ---------- */
 const FRONT={reac:v=>v.R+1.35,filt:()=>1.5,cent:()=>1.9,nut:()=>2.1,dry:()=>2.2,pack:()=>1.7,dose:()=>1.4,tank:()=>1.8,wb:()=>2.3};
-const PLACES={spog:{x:15.4,z:10.4,fl:0,n:_('Spogliatoio')},sala:{x:7.7,z:11.4,fl:0,n:_('Sala controllo')},lab:{x:.3,z:10.6,fl:0,n:_('Laboratorio IPC')},mag:{x:-5.4,z:13.9,fl:0,n:_('Magazzino materie prime')},
+const PLACES={spog:{x:15.4,z:9.2,fl:0,n:_('Spogliatoio')},sala:{x:7.7,z:11.4,fl:0,n:_('Sala controllo')},lab:{x:.3,z:10.6,fl:0,n:_('Laboratorio IPC')},mag:{x:-5.4,z:13.9,fl:0,n:_('Magazzino materie prime')},
  quar:{x:-11.7,z:13.9,fl:0,n:_('Gabbia quarantena')},fusti:{x:-11.3,z:2.9,fl:0,n:_('Stazione fusti')},h2:{x:15.0,z:-1.9,fl:0,n:_('Pacco bombole idrogeno')},vp:{x:10.3,z:-1.3,fl:0,n:_('Gruppo vuoto VP1')},
  CS1:{x:-8.1,z:1.2,fl:3,n:_('Stazione di carico CS1')},CS2:{x:4.9,z:1.2,fl:3,n:_('Stazione di carico CS2')}};
 for(const id in E){const v=E[id];PLACES[id]={x:v.x,z:(v.z||0)+(FRONT[v.type]||(()=>1.6))(v),fl:v.fl,n:v.name}}

@@ -30,6 +30,20 @@
       ]
     },
     {
+      "name": "teach",
+      "command": [
+        "node",
+        "sim/test/regression-teach.js"
+      ]
+    },
+    {
+      "name": "criteria",
+      "command": [
+        "node",
+        "sim/test/regression-criteria.js"
+      ]
+    },
+    {
       "name": "audio-mixer",
       "command": [
         "node",
@@ -136,7 +150,13 @@
         "sim/test/regression-progress.js"
       ]
     },
-    {"name": "bus", "command": ["node", "sim/test/regression-bus.js"]},
+    {
+      "name": "bus",
+      "command": [
+        "node",
+        "sim/test/regression-bus.js"
+      ]
+    },
     {
       "name": "browser-audio",
       "browser": true,

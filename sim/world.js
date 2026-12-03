@@ -2,7 +2,7 @@
    L'operatore cammina nell'impianto: 4 piani, scale, montacarichi, magazzino, laboratorio,
    sala controllo, spogliatoio. Ogni cosa che si fa a mano è un punto interattivo (HS). */
 let VIEW='fp';
-const PL={x:15.4,z:10.4,fl:0,y:0,ry:0,pt:0,st:null,ss:0,eye:1.68,bob:0,mv:0,sg:null,lift:null,lock:0};
+const PL={x:15.4,z:9.2,fl:0,y:0,ry:0,pt:0,st:null,ss:0,eye:1.68,bob:0,mv:0,sg:null,lift:null,lock:0};
 const KEYS={},NAV={},STAIRS=[],HS=[],HSI={},NPC={},W3={ok:false,way:null,foc:null,joy:{x:0,y:0},props:{},mv:{},gnd:{},mess:{},t:0,orb:null,step:0};
 const AISLE=3.85,HUBS=[[-16,3.85],[-14.4,3.95],[-14.6,3.85],[-16,3.85]];
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -185,7 +185,7 @@ function worldSync(dt){
   for(const s of[MFX.ST1,MFX.ST2])if(s)s.g.visible=Object.values(s.o).some(o=>o.visible);if(MFX.ST3)MFX.ST3.g.visible=MFX.ST3.o.seed.visible;
   if(MFX.drum)MFX.drum.visible=!!FLD.flags.drumAt;if(VIS.WB1&&VIS.WB1.bins)for(const k in VIS.WB1.bins)VIS.WB1.bins[k].visible=!!cartHas('pes',k)&&roomOf(PL)==='prod'&&Math.hypot(PL.x+13.5,PL.z-.5)<3}
  // faro
- const h=W3.way?HSI[W3.way]:null;P.beacon.visible=!!h&&VIEW==='fp';if(h){const q=hsPos(h);P.beacon.position.set(q.x,FLY[h.fl],q.z);P.bdia.position.y=q.y-FLY[h.fl]+.42+Math.sin(W3.t*3)*.06;P.bdia.rotation.y=W3.t*2}
+ const h=W3.way?HSI[W3.way]:null;P.beacon.visible=false;if(h){const q=hsPos(h);P.beacon.children[0].visible=false;P.beacon.visible=VIEW==='fp'&&Math.hypot(q.x-PL.x,q.z-PL.z)>4&&!(document.getElementById('card')&&!document.getElementById('card').hidden);P.beacon.position.set(q.x,FLY[h.fl],q.z);P.bdia.position.y=q.y-FLY[h.fl]+.42+Math.sin(W3.t*3)*.06;P.bdia.rotation.y=W3.t*2}
  // lampeggianti quando c'è un allarme non confermato
  const al=typeof pUnack==='function'&&(pUnack()>0||ALM.some(a=>!a.ack));P.beacM.emissive.setHex(al&&Math.floor(W3.t*2.5)%2?0xff3a00:0x000000);
  // montacarichi
@@ -344,7 +344,7 @@ function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;
  /* the player's own walking and looking use real elapsed time (BIO-03): the game clamps dt to 0.1 s for the simulation, which
     turned walking into slow motion whenever the frame rate dropped below 10 fps. Capped at 0.25 s (tab switch, hitch) and
     integrated in sub-steps of at most 1/45 s so collisions stay exact. */
- const now=performance.now(),rdt=W3.rt0?clamp((now-W3.rt0)/1000,dt,.5):dt;W3.rt0=now;W3.rdt=rdt;
+ const now=performance.now(),rdt=W3.rt0?clamp((now-W3.rt0)/1000,dt,1):dt;W3.rt0=now;W3.rdt=rdt;
  if(VIEW==='orbit'){ctl.update();W3.me.g.position.set(PL.x,PL.y,PL.z);W3.me.g.rotation.y=PL.ry+Math.PI}
  else{if(!gmBlocked()){const n=Math.max(1,Math.ceil(rdt*45));for(let i=0;i<n;i++)plMove(rdt/n)}else PL.mv=0;
   if(PL.lift){const L=PL.lift;L.k=Math.min(1,L.k+rdt/Math.max(1.6,Math.abs(L.y1-L.y0)/2.4));const e=L.k<.5?2*L.k*L.k:1-(-2*L.k+2)**2/2;PL.y=L.y0+(L.y1-L.y0)*e;W3.props.cab.position.y=PL.y;if(L.k>=1){PL.fl=L.fl;PL.y=FLY[L.fl];PL.lift=null;PL.z=4.05;PL.x=-14.9;PL.ry=0}}
