@@ -28,8 +28,13 @@ The director (main session) merges, runs the gate and deploys. Pages serves `dem
 | ux-design | Sonnet | design system, menu/HUD/tablet/Academy/debrief screens | wave 1 |
 | research | Opus | sources, traceability matrix, science review of new content | wave 1 |
 | audio | Sonnet | spatial mix, interaction audio, offline German TTS voices (Piper) | wave 1 |
+| coach | Opus | «Worauf achten» per check item, gauge/sticker close-up with callouts, Alex step-by-step coaching, Manometer micro-lesson | wave 2 (started; owner request) |
 | player-audit | Opus | independent first-time-player audit on the integrated build | wave 2 (after first integration) |
 | perf | Sonnet | profiling, budgets, quality tiers after art lands | wave 2 |
+
+## Integration log
+- 5957aee research · 4ce62a1 content fixes (Visum simuliert, no company name) · 629c753 tech-art · 1eca487 wave-1 integration (plant, plantui, crew, interact/cart, audio mixer + Piper) — non-browser gate 18/18 PASS.
+- Peer session bio-91 (owner-started): ElevenLabs voices (sim/vo.js, assets/voice/el), embodied Alex Line-Clearance demo, observer route tracker (sim/route.js); merges go through the director.
 
 ## Reuse and tooling decisions (director)
 | Topic | Decision | Why |
