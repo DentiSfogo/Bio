@@ -211,3 +211,26 @@ function uxSpot(){const cm=uxEl('div','uxcm',document.body),cl=uxEl('div','uxcl'
 {const V={'Leggi il cartellino':'Statusschild lesen','Apri il pannello locale':'Vor-Ort-Panel öffnen','Siediti alla stazione DCS':'An der DCS-Station Platz nehmen','Leggi l’etichetta':'Etikett lesen','Chiama il montacarichi':'Lastenaufzug rufen','Parla':'Sprechen','Apri l’armadietto':'Spind öffnen','Usa la bilancia':'Waage benutzen','Consegna i campioni':'Proben abgeben','Apri la valvola':'Ventil öffnen','Chiudi la valvola':'Ventil schliessen','Collega la pinza di terra':'Erdungsklemme anschliessen','Scollega la pinza di terra':'Erdungsklemme lösen','Guarda dal vetro spia':'Durch das Schauglas schauen','Preleva il campione':'Probe entnehmen','Accendi l’aspirazione':'Absaugung einschalten','Spegni l’aspirazione':'Absaugung ausschalten','Usa la stazione di carico':'Beschickungsstation benutzen','Usa':'Benutzen'};
  for(const k in V)if(DE[k]==null)DE[k]=V[k]}
 {const o=$('#uxo');if(o)o.remove();const st=document.createElement('style');st.textContent='#uxo{display:none!important}';document.head.appendChild(st);const ru=uxRender;uxRender=function(){try{const e=document.getElementById('uxo');if(e)e.remove()}catch(x){}try{uxSpot()}catch(x){}}}
+
+/* ================= VORFÜHRUNG DURCH ALEX =================
+   Alex geht zu den Bedienpunkten des Moduls, dreht sich dem Gerät zu, erklärt auf Deutsch (Untertitel und, wenn das
+   Gerät eine Stimme hat, gesprochen) und markiert den Punkt. Die Vorführung ist von der Simulation getrennt:
+   sie verändert keinen Prozesszustand, damit der Lauf des Lernenden unberührt bleibt. */
+const UXD={run:null,steps:{
+ m1:[['ppe','Hier ist dein Spind. Zuerst ziehst du die Basis-PSA an: Overall, Sicherheitsschuhe, Helm und Schutzbrille. Ohne PSA geht in der Produktion nichts.'],['bal','Das ist die Waage der Wägekabine. Du tarierst, dosierst bis zur Sollmenge und bestätigst. Danach wird das Gebinde sofort etikettiert.'],['lab','Hier gibst du Proben ab. Jede Probe muss beschriftet sein, sonst nimmt das Labor sie nicht an.']],
+ m2:[['tag:HY1','Das ist das Statusschild des Hydrierreaktors HY1. Vor jeder Benutzung prüfst du Reinigungsstatus und Gültigkeit.'],['sg:HY1','Durch das Schauglas siehst du, was im Reaktor wirklich passiert. Was du siehst, trägst du später im Chargenprotokoll ein.'],['pan:HY1','Am lokalen Panel bedienst du den Reaktor. Wasserstoff nur nach bestandener Dichtheitsprüfung.']],
+ m3:[['tag:R1','Reaktor R1: Statusschild lesen, dann erst dosieren.'],['mv:V-1501','Das ist das Handventil V-1501 für die Dosierung. Ist es zu, fliesst nichts, auch wenn die Steuerung dosieren will.'],['insp:Z1','An der Zentrifuge Z1 prüfst du Tuch und Deckel, bevor du startest.']],
+ m4:[['tag:R2','Reaktor R2 für die Rekristallisation: zuerst das Statusschild.'],['insp:F1','Am Heissfilter F1 prüfst du die Kerzen.'],['seed','Hier an R3 gibst du die Impfkristalle zu, im richtigen Temperaturfenster.']],
+ m5:[['insp:N1','Nutsche N1: Filterboden und Austragstür kontrollieren.'],['mv:V-2101','Ventil V-2101 öffnest du, bevor du die Suspension auf die Nutsche gibst.'],['insp:S1','Das Sieb S1 kontrollierst du vor und nach der Benutzung.']]}};
+function uxDemoStop(){const r=UXD.run;if(!r)return;clearInterval(r.iv);UXD.run=null;const n=NPC.trainer;if(n){n.path=[];}wayTo(null);const b=document.getElementById('uxdskip');if(b)b.hidden=true}
+function uxDemoStart(mid){const list=(UXD.steps[mid]||[]).filter(s=>HSI[s[0]]);if(!list.length||!NPC.trainer)return false;uxDemoStop();const n=NPC.trainer;n.vis=true;
+ const b=uxEl('button','uxdskip');b.hidden=false;b.textContent=acL('Vorführung überspringen','Vorführung überspringen')+' ➜';b.onclick=uxDemoStop;
+ const r=UXD.run={i:-1,list,t:0,phase:'idle',iv:null};
+ const next=()=>{r.i++;if(r.i>=list.length){uxSay('Jetzt bist du dran. Ich bleibe in der Nähe und helfe dir, wenn du nicht weiterweisst.','Jetzt bist du dran. Ich bleibe in der Nähe und helfe dir, wenn du nicht weiterweisst.');uxDemoStop();return}
+  const h=HSI[list[r.i][0]],sp=hsSpot(h);r.h=h;r.sp=sp;r.phase='walk';r.t=0;npcGo('trainer',{x:sp.x+Math.sin(sp.ry)*.9,z:sp.z+Math.cos(sp.ry)*.9,fl:sp.fl},0,null)};
+ r.iv=setInterval(()=>{if(!UXD.run||gmBlocked())return;r.t+=.2;
+  if(r.phase==='walk'){if(!n.path.length||r.t>40){const q=hsPos(r.h);n.ry=Math.atan2(q.x-n.x,q.z-n.z);r.phase='say';r.t=0;wayTo(r.h.id);uxSay(list[r.i][1],list[r.i][1],{ms:7000});if(typeof sfx==='function')sfx('click')}}
+  else if(r.phase==='say'){const q=hsPos(r.h);if(PL.fl===r.h.fl){const dx=n.x-PL.x,dz=n.z-PL.z;PL.ry+=uxWrap(Math.atan2(-dx,-dz)-PL.ry)*.12}if(r.t>7.2)next()}},200);
+ next();return true}
+{const cs0=uxTick;uxTick=function(){cs0();if(UXD.run&&guided())wayTo(UXD.run.phase==='say'&&UXD.run.h?UXD.run.h.id:null)}}
+{const ga1=gtaAfter;gtaAfter=function(fresh){ga1(fresh);uxDemoStop();if(fresh&&guided()&&GM.pg&&GM.pg.demo)setTimeout(()=>uxDemoStart(GM.mis.id),2500)}}

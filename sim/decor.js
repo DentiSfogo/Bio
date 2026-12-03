@@ -3,7 +3,7 @@
    apparecchi, cartelli di sicurezza a pittogramma (salvataggio verde, antincendio rosso, avvertimento giallo). */
 function decorBuild(){const X0=-18,X1=17,Z0=-4.6;
  /* --- tubazioni del rack: fascia colorata con nome e freccia ogni 7 m (colori per gruppo di fluido, schema DIN 2403) --- */
- const PM=[['PROCESSO','#8d969c','#fff',.07],['ACQUA PURIFICATA · PW','#2e9e57','#fff',.06],['ACQUA DI RAFFREDDAMENTO','#2e9e57','#fff',.08],['AZOTO · N₂','#f2c200','#111',.05],['IDROGENO · H₂','#f2c200','#c4372b',.04],['FLUIDO TERMICO','#8a5a2b','#fff',.07]];
+ const PM=[['PROZESS','#8d969c','#fff',.07],['REINWASSER · PW','#2e9e57','#fff',.06],['KÜHLWASSER','#2e9e57','#fff',.08],['STICKSTOFF · N₂','#f2c200','#111',.05],['WASSERSTOFF · H₂','#f2c200','#c4372b',.04],['WÄRMETRÄGER','#8a5a2b','#fff',.07]];
  const band=(txt,bg,fg,dir)=>cvT(512,96,(x,w,h)=>{x.fillStyle=bg;x.fillRect(0,0,w,h);x.fillStyle=fg;x.textBaseline='middle';x.font='800 40px Archivo, Arial, sans-serif';const tw=Math.min(x.measureText(txt).width,w-150);x.save();x.translate(dir>0?20:130,h/2+2);txtFit(x,txt,w-150,40,800);x.restore();
    x.beginPath();const ax=dir>0?w-110:20;x.moveTo(ax,h/2-10);x.lineTo(ax+55,h/2-10);x.lineTo(ax+55,h/2-26);x.lineTo(ax+92,h/2);x.lineTo(ax+55,h/2+26);x.lineTo(ax+55,h/2+10);x.lineTo(ax,h/2+10);x.closePath();if(dir<0){x.save();x.translate(ax*2+92,0);x.scale(-1,1);x.fill();x.restore()}else x.fill()});
  for(let f=0;f<4;f++){const y=FLY[f]+3.5;PM.forEach(([n,bg,fg,r],i)=>{if(f===0&&i===4)return;const tex=band(t(n),bg,fg,i%2?-1:1);for(let x=X0+4;x<X1-2;x+=7){const p=plane(tex,.62,.116,x+i*.35,y+(i%2)*.14,Z0+.25+i*.2+r+.004,0);p.castShadow=false}})}

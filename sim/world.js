@@ -164,7 +164,7 @@ function buildMess(m){const g=new THREE.Group();g.position.set(m.x,FLY[m.fl],m.z
  if(k==='sacco'){const b=bx(.55,.05,.4,sm(0xe8e2cf,{roughness:.95}),0,.03,0,g);b.rotation.y=.5;bx(.3,.03,.3,sm(0xd9d0b5,{roughness:.95}),.2,.06,.1,g).rotation.y=-.4}
  else if(k==='tubo'){const p=new THREE.CatmullRomCurve3([V3(-.8,.04,0),V3(-.3,.04,.35),V3(.2,.04,-.3),V3(.8,.04,.1)]);mk(new THREE.TubeGeometry(p,24,.035,8),sm(0x2c2f33,{roughness:.6}),0,0,0,g)}
  else if(k==='pozza'){const p=mk(new THREE.CircleGeometry(.5,24),new THREE.MeshStandardMaterial({color:0x9fc2dd,transparent:true,opacity:.55,roughness:.05,metalness:.2}),0,.012,0,g);p.rotation.x=-Math.PI/2;p.scale.set(1,.7,1);p.castShadow=false}
- else if(k==='etich'){const p=plane(labTex(t('IN USO'),'#2d6fb4','#fff',['Ibuprofene','Lotto LP-0457','']),.26,.17,0,.012,0,0,g);p.rotation.x=-Math.PI/2;p.rotation.z=.6}
+ else if(k==='etich'){const p=plane(labTex(t('IN USO'),'#2d6fb4','#fff',['Ibuprofen','Charge LP-0457','']),.26,.17,0,.012,0,0,g);p.rotation.x=-Math.PI/2;p.rotation.z=.6}
  else if(k==='estint'){bx(1.2,.14,.8,sm(0x9a7a4e,{roughness:.9}),0,.07,0,g);for(let i=0;i<4;i++)bx(.5,.3,.36,sm(0xc9b48c,{roughness:.9}),-.27+(i%2)*.54,.29+Math.floor(i/2)*.31,0,g)}
  else if(k==='fusto'){cy(.29,.29,.88,sm(0x2a5ea8,{roughness:.4,metalness:.3}),0,.44,0,g,22);cy(.27,.27,.02,sm(0xf4f2ea,{roughness:.9}),0,.86,0,g,22);const l=cy(.3,.3,.03,sm(0x2a5ea8,{roughness:.4,metalness:.3}),.5,.02,.2,g,22)}
  W3.mess[m.id]=g}

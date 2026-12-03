@@ -92,9 +92,9 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
  // sicurezza
  const ext=(x,y,z)=>{(window.EXTM=window.EXTM||[]).push({x,y,z,m:[add(BLD,cyl(.09,.09,.5,RED,16),x,y+.45,z),add(BLD,cyl(.04,.04,.08,BLACK,10),x,y+.74,z)]});add(BLD,box(.22,.3,.012,std(0xffffff,{map:signT('FEUERLÖSCHER','#b32020','#ffffff',256,96,40)})),x,y+1.3,z+.11)};
  for(let f=0;f<4;f++){ext(-14.3,FLY[f],Z1-.3);ext(7.2,FLY[f],Z1-.3)}
- {const x=-10.5,z=Z1-.6;add(BLD,cyl(.04,.04,2.4,GRNP,10),x,1.2,z);add(BLD,cyl(.18,.12,.12,GRNP,20),x+.2,2.35,z).rotation.z=.1;plate(BLD,'DOCCIA',x,2.7,z+.05,0,.5,'#2f8f4f','#ffffff')}
+ {const x=-10.5,z=Z1-.6;add(BLD,cyl(.04,.04,2.4,GRNP,10),x,1.2,z);add(BLD,cyl(.18,.12,.12,GRNP,20),x+.2,2.35,z).rotation.z=.1;plate(BLD,'DUSCHE',x,2.7,z+.05,0,.5,'#2f8f4f','#ffffff')}
  const ex=(x,y,z)=>{const t=add(BLD,new THREE.Mesh(new THREE.PlaneGeometry(.45,.4),new THREE.MeshStandardMaterial({map:ctex(128,112,(c)=>{c.fillStyle='#f0b400';c.beginPath();c.moveTo(64,6);c.lineTo(122,106);c.lineTo(6,106);c.closePath();c.fill();c.strokeStyle='#111';c.lineWidth=6;c.stroke();c.fillStyle='#111';c.font='700 38px Arial';c.textAlign='center';c.fillText('EX',64,90)}),transparent:true})),x,y,z);return t};
- ex(-10.2,FLY[2]+2.2,Z0-.5);plate(BLD,'ZONA IDROGENO',-8,FLY[2]+2.8,Z0-.5,0,1.1,'#b03a2e','#ffffff');ex(4,FLY[1]+2.2,Z0-.5);ex(12,FLY[0]+2.2,Z0-.5);
+ ex(-10.2,FLY[2]+2.2,Z0-.5);plate(BLD,'EX-ZONE WASSERSTOFF',-8,FLY[2]+2.8,Z0-.5,0,1.1,'#b03a2e','#ffffff');ex(4,FLY[1]+2.2,Z0-.5);ex(12,FLY[0]+2.2,Z0-.5);
  // pacco bombole idrogeno
  {const g=G();scene.add(g);g.position.set(15.8,0,-3.2);add(g,box(1.4,.1,1,COL),0,.05,0);for(let i=0;i<4;i++)for(let j=0;j<2;j++){add(g,cyl(.11,.11,1.5,H2C,16),-.5+i*.33,.85,-.22+j*.44);add(g,sph(.11,H2C),-.5+i*.33,1.6,-.22+j*.44)}
   for(const [a,b] of[[-.7,-.5],[.7,-.5],[-.7,.5],[.7,.5]])add(g,box(.05,1.8,.05,YEL),a,.9,b);plate(g,'H₂',0,2.1,.52,0,.6,'#b03a2e','#ffffff');const hp2=[V(15.8,1.9,-3.2),V(15.8,FLY[2]+3.55,-3.2),V(15.8,FLY[2]+3.55,Z0+1.05)];tubeM(scene,hp2,.03,H2C)}
@@ -492,7 +492,7 @@ function buildEnv(){
  const OFF={reac:v=>v.R+.45,filt:()=>.6,cent:()=>1.0,nut:()=>1.15,dry:()=>1.25,pack:()=>.95,dose:()=>.5,tank:()=>.95,wb:()=>1.6};
  const cal=cvT(256,256,(x,w,h)=>{x.fillStyle='#1f7a3a';x.beginPath();x.arc(128,128,124,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(128,128,104,0,7);x.fill();x.fillStyle='#1f7a3a';x.textAlign='center';x.font='800 44px Arial';x.fillText('TARATO',128,98);x.font='700 28px Arial';x.fillText('valido fino',128,142);x.font='800 40px Arial';x.fillText('03.2027',128,190)});
  for(const id in E){const v=E[id],s=VIS[id];if(!s)continue;const o=(OFF[v.type]||(()=>1))(v),y0=FLY[v.fl]+1.55;let px=s.x-.35,pz=(s.z||0)+o;if(id==='D1'){pz=(s.z||0)-.55;px=s.x+.6}
-  const tag=plane(labTex('PULITO','#1f7a3a','#fff',['']),.5,.33,px,y0,pz,0);tag.castShadow=false;const cl=plane(cal,.17,.17,px-.17,y0-.29,pz,0);cl.castShadow=false;
+  const tag=plane(labTex('GEREINIGT','#1f7a3a','#fff',['']),.5,.33,px,y0,pz,0);tag.castShadow=false;const cl=plane(cal,.17,.17,px-.17,y0-.29,pz,0);cl.castShadow=false;
   bx(.01,.35,.01,sm(0x333333),px,y0+.33,pz-.01).castShadow=false;ENV.tags[id]={tag,st:null,pos:new THREE.Vector3(px,y0,pz),cal:new THREE.Vector3(px-.17,y0-.29,pz)}}
 }
 function eqState(){const A2=(ST.find(x=>x.id==='A2')||{}).done,J5=(ST.find(x=>x.id==='J5')||{}).done;return J5?'D':A2?'U':'P'}
