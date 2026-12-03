@@ -6,7 +6,7 @@
 function artSpog(){const need=['prop_lockers','prop_bench','prop_ppestation'];if(need.some(k=>typeof ASSET==='undefined'||!ASSET[k]))return;
  const G=new THREE.Group();G.name='art-spog';G.visible=false;scene.add(G);let n=0;const done=()=>{if(++n<need.length)return;G.visible=true;const L=W3.props.spogLegacy;if(L)L.visible=false};
  /* two locker banks against the back wall (z 12.35), doors facing the room (-z) */
- artGlb('prop_lockers',(src,bb)=>{src.traverse(n=>{const m=n.isMesh&&n.material;if(m){m.metalness=Math.min(m.metalness,.25);m.roughness=Math.max(m.roughness,.75);m.envMapIntensity=.55;if(m.color)m.color.multiplyScalar(1.12)}});for(const x of[14.4,16.0]){const r=artPlaceFacing(src,bb,1.95,x,12.0,0,-1,G);const s=Math.min(1,1.58/r.w);r.g.scale.set(s,1,s);r.g.position.z=12.35-r.d*s/2}done()});
+ artGlb('prop_lockers',(src,bb)=>{src.traverse(n=>{const m=n.isMesh&&n.material;if(m){m.normalMap=null;m.needsUpdate=true;m.metalness=Math.min(m.metalness,.2);m.roughness=Math.max(m.roughness,.8);m.envMapIntensity=.55;if(m.color)m.color.multiplyScalar(1.12)}});for(const x of[14.4,16.0]){const r=artPlaceFacing(src,bb,1.95,x,12.0,0,-1,G);const s=Math.min(1,1.58/r.w);r.g.scale.set(s,1,s);r.g.position.z=12.35-r.d*s/2}done()});
  /* bench at the west side (x 13.6-14.8), out of the spawn -> PSA-locker path, with collision */
  artGlb('prop_bench',(src,bb)=>{const r=artPlaceFacing(src,bb,.85,14.2,10.9,0,-1,G);const s=Math.min(1,1.2/r.w);r.g.scale.set(s,1,s);artBlock(0,14.2-r.w*s/2,10.9-r.d*s/2,14.2+r.w*s/2,10.9+r.d*s/2);done()});
  /* PPE station on the west wall (x 13.25), facing east */

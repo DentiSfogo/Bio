@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="dc09aaf 2026-12-03 19:34 UTC">
+<meta name="bio-build" content="2bec2f9 2026-12-03 19:40 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Operator Training</title>
@@ -3195,7 +3195,7 @@ const FLD={on:false,ppe:{},cart:[],gnd:{},mv:{},tag:{},tagInfo:{},logb:{},seen:{
 
 /* ---------- luoghi (per telefonate, colleghi, ispettore, mappa) ---------- */
 const FRONT={reac:v=>v.R+1.35,filt:()=>1.5,cent:()=>1.9,nut:()=>2.1,dry:()=>2.2,pack:()=>1.7,dose:()=>1.4,tank:()=>1.8,wb:()=>2.3};
-const PLACES={spog:{x:15.4,z:10.4,fl:0,n:_('Spogliatoio')},sala:{x:7.7,z:11.4,fl:0,n:_('Sala controllo')},lab:{x:.3,z:10.6,fl:0,n:_('Laboratorio IPC')},mag:{x:-5.4,z:13.9,fl:0,n:_('Magazzino materie prime')},
+const PLACES={spog:{x:15.4,z:9.2,fl:0,n:_('Spogliatoio')},sala:{x:7.7,z:11.4,fl:0,n:_('Sala controllo')},lab:{x:.3,z:10.6,fl:0,n:_('Laboratorio IPC')},mag:{x:-5.4,z:13.9,fl:0,n:_('Magazzino materie prime')},
  quar:{x:-11.7,z:13.9,fl:0,n:_('Gabbia quarantena')},fusti:{x:-11.3,z:2.9,fl:0,n:_('Stazione fusti')},h2:{x:15.0,z:-1.9,fl:0,n:_('Pacco bombole idrogeno')},vp:{x:10.3,z:-1.3,fl:0,n:_('Gruppo vuoto VP1')},
  CS1:{x:-8.1,z:1.2,fl:3,n:_('Stazione di carico CS1')},CS2:{x:4.9,z:1.2,fl:3,n:_('Stazione di carico CS2')}};
 for(const id in E){const v=E[id];PLACES[id]={x:v.x,z:(v.z||0)+(FRONT[v.type]||(()=>1.6))(v),fl:v.fl,n:v.name}}
@@ -6043,7 +6043,7 @@ function flyTo(key){if(!cam)return;if(typeof VIEW!=='undefined'&&VIEW==='fp'){wa
    L'operatore cammina nell'impianto: 4 piani, scale, montacarichi, magazzino, laboratorio,
    sala controllo, spogliatoio. Ogni cosa che si fa a mano è un punto interattivo (HS). */
 let VIEW='fp';
-const PL={x:15.4,z:10.4,fl:0,y:0,ry:0,pt:0,st:null,ss:0,eye:1.68,bob:0,mv:0,sg:null,lift:null,lock:0};
+const PL={x:15.4,z:9.2,fl:0,y:0,ry:0,pt:0,st:null,ss:0,eye:1.68,bob:0,mv:0,sg:null,lift:null,lock:0};
 const KEYS={},NAV={},STAIRS=[],HS=[],HSI={},NPC={},W3={ok:false,way:null,foc:null,joy:{x:0,y:0},props:{},mv:{},gnd:{},mess:{},t:0,orb:null,step:0};
 const AISLE=3.85,HUBS=[[-16,3.85],[-14.4,3.95],[-14.6,3.85],[-16,3.85]];
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -6385,7 +6385,7 @@ function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;
  /* the player's own walking and looking use real elapsed time (BIO-03): the game clamps dt to 0.1 s for the simulation, which
     turned walking into slow motion whenever the frame rate dropped below 10 fps. Capped at 0.25 s (tab switch, hitch) and
     integrated in sub-steps of at most 1/45 s so collisions stay exact. */
- const now=performance.now(),rdt=W3.rt0?clamp((now-W3.rt0)/1000,dt,.5):dt;W3.rt0=now;W3.rdt=rdt;
+ const now=performance.now(),rdt=W3.rt0?clamp((now-W3.rt0)/1000,dt,1):dt;W3.rt0=now;W3.rdt=rdt;
  if(VIEW==='orbit'){ctl.update();W3.me.g.position.set(PL.x,PL.y,PL.z);W3.me.g.rotation.y=PL.ry+Math.PI}
  else{if(!gmBlocked()){const n=Math.max(1,Math.ceil(rdt*45));for(let i=0;i<n;i++)plMove(rdt/n)}else PL.mv=0;
   if(PL.lift){const L=PL.lift;L.k=Math.min(1,L.k+rdt/Math.max(1.6,Math.abs(L.y1-L.y0)/2.4));const e=L.k<.5?2*L.k*L.k:1-(-2*L.k+2)**2/2;PL.y=L.y0+(L.y1-L.y0)*e;W3.props.cab.position.y=PL.y;if(L.k>=1){PL.fl=L.fl;PL.y=FLY[L.fl];PL.lift=null;PL.z=4.05;PL.x=-14.9;PL.ry=0}}
@@ -7488,7 +7488,7 @@ function navPath(){const g=navGoal();if(!g){NV.pts=[];NV.len=0;return}const R=na
 /* verifica di tutte le mete: da una griglia di punti di partenza, ogni tratto in piano deve essere libero e la
    meta deve finire a portata dell'oggetto. Usata dal banco prova (nessun tratto sbarrato ammesso). */
 function navAudit(){const keep={x:PL.x,z:PL.z,fl:PL.fl,y:PL.y,ry:PL.ry,pt:PL.pt,st:PL.st},out={paths:0,blocked:0,far:0,ex:[]};
- try{for(let fl=0;fl<4;fl++){const G=navGrid(fl),seen=new Uint8Array(G.w*G.h),A=fl?{x:HUBS[fl][0],z:HUBS[fl][1]}:{x:15.4,z:10.4},q=[navCell(G,A.x,A.z)],starts=[];if(q[0]>=0)seen[q[0]]=1;
+ try{for(let fl=0;fl<4;fl++){const G=navGrid(fl),seen=new Uint8Array(G.w*G.h),A=fl?{x:HUBS[fl][0],z:HUBS[fl][1]}:{x:15.4,z:9.2},q=[navCell(G,A.x,A.z)],starts=[];if(q[0]>=0)seen[q[0]]=1;
    /* punti di partenza: solo dove si può stare davvero, cioè raggiungibili a piedi dall'ingresso o dalla testa della scala */
    while(q.length){const k=q.pop(),i=k%G.w,j=(k-i)/G.w;for(const [di,dj] of[[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=G.w||nj>=G.h)continue;const nk=nj*G.w+ni;if(G.f[nk]&&!seen[nk]){seen[nk]=1;q.push(nk)}}}
    const st=fl?8:7;for(let j=1;j<G.h;j+=st)for(let i=1;i<G.w;i+=st)if(seen[j*G.w+i])starts.push({x:G.x0+i*NG.s,z:G.z0+j*NG.s,fl});out.starts=(out.starts||0)+starts.length;
@@ -7870,7 +7870,7 @@ function artEnv2(){const W=(k,f)=>{if(typeof ASSET!=='undefined'&&ASSET[k])artGl
 function artSpog(){const need=['prop_lockers','prop_bench','prop_ppestation'];if(need.some(k=>typeof ASSET==='undefined'||!ASSET[k]))return;
  const G=new THREE.Group();G.name='art-spog';G.visible=false;scene.add(G);let n=0;const done=()=>{if(++n<need.length)return;G.visible=true;const L=W3.props.spogLegacy;if(L)L.visible=false};
  /* two locker banks against the back wall (z 12.35), doors facing the room (-z) */
- artGlb('prop_lockers',(src,bb)=>{src.traverse(n=>{const m=n.isMesh&&n.material;if(m){m.metalness=Math.min(m.metalness,.25);m.roughness=Math.max(m.roughness,.75);m.envMapIntensity=.55;if(m.color)m.color.multiplyScalar(1.12)}});for(const x of[14.4,16.0]){const r=artPlaceFacing(src,bb,1.95,x,12.0,0,-1,G);const s=Math.min(1,1.58/r.w);r.g.scale.set(s,1,s);r.g.position.z=12.35-r.d*s/2}done()});
+ artGlb('prop_lockers',(src,bb)=>{src.traverse(n=>{const m=n.isMesh&&n.material;if(m){m.normalMap=null;m.needsUpdate=true;m.metalness=Math.min(m.metalness,.2);m.roughness=Math.max(m.roughness,.8);m.envMapIntensity=.55;if(m.color)m.color.multiplyScalar(1.12)}});for(const x of[14.4,16.0]){const r=artPlaceFacing(src,bb,1.95,x,12.0,0,-1,G);const s=Math.min(1,1.58/r.w);r.g.scale.set(s,1,s);r.g.position.z=12.35-r.d*s/2}done()});
  /* bench at the west side (x 13.6-14.8), out of the spawn -> PSA-locker path, with collision */
  artGlb('prop_bench',(src,bb)=>{const r=artPlaceFacing(src,bb,.85,14.2,10.9,0,-1,G);const s=Math.min(1,1.2/r.w);r.g.scale.set(s,1,s);artBlock(0,14.2-r.w*s/2,10.9-r.d*s/2,14.2+r.w*s/2,10.9+r.d*s/2);done()});
  /* PPE station on the west wall (x 13.25), facing east */
