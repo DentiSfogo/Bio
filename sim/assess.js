@@ -7,8 +7,8 @@
    asEvaluate() is pure (no DOM, no game globals) so it is unit-tested in Node (sim/test/regression-assess.js).
    asCollect() reads the live simulation state and is only called in the browser. */
 const AS_RULES={
- minSafetySteps:2,   /* observed safety actions (PPE, grounding, valve line-up…) needed before safety behaviour is rated */
- minRows:2,          /* batch-record rows signed by the player needed before documentation is rated */
+ minSafetySteps:3,   /* observed safety actions (PPE, grounding, valve line-up…) needed before safety behaviour is rated */
+ minRows:3,          /* batch-record rows signed by the player needed before documentation is rated */
  critWeight:3        /* a single violation of this weight (or more) is critical */
 };
 const asPlural=(n,one,many)=>n===1?one:many;

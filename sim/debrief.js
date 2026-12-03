@@ -4,17 +4,17 @@
    The complete audit detail of the old report stays available in a collapsed "Full record" section. */
 /* outcome title + one-line meaning; status chip text + colour class (texts resolved at render time) */
 const DB_OUT={
- not_assessed:()=>[acL('Non valutato','Nicht bewertet'),acL('Troppo poche azioni osservate per una valutazione.','Zu wenig beobachtete Handlungen für eine Bewertung.')],
- incomplete:()=>[acL('Turno incompleto','Schicht unvollständig'),acL('Valutato solo ciò che hai fatto davvero; il resto è aperto.','Bewertet wird nur, was du wirklich gemacht hast; der Rest ist offen.')],
- failed:()=>[acL('Non superato','Nicht bestanden'),acL('C’è almeno un errore critico: va rivisto prima del prossimo turno.','Mindestens ein kritischer Fehler: vor der nächsten Schicht besprechen.')],
- needs_work:()=>[acL('Completato con errori','Abgeschlossen mit Mängeln'),acL('Il lavoro è fatto, ma alcune azioni vanno corrette.','Die Arbeit ist erledigt, aber einige Handlungen müssen besser werden.')],
- completed:()=>[acL('Completato','Abgeschlossen'),acL('Nessun errore osservato, ma troppe poche prove per giudicare tutte le aree.','Kein Fehler beobachtet, aber zu wenig Nachweise für alle Bereiche.')],
- passed:()=>[acL('Superato (simulatore)','Bestanden (Simulator)'),acL('Criteri illustrativi del simulatore soddisfatti con prove osservate.','Illustrative Simulator-Kriterien mit beobachteten Nachweisen erfüllt.')]};
+ not_assessed:A=>[acL('Interrotto','Abgebrochen'),acL('Non valutato – troppo poche prove.','Nicht bewertet – zu wenig Nachweise.')],
+ incomplete:A=>[acL('Parzialmente completato','Teilweise abgeschlossen')+' ('+A.coverage.done+' '+acL('di','von')+' '+A.coverage.total+')',acL('Valutato solo ciò che hai fatto davvero; il resto è aperto.','Bewertet wird nur, was du wirklich gemacht hast; der Rest ist offen.')],
+ failed:A=>[acL('Completato – obiettivo non raggiunto','Abgeschlossen – Übungsziel nicht erreicht'),acL('C’è almeno un errore critico: va rivisto prima del prossimo turno.','Mindestens ein kritischer Fehler: vor der nächsten Schicht besprechen.')],
+ needs_work:A=>[acL('Completato con errori','Abgeschlossen mit Mängeln'),acL('Il lavoro è fatto, ma alcune azioni vanno corrette.','Die Arbeit ist erledigt, aber einige Handlungen müssen besser werden.')],
+ completed:A=>[acL('Completato','Abgeschlossen'),acL('Nessun errore osservato, ma troppe poche prove per giudicare tutte le aree.','Kein Fehler beobachtet, aber zu wenig Nachweise für alle Bereiche.')],
+ passed:A=>[acL('Completato – obiettivo raggiunto','Abgeschlossen – Übungsziel erreicht'),acL('Risultato di esercizio: criteri illustrativi soddisfatti con prove osservate. Non è una qualifica.','Übungsergebnis: illustrative Kriterien mit beobachteten Nachweisen erfüllt. Keine Qualifikation.')]};
 const DB_ST={
- not_assessed:['na',()=>acL('Non valutato','Nicht bewertet')],insufficient:['na',()=>acL('Troppo poche prove','Zu wenig Nachweise')],
+ not_assessed:['na',()=>acL('Non valutato – troppo poche prove','Nicht bewertet – zu wenig Nachweise')],insufficient:['na',()=>acL('Non valutato – troppo poche prove','Nicht bewertet – zu wenig Nachweise')],
  ok:['ok',()=>acL('In ordine','In Ordnung')],issues:['warn',()=>acL('Errori osservati','Fehler beobachtet')],critical:['bad',()=>acL('Critico','Kritisch')],
  complete:['ok',()=>acL('Completo','Vollständig')],partial:['warn',()=>acL('Parziale','Teilweise')],none:['na',()=>acL('Non iniziato','Nicht begonnen')],
- guided:['na',()=>acL('Guidato: non misurata','Geführt: nicht gemessen')],demonstrated:['ok',()=>acL('Dimostrata nel simulatore','Im Simulator gezeigt')],
+ guided:['na',()=>acL('Non valutato – esercizio guidato','Nicht bewertet – geführte Übung')],demonstrated:['ok',()=>acL('Dimostrata nel simulatore','Im Simulator gezeigt')],
  not_demonstrated:['warn',()=>acL('Non ancora dimostrata','Noch nicht gezeigt')]};
 const dbPl=(n,a,b)=>n+' '+(n===1?a:b);
 /* one evidence line per dimension, always with its denominator or the reason it is not rated */
@@ -52,7 +52,7 @@ function dbNext(A){const de=LANG==='de',n=A.next,iss=A.issues.find(i=>i.sev==='c
  if(A.outcome==='incomplete'&&n)return n.sub?(de?`Weiter bei ${n.row}: ${n.sub}`:`Continua da ${n.row}: ${n.sub}`):(de?`Weiter bei ${n.row}: ${n.op}`:`Continua da ${n.row}: ${n.op}`);
  if(A.lvl===0)return de?'Nächste Stufe: dieselbe Mission selbständig, mit Hilfe nur auf Anfrage.':'Prossimo livello: la stessa missione in autonomia.';
  return de?'Nächste Mission oder dieselbe Mission als Prüfung ohne Hilfen.':'Prossima missione o la stessa come esame.'}
-function dbHTML(A,o){const de=LANG==='de',O=DB_OUT[A.outcome](),D=A.dims;
+function dbHTML(A,o){const de=LANG==='de',O=DB_OUT[A.outcome](A),D=A.dims;
  const chip=st=>{const s=DB_ST[st]||DB_ST.not_assessed;return `<span class="db-chip db-${s[0]}">${esc(s[1]())}</span>`};
  const tile=(k,name,d)=>`<div class="db-tile"><small>${esc(name)}</small>${chip(d.st)}<p>${esc(dbDimLine(k,d,A))}</p></div>`;
  const tiles=[tile('completion',de?'Abschluss':'Completamento',D.completion),tile('safety',de?'Sicherheitsverhalten':'Sicurezza',D.safety),tile('gmp',de?'GMP und Dokumentation':'GMP e documentazione',D.gmp)];
