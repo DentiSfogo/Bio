@@ -1,0 +1,5 @@
+[
+ {"code":"al_welcome","character":"alex","kind":"near","scene":"Academy intro: Alex welcomes the trainee (first line the player hears)","priority":1,
+  "prompt":"[warmly] Grüezi und willkommen! Ich bin Alex, dein Ausbilder. [short pause] Bevor hier irgendetwas läuft, schauen wir uns die Anlage zusammen an — Schritt für Schritt, und immer mit dem Warum.",
+  "sub":"Grüezi und willkommen! Ich bin Alex, dein Ausbilder. Bevor hier irgendetwas läuft, schauen wir uns die Anlage zusammen an – Schritt für Schritt, und immer mit dem Warum."}
+]

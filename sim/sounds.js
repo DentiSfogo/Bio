@@ -111,11 +111,15 @@ if(typeof aPlay==='function'){const a0=aPlay,MAP={valve:['valve_turn',.9],clamp:
  aPlay=function(k,d){const m=MAP[k];if(m&&SND.ok&&sndPlay(m[0],{v:m[1],rate:.96+Math.random()*.08})){if(typeof ASMR!=='undefined'){ASMR.n++;ASMR.lastK=k}return true}return a0(k,d)}}
 
 /* ---- voices: recorded line if there is one (voices.js), otherwise the device voice as before ---- */
+/* cpSpeak(text, rate, o): o = {chan, npc, speaker} from the speech director (sim/speech.js). Without a cast recording the device voice
+   is used only if VXCFG.device is true (default false: a robotic system voice must not stand in for a cast character). */
 if(typeof cpSpeak==='function'){const sp0=cpSpeak;
- cpSpeak=function(tx,rate){if(typeof CP!=='undefined'&&CP.vox&&SFX.on&&typeof vxHave==='function'){const code=vxCode(tx);if(vxHave(code)&&vxPlay({code,kind:vxKind(code)}))return true}return sp0(tx,rate)}}
+ cpSpeak=function(tx,rate,o){o=o||{};if(typeof CP!=='undefined'&&CP.vox&&SFX.on&&typeof vxHave==='function'){const code=vxCode(tx);if(vxHave(code)&&vxPlay({code,kind:vxKind(code),speaker:o.speaker,npc:o.npc,chan:o.chan,text:tx}))return true}
+  return (typeof VXCFG==='undefined'||VXCFG.device)?sp0(tx,rate):false}}
 /* radio from the shift system: the squelch click stays as the "key pressed" sound; if the German line has a recording it follows */
+/* crew messages (sim/crew.js crewSay -> shiftRadio with the colleague's name) are voiced once, by voSay when the card is shown */
 if(typeof shiftRadio==='function'){const sr0=shiftRadio;
- shiftRadio=function(from,it,de,level){const n0=typeof SHIFT!=='undefined'?SHIFT.radio.length:0;sr0.apply(this,arguments);try{if(typeof SHIFT!=='undefined'&&SHIFT.radio.length>n0&&typeof CP!=='undefined'&&CP.vox&&SFX.on&&typeof vxHave==='function'){const code=vxCode(de);if(vxHave(code))vxPlay({code,kind:'radio',open:false,delay:.38})}}catch(e){}}}
+ shiftRadio=function(from,it,de,level){const n0=typeof SHIFT!=='undefined'?SHIFT.radio.length:0;sr0.apply(this,arguments);try{const crew=typeof OPS==='object'&&Object.values(OPS).some(o=>String(from).indexOf(o.name)===0);if(!crew&&typeof SHIFT!=='undefined'&&SHIFT.radio.length>n0&&typeof CP!=='undefined'&&CP.vox&&SFX.on&&typeof vxHave==='function'){const code=vxCode(de);if(vxHave(code))vxPlay({code,kind:'radio',open:false,delay:.38,speaker:vxWho(code)||'LS',chan:'radio'})}}catch(e){}}}
 
 /* ---- Audio panel: sliders for effects / ambience / voices and the reduced-intensity switch ---- */
 if(typeof cpAudio==='function'){const au0=cpAudio;
