@@ -364,13 +364,35 @@ function plGuideText(id){const n=plantNext(id)||{},fl=plT(FLOORN[EQ[id].fl]),w=n
 const plActionable=id=>{const n=plantNext(id);return !!n&&['prep','sign','verify','correct','commission','impact'].includes(n.act)};
 {const s=ST.find(x=>x.id==='A2');if(s){s.req=PLROUTE.map(id=>{const it=id+': pronto e in uso',de=id+': bereit und in Gebrauch';if(typeof DE!=='undefined'&&DE[it]==null)DE[it]=de;return [it,()=>!FLD.on||!plOn()||plantInUse(id)]})}}
 FTASK.A2={pre:PLROUTE.map(id=>({get it(){return plOn()?plGuideText(id):id},ok:()=>!plOn()||plantInUse(id),hs:'tag:'+id,fld:1}))};
-/* Route: unter den Anlagen der Zeile, an denen du JETZT etwas tun kannst, die im nächsten Stock (bei Gleichstand: Reihenfolge der Liste) */
-{const gfp=guideFloorPick;guideFloorPick=function(s,L,cur){if(!s||s.id!=='A2'||!plOn()||cur<0)return gfp(s,L,cur);
-  const fl=typeof PL!=='undefined'&&PL&&PL.fl!=null?PL.fl:0,me=plantMe(),idx=id=>L.findIndex((q,i)=>!s.gdn[i]&&q.a==='hs:tag:'+id);let best=-1,bd=1e9;
-  /* ein Besuch ist erst mit der Inbetriebnahme fertig: wartet die eigene Aufzeichnung auf die Zweitkontrolle, bleibt man dort */
-  for(const id of PLROUTE){const n=plantNext(id,me);if(n&&n.act==='wait'&&n.why==='v2'&&idx(id)>=0)return idx(id)}
-  L.forEach((q,i)=>{if(s.gdn[i]||!q.a||!q.a.startsWith('hs:tag:'))return;const id=q.a.slice(7);if(!EQ[id]||!plActionable(id))return;const d=Math.abs(EQ[id].fl-fl);if(d<bd){bd=d;best=i}});
-  return best>=0?best:cur}}
+/* ---------- Route (Wunsch des Owners, P0): alles, was im aktuellen Stock nötig ist, zuerst erledigen; kein Auf und Ab.
+   · Unter den nächsten unabhängigen Vor-Ort-Aufgaben einer Zeile (Folge von «fld»-Punkten, nicht die Sicherheitspunkte «live»,
+     nicht Prozessschritte) zuerst die im aktuellen Stock, dort die nächstgelegene; dann der nächste Stock.
+   · A2 (Ausrüstungsliste): nur Anlagen, an denen man JETZT etwas tun kann. Wartet die eigene Aufzeichnung auf die Zweitkontrolle
+     oder prüfen Kollegen gerade eine Anlage IN DIESEM Stock, bleibt man im Stock (warten statt hoch und wieder runter).
+   · Ein Stockwechsel bekommt einen Grund in der Anzeige (guideState unten). ---------- */
+const plHsOf=q=>{const a=q&&q.a||'';if(!a.startsWith('hs:')||a.startsWith('hs:tab:'))return null;return typeof HSI!=='undefined'&&HSI?HSI[a.slice(3)]||null:null};
+const plPlFl=()=>typeof PL!=='undefined'&&PL&&PL.fl!=null?PL.fl:0;
+const plDist=h=>{if(!h)return 1e6;const fl=plPlFl();let d=Math.abs((h.fl||0)-fl)*1000;if(h.fl===fl&&h.x!=null&&PL.x!=null){const q=typeof hsPos==='function'?hsPos(h):h;d+=Math.hypot(q.x-PL.x,q.z-PL.z)}return d};
+{const gfp=guideFloorPick;guideFloorPick=function(s,L,cur){if(!s||cur<0||typeof HSI==='undefined')return gfp(s,L,cur);
+  if(s.id==='A2'&&plOn()){const fl=plPlFl(),me=plantMe(),idx=id=>L.findIndex((q,i)=>!s.gdn[i]&&q.a==='hs:tag:'+id);
+   for(const id of PLROUTE){const n=plantNext(id,me);if(n&&n.act==='wait'&&n.why==='v2'&&idx(id)>=0)return idx(id)}
+   let best=-1,bd=1e12,stay=-1;
+   L.forEach((q,i)=>{if(s.gdn[i]||!q.a||!q.a.startsWith('hs:tag:'))return;const id=q.a.slice(7);if(!EQ[id])return;
+    if(!plActionable(id)){if(EQ[id].fl===fl&&stay<0){const n=plantNext(id,me);if(n&&n.act==='wait')stay=i}return}
+    const d=plDist(plHsOf(q)||{fl:EQ[id].fl});if(d<bd){bd=d;best=i}});
+   if(best>=0&&plDist(plHsOf(L[best])||{fl:EQ[L[best].a.slice(7)].fl})<1000)return best;   // etwas zu tun im aktuellen Stock
+   if(stay>=0)return stay;return best>=0?best:cur}
+  const free=q=>q&&q.fld&&!q.live;if(!free(L[cur]))return cur;let best=cur,bd=plDist(plHsOf(L[cur]));
+  for(let i=cur+1;i<L.length&&free(L[i]);i++){if(s.gdn[i])continue;const d=plDist(plHsOf(L[i]));if(d<bd){bd=d;best=i}}
+  return best}}
+/* Grund eines Stockwechsels: erscheint vor dem Ziel («Weiter im 3. OG: CS1 und CS2 warten auf das gewogene Material») */
+const PL_FLWHY={B1:['le materie prime sono in magazzino','die Rohstoffe liegen im Lager'],B3:['si pesa nella cabina WB1','gewogen wird in der Wägekabine WB1'],B5:['il fusto è alla stazione fusti','das Fass steht an der Fassstation'],
+ B6:['CS1 e CS2 aspettano il materiale pesato','CS1 und CS2 warten auf das gewogene Material'],A2:['qui non resta niente dell’elenco attrezzatura','hier ist auf der Ausrüstungsliste nichts mehr offen'],
+ IDR3:['CS1 aspetta il carico','CS1 wartet auf die Beschickung'],E3:['CS2 aspetta il carico','CS2 wartet auf die Beschickung'],J5:['gli apparecchi usati vanno messi DA PULIRE','die benutzten Anlagen sind auf ZU REINIGEN zu setzen']};
+function plFloorWhy(s,q){const h=plHsOf(q),fl=plPlFl();if(!h||h.fl===fl)return null;const w=PL_FLWHY[s.id]||['qui non resta niente da fare per questa riga','hier ist für diese Zeile nichts mehr zu tun'];
+ const fn=f=>plT(FLOORN[f]);return [`Avanti al ${fn(h.fl)}: ${w[0]}`,`Weiter im ${fn(h.fl)}: ${w[1]}`]}
+{const gs0=guideState;guideState=function(s){const g=gs0(s);if(g.cur<0)return g;const q=g.L[g.cur],w=plFloorWhy(s,q);if(!w)return g;
+  const it=q.it,de=q.de,o=Object.assign(Object.create(Object.getPrototypeOf(q)),q,{it:w[0]+' · '+it,de:w[1]+' · '+de,floorWhy:w});const L=g.L.slice();L[g.cur]=o;return {L,cur:g.cur}}}
 /* Batch-Record-Dokument: Zeile A2 zeigt je Anlage Durchgeführt / Geprüft (Kürzel), nicht Messwerte von R1 */
 {const rv0=recVals;recVals=function(s){if(s&&s.id==='A2'&&plOn())return plantRow().map(r=>[r.id,(r.done?opInfo(r.done.by).initials:'–')+' / '+(r.ver?(r.ver.res==='rejected'?'✗':'')+opInfo(r.ver.by).initials:'–')]);return rv0(s)}}
 /* Anschluss an das Feld: Start, Takt */

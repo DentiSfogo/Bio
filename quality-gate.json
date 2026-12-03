@@ -58,6 +58,13 @@
       ]
     },
     {
+      "name": "floors",
+      "command": [
+        "node",
+        "sim/test/regression-floors.js"
+      ]
+    },
+    {
       "name": "i18n",
       "command": [
         "node",
