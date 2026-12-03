@@ -628,6 +628,24 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 @media(max-height:620px){#uxb{bottom:84px}#uxb span{font-size:13.5px}}
 @media(prefers-reduced-motion:reduce){#uxcm,#uxcl,#uxtab.pulse,.app.ux-g .hsm.todo i,#uxo.k-wait .ic svg{animation:none}.sheet{transition:none}}
 
+/* ---------- Training: Rollen, Module, Freischaltung ---------- */
+#pg-bar{margin:0 0 10px}#pg-bar button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:10px 14px;border-radius:12px;background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.28);cursor:pointer}
+#pg-bar small{font-weight:500;opacity:.8;font-size:12px}
+.pg-top{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}.pg-top select{max-width:340px}.pg-role{background:#1d4f8f;color:#fff;border-radius:999px;padding:3px 10px;font:700 12px Archivo,system-ui,sans-serif}
+.pg-disc{font-size:11.5px;color:var(--mute);border-top:1px solid var(--line);margin-top:14px;padding-top:8px}
+.pg-sec{margin:12px 0}.pg-sec h4{margin:0 0 8px;font-size:14px}.pg-sec h4 small{font-weight:500;color:var(--mute);margin-left:6px}
+.pg-pre{display:flex;flex-wrap:wrap;gap:6px}.pg-pre span,.pg-pre button{border:1px solid var(--line);border-radius:8px;padding:5px 9px;font:600 12px Archivo,system-ui,sans-serif;background:var(--pn);color:var(--mute)}.pg-pre span.ok{color:var(--ok);border-color:var(--ok)}.pg-pre small{display:block;font-weight:500;opacity:.8}.pg-pre button{cursor:pointer;color:var(--ink);border-color:#1d5fb0}
+.pg-mod{border:1px solid var(--line);border-radius:12px;padding:11px 13px;margin:9px 0;background:var(--pn)}.pg-mod.pg-lock{opacity:.8}.pg-mod header{display:flex;gap:10px;align-items:center}.pg-mod header i{font:800 13px Archivo;font-style:normal;background:#171b1f;color:#fff;border-radius:7px;padding:4px 7px}.pg-mod header>div{flex:1}.pg-mod header small{display:block;color:var(--mute);font-size:12px}
+.pg-chip{border-radius:999px;padding:3px 10px;font:700 11.5px Archivo,system-ui,sans-serif;background:#e4e8eb;color:#39424b;white-space:nowrap}.pg-chip.s0{background:#e9d9d6;color:#7d1a12}.pg-chip.s1{background:#fbeccb;color:#7a5200}.pg-chip.s2,.pg-chip.s3,.pg-chip.s4,.pg-chip.s5{background:#d9e8f7;color:#14324f}.pg-chip.s6{background:#f6d4d0;color:#7d1a12}.pg-chip.s7{background:#d4ecdc;color:#14532d}.pg-chip.s8{background:#fbeccb;color:#7a5200}
+.pg-goal,.pg-next,.pg-hint,.pg-lbl{margin:7px 0 4px;font-size:13px}.pg-lbl{font-weight:700;color:var(--mute);text-transform:uppercase;font-size:11px;letter-spacing:.06em}.pg-why{margin:6px 0;padding-left:18px;font-size:13px;color:#7d1a12}
+.pg-steps{display:flex;gap:6px;margin:8px 0}.pg-steps span{flex:1;text-align:center;font:600 11.5px Archivo,system-ui,sans-serif;border:1px solid var(--line);border-radius:7px;padding:4px;color:var(--mute)}.pg-steps .ok{background:#d4ecdc;color:#14532d;border-color:#9fd2b0}.pg-steps .ko{background:#f6d4d0;color:#7d1a12}
+.pg-act{display:flex;flex-wrap:wrap;gap:7px;margin-top:6px}.pg-act .b[disabled]{opacity:.4;cursor:not-allowed}
+.pg-tabs{display:flex;gap:6px;margin-bottom:8px}.pg-tabs button{border:1px solid var(--line);background:var(--pn);border-radius:8px;padding:6px 12px;font:600 12.5px Archivo;cursor:pointer}.pg-tabs .on{background:#171b1f;color:#fff}
+.pg-tab{width:100%;border-collapse:collapse;font-size:12.5px}.pg-tab td,.pg-tab th{border-bottom:1px solid var(--line);padding:5px 6px;text-align:left}
+
+.pg-act .b{width:auto;min-width:0;flex:0 0 auto;padding:8px 13px;border-radius:9px;border:1px solid #9aa6b0;background:#fff;color:#171b1f;font:700 13px Archivo,system-ui,sans-serif;cursor:pointer}.pg-act .b.pg-pri{background:#1d4f8f;color:#fff;border-color:#1d4f8f}.pg-act .b.pg-ko{border-color:#c4372b;color:#7d1a12}.pg-act .b[disabled]{opacity:.4;cursor:not-allowed}
+.pg-mod{display:block}.pg-mod header{display:flex}
+
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
 .lock{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
@@ -6626,7 +6644,166 @@ function uxSpot(){const cm=uxEl('div','uxcm',document.body),cl=uxEl('div','uxcl'
  for(const k in V)if(DE[k]==null)DE[k]=V[k]}
 {const o=$('#uxo');if(o)o.remove();const st=document.createElement('style');st.textContent='#uxo{display:none!important}';document.head.appendChild(st);const ru=uxRender;uxRender=function(){try{const e=document.getElementById('uxo');if(e)e.remove()}catch(x){}try{uxSpot()}catch(x){}}}
 
-/* ================= ACCADEMIA: LEZIONI IN SEI FASI CON DIMOSTRAZIONE DEL FORMATORE ================= */
+/* ================= TRAININGSFORTSCHRITT: ROLLEN, VORAUSSETZUNGEN, FREISCHALTUNG =================
+   Reines Modell ohne DOM (in Node testbar). Alle Daten sind SIMULIERT: lokale Prototyp-Datensätze im Browser,
+   keine echte Authentifizierung, keine Anbindung an ein LMS und KEINE betriebliche Qualifikation.
+   Die Voraussetzungen und Abhängigkeiten sind ein Lehrplan-Beispiel, vom Administrator konfigurierbar. */
+const PG_KEY='bio-progress-v1',PG_VERSION=1;
+const PG_STATES=['Gesperrt','Voraussetzungen ausstehend','Freigeschaltet','In Bearbeitung','Praxistraining abgeschlossen','Prüfung ausstehend','Nicht bestanden','Bestanden','Auffrischung erforderlich'];
+/* allgemeine Grundausbildung (extern absolviert, vom Trainer bestätigt) */
+const PG_PRE=[{id:'gmp',n:'GMP-Grundausbildung'},{id:'safety',n:'Arbeitssicherheit'},{id:'ppe',n:'Persönliche Schutzausrüstung'},{id:'hyg',n:'Hygiene'},{id:'doc',n:'Dokumentation'},{id:'dev',n:'Verhalten bei Abweichungen'},{id:'orient',n:'Anlagenorientierung'}];
+/* Praxismodule = die in BIO dargestellten Anlagen und Abläufe. `mission` verweist auf das bestehende Szenario,
+   `eq` ist die anlagenspezifische Unterweisung, `after` die Module, die vorher bestanden sein müssen. */
+const PG_MODS=[
+ {id:'m1',mission:'m1',n:'Rundgang, Line Clearance und Einwaage',eq:'Wägekabine WB1 und Spind/PSA',equip:['WB1','Garderobe'],pre:['gmp','safety','ppe','hyg','doc','orient'],after:[],req:true,goal:'PSA anlegen, Dokumente und Anlagenstatus prüfen, Rohstoffe identifizieren, wiegen und etikettieren.'},
+ {id:'m2',mission:'m2',n:'Hydrierung (HY1, Filter F0)',eq:'Hydrierreaktor HY1 mit Wasserstoff',equip:['HY1','F0'],pre:['safety','dev'],after:['m1'],req:true,goal:'Inertisieren, Dichtheitsprüfung, Wasserstoff sicher zuführen, Katalysator filtern.'},
+ {id:'m3',mission:'m3',n:'Acetylierung und Zentrifuge (R1, Z1)',eq:'Reaktor R1 und Zentrifuge Z1',equip:['R1','D1','Z1'],pre:['safety','dev'],after:['m2'],req:true,goal:'Essigsäureanhydrid temperaturgeführt dosieren, kristallisieren, Rohprodukt abtrennen.'},
+ {id:'m4',mission:'m4',n:'Rekristallisation (R2, F1, R3)',eq:'Reaktoren R2/R3 und Heissfiltration F1',equip:['R2','F1','R3'],pre:['safety','dev'],after:['m3'],req:true,goal:'Lösen, Aktivkohle, Heissfiltration, Kühlungskristallisation mit Impfung.'},
+ {id:'m5',mission:'m5',n:'Isolierung, Trocknung und Abschluss (N1, T1, S1)',eq:'Nutsche N1, Trockner T1, Sieb S1',equip:['N1','T1','S1'],pre:['safety','dev','doc'],after:['m4'],req:true,goal:'Filtrieren und waschen, Vakuumtrocknung, Sieben, Fässer, QC-Probe, Chargenabschluss.'}];
+const PG_ROLES={operator:'Operator',instructor:'Trainer',admin:'Administrator'};
+/* simulierte Benutzer: Anzeige-Namen, keine Personen */
+const PG_SEED=[{id:'OP1',role:'operator',name:'Neuer Operator (alles gesperrt)'},{id:'DEMO',role:'operator',name:'Demo-Operator (Voraussetzungen vorab bestätigt)'},{id:'TR1',role:'instructor',name:'Trainer'},{id:'AD1',role:'admin',name:'Administrator'}];
+const pgNow=()=>Date.now();
+const pgHash=s=>{let h=5381;for(let i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return h.toString(36)};
+const pgRecNew=()=>({pre:{},eq:{},mod:{},sum:''});
+function pgSeal(S){for(const id in S.rec)S.rec[id].sum=pgHash(JSON.stringify([S.rec[id].pre,S.rec[id].eq,S.rec[id].mod]))}
+function pgFresh(){const S={v:PG_VERSION,users:{},rec:{},cfg:{mods:JSON.parse(JSON.stringify(PG_MODS)),refreshDays:365},audit:[],runs:{}};
+ for(const u of PG_SEED){S.users[u.id]={id:u.id,role:u.role,name:u.name,assigned:null};if(u.role==='operator')S.rec[u.id]=pgRecNew()}
+ /* Demo-Operator: nur für die Präsentation, ausdrücklich als simuliert gekennzeichnet */
+ const d=S.rec.DEMO;for(const p of PG_PRE)d.pre[p.id]={by:'TR1',at:pgNow(),demo:true};for(const m of PG_MODS)d.eq[m.id]={by:'TR1',at:pgNow(),demo:true};pgSeal(S);return S}
+/* Datensätze, die ausserhalb des Programms verändert wurden, werden erkannt (Schutz gegen Versehen, keine Sicherheit) */
+function pgTampered(S,id){const r=S.rec[id];return !!r&&r.sum!==pgHash(JSON.stringify([r.pre,r.eq,r.mod]))}
+function pgLoad(store){let S=null;try{S=JSON.parse(store.getItem(PG_KEY)||'null')}catch(e){}if(!S||S.v!==PG_VERSION||!S.users||!S.rec||!S.cfg)S=pgFresh();return S}
+function pgSave(store,S){try{store.setItem(PG_KEY,JSON.stringify(S));return true}catch(e){return false}}
+function pgLog(S,actor,act,target,det){S.audit.push({t:pgNow(),by:actor,act,target,det:det||''});if(S.audit.length>400)S.audit.splice(0,S.audit.length-400)}
+const pgMod=(S,id)=>S.cfg.mods.find(m=>m.id===id)||null;
+const pgUser=(S,id)=>S.users[id]||null;
+const pgIsStaff=u=>!!u&&(u.role==='instructor'||u.role==='admin');
+const pgRec=(S,id)=>S.rec[id]||(S.rec[id]=pgRecNew());
+/* Zustand eines Moduls für einen Operator – deterministisch aus den Datensätzen */
+function pgState(S,uid,mid){const u=pgUser(S,uid),m=pgMod(S,mid);if(!u||!m)return {state:'Gesperrt',why:['Unbekanntes Modul'],next:null};
+ if(pgIsStaff(u))return {state:'Freigeschaltet',why:[],next:null,staff:true};
+ const r=pgRec(S,uid);if(pgTampered(S,uid))return {state:'Gesperrt',why:['Datensatz inkonsistent: bitte Trainer kontaktieren'],next:'Trainer kontaktieren'};
+ const mm=r.mod[mid]||{},why=[];
+ if(mm.passedAt){const days=(pgNow()-mm.passedAt)/864e5;if(days>S.cfg.refreshDays)return {state:'Auffrischung erforderlich',why:['Letzte bestandene Prüfung älter als '+S.cfg.refreshDays+' Tage (simuliert)'],next:'Selbstständige Übung wiederholen, dann Prüfung',allowPractice:true};return {state:'Bestanden',why:[],next:null,allowPractice:true}}
+ const pend=m.after.filter(a=>!(r.mod[a]&&r.mod[a].passedAt));if(pend.length)return {state:'Gesperrt',why:pend.map(a=>'Zuerst bestehen: '+(pgMod(S,a)?pgMod(S,a).n:a)),next:'Modul «'+pgMod(S,pend[0]).n+'» abschliessen',need:'module'};
+ for(const p of m.pre.filter(p=>!r.pre[p]))why.push('Grundausbildung nicht bestätigt: '+(PG_PRE.find(x=>x.id===p)||{n:p}).n);
+ if(!r.eq[mid])why.push('Anlagenspezifische Unterweisung nicht bestätigt: '+m.eq);
+ if(why.length)return {state:'Voraussetzungen ausstehend',why,next:'Bestätigung durch einen Trainer einholen (Operatoren können sich nicht selbst freigeben)',need:'instructor'};
+ if(mm.examOpen)return {state:'Prüfung ausstehend',why:[],next:'Prüfung abschliessen',examReady:true};
+ if(mm.lastExam&&!mm.lastExam.pass&&!mm.practiceSince)return {state:'Nicht bestanden',why:['Letzte Prüfung nicht bestanden'+(mm.lastExam.note?': '+mm.lastExam.note:'')],next:'Selbstständige Übung wiederholen, danach neue Prüfung',allowPractice:true};
+ if(mm.guided&&mm.indep)return {state:'Praxistraining abgeschlossen',why:[],next:'Praktische Prüfung ablegen',examReady:true,allowPractice:true};
+ if(mm.guided||mm.indep||mm.started)return {state:'In Bearbeitung',why:[],next:mm.guided?'Selbstständige Übung durchführen':'Geführte Übung abschliessen',allowPractice:true};
+ return {state:'Freigeschaltet',why:[],next:'Geführte Übung starten',allowPractice:true}}
+/* Prüfung erst nach Geführter UND Selbstständiger Übung; nach Nichtbestehen erneut üben */
+function pgCanStart(S,uid,mid,lvl){const u=pgUser(S,uid);if(!u)return {ok:false,why:['Unbekannter Benutzer']};
+ if(pgIsStaff(u))return {ok:true,preview:true,why:[]};
+ if(mid==='full')return pgFacility(S,uid);
+ const m=S.cfg.mods.find(x=>x.mission===mid);if(!m)return {ok:false,why:['Unbekanntes Modul']};const st=pgState(S,uid,m.id);
+ if(['Gesperrt','Voraussetzungen ausstehend'].includes(st.state))return {ok:false,why:st.why,next:st.next};
+ const mm=pgRec(S,uid).mod[m.id]||{};
+ if(lvl===1&&!mm.guided)return {ok:false,why:['Zuerst die Geführte Übung abschliessen'],next:'Geführte Übung starten'};
+ if(lvl===2&&st.state!=='Bestanden'&&!(mm.guided&&mm.indep&&!(mm.lastExam&&!mm.lastExam.pass&&!mm.practiceSince)))return {ok:false,why:['Die Prüfung setzt Geführte und Selbstständige Übung voraus'+(mm.lastExam&&!mm.lastExam.pass?' (nach nicht bestandener Prüfung erneut üben)':'')],next:'Üben'};
+ return {ok:true,why:[]}}
+/* gesamte Anlage: alle Pflichtmodule bestanden */
+function pgFacility(S,uid){const u=pgUser(S,uid);if(pgIsStaff(u))return {ok:true,preview:true,why:[]};const r=pgRec(S,uid);const miss=S.cfg.mods.filter(m=>m.req&&!(r.mod[m.id]&&r.mod[m.id].passedAt));
+ return miss.length?{ok:false,why:miss.map(m=>'Prüfung nicht bestanden: '+m.n),next:'Pflichtmodule abschliessen'}:{ok:true,why:[]}}
+const pgAllowed=(S,actor,perm)=>{const u=pgUser(S,actor);if(!u)return false;return perm==='confirm'||perm==='assign'?pgIsStaff(u):(perm==='config'||perm==='users')?u.role==='admin':false};
+/* Bestätigungen: nur Trainer/Administrator, nie für sich selbst */
+function pgConfirm(S,actor,target,kind,id){if(!pgAllowed(S,actor,'confirm'))return {ok:false,err:'Keine Berechtigung'};if(actor===target)return {ok:false,err:'Selbstfreigabe nicht erlaubt'};
+ const t=pgUser(S,target);if(!t||t.role!=='operator')return {ok:false,err:'Ziel ist kein Operator'};const r=pgRec(S,target);
+ if(kind==='pre'){if(!PG_PRE.some(p=>p.id===id))return {ok:false,err:'Unbekannte Voraussetzung'};if(r.pre[id])return {ok:true,dup:true};r.pre[id]={by:actor,at:pgNow()}}
+ else if(kind==='eq'){if(!pgMod(S,id))return {ok:false,err:'Unbekanntes Modul'};if(r.eq[id])return {ok:true,dup:true};r.eq[id]={by:actor,at:pgNow()}}
+ else return {ok:false,err:'Unbekannte Art'};pgLog(S,actor,'Bestätigung '+kind,target,id);pgSeal(S);return {ok:true}}
+function pgRevoke(S,actor,target,kind,id){if(!pgAllowed(S,actor,'confirm')||actor===target)return {ok:false,err:'Keine Berechtigung'};const r=pgRec(S,target);if(kind==='pre')delete r.pre[id];else delete r.eq[id];pgLog(S,actor,'Bestätigung zurückgenommen '+kind,target,id);pgSeal(S);return {ok:true}}
+/* Ergebnisse: ausschliesslich vom Spielsystem, nur für Operatoren und nur bei bewerteten Läufen */
+function pgRecord(S,uid,mid,lvl,runId,res){const u=pgUser(S,uid);if(!u||u.role!=='operator')return {ok:false,err:'Nur Operator-Läufe werden erfasst (Trainer-Vorschau erzeugt keine Ergebnisse)'};
+ const m=S.cfg.mods.find(x=>x.mission===mid);if(!m)return {ok:false,err:'Kein Modul'};if(!pgCanStart(S,uid,mid,lvl).ok)return {ok:false,err:'Modul nicht freigeschaltet'};
+ if(S.runs[runId])return {ok:true,dup:true};S.runs[runId]=1;const keys=Object.keys(S.runs);if(keys.length>300)delete S.runs[keys[0]];
+ const r=pgRec(S,uid),mm=r.mod[m.id]||(r.mod[m.id]={});mm.started=true;
+ if(lvl===0){if(res.complete)mm.guided=true}
+ else if(lvl===1){if(res.complete){mm.indep=true;mm.practiceSince=true}}
+ else{mm.examOpen=false;mm.lastExam={at:pgNow(),pass:!!res.pass,note:res.note||'',run:runId};(mm.exams=mm.exams||[]).push({at:pgNow(),pass:!!res.pass,run:runId});if(res.pass)mm.passedAt=pgNow();mm.practiceSince=false}
+ pgLog(S,'system','Ergebnis L'+lvl+(lvl===2?(res.pass?' bestanden':' nicht bestanden'):res.complete?' abgeschlossen':' abgebrochen'),uid,m.id);pgSeal(S);return {ok:true}}
+function pgExamOpen(S,uid,mid){const m=S.cfg.mods.find(x=>x.mission===mid);if(!m)return;const mm=pgRec(S,uid).mod[m.id]||(pgRec(S,uid).mod[m.id]={});mm.examOpen=true;pgSeal(S)}
+function pgSetCfg(S,actor,mid,patch){if(!pgAllowed(S,actor,'config'))return {ok:false,err:'Nur Administratoren'};const m=pgMod(S,mid);if(!m)return {ok:false,err:'Unbekanntes Modul'};
+ if(patch.req!=null)m.req=!!patch.req;
+ if(Array.isArray(patch.after)){if(!patch.after.every(a=>a!==mid&&pgMod(S,a)))return {ok:false,err:'Ungültige Abhängigkeit'};
+  const seen=new Set(),dfs=x=>{if(x===mid)return true;if(seen.has(x))return false;seen.add(x);return (pgMod(S,x)?pgMod(S,x).after:[]).some(dfs)};if(patch.after.some(dfs))return {ok:false,err:'Zyklische Abhängigkeit'};m.after=patch.after}
+ pgLog(S,actor,'Lehrplan geändert','-',mid+' '+JSON.stringify(patch));return {ok:true}}
+function pgAssign(S,actor,target,ids){if(!pgAllowed(S,actor,'assign'))return {ok:false,err:'Keine Berechtigung'};const t=pgUser(S,target);if(!t||t.role!=='operator')return {ok:false,err:'Ziel ist kein Operator'};t.assigned=ids&&ids.length?ids.filter(i=>pgMod(S,i)):null;pgLog(S,actor,'Module zugewiesen',target,(t.assigned||[]).join(','));return {ok:true}}
+function pgAddUser(S,actor,id,role,name){if(!pgAllowed(S,actor,'users'))return {ok:false,err:'Nur Administratoren'};id=String(id||'').trim().toUpperCase();if(!/^[A-Z0-9]{2,8}$/.test(id)||S.users[id])return {ok:false,err:'Kürzel ungültig oder vergeben'};if(!PG_ROLES[role])return {ok:false,err:'Rolle ungültig'};S.users[id]={id,role,name:name||id,assigned:null};if(role==='operator')S.rec[id]=pgRecNew();pgSeal(S);pgLog(S,actor,'Benutzer angelegt',id,role);return {ok:true}}
+if(typeof module!=='undefined')module.exports={PG_PRE,PG_MODS,PG_STATES,pgFresh,pgState,pgCanStart,pgFacility,pgConfirm,pgRevoke,pgRecord,pgExamOpen,pgSetCfg,pgAssign,pgAddUser,pgLoad,pgSave,pgTampered,pgSeal,pgRec,pgNow,PG_KEY};
+
+/* ================= ACADEMY: ROLLEN, TRAININGSÜBERSICHT, FREISCHALTUNG =================
+   Oberfläche zum Fortschrittsmodell in sim/progress.js. Alle Benutzer und Datensätze sind SIMULIERT
+   (Prototyp ohne echte Anmeldung); ein bestandenes digitales Modul ist KEINE betriebliche Freigabe.
+   Jeder Spielstart läuft durch gmStart: dort wird geprüft, Ergebnisse werden über trReport erfasst. */
+const PGU={S:null,uid:'DEMO',k:'bio-user-v1'};
+const PGPIN={TR1:'2026',AD1:'2026'};                 /* nur gegen Versehen im Prototyp, keine Sicherheit */
+{try{PGU.S=pgLoad(localStorage);const u=localStorage.getItem(PGU.k);if(u&&PGU.S.users[u])PGU.uid=u}catch(e){PGU.S=pgFresh()}}
+const pgS=()=>PGU.S,pgMe=()=>pgS().users[PGU.uid],pgStaff=()=>pgIsStaff(pgMe());
+function pgPersist(){try{pgSave(localStorage,pgS())}catch(e){}}
+const pgDate=t=>new Date(t).toLocaleDateString('de-CH');
+const pgChip=s=>`<span class="pg-chip s${PG_STATES.indexOf(s)}">${esc(s)}</span>`;
+const pgDisc=()=>`<p class="pg-disc">Simulierte Benutzer und Trainingsdaten (Prototyp, lokal im Browser). Keine echte Anmeldung, keine Anbindung an ein Lernmanagementsystem und keine betriebliche Qualifikation oder Arbeitsfreigabe.</p>`;
+
+/* ---------- Start prüfen / Läufe erfassen ---------- */
+{const gs0=gmStart;gmStart=function(mid,lvl,name){const S=pgS(),c=pgCanStart(S,PGU.uid,mid,lvl);
+  if(!c.ok){pgDenied(mid,lvl,c);return false}
+  const r=gs0(mid,lvl,PGU.uid);if(r===false)return false;
+  GM.pg={uid:PGU.uid,mid,lvl,run:PGU.uid+'|'+mid+'|'+lvl+'|'+Date.now(),preview:!!c.preview||pgIsStaff(pgMe())};GM.pgDone=false;
+  if(lvl===2&&!GM.pg.preview){pgExamOpen(S,PGU.uid,mid);pgPersist()}
+  return r};
+ const pgNote=g=>{if(!g||g.preview||!g.res)return '';const r=g.res;return `<div class="note ${g.lvl===2?(r.pass?'g':'k'):'i'}"><b>${g.lvl===2?(r.pass?'Praktische Prüfung bestanden (simuliert)':'Praktische Prüfung nicht bestanden'):g.lvl===1?'Selbstständige Übung':'Geführte Übung'}</b><p>Modulstatus: ${esc(r.state)}${r.note?' · '+esc(r.note):''}. Dies ist ein simulierter Trainingsnachweis und keine betriebliche Qualifikation.</p></div>`};
+ const tr0=trReport;trReport=function(e){const base=tr0(e),g=GM.pg;if(!g)return base;if(GM.pgDone)return base+pgNote(g);GM.pgDone=true;
+  if(g.preview)return base+`<div class="note i"><b>Trainer-Vorschau</b><p>Dieser Lauf wurde nicht als Operator-Ergebnis gespeichert.</p></div>`;
+  const S=pgS(),pass=g.lvl===2&&trAssess(e)&&!(F.stats&&F.stats.hints),note=!e.complete?'abgebrochen oder unvollständig':e.safety?'Sicherheitsverstoss':e.faked?'Eintrag ohne Kontrolle':e.missed?'Pflichtkontrolle nicht gesehen':e.gdp?'GDP-Mangel':e.open?'Abweichung offen':e.badDeviation?'Abweichung unvollständig':'';
+  const r=pgRecord(S,g.uid,g.mid,g.lvl,g.run,{complete:e.complete,pass,note});pgPersist();const mod=S.cfg.mods.find(m=>m.mission===g.mid);g.res={ok:r.ok,pass,note,state:mod?pgState(S,g.uid,mod.id).state:'–'};return base+pgNote(g)};
+ /* «Spielen» führt zum nächsten freigeschalteten Modul des Operators */
+ const gn0=gtaNext;gtaNext=function(){const S=pgS();if(pgStaff())return gn0();for(const m of S.cfg.mods){const st=pgState(S,PGU.uid,m.id).state;if(st!=='Bestanden'&&pgCanStart(S,PGU.uid,m.mission,0).ok)return m.mission}return gn0()}}
+function pgDenied(mid,lvl,c){const m=pgS().cfg.mods.find(x=>x.mission===mid);card({title:'Noch nicht freigeschaltet',sub:m?m.n:'Gesamte Anlage',body:`<p>Dieses Modul ist für dich noch gesperrt. Grund:</p><ul class="pg-why">${(c.why||[]).map(w=>`<li>${esc(w)}</li>`).join('')}</ul><p><b>Nächster Schritt:</b> ${esc(c.next||'Training öffnen')}</p>`,btns:[{l:'Mein Training öffnen',c:'big acc',fn:()=>{setTimeout(pgScreen,30)}},{l:'Schliessen'}]})}
+
+/* ---------- Übersicht ---------- */
+function pgScreen(tab){const S=pgS(),me=pgMe();tab=tab||(pgStaff()?'ops':'me');
+ const head=`<div class="pg-top"><label>Benutzer (simuliert) <select id="pg-user">${Object.values(S.users).map(u=>`<option value="${u.id}" ${u.id===PGU.uid?'selected':''}>${esc(u.name)} · ${PG_ROLES[u.role]}</option>`).join('')}</select></label><span class="pg-role">${PG_ROLES[me.role]}</span></div>`;
+ let body='';
+ if(me.role==='operator')body=pgOperator(S,me);else body=`<div class="pg-tabs"><button data-pt="ops" class="${tab==='ops'?'on':''}">Operatoren</button><button data-pt="play" class="${tab==='play'?'on':''}">Inhalte und Vorschau</button>${me.role==='admin'?`<button data-pt="cfg" class="${tab==='cfg'?'on':''}">Lehrplan</button><button data-pt="log" class="${tab==='log'?'on':''}">Protokoll</button>`:''}</div>`+(tab==='play'?pgPlay():tab==='cfg'&&me.role==='admin'?pgCfg(S):tab==='log'&&me.role==='admin'?pgLogView(S):pgOps(S,me));
+ card({title:'Training',sub:'Dein Weg von der Grundausbildung zur Anlage',wide:true,body:head+body+pgDisc(),btns:[{l:'Schliessen',c:'big'}],after:()=>pgBind(tab)})}
+function pgOperator(S,me){const r=pgRec(S,me.id),f=pgFacility(S,me.id);
+ const gen=`<section class="pg-sec"><h4>1 · Allgemeine Grundausbildung <small>extern absolviert, durch einen Trainer bestätigt</small></h4><div class="pg-pre">${PG_PRE.map(p=>`<span class="${r.pre[p.id]?'ok':''}">${r.pre[p.id]?'✓':'○'} ${esc(p.n)}</span>`).join('')}</div>${PG_PRE.some(p=>!r.pre[p.id])?'<p class="pg-hint">Fehlende Bestätigungen kann nur ein Trainer erfassen. Du kannst dich nicht selbst freigeben.</p>':''}</section>`;
+ const mods=S.cfg.mods.filter(m=>!me.assigned||me.assigned.includes(m.id)).map((m,i)=>{const st=pgState(S,me.id,m.id),c0=pgCanStart(S,me.id,m.mission,0),c1=pgCanStart(S,me.id,m.mission,1),c2=pgCanStart(S,me.id,m.mission,2),mm=r.mod[m.id]||{},locked=['Gesperrt','Voraussetzungen ausstehend'].includes(st.state);
+  const b=(lv,c,l,cl)=>`<button class="b ${cl||''}" data-pgs="${m.mission}|${lv}" ${c.ok?'':'disabled'} title="${esc(c.ok?'':(c.why||[]).join(' · '))}">${l}</button>`;
+  return `<article class="pg-mod ${locked?'pg-lock':''}"><header><i>${String(i+1).padStart(2,'0')}</i><div><b>${esc(m.n)}</b><small>${esc(m.eq)}</small></div>${pgChip(st.state)}</header><p class="pg-goal"><b>Lernziel:</b> ${esc(m.goal)}</p>
+  ${st.why.length?`<ul class="pg-why">${st.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`:''}${st.next?`<p class="pg-next"><b>Nächster Schritt:</b> ${esc(st.next)}</p>`:''}
+  <div class="pg-steps"><span class="${mm.guided?'ok':''}">Geführte Übung</span><span class="${mm.indep?'ok':''}">Selbstständige Übung</span><span class="${mm.passedAt?'ok':mm.lastExam&&!mm.lastExam.pass?'ko':''}">Praktische Prüfung</span></div>
+  <div class="pg-act">${b(0,c0,'Geführte Übung (mit Alex)','pg-pri')}${b(1,c1,'Selbstständige Übung')}${b(2,c2,'Praktische Prüfung','pg-ko')}</div></article>`}).join('');
+ const fac=`<section class="pg-sec"><h4>3 · Gesamte Anlage <small>${f.ok?'freigeschaltet':'wird nach allen bestandenen Pflichtmodulen freigeschaltet'}</small></h4>${f.ok?`<div class="pg-act"><button class="b pg-pri" data-pgs="full|0">Geführte Produktion</button><button class="b" data-pgs="full|1">Selbstständige Produktion</button><button class="b" disabled title="In Vorbereitung">Abweichungstraining (in Vorbereitung)</button><button class="b pg-ko" data-pgs="full|2">Abschlussprüfung</button></div>`:`<ul class="pg-why">${f.why.map(w=>`<li>${esc(w)}</li>`).join('')}</ul>`}</section>`;
+ return gen+`<section class="pg-sec"><h4>2 · Praxismodule <small>Anlagen, die in BIO dargestellt sind</small></h4>${mods}</section>`+fac}
+function pgOps(S,me){const ops=Object.values(S.users).filter(u=>u.role==='operator');
+ return ops.map(u=>{const r=pgRec(S,u.id);return `<article class="pg-mod"><header><div><b>${esc(u.name)}</b><small>Kürzel ${esc(u.id)}${pgTampered(S,u.id)?' · Datensatz inkonsistent':''}</small></div></header>
+  <p class="pg-lbl">Grundausbildung bestätigen</p><div class="pg-pre">${PG_PRE.map(p=>r.pre[p.id]?`<span class="ok">✓ ${esc(p.n)}<small>${esc(r.pre[p.id].by)} ${pgDate(r.pre[p.id].at)}</small></span>`:`<button data-pgc="pre|${u.id}|${p.id}">${esc(p.n)} bestätigen</button>`).join('')}</div>
+  <p class="pg-lbl">Anlagenspezifische Unterweisung bestätigen</p><div class="pg-pre">${S.cfg.mods.map(m=>r.eq[m.id]?`<span class="ok">✓ ${esc(m.eq)}<small>${esc(r.eq[m.id].by)} ${pgDate(r.eq[m.id].at)}</small></span>`:`<button data-pgc="eq|${u.id}|${m.id}">${esc(m.n.split(' (')[0])} bestätigen</button>`).join('')}</div>
+  <p class="pg-lbl">Stand</p><table class="pg-tab"><tbody>${S.cfg.mods.map(m=>{const st=pgState(S,u.id,m.id),mm=r.mod[m.id]||{};return `<tr><td>${esc(m.n)}</td><td>${pgChip(st.state)}</td><td>${(mm.exams||[]).map(x=>x.pass?'✓':'✗').join(' ')||'–'}</td></tr>`}).join('')}</tbody></table></article>`}).join('')}
+function pgPlay(){const S=pgS();return `<p class="pg-hint">Trainer und Administratoren haben direkten Zugriff. Diese Läufe sind Vorschau: Sicherheitsverriegelungen und Prozessverhalten bleiben unverändert, es werden keine Operator-Ergebnisse erzeugt.</p>`+S.cfg.mods.map(m=>`<article class="pg-mod"><header><div><b>${esc(m.n)}</b><small>${esc(m.eq)}</small></div></header><div class="pg-act"><button class="b pg-pri" data-pgs="${m.mission}|0">Vorführung / geführt</button><button class="b" data-pgs="${m.mission}|1">Selbstständig</button><button class="b pg-ko" data-pgs="${m.mission}|2">Prüfung ansehen</button></div></article>`).join('')+`<article class="pg-mod"><header><div><b>Gesamte Anlage</b></div></header><div class="pg-act"><button class="b pg-pri" data-pgs="full|0">Geführte Produktion</button><button class="b" data-pgs="full|1">Selbstständige Produktion</button><button class="b pg-ko" data-pgs="full|2">Abschlussprüfung ansehen</button></div></article>`}
+function pgCfg(S){return `<p class="pg-hint">Lehrplan-Beispiel, nicht standortspezifisch. Änderungen werden protokolliert.</p><table class="pg-tab"><thead><tr><th>Modul</th><th>Pflicht</th><th>Voraussetzung (Module)</th></tr></thead><tbody>${S.cfg.mods.map(m=>`<tr><td>${esc(m.n)}</td><td><input type="checkbox" data-pgreq="${m.id}" ${m.req?'checked':''}></td><td>${S.cfg.mods.filter(x=>x.id!==m.id).map(x=>`<label><input type="checkbox" data-pgaft="${m.id}|${x.id}" ${m.after.includes(x.id)?'checked':''}> ${x.id}</label>`).join(' ')}</td></tr>`).join('')}</tbody></table>
+ <p class="pg-lbl">Benutzer anlegen</p><div class="pg-pre"><input id="pg-nid" placeholder="Kürzel" maxlength="8" size="8"><select id="pg-nrole"><option value="operator">Operator</option><option value="instructor">Trainer</option><option value="admin">Administrator</option></select><button id="pg-nadd">Anlegen</button></div>`}
+function pgLogView(S){return `<table class="pg-tab"><thead><tr><th>Zeit</th><th>Von</th><th>Aktion</th><th>Ziel</th><th>Detail</th></tr></thead><tbody>${S.audit.slice(-60).reverse().map(a=>`<tr><td>${new Date(a.t).toLocaleString('de-CH')}</td><td>${esc(a.by)}</td><td>${esc(a.act)}</td><td>${esc(a.target)}</td><td>${esc(a.det)}</td></tr>`).join('')||'<tr><td colspan=5>Noch keine Einträge</td></tr>'}</tbody></table>`}
+function pgBind(tab){const S=pgS(),again=t=>setTimeout(()=>pgScreen(t||tab),20);
+ $('#pg-user').onchange=e=>{const id=e.target.value,u=S.users[id];if(pgIsStaff(u)){const p=prompt('Zugangscode für '+u.name+' (Prototyp-Schutz, keine echte Authentifizierung):');if(p!==PGPIN[id]){toast('Zugangscode falsch');again();return}}PGU.uid=id;try{localStorage.setItem(PGU.k,id)}catch(x){}again(pgIsStaff(u)?'ops':'me')};
+ $$('#card [data-pt]').forEach(b=>b.onclick=()=>again(b.dataset.pt));
+ $$('#card [data-pgc]').forEach(b=>b.onclick=()=>{const [k,u,id]=b.dataset.pgc.split('|'),r=pgConfirm(S,PGU.uid,u,k,id);if(!r.ok)toast(r.err);pgPersist();again()});
+ $$('#card [data-pgs]').forEach(b=>b.onclick=()=>{const [mid,lv]=b.dataset.pgs.split('|');closeCard();gtaStart(mid,+lv)});
+ $$('#card [data-pgreq]').forEach(b=>b.onchange=()=>{const r=pgSetCfg(S,PGU.uid,b.dataset.pgreq,{req:b.checked});if(!r.ok)toast(r.err);pgPersist();again()});
+ $$('#card [data-pgaft]').forEach(b=>b.onchange=()=>{const [m,a]=b.dataset.pgaft.split('|'),mod=pgMod(S,m),next=b.checked?[...mod.after,a]:mod.after.filter(x=>x!==a),r=pgSetCfg(S,PGU.uid,m,{after:next});if(!r.ok)toast(r.err);pgPersist();again()});
+ if($('#pg-nadd'))$('#pg-nadd').onclick=()=>{const r=pgAddUser(S,PGU.uid,$('#pg-nid').value,$('#pg-nrole').value,'');if(!r.ok)toast(r.err);pgPersist();again()}}
+
+/* ---------- Titelbildschirm: Benutzer und Training ---------- */
+function pgTitle(){const m=$('#modal'),act=m.querySelector('.gt-act');if(!act||m.querySelector('#pg-bar'))return;const me=pgMe();
+ const bar=document.createElement('div');bar.id='pg-bar';bar.innerHTML=`<button id="pg-open" class="b"><b>Mein Training</b><small>${esc(me.name)} · ${PG_ROLES[me.role]}</small></button>`;act.insertBefore(bar,act.querySelector('.gt-links'));
+ $('#pg-open').onclick=()=>pgScreen()}
+new MutationObserver(()=>{try{pgTitle()}catch(e){}}).observe($('#modal'),{childList:true});
+window.PGDBG={PGU,pgScreen};
 
 gmBoot();
 }

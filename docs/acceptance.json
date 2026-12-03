@@ -1,9 +1,47 @@
-{"commit":"a53bdd8","items":[
-{"id":"P0-logic-suites","status":"pass","evidence":"node sim/test/run.js, field.js, regression-{safety,science,shift,softlocks,training}.js on a53bdd8"},
-{"id":"P0-guidance-hud","status":"partial","evidence":"smoke test on 9fec7d9 (pre-merge) only; merged HUD (hud.js/hands.js) vs ux.js not yet browser-verified"},
-{"id":"P0-stairs-collision-sample-step","status":"open"},
-{"id":"P0-german-everywhere","status":"open","note":"title/UI default de; voices, 3D signage, textures, some prompts still Italian"},
-{"id":"P1-roles-progression","status":"open"},
-{"id":"P2-lessons-exams","status":"open"},
-{"id":"P3-perf-measurement","status":"partial","note":"governor merged; no real-device numbers"},
-{"id":"release-offline-mac","status":"open","note":"native MacBook unverified"}]}
+{
+ "commit": "HEAD",
+ "items": [
+  {
+   "id": "P0-logic-suites",
+   "status": "pass",
+   "evidence": "node sim/test/run.js, field.js, regression-{safety,science,shift,softlocks,training}.js on a53bdd8"
+  },
+  {
+   "id": "P0-german-everywhere",
+   "status": "open",
+   "note": "title/UI default de; voices, 3D signage, textures, some prompts still Italian"
+  },
+  {
+   "id": "P2-lessons-exams",
+   "status": "open"
+  },
+  {
+   "id": "P3-perf-measurement",
+   "status": "partial",
+   "note": "governor merged; no real-device numbers"
+  },
+  {
+   "id": "release-offline-mac",
+   "status": "open",
+   "note": "native MacBook unverified"
+  },
+  {
+   "id": "P1-roles-progression",
+   "status": "pass-partial",
+   "evidence": "sim/test/regression-progress.js (40 checks) + sim/test/e2e/roles.js (real clicks: denied start, trainer confirms, unlock, reload persists); screenshots roles-01..04",
+   "gaps": "role switch is a simulated selector with prototype codes; exam fail/pass flow only unit-tested, not E2E; admin UI untested in browser"
+  },
+  {
+   "id": "P0-guidance-hud",
+   "status": "partial",
+   "evidence": "browser smoke on merged build: objective card, Alex subtitle, tablet with Auftrag tab; screenshots wip-01/02",
+   "gaps": "Q-walk, four-eyes auto-complete, click-here highlighter unverified"
+  },
+  {
+   "id": "P0-lab-access",
+   "status": "pass",
+   "evidence": "diagnostic walk: lab was sealed (no door in collision/glass); door opening + flush floor added, player now reaches counter; control-room has rear entrance (unchanged)",
+   "gaps": "stairs geometry and corner softlocks not yet reproduced"
+  }
+ ]
+}
