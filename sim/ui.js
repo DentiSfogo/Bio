@@ -104,10 +104,10 @@ function renderBR(){const s=ST[SIM.stepI];const ph=s?PH.find(p=>p.id===s.ph):nul
  if(s.hold)h+=`<div class="hold"><div><span>${esc(t(s.hold.lbl))}</span><b id="holdT"></b></div><div class="bar"><i id="holdB"></i></div></div>`;
  if(s.ipc)h+=`<div class="ipc"><button class="b" id="smp">${t('Preleva campione')} · ${esc(t(s.ipc.n))}</button><span id="ipcS"></span></div>`;
  if(s.hold||s.ipc||s.req)h+=`<button class="b ffw" id="ffw">${t('Avanza fino a riga completa')}</button>`;
- h+=`<div class="sig"><button class="b big" id="sgO">${t('Firma operatore')}</button>${s.ver?`<button class="b big" id="sgV">${t('Verifica 2ª persona')}</button>`:''}</div><div class="who">${t('Operatore')}: <b>${esc(F.login||'—')}</b>${F.login?` <button class="lnk" id="logout">${t('Esci')}</button>`:''} · ${t('Verificatore')}: <b>${esc(F.sig.ver)}</b> <button class="lnk" id="chver">${t('cambia')}</button></div><div class="eqlink">${t('Apparecchio')}: <button data-sel="${s.eq}">${s.eq} · ${esc(t(E[s.eq].name))}</button></div>`;
+ h+=`<div class="sig"><button class="b big" id="sgO">${t('Firma operatore')}</button>${s.ver?`<button class="b big" id="sgV">${t('Verifica 2ª persona')}</button>`:''}</div><div class="who">${t('Operatore')}: <b>${esc(F.login||'—')}</b>${F.login?` <button class="lnk" id="logout">${t('Esci')}</button>`:''} · ${t('Verificatore')}: <b>${esc(F.sig.ver)}</b> ${FLD.on?'':`<button class="lnk" id="chver">${t('cambia')}</button>`}</div><div class="eqlink">${t('Apparecchio')}: <button data-sel="${s.eq}">${s.eq} · ${esc(t(E[s.eq].name))}</button></div>`;
  $('#step').innerHTML=h;s.ck.forEach((_,i)=>{if(s.ck[i]!=='NA')$('#ck'+i).onchange=e=>{s.ck[i]=e.target.checked;saveSoon()}});
  if($('#showHint'))$('#showHint').onclick=()=>{HINT[s.id]=1;F.stats.hints++;renderBR()};if($('#gdl'))renderGuide(s,true);
- if($('#logout'))$('#logout').onclick=()=>{audit(F.login,'Uscita',s.id);F.login=null;renderBR();saveSoon()};$('#chver').onclick=()=>dlg({title:t('Sigla del verificatore'),body:`<div class="fpc"><label for="nv">${t('Sigla')}</label><input id="nv" value="${esc(F.sig.ver)}" maxlength="8" style="width:110px"></div>`,ok:'OK',onOk:()=>{const v=$('#nv').value.trim();if(!v)return t('Inserire la sigla.');F.sig.ver=v;renderBR();saveSoon()}});
+ if($('#logout'))$('#logout').onclick=()=>{audit(F.login,'Uscita',s.id);F.login=null;renderBR();saveSoon()};if($('#chver'))$('#chver').onclick=()=>dlg({title:t('Sigla del verificatore'),body:`<div class="fpc"><label for="nv">${t('Sigla')}</label><input id="nv" value="${esc(F.sig.ver)}" maxlength="8" style="width:110px"></div>`,ok:'OK',onOk:()=>{const v=$('#nv').value.trim();if(!v)return t('Inserire la sigla.');F.sig.ver=v;renderBR();saveSoon()}});
  if(s.ipc)$('#smp').onclick=()=>{if(FLD.on){wayTo('smp:'+SMPAT[s.id]);toast(t('Il campione si preleva sul posto: segui la freccia'))}else takeSample();updateUI()};$('#sgO').onclick=()=>esign({mean:'Eseguito',ref:s.id,user:F.sig.op,done:u=>{s.opBy=u;sign('op');updateUI();saveNow()}});if(s.ver)$('#sgV').onclick=()=>{if(FLD.on&&typeof gmVerify==='function'&&!gmVerify(s))return;esign({mean:'Verificato',ref:s.id,user:F.sig.ver,verOf:s.opBy,done:u=>{s.verBy=u;sign('ver');updateUI();saveNow()}})};
  if(s.ent){$('#entb').onclick=()=>{const v=num($('#entv').value);if(v==null){toast(t('Inserire un numero'));return}s.entV=v;s.entBy=F.sig.op;s.entT=SIM.t;audit(F.sig.op,'Valore registrato',s.id,`${t(s.ent[0])}: ${fx(v,1)} ${s.ent[1]}`);renderBR();saveSoon()}}
  $$('#step [data-na]').forEach(b=>b.onclick=()=>naItem(s,+b.dataset.na));
@@ -305,21 +305,17 @@ function dlg(o){const d=$('#dlg');d.innerHTML=`<div class="dbox ${o.cls||''}"><h
  const close=()=>{d.hidden=true;d.innerHTML=''};$('#dno').onclick=close;$('#dok').onclick=()=>{const r=o.onOk&&o.onOk();if(typeof r==='string'){$('#derr').textContent=r;return}close()};
  d.onkeydown=e=>{if(e.key==='Escape')close();if(e.key==='Enter'&&e.target.tagName!=='TEXTAREA'){e.preventDefault();$('#dok').click()}};const f=d.querySelector('input,textarea,select');(f||$('#dok')).focus()}
 /* firma elettronica */
-const hsh=s=>{let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
 function audit(user,act,ref,det){F.audit.push({t:SIM.t,user,act,ref,det:det||''})}
 function esign(o){
- if(o.mean==='Verificato'){const u=F.sig.ver;if(o.verOf&&u.toLowerCase()===String(o.verOf).toLowerCase()){toast(t('La verifica deve essere fatta da una persona diversa dall’esecutore.'));return}audit(u,`Firma elettronica: ${o.mean}`,o.ref,o.det||'');o.done(u);return}
- const u0=F.login;
- if(u0&&!o.extra){audit(u0,`Firma elettronica: ${o.mean}`,o.ref,o.det||'');o.done(u0);return}
- const login=!u0;
- dlg({title:login?t('Primo accesso alla firma elettronica'):`${t(o.mean)} · ${o.ref}`,body:`${login?`<p class="small">${t('Inserisci la tua sigla e il codice personale una sola volta: dopo firmi con un clic. “Esci” chiude la sessione.')}</p>`:`<p class="small">${t('Firmi come')} <b>${esc(u0)}</b></p>`}${o.extra||''}${login?`<div class="fpc"><label for="esu">${t('Sigla')}</label><input id="esu" value="${esc(F.sig.op||'')}" autocomplete="off" style="width:110px"><label for="esp">${t('Codice')}</label><input id="esp" type="password" inputmode="numeric" autocomplete="off" style="width:110px"></div><p class="small" id="esh"></p>`:''}`,ok:'Firma',
-  onOk:()=>{let u=u0;if(login){u=$('#esu').value.trim();const p=$('#esp').value;if(!u)return t('Inserire la sigla.');if(p.length<4)return t('Codice di almeno 4 caratteri.');
-    if(F.pw[u]&&F.pw[u]!==hsh(u+p)){F.stats.pwFail++;audit(u,'Firma rifiutata: codice errato',o.ref);return t('Codice errato.')}}
+ if(o.mean==='Verificato'){const u=F.sig.ver;if(o.verOf&&u.toLowerCase()===String(o.verOf).toLowerCase()){toast(t('La verifica deve essere fatta da una persona diversa dall’esecutore.'));return}esignAudit(u,o.mean,o.ref,o.det||'',true);o.done(u);return}
+ const u0=F.login,login=!u0;
+ dlg({title:login?t('Primo accesso alla firma elettronica'):`${t(o.mean)} · ${o.ref}`,body:`${login?`<p class="small">${t('Inserisci la tua sigla e il codice personale. Ogni firma richiede di nuovo il codice. “Esci” chiude la sessione.')}</p>`:`<p class="small">${t('Firmi come')} <b>${esc(u0)}</b></p><div class="fpc"><label for="esp">${t('Codice')}</label><input id="esp" type="password" inputmode="numeric" autocomplete="off" style="width:110px"></div>`}${o.extra||''}${login?`<div class="fpc"><label for="esu">${t('Sigla')}</label><input id="esu" value="${esc(F.sig.op||'')}" autocomplete="off" style="width:110px"><label for="esp">${t('Codice')}</label><input id="esp" type="password" inputmode="numeric" autocomplete="off" style="width:110px"></div><p class="small" id="esh"></p>`:''}`,ok:'Firma',
+  onOk:()=>{const u=login?$('#esu').value.trim():u0,p=$('#esp').value;const er=sigAuth(u,p,o.ref);if(er)return t(er);
    if(o.check){const r=o.check();if(r)return r}
-   if(login){if(!F.pw[u])F.pw[u]=hsh(u+p_());F.login=u;F.sig.op=u;audit(u,'Accesso con codice personale',o.ref)}
-   audit(u,`Firma elettronica: ${o.mean}`,o.ref,o.det||'');o.done(u)}});
- function p_(){return $('#esp')?$('#esp').value:''}
- if(login){const hint=()=>{const u=$('#esu').value.trim();$('#esh').textContent=u&&!F.pw[u]?t('Primo uso di questa sigla: il codice scelto ora verrà chiesto al prossimo accesso.'):''};$('#esu').oninput=hint;hint();$('#esp').focus()}}
+   if(login){if(!F.pw[u])F.pw[u]=hsh(u+p);F.login=u;F.sig.op=u;audit(u,'Accesso con codice personale',o.ref)}
+   esignAudit(u,o.mean,o.ref,o.det||'',false);o.done(u)}});
+ if(login){const hint=()=>{const u=$('#esu').value.trim();$('#esh').textContent=u&&!F.pw[u]?t('Primo uso di questa sigla: il codice scelto ora verrà chiesto al prossimo accesso.'):''};$('#esu').oninput=hint;hint()}
+ $('#esp').focus()}
 function naItem(s,i){if(s.ck[i]==='NA'){esign({mean:'N/A annullato',ref:s.id,user:F.sig.op,done:()=>{s.ck[i]=false;delete s.na[i];renderBR();saveSoon()}});return}
  esign({mean:'Non applicabile',ref:s.id,user:F.sig.op,extra:`<p>${esc(t(s.chk[i]))}</p><label class="dl" for="naj">${t('Giustificazione (obbligatoria)')}</label><textarea id="naj" rows="2"></textarea>`,check:()=>($('#naj').value.trim().length<10?t('Scrivere una giustificazione di almeno 10 caratteri.'):null),
   done:u=>{const txt=$('#naj')?$('#naj').value.trim():'';s.na=s.na||{};s.na[i]={txt,user:u,t:SIM.t};s.ck[i]='NA';audit(u,'N/A',s.id,`${t(s.chk[i])}: ${txt}`);renderBR();saveSoon()}})}

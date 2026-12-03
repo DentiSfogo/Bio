@@ -1208,3 +1208,17 @@ Object.assign(DE,{
 "{0}: valvola di fondo aperta ma il livello non scende: controllare sul posto le valvole manuali del percorso":"{0}: Bodenventil offen, aber das Niveau sinkt nicht: die Handventile des Transferwegs vor Ort kontrollieren",
 "{0}: valvola manuale {1}":"{0}: Handventil {1}"
 });
+/* correzioni della revisione scientifica: gruppo 1 */
+Object.assign(DE,{
+"Inserisci la tua sigla e il codice personale. Ogni firma richiede di nuovo il codice. “Esci” chiude la sessione.":"Gib dein Kürzel und deinen persönlichen Code ein. Jede Unterschrift verlangt den Code erneut. «Abmelden» beendet die Sitzung.",
+"firma con credenziali proprie":"Unterschrift mit eigenen Zugangsdaten",
+"Iscrizione degli account e gestione delle identità sono semplificate: la sigla nasce al primo uso, non c’è un amministratore né una revisione degli accessi. Il collega OP2 firma con le sue credenziali, che il giocatore non digita mai.":"Kontoanlage und Identitätsverwaltung sind vereinfacht: das Kürzel entsteht bei der ersten Nutzung, es gibt weder Administrator noch Überprüfung der Zugriffe. Der Kollege OP2 unterschreibt mit seinen eigenen Zugangsdaten, die der Spieler nie eintippt.",
+"Ferma l’apparecchio con la procedura normale di arresto e avvisa chi lavora nell’area":"Fahre den Apparat mit dem normalen Abschaltverfahren herunter und informiere alle, die im Bereich arbeiten",
+"Prima si arresta in modo ordinato e si sa quali energie ci sono: così non si creano pericoli nuovi.":"Zuerst wird geordnet abgeschaltet und man weiss, welche Energien vorhanden sind: so entstehen keine neuen Gefahren.",
+"Ogni persona che lavora applica il proprio lucchetto e il proprio cartellino (cassetta di gruppo)":"Jede arbeitende Person bringt ihr eigenes Schloss und ihr eigenes Schild an (Gruppen-Sperrkasten)",
+"Un lucchetto per persona: la chiave resta a chi lavora e ognuno toglie il suo.":"Ein Schloss pro Person: der Schlüssel bleibt bei der arbeitenden Person und jede entfernt ihr eigenes.",
+"Scarica l’energia residua: sfiata e drena, poi verifica 0 bar sul manometro":"Entlade die Restenergie: entlüften und entleeren, dann am Manometer 0 bar prüfen",
+"Dopo il lucchetto si eliminano pressione, temperatura e prodotto rimasti nelle linee: i sezionamenti da soli non li tolgono.":"Nach dem Schloss werden Druck, Temperatur und Produktreste in den Leitungen beseitigt: die Trennstellen allein entfernen sie nicht.",
+"Misura l’atmosfera con il rilevatore: ossigeno 19,5–23,5 %, infiammabili sotto il 10 % del limite inferiore, gas tossico pertinente":"Miss die Atmosphäre mit dem Detektor: Sauerstoff 19,5–23,5 %, brennbare Gase unter 10 % der unteren Explosionsgrenze, relevantes toxisches Gas",
+"H₂ e linee di processo: doppio blocco e sfiato o flangia cieca":"H₂ und Prozessleitungen: doppelte Absperrung mit Entlüftung oder Blindflansch"
+});

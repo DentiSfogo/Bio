@@ -51,6 +51,12 @@ function mixIn(d,p,Tin){const M=tot(d.m),dm=tot(p);for(const k in p)add(d.m,k,p[
 /* ---------- registro ---------- */
 function log(type,msg){LOG.unshift({t:SIM.t,type,msg});if(LOG.length>300)LOG.pop();if(type==='alarm'||type==='dev'){F.devs.push({t:SIM.t,msg});ALM.unshift({id:++almN,t:SIM.t,msg,ack:null});SIM.ffw=false}if(type==='ilk'){SIM.ffw=false;const p=typeof ST!=='undefined'&&ST[SIM.stepI]?ST[SIM.stepI].ph:'-';F.stats.ilk[p]=(F.stats.ilk[p]||0)+1}onLog(type,msg)}
 const ilk=msg=>{log('ilk','Interblocco: '+msg);return msg};
+/* firma elettronica: 21 CFR 11.200(a)(1), ogni firma richiede almeno un elemento che solo il firmatario conosce (qui il codice personale) */
+const hsh=s=>{let h=5381;for(const c of s)h=(h*33^c.charCodeAt(0))>>>0;return h.toString(36)};
+function sigAuth(u,p,ref){if(!u)return 'Inserire la sigla.';if(!p||p.length<4)return 'Codice di almeno 4 caratteri.';
+ if(F.pw[u]&&F.pw[u]!==hsh(u+p)){F.stats.pwFail++;audit(u,'Firma rifiutata: codice errato',ref);return 'Codice errato.'}return null}
+/* la seconda persona firma con le credenziali proprie: il giocatore non conosce e non digita il codice di OP2 */
+function esignAudit(u,mean,ref,det,own){audit(u,`Firma elettronica: ${mean}`,ref,[det,own?t('firma con credenziali proprie'):''].filter(Boolean).join(' · '))}
 const once=(key,type,msg)=>{if(F.once[key])return;F.once[key]=1;log(type,msg)};
 
 /* ---------- reazioni ---------- */

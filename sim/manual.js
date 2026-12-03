@@ -18,7 +18,8 @@ const MAN=[
  ['m',_('Cinetiche, coefficienti di scambio termico, tempi di filtrazione ed essiccamento: scelti per dare andamenti credibili, non misurati su un impianto.')],
  ['m',_('Quantità del lotto, numeri dei tag, limiti di allarme e righe del batch record: inventati per la didattica.')],
  ['m',_('Soglie del rilevatore di idrogeno (allarme al 20 % del limite inferiore di infiammabilità, arresto al 40 %): valori tipici usati nel modello, non presi da una norma.')],
- ['m',_('Il tempo è compresso: analisi che in realtà chiedono ore o giorni arrivano in minuti.')]],
+ ['m',_('Il tempo è compresso: analisi che in realtà chiedono ore o giorni arrivano in minuti.')],
+ ['m',_('Iscrizione degli account e gestione delle identità sono semplificate: la sigla nasce al primo uso, non c’è un amministratore né una revisione degli accessi. Il collega OP2 firma con le sue credenziali, che il giocatore non digita mai.')]],
  src:['Granberg R.A., Rasmuson Å.C., J. Chem. Eng. Data 1999, 44(6), 1391–1395, DOI 10.1021/je990124v','de Souza B., Keshavarz L., Cogoni G., Frawley P.J., J. Chem. Eng. Data 2017, 62(5), 1689–1700, DOI 10.1021/acs.jced.7b00118 (dati da NIST ThermoML)','Farmacopea Europea, 7ª edizione, monografia 0049 “Paracetamol”','ECHA, classificazione armonizzata 4-amminofenolo (indice 612-128-00-X)','Pfaudler / GMM Pfaudler, schede tecniche reattori DIN BE','IEC 60079-20-1 (dati di infiammabilità dei gas)','Brevetti US sulla purificazione del paracetamolo (dissoluzione a caldo in acqua)']},
 {n:_('La chimica del lotto'),s:_('Dal p-nitrofenolo al paracetamolo'),b:[
  ['h',_('Idrogenazione')],['p',_('C₆H₅NO₃ + 3 H₂ → C₆H₇NO + 2 H₂O. Sulla superficie del palladio il gruppo nitro diventa ammina. La reazione libera molto calore e avviene dove l’idrogeno incontra il catalizzatore bagnato dal liquido: per questo dipende dall’agitazione.')],

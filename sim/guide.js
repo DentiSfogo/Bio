@@ -147,7 +147,7 @@ const WHY={
  D7:['Il raschiatore lavora solo a bassa velocità: ad alta velocità si rovinano tela e lama.','Das Schälmesser arbeitet nur bei tiefer Drehzahl: bei hoher Drehzahl leiden Tuch und Messer.'],
  D8:['La LOD del grezzo serve a calcolare quanto prodotto secco entra nella purificazione.','Der LOD des Rohprodukts dient zur Berechnung, wie viel trockenes Produkt in die Reinigung geht.'],
  E1:['A caldo il paracetamolo si ossida facilmente: si lavora sotto azoto.','In der Wärme oxidiert Paracetamol leicht: es wird unter Stickstoff gearbeitet.'],
- E2:['Serve molta acqua: il paracetamolo a 95 °C si scioglie solo in circa 45 g per kg.','Es braucht viel Wasser: Paracetamol löst sich bei 95 °C nur zu etwa 45 g pro kg.'],
+ E2:['Serve acqua in abbondanza: a 95 °C il paracetamolo si scioglie in circa 250 g per kg d’acqua (valore del modello, estrapolato oltre gli 80 °C: vedi il manuale), ma per sciogliere tutto il grezzo servono comunque circa 340 kg d’acqua.','Es braucht reichlich Wasser: Paracetamol löst sich bei 95 °C zu etwa 250 g pro kg Wasser (Modellwert, über 80 °C extrapoliert: siehe Handbuch), doch für das ganze Rohprodukt braucht es trotzdem etwa 340 kg Wasser.'],
  E3:['Il ditionito è un riducente: impedisce che si formino prodotti colorati.','Dithionit ist ein Reduktionsmittel: es verhindert farbige Produkte.'],
  E4:['Il grezzo contiene ancora impurezze e colore: la ricristallizzazione le toglie.','Das Rohprodukt enthält noch Verunreinigungen und Farbe: die Umkristallisation entfernt sie.'],
  E5:['Tutto il prodotto deve sciogliersi: i cristalli non disciolti porterebbero con sé le impurezze.','Das ganze Produkt muss sich lösen: ungelöste Kristalle würden die Verunreinigungen mitnehmen.'],
