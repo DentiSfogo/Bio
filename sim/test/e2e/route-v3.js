@@ -22,7 +22,8 @@ try{await h.viewport(W,H);
   const R=JSON.parse(r),pre=R.filter(x=>x[1]==='in-use'&&x[2]&&x[2]!=='OP1');return ['WB1','R1','HY1','R2','R3'].every(id=>!pre.some(x=>x[0]===id))&&pre.length>=5&&pre.every(x=>x[3]&&x[3]!==x[2])});
  await shot('v3-01-start');
  /* order vs batch record, line by line */
- await key('Tab');await wait(()=>js('document.querySelector("#app").classList.contains("tab-on")'),'tablet',30000);await sleep(700);
+ await key('Tab');await wait(()=>js('document.querySelector("#app").classList.contains("tab-on")'),'tablet',30000);/* the tablet slides in; tap the «Auftrag» app once it has arrived inside the viewport */
+ await wait(()=>js('(()=>{const b=document.querySelector(\'#ttabs [data-tt="ord"]\');if(!b)return false;const r=b.getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth})()'),'order app in view',30000);await sleep(300);
  await tap('#ttabs [data-tt="ord"]');await wait(()=>js('!!document.querySelector("#ux-doc")&&document.querySelector("#ux-doc").getBoundingClientRect().width>0'),'order tab',30000);
  await tap('#ux-doc');await wait(()=>js('!!document.querySelector("#card .tq-rows")'),'line-by-line card',30000);await sleep(600);
  await check('decision disabled before every line is rated',"[...document.querySelectorAll('#card .cft button[data-cb]')].every(b=>b.disabled)");
