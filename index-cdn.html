@@ -6317,7 +6317,100 @@ if(typeof aPlay==='function'){const a0=aPlay,MAP={valve:['valve_turn',.9],clamp:
 window.SNDDBG={SND,sndPlay,sndInit,SFX,toggle:()=>sfxToggle()};
 
 /* ================= PRESTAZIONI: QUALITÀ ADATTIVA E OMBRE =================
-   Modulo riservato alle ottimizzazioni di resa (regolatore di qualità, ombre, unione delle geometrie statiche). */
+   Modulo riservato alle ottimizzazioni di resa (regolatore di qualità, ombre, unione delle geometrie statiche).
+   Si aggancia a worldInit (ultimo anello della catena) e a R3D.render: non tocca né logica di gioco né input.
+
+   1. Ombre rallentate: la shadow map della luce direzionale non si ridisegna a ogni frame ma ogni 3 (alto) o 4 (medio)
+      frame renderizzati, e subito dopo cambi di vista, teletrasporti, sezione, cambio livello o ricostruzione del mondo.
+   2. Regolatore adattivo a tre livelli (alto / medio / basso) basato su finestre di ~2 s di frame reali.
+   3. Lettura sul dispositivo vero: ?fps=1 (oppure localStorage pharma-fps=1).
+   Parametri URL: ?gfx=high|medium|low|auto  ·  ?fps=1 */
+const PERF=(()=>{
+ const KEY='pharma-gfx-v1',KFPS='pharma-fps',ORDER=['low','medium','high'];
+ /* alto = resa di sempre (pixel ratio ≤1.75, ombre 2048 PCFSoft); medio ≤1.25 / 1024 PCF; basso 1 / nessuna ombra */
+ const Q={high:{pr:1.75,size:2048,type:'soft',every:3},medium:{pr:1.25,size:1024,type:'pcf',every:4},low:{pr:1,size:0,type:null,every:0}};
+ const S={tier:'high',auto:true,locked:false,ups:0,downs:0,frames:0,sf:0,force:true,applied:null,fps:0,log:[],ro:null};
+ const qs=(()=>{try{return new URLSearchParams(location.search)}catch(e){return new URLSearchParams('')}})();
+ const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+ const dpr=()=>window.devicePixelRatio||1;
+ /* finestra di misura */
+ let W={f:0,t:0},lastT=0,warmUntil=0,lowRun=0,okMs=0,sun=null;
+ const resetWin=()=>{W={f:0,t:0};lastT=0};
+ function findSun(){sun=null;scene.traverse(o=>{if(!sun&&o.isDirectionalLight&&o.castShadow)sun=o})}
+ /* livello → renderer. Cambiare tipo/abilitazione delle ombre richiede di ricompilare i programmi: una volta sola per cambio */
+ function applyTier(t,why){
+  const q=Q[t];if(!q||!R3D)return;S.tier=t;
+  const want={on:q.size>0,type:q.type,size:q.size};
+  R3D.setPixelRatio(Math.min(dpr(),q.pr));
+  const sm=R3D.shadowMap,prev=S.applied;
+  const typeC=want.on?(q.type==='soft'?THREE.PCFSoftShadowMap:THREE.PCFShadowMap):sm.type;
+  const progChange=!prev||prev.on!==want.on||(want.on&&prev.type!==want.type);
+  sm.enabled=want.on;sm.type=typeC;sm.autoUpdate=false;
+  if(sun){
+   if(want.on&&(!prev||prev.size!==want.size)){sun.shadow.mapSize.set(want.size,want.size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+   if(!want.on&&sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  if(prev&&progChange)scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(x=>x.needsUpdate=true);else m.needsUpdate=true});
+  S.applied=want;S.force=true;S.sf=0;
+  /* dopo un cambio il primo tratto è inquinato da ricompilazioni: non si misura */
+  warmUntil=performance.now()+3000;resetWin();lowRun=0;okMs=0;
+  S.log.push({t:Math.round(performance.now()),tier:t,why:why||''});
+ }
+ function persist(){ls.set(KEY,S.tier)}
+ function step(dir,why){const i=ORDER.indexOf(S.tier),j=i+dir;if(j<0||j>=ORDER.length)return false;applyTier(ORDER[j],why);persist();return true}
+ /* una finestra chiusa: decide il livello (solo in modalità auto) */
+ function judge(fps){
+  S.fps=fps;if(!S.auto)return;
+  if(fps<40){lowRun++;okMs=0;if(lowRun>=2&&step(-1,'fps '+fps.toFixed(0)))S.downs++}
+  else{lowRun=0;if(fps>57){okMs+=W.t;if(okMs>=20000&&S.ups<2&&S.tier!=='high'){if(step(1,'fps '+fps.toFixed(0)))S.ups++}}else okMs=0}}
+ function sample(now){
+  if(document.hidden){resetWin();return}
+  if(lastT){const d=now-lastT;if(d>1000||d<=0)resetWin();else{W.f++;W.t+=d}}
+  lastT=now;
+  if(now<warmUntil){resetWin();lastT=now;return}
+  if(W.t>=2000&&W.f>=4){const fps=W.f*1000/W.t;judge(fps);if(W.t>0)resetWin();lastT=now}}
+ /* cambiamenti che invalidano le ombre subito */
+ let sigV=null,pX=0,pZ=0,pF=0,sigS=null;
+ function watch(){
+  const v=(typeof VIEW!=='undefined'?VIEW:'')+'|'+(typeof SECT!=='undefined'?SECT:'');
+  if(v!==sigV){sigV=v;S.force=true}
+  if(typeof PL!=='undefined'){if(PL.fl!==pF||Math.abs(PL.x-pX)>1.2||Math.abs(PL.z-pZ)>1.2)S.force=true;pF=PL.fl;pX=PL.x;pZ=PL.z}}
+ function beforeRender(){
+  S.frames++;
+  if(!S.applied||S.applied.on===false)return;
+  watch();const q=Q[S.tier];
+  if(S.force||++S.sf>=q.every){S.sf=0;S.force=false;R3D.shadowMap.needsUpdate=true}}
+ /* lettura a schermo */
+ let box=null,boxT=0,bf=0,bT=0;
+ function readout(now){
+  if(!box)return;bf++;if(now-bT<500)return;
+  const i=R3D.info.render,fps=bf*1000/(now-bT);bf=0;bT=now;
+  box.textContent=`${fps.toFixed(0)} fps · ${i.calls} calls · ${(i.triangles/1000).toFixed(0)}k tri · ${S.tier}${S.auto?'':'*'} · pr ${R3D.getPixelRatio().toFixed(2)}`}
+ function mkReadout(){
+  if(box)return;box=document.createElement('div');box.id='perfro';
+  /* in alto al centro, sopra la barra: lontano da #hudbl e #mini (in basso) */
+  box.style.cssText='position:fixed;left:50%;top:2px;transform:translateX(-50%);z-index:9;font:600 10px/14px ui-monospace,Menlo,monospace;color:#cfe;background:rgba(10,13,16,.55);padding:0 6px;border-radius:4px;pointer-events:none;white-space:nowrap';
+  document.body.appendChild(box)}
+ function install(){
+  if(!R3D||S.ro)return;
+  findSun();
+  const g=(qs.get('gfx')||'').toLowerCase(),st=ls.get(KEY);
+  /* browser automatici (test, soak) non sono utenti: niente adattamento a meno di ?gfx=auto */
+  const bot=!!navigator.webdriver;
+  S.auto=g==='auto'||(!Q[g]&&!bot);
+  const t=Q[g]?g:Q[st]?st:'high';
+  R3D.shadowMap.autoUpdate=false;
+  applyTier(t,'start');
+  const r0=R3D.render;
+  R3D.render=function(s,c){const now=performance.now();beforeRender();r0.call(this,s,c);sample(now);readout(now)};
+  if(qs.get('fps')==='1'||ls.get(KFPS)==='1')mkReadout();
+  S.ro=r0}
+ /* ombre aggiornate subito anche quando cambia la sezione (clipShadows) */
+ if(typeof setSection==='function'){const s0=setSection;setSection=function(on){s0(on);S.force=true}}
+ /* ricostruzione del mondo */
+ {const wi0=worldInit;worldInit=function(){wi0();try{install()}catch(e){console.error('perf',e)}S.force=true}}
+ return {S,Q,force(){S.force=true},feed(fps,ms){W.t=ms;judge(fps);resetWin()},setTier(t,pin){if(pin)S.auto=false;applyTier(t,'api')},showReadout:mkReadout,get tier(){return S.tier}};
+})();
+window.PERFDBG=PERF;
 
 /* ================= GUIDA DEL GIOCATORE: OBIETTIVO, COLLEGA, TABLET =================
    Strato di usabilità sopra il gioco esistente: cosa fare, dove, come e perché, in ogni momento.
