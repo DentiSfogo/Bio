@@ -141,7 +141,7 @@ function uxPhases(){const ul=$('#phases');if(!ul||ul.querySelector('.ux-more'))r
  addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('button'):null;if(b&&e.detail>0&&document.activeElement===b)b.blur()},true);
  addEventListener('keydown',e=>{const tg=e.target;if(tg&&/INPUT|TEXTAREA|SELECT/.test(tg.tagName))return;if(e.code==='KeyQ'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&GM.started&&!GM.over){e.preventDefault();uxDo()}});
  /* trackpad: due dita per guardarsi intorno (la scena segue le dita); la rotella del mouse a scatti si ignora */
- $('#c').addEventListener('wheel',e=>{if(VIEW!=='fp'||PL.sg||gmBlocked()||e.deltaMode!==0||e.ctrlKey)return;if(e.deltaX===0&&Math.abs(e.deltaY)>=50&&Number.isInteger(e.deltaY))return;if(UX.walk)uxWalkStop();PL.ry-=e.deltaX*.0032;PL.pt=clamp(PL.pt-e.deltaY*.0028,-1.25,1.25)},{passive:true});
+ $('#c').addEventListener('wheel',e=>{if(VIEW!=='fp'||PL.sg||gmBlocked()||e.deltaMode!==0||e.ctrlKey)return;if(e.deltaX===0&&Math.abs(e.deltaY)>=50&&Number.isInteger(e.deltaY))return;if(UX.walk)uxWalkStop();if(typeof fpLook==='function')fpLook(-e.deltaX*.0032,-e.deltaY*.0028);else{PL.ry-=e.deltaX*.0032;PL.pt=clamp(PL.pt-e.deltaY*.0028,-1.25,1.25)}},{passive:true});
  uxEl('button','uxo').onclick=()=>uxDo();
  /* verifica: chiunque la chieda (tablet o riquadro), all'arrivo del collega si conclude da sola */
  const gv0=gmVerify;gmVerify=function(s){const r=gv0(s);if(!r&&FLD.op2.st==='coming'&&FLD.op2.for===s.id)UX.ver=s.id;return r};
@@ -226,7 +226,7 @@ function uxDemoStart(mid){const list=(UXD.steps[mid]||[]).filter(s=>HSI[s[0]]);i
   const h=HSI[list[r.i][0]],sp=hsSpot(h);r.h=h;r.sp=sp;r.phase='walk';r.t=0;npcGo('trainer',{x:sp.x+Math.sin(sp.ry)*.9,z:sp.z+Math.cos(sp.ry)*.9,fl:sp.fl},0,null)};
  r.iv=setInterval(()=>{if(!UXD.run||gmBlocked())return;r.t+=.2;
   if(r.phase==='walk'){if(!n.path.length||r.t>40){const q=hsPos(r.h);n.ry=Math.atan2(q.x-n.x,q.z-n.z);r.phase='say';r.t=0;wayTo(r.h.id);uxSay(list[r.i][1],list[r.i][1],{ms:7000});if(typeof sfx==='function')sfx('click')}}
-  else if(r.phase==='say'){const q=hsPos(r.h);if(PL.fl===r.h.fl){const dx=n.x-PL.x,dz=n.z-PL.z;PL.ry+=uxWrap(Math.atan2(-dx,-dz)-PL.ry)*.12}if(r.t>7.2)next()}},200);
+  else if(r.phase==='say'){const q=hsPos(r.h);if(PL.fl===r.h.fl){if(typeof fpLookHint==='function')fpLookHint(n.x,n.z);else{const dx=n.x-PL.x,dz=n.z-PL.z;PL.ry+=uxWrap(Math.atan2(-dx,-dz)-PL.ry)*.12}}if(r.t>7.2)next()}},200);
  next();return true}
 {const cs0=uxTick;uxTick=function(){cs0();if(UXD.run&&guided())wayTo(UXD.run.phase==='say'&&UXD.run.h?UXD.run.h.id:null)}}
 {const ga1=gtaAfter;gtaAfter=function(fresh){ga1(fresh);uxDemoStop();if(fresh&&guided()&&GM.pg&&GM.pg.demo)setTimeout(()=>uxDemoStart(GM.mis.id),2500)}}

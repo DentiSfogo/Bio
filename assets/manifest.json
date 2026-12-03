@@ -189,6 +189,15 @@
    "url": "https://ambientcg.com/view?id=MetalWalkway004",
    "licence": "CC0 1.0",
    "processing": "resized to 512 px, JPEG q82"
+  },
+  {
+   "file": "characters/alex.glb",
+   "bytes": 911464,
+   "sha256": "bbd2edde3bb6847810f79a56e5e62028d410ae3f573bf833dc32e29b4ff8155c",
+   "source": "Tripo Studio (Pro plan per owner): text-to-model HD v3.5 task 01a23d52-345b-7357-b8c9-7e1ba244d216; rig (biped, mixamo convention) task 01a23d53-e135-7ec5-8cf5-a237bc37a920; retarget preset idle 01a23d55-cad4-73be-af76-8336d2372ffc, walk 01a23d55-cc60-7341-a2cc-020e16356c29; export 01a23d56-1923-7eb8-8ad1-724d53736b26; decimated to 14k tris, WebP 1024",
+   "credits_ref": 85,
+   "licence": "Tripo Terms (v. 2026-11-13) s.5.2, paid-plan output, commercial use permitted; fictional person, text prompt only, no real-person likeness",
+   "description": "Alex, female trainer (Ausbilderin), blue coverall, blue helmet"
   }
  ]
 }

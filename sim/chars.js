@@ -85,7 +85,9 @@ function chrMake(o){const K=(o.coat&&CHR.S.labcoat)||CHR.S.operator,hs=o.h||1,s=
   for(const sd of[-1,1])mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(sd*.085,y1,zc+rz*.93),new THREE.Vector3(sd*.075,cy1+.085,zc+.03),new THREE.Vector3(sd*.03,cy1+.07,zc-rz*.8)]),10,.006,5,false),am,0,0,0,ag)}
  if(o.clip&&B.hand_r){const k=new THREE.Group(),ws=new THREE.Vector3();B.hand_r.getWorldScale(ws);k.scale.setScalar(1/ws.x);B.hand_r.add(k);const c=new THREE.Group();c.position.set(0,.13,.02);c.rotation.set(0,0,0);k.add(c);bx(.215,.31,.008,chm('clipb',()=>sm(0x6b4a2a,{roughness:.7})),0,0,0,c);bx(.19,.27,.003,chm('wh',()=>sm(0xfbfbfa,{roughness:.5})),0,-.008,.006,c);bx(.09,.022,.012,chm('alu',()=>sm(0xc9ced3,{metalness:.9,roughness:.35})),0,.14,.008,c)}
  const mixer=new THREE.AnimationMixer(root),A={};for(const k of['walk','idle'])if(CHR.clips[k]){A[k]=mixer.clipAction(CHR.clips[k]);A[k].play();A[k].setEffectiveWeight(k==='idle'?1:0)}
- if(A.idle)A.idle.time=Math.random()*2.5;mixer.update(0);return {root,mixer,A,w:0}}
+ if(A.idle)A.idle.time=Math.random()*2.5;mixer.update(0);
+ /* head and neck for the gaze/speech layer (chrHead): rest pose kept to reset bones the clips do not animate, so nothing accumulates */
+ const hb=B.head||null,nb=B.neck_01||B.neck||null;return {root,mixer,A,w:0,hd:hb,nk:nb,hq0:hb?hb.quaternion.clone():null,nq0:nb?nb.quaternion.clone():null,hy:0,hp:0,sp:0,ph:Math.random()*6}}
 function chrSwap(holder,o,old){if(old){holder.remove(old.root);const i=CHR.mix.indexOf(old);if(i>=0)CHR.mix.splice(i,1)}else holder.children.slice().forEach(c=>{c.visible=false});const c=chrMake(o);holder.add(c.root);CHR.mix.push(c);return c}
 /* chi indossa cosa */
 const CHW={op2:{top:0x24507f,helm:0xf2c200,glasses:1,gloves:0x4a5560,det:1,badge:0x2f5d8a,skin:0xf2dccb,h:1.02},
@@ -104,7 +106,33 @@ function chrApply(redo){if(!CHR.ok||!W3.ok)return;
   if(NPC.op2&&Math.hypot(p.g.position.x-NPC.op2.x,z-NPC.op2.z)<.4&&p.g.position.y<1){p.glb=1;p.g.visible=false;return}
   p.wear={coat:lab,top:white?0xf2f4f5:p.col===0x2f5d8a?0x24507f:p.col,bot:lab?0x39424d:white?0xf2f4f5:p.col===0x2f5d8a?0x24507f:p.col,helm:inAnnex?null:p.helm,glasses:!inAnnex||lab,gloves:lab?0x3f74c9:inAnnex?null:0x4a5560,mask:white&&!inAnnex&&p.g.position.y<1&&p.g.position.x<-11?'ffp':null,det:!inAnnex,badge:0x2f5d8a,skin:SK[(i+1)%SK.length],h:HT[i%HT.length]};p.glb=chrSwap(p.g,p.wear)})}
 function chrTick(dt){if(!CHR.ok)return;for(const id in NPC){const n=NPC[id],c=n.m.glb;if(!c)continue;const mv=n.path.length?1:0;c.w+=(mv-c.w)*Math.min(1,dt*6);if(c.A.walk){c.A.walk.setEffectiveWeight(c.w);c.A.walk.timeScale=clamp(n.v/1.35,.7,1.9)}if(c.A.idle)c.A.idle.setEffectiveWeight(1-c.w)}
- const cx=PL.x,cz=PL.z;for(const c of CHR.mix){const p=c.root.parent;if(!p||!p.visible)continue;const d=Math.abs(p.position.x-cx)+Math.abs(p.position.z-cz);if(d<45)c.mixer.update(dt)}}
+ const cx=PL.x,cz=PL.z;for(const c of CHR.mix){const p=c.root.parent;if(!p||!p.visible)continue;const d=Math.abs(p.position.x-cx)+Math.abs(p.position.z-cz);if(d<45)c.mixer.update(dt)}
+ try{chrHead(dt)}catch(e){if(!CHR.herr){CHR.herr=1;console.warn('chrHead',e)}}}
+/* ---------- gaze and speech (BIO-04): ONE writer for head and neck of every NPC ----------
+   Runs after the animation mixer. Bones the clips do not animate are first put back to their rest pose (no drift).
+   Target: the player when the NPC is idle and attentive (n.look) or speaking, within 7 m and not behind the shoulders;
+   otherwise straight ahead (or down at the clipboard while working). Angles are clamped (yaw ±60°, pitch -25°..+17°) and
+   damped with a time constant (frame-rate independent), split 40 % neck / 60 % head. While the NPC speaks a small nod/sway
+   fades in and out (no lip-sync is claimed). Speaking = the trainer during her demonstration line, or a crew member whose
+   radio/colleague message is on screen. */
+const _hq=new THREE.Quaternion(),_hq2=new THREE.Quaternion(),_hpq=new THREE.Quaternion(),_hv=new THREE.Vector3(),_hax=new THREE.Vector3(),_hup=new THREE.Vector3(0,1,0);
+function chrSpeaking(id){try{if(id==='trainer'&&typeof UXD!=='undefined'&&UXD.run&&UXD.run.phase==='say'&&typeof UX!=='undefined'&&UX.say)return true;
+ if(typeof CREW_RT!=='undefined'&&CREW_RT.ui&&typeof crewS==='function'){const m=(crewS().msgs||[]).find(x=>x.id===CREW_RT.ui.id);if(m&&m.from&&typeof CREW_LOOK!=='undefined'&&CREW_LOOK[m.from]&&CREW_LOOK[m.from].npc===id)return true}}catch(e){}return false}
+function chrHeadRot(b,q0,yaw,pitch,ry){if(!b)return;if(!b.userData.anim)b.quaternion.copy(q0);b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(_hpq);
+ /* yaw about world up, pitch about the NPC's (yawed) right axis, expressed in the parent's space */
+ _hq.setFromAxisAngle(_hup,yaw);_hax.set(Math.cos(ry+yaw),0,-Math.sin(ry+yaw));_hq2.setFromAxisAngle(_hax,-pitch);_hq.premultiply(_hq2);
+ const inv=_hpq.clone().invert();_hq.premultiply(inv).multiply(_hpq);b.quaternion.premultiply(_hq)}
+function chrHead(dt){if(!CHR.ok||!cam)return;const T=performance.now()/1000,kd=1-Math.exp(-dt/.22),ks=1-Math.exp(-dt/.2);
+ if(!CHR.animB&&CHR.clips.idle){CHR.animB={};for(const k in CHR.clips)for(const tr of CHR.clips[k].tracks)CHR.animB[tr.name.split('.')[0]]=1}
+ for(const id in NPC){const n=NPC[id],c=n.m.glb;if(!c||!c.hd||!n.vis||!n.m.g.visible)continue;if(Math.abs(n.x-PL.x)+Math.abs(n.z-PL.z)>30)continue;
+  if(c.hd.userData.anim==null){c.hd.userData.anim=!!(CHR.animB&&CHR.animB[c.hd.name]);if(c.nk)c.nk.userData.anim=!!(CHR.animB&&CHR.animB[c.nk.name])}
+  const spk=chrSpeaking(id);c.sp+=((spk?1:0)-c.sp)*ks;
+  let ty=0,tp=c.work?-.32:0;const hx=n.x,hy=n.y+1.62,hz=n.z,dx=cam.position.x-hx,dy=cam.position.y-hy,dz=cam.position.z-hz,dh=Math.hypot(dx,dz);
+  if((n.look||spk)&&!n.path.length&&dh<7&&dh>.35){let a=Math.atan2(dx,dz)-n.ry;while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;if(Math.abs(a)<1.75){ty=clamp(a,-1.05,1.05);tp=clamp(Math.atan2(dy,dh),-.44,.3)}}
+  c.hy+=(ty-c.hy)*kd;c.hp+=(tp-c.hp)*kd;c.ph+=dt;
+  const nod=c.sp*(.035*Math.sin(c.ph*2*Math.PI*1.55)+.015*Math.sin(c.ph*2*Math.PI*2.7+1.3)),sway=c.sp*.022*Math.sin(c.ph*2*Math.PI*.55);
+  const yaw=c.hy+sway,pitch=c.hp+nod;c.dbg={yaw,pitch,spk:c.sp};
+  chrHeadRot(c.nk,c.nq0,yaw*.4,pitch*.4,n.ry);chrHeadRot(c.hd,c.hq0,yaw*.6,pitch*.6,n.ry+yaw*.4)}}
 /* agganci: carica dopo la costruzione del reparto, anima a ogni fotogramma, rivesti l'operatore quando cambia i DPI */
 {const init0=worldInit,pre0=worldPre,gear0=typeof avatarGear==='function'?avatarGear:null;
  worldInit=function(){init0();chrLoad();window.CHRDBG={CHR,chrSwap,scene,W3,npcGo}};
@@ -117,3 +145,24 @@ function propsApply(){
  propLoad('prop_korean_fire_extinguisher_01',(src,bb)=>{const h=bb.max.y-bb.min.y,s=.58/h;(window.EXTM||[]).forEach(e=>{e.m.forEach(m=>m.visible=false);const o=src.clone();o.scale.setScalar(s);o.position.set(e.x,e.y-bb.min.y*s+.02,e.z);scene.add(o)})});
 }
 {const init1=worldInit;worldInit=function(){init1();propsApply()}}
+/* ---------- Alex · Ausbilderin (owner decision: female single trainer) ----------
+   Tripo Studio character (assets/characters/alex.glb: text-to-model HD v3.5, Tripo rig (mixamo convention), preset idle + walk
+   retargeted and baked; task ids in assets/manifest). Replaces the trainer's MakeHuman body; same NPC holder, same chrTick/chrHead
+   (clips 'idle'/'walk', head/neck bones found by name). Fallback: if the file is missing the MakeHuman trainer stays. */
+const ALEX={src:null,clips:{},scale:1,y0:0};
+function alexLoad(){if(typeof ASSET==='undefined'||!ASSET.char_alex||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
+ try{new THREE.GLTFLoader().parse(chrBytes(ASSET.char_alex),'',g=>{try{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;if(n.material)n.material.envMapIntensity=.8}});
+  const L=g.animations.slice().sort((a,b)=>a.duration-b.duration);for(const a of g.animations){const nm=a.name.toLowerCase();if(/walk/.test(nm))ALEX.clips.walk=a;else if(/idle/.test(nm))ALEX.clips.idle=a}
+  if(!ALEX.clips.idle&&g.animations[0])ALEX.clips.idle=g.animations[0];if(!ALEX.clips.walk&&g.animations[1])ALEX.clips.walk=g.animations[1];
+  const bb=new THREE.Box3().setFromObject(g.scene),h=bb.max.y-bb.min.y;ALEX.scale=h>0?1.70/h:1;ALEX.y0=bb.min.y;ALEX.src=g.scene;alexApply()}catch(e){console.warn('alex',e)}},e=>console.warn('alex',e))}catch(e){console.warn('alex',e)}}
+function alexMake(){const root=THREE.SkeletonUtils.clone(ALEX.src),s=ALEX.scale;root.scale.setScalar(s);root.position.y=-ALEX.y0*s;const mixer=new THREE.AnimationMixer(root),A={};
+ for(const k of['idle','walk'])if(ALEX.clips[k]){A[k]=mixer.clipAction(ALEX.clips[k]);A[k].play();A[k].setEffectiveWeight(k==='idle'?1:0)}mixer.update(0);
+ let hb=null,nb=null;root.traverse(n=>{if(!n.isBone)return;if(!hb&&/head$/i.test(n.name))hb=n;if(!nb&&/neck$/i.test(n.name))nb=n});
+ const animated=new Set();for(const k in ALEX.clips)for(const tr of ALEX.clips[k].tracks)if(/quaternion/.test(tr.name))animated.add(tr.name.split('.')[0]);
+ if(hb)hb.userData.anim=animated.has(hb.name);if(nb)nb.userData.anim=animated.has(nb.name);
+ return {root,mixer,A,w:0,hd:hb,nk:nb,hq0:hb?hb.quaternion.clone():null,nq0:nb?nb.quaternion.clone():null,hy:0,hp:0,sp:0,ph:Math.random()*6,alex:1}}
+function alexApply(){if(!ALEX.src||typeof NPC==='undefined'||!NPC.trainer||!W3.ok)return;const n=NPC.trainer,old=n.m.glb;if(old&&old.alex)return;
+ if(old&&old.root){n.m.g.remove(old.root);const i=CHR.mix.indexOf(old);if(i>=0)CHR.mix.splice(i,1)}else n.m.g.children.slice().forEach(c=>{c.visible=false});
+ const c=alexMake();n.m.g.add(c.root);CHR.mix.push(c);n.m.glb=c;CHR.alex=1}
+{const ca=chrApply;chrApply=function(r){ca(r);try{alexApply()}catch(e){console.warn('alex',e)}}}
+{const wi=worldInit;worldInit=function(){wi();try{alexLoad()}catch(e){console.warn('alex',e)}}}

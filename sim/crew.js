@@ -301,9 +301,9 @@ function crewHook(){if(CREW_RT.hooked||typeof W3==='undefined'||!W3.ok)return;CR
 function crewPose(){if(!crewOn())return;const S=crewS(),T=performance.now()/1000;
  for(const id of crewIds()){const o=S.ops[id],n=crewNpc(o);if(!n)continue;const work=o.st==='task'&&!o.mv&&!n.path.length&&o.cur;const c=n.m.glb;
   const hs=HSI['npc:'+n.id];if(hs&&!hs.crew){hs.crew=1;hs.lbl=()=>crewLabel(id)}
-  if(work){n.look=false;const at=o.cur.at==='@P'?PL:(E[o.cur.at]?{x:E[o.cur.at].x,z:E[o.cur.at].z||0}:PLACES[o.cur.at]);if(at){let dr=Math.atan2(at.x-n.x,at.z-n.z)-n.ry;while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;n.ry+=dr*.15;n.m.g.rotation.y=n.ry}
-   const lean=.1+Math.sin(T*1.7+id.length)*.045;if(c&&c.root)c.root.rotation.x=lean;else{n.m.AR.rotation.x=-1.0+Math.sin(T*2.3)*.25;n.m.g.rotation.x=lean*.5}}
-  else{if(c&&c.root)c.root.rotation.x*=.85;else n.m.g.rotation.x=0;if(o.st==='idle'&&!o.mv)n.look=true}}}
+  if(work){n.look=false;const at=o.cur.at==='@P'?PL:(E[o.cur.at]?{x:E[o.cur.at].x,z:E[o.cur.at].z||0}:PLACES[o.cur.at]);if(at){let dr=Math.atan2(at.x-n.x,at.z-n.z)-n.ry;while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;n.ry+=dr*(1-Math.exp(-(typeof W3!=='undefined'&&W3.rdt||.016)*9));n.m.g.rotation.y=n.ry}
+   const lean=.1+Math.sin(T*1.7+id.length)*.045;if(c&&c.root){c.root.rotation.x=0;c.work=1}else{n.m.AR.rotation.x=-1.0+Math.sin(T*2.3)*.25;n.m.g.rotation.x=lean*.5}}
+  else{if(c&&c.root){c.root.rotation.x=0;c.work=0}else n.m.g.rotation.x=0;if(o.st==='idle'&&!o.mv)n.look=true}}}
 function crewLabel(id){const o=crewS().ops[id],tk=o.task?crewTask(o.task):null;
  const what=o.st==='away'?xL('chiamato altrove','weggerufen'):o.st==='pause'?xL('in pausa','in Pause'):!tk?xL('libero','frei'):tk.kind==='prep'?xL('prepara ','bereitet vor: ')+tk.eq:tk.kind==='correct'?xL('corregge ','korrigiert ')+tk.eq:tk.kind==='verify'?xL('seconda verifica ','Zweitkontrolle ')+tk.eq:tk.kind==='verify-row'?xL('seconda verifica ','Zweitkontrolle ')+tk.step:xL('verifica a campione ','Stichprobe ')+tk.eq;
  return crewName(id)+' · '+what}

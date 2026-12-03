@@ -11,7 +11,8 @@ const stub=`const $=()=>({classList:{contains:()=>true}});let selEq='HY1',MODE='
 const FLY=[0,4.5,9,13.5],VIS={},toast=()=>{},V3=(x,y,z)=>({x,y,z});const acL=(it,de)=>de;`;
 const world=`const PL={x:15.4,z:10.4,fl:0,y:0,ry:0,pt:0,st:null,ss:0,eye:1.68,bob:0,mv:0,sg:null,lift:null,lock:0};
 const KEYS={},NAV={},STAIRS=[],W3={joy:{x:0,y:0},t:0,stw:0};const AISLE=3.85,HUBS=[[-16,3.85],[-14.4,3.95],[-14.6,3.85],[-16,3.85]];
-`+['buildNav','collide','roomOf','plMove'].map(n=>fn(W0,n)).join('\n');
+`+W0.match(/const MOVE=\{[^}]*\};/)[0]+'const FPC={hintT:-99,inDy:0,inDp:0};'+(typeof acL==='undefined'&&!/const acL=/.test(stub)?'const acL=(it,de)=>de;':'')+
+ ['buildNav','collide','roomOf','plMove','moveNoRunHint','fpLook'].map(n=>fn(W0,n)).join('\n');
 const code=rd('i18n.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+world+rd('cart.js')+
  ';buildNav();module.exports={PL,KEYS,NAV,STAIRS,FLD,E,ACT,W,PLACES,plMove,collide,roomOf,FLY,fieldStart,lotPick,weighDone,deliver,labelDone,CART,CX,IX,cartW,cartDef,cartGrab,cartRelease,cartFree,cartLine,cartHeld,cartHeldStep,cartPushFilter,cartStepAll,cartBlockPlayer,cartNoPark,cartNeed,cartRecall,cartAfterLoad,cartSnapHeld,cartSegDist,cartCenterAt,cartHandle,cFwd,cartAutoGrab,cartLoadN,cartGateOn,ixGrabCart,ixReleaseCart,ixHold,ixDrop,ixSync,ixCancel,ixState,ixBaseSt,ixTop}';
 const tmp=path.join(os.tmpdir(),'pharmasim-interact-'+process.pid+'.js');fs.writeFileSync(tmp,code);const S=require(tmp);fs.unlinkSync(tmp);

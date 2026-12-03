@@ -9,11 +9,11 @@
    VPS note: SwiftShader software WebGL. FPS numbers here are relative only, never a hardware claim. */
 const fs=require('fs'),path=require('path');
 const {open,root}=require('../../sim/test/e2e/harness');
-const TAG=process.argv[2]||'cur',FILE=process.argv[3]||'index.html',W=+process.argv[4]||1280,H=+process.argv[5]||720;
+const TAG=process.argv[2]||'cur',FILE=process.argv[3]||'index.html',W=+process.argv[4]||1280,H=+process.argv[5]||720,LT=process.argv[6]==='lite';const {LITE}=require('./probe');
 const OUT=process.env.BIO_EVIDENCE||'/home/bio-dev/bio-team-handoff/graphics-evidence';fs.mkdirSync(OUT,{recursive:true});
 (async()=>{const h=await open({out:OUT,file:FILE}),{js,wait,sleep,tap,key,shot,cdp}=h;const R={tag:TAG,file:FILE,viewport:[W,H],t:new Date().toISOString()};
 try{
- await h.viewport(W,H);const t0=Date.now();await h.load(true);R.bootMs=Date.now()-t0;
+ await h.viewport(W,H);R.lite=LT;if(LT){await cdp('Page.enable');await cdp('Page.addScriptToEvaluateOnNewDocument',{source:LITE})}const t0=Date.now();await h.load(true);R.bootMs=Date.now()-t0;
  R.gl=await js(`(()=>{const c=document.createElement('canvas').getContext('webgl2')||document.createElement('canvas').getContext('webgl');const e=c&&c.getExtension('WEBGL_debug_renderer_info');return c?{renderer:e?c.getParameter(e.UNMASKED_RENDERER_WEBGL):c.getParameter(c.RENDERER),ver:c.getParameter(c.VERSION)}:null})()`);
  R.build=await js('(document.querySelector("meta[name=bio-build]")||{}).content||""');
  /* frame probe: rAF deltas + game dt (the game clamps to 0.1 s) */
@@ -41,11 +41,20 @@ try{
  R.walkW=await walk('KeyW',6,false);await shot(TAG+'-03-after-walk');
  R.walkS=await walk('KeyS',3,false);
  R.runW=await walk('KeyW',4,true);await shot(TAG+'-04-after-run');
+ /* corridor speed test. DIAGNOSTIC PLACEMENT (SIMDBG.teleport) to stand in the straight corridor; the walking itself is real key input */
+ await js('(SIMDBG.teleport({x:12,z:6.2,fl:0},Math.PI/2),SIMDBG.PL.pt=0,1)');await sleep(1500);await shot(TAG+'-05-corridor');
+ R.corrW=await walk('KeyW',6,false);R.corrFast=await walk('KeyW',4,true);await shot(TAG+'-06-corridor-after');
+ R.corrNote='placement by debug teleport (diagnostic); movement by real W / Shift key input';
  /* key release: nothing keeps moving after keyup (stuck-key check) */
  await sleep(1500);const p1=await js('({x:SIMDBG.PL.x,z:SIMDBG.PL.z})');await sleep(1500);const p2=await js('({x:SIMDBG.PL.x,z:SIMDBG.PL.z})');R.driftAfterRelease=+Math.hypot(p2.x-p1.x,p2.z-p1.z).toFixed(4);
  /* turning with the mouse: a drag of 200 px */
  const ry0=await js('SIMDBG.PL.ry');await h.down(W/2,H/2);for(let i=1;i<=10;i++){await h.drag(W/2+i*20,H/2);await sleep(30)}await h.up();await sleep(300);R.dragTurn200px=+((await js('SIMDBG.PL.ry'))-ry0).toFixed(3);
  R.pointerLockAPI=await js('typeof document.body.requestPointerLock==="function"');
+ /* pointer lock: a real click on the 3D view should capture the mouse; then mouse moves turn the view; Escape releases */
+ await h.move(W/2,H/2);await h.down(W/2,H/2);await sleep(60);await h.up();await sleep(800);
+ R.lockAfterClick=await js('document.pointerLockElement===document.querySelector("#c")');
+ if(R.lockAfterClick){const a=await js('SIMDBG.PL.ry');for(let i=0;i<8;i++){await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x:W/2+ (i+1)*15,y:H/2});await sleep(120)}await sleep(600);R.lockTurn=+((await js('SIMDBG.PL.ry'))-a).toFixed(3);
+  await key('Tab');await sleep(1200);R.lockAfterTab=await js('document.pointerLockElement===document.querySelector("#c")');await key('Escape');await sleep(800)}
  R.errors=h.errors.slice(0,20);R.external=h.external.slice(0,20);
 }catch(e){R.fatal=String(e.stack||e).slice(0,800);console.error(e)}
 fs.writeFileSync(path.join(OUT,TAG+'-audit.json'),JSON.stringify(R,null,1));console.log(JSON.stringify(R,null,1));await h.close();process.exit(R.fatal?1:0)})();
