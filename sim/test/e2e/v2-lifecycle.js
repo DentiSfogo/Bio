@@ -17,7 +17,7 @@ const OUT=process.argv[2]||path.join('/home/bio-dev/bio-team-handoff/integration
   await tap('#menubtn');await wait(()=>js('!!document.querySelector("#m4")'),'menu open',30000);await shot('03-menu-1280');
   await tap('#m4');await wait(()=>js('SIMDBG.GM.over&&!document.querySelector("#modal").hidden'),'report open',60000);await sleep(800);
   await check('run:end early_exit, 0 rows done of 9','(()=>{const e=BIO.log.filter(x=>x.id==="run:end");return e.length===1&&e[0].p.reason==="early_exit"&&e[0].p.rowsDone===0&&e[0].p.rowsTotal===9})()');
-  rep=await js('(()=>{const m=document.querySelector("#modal .mbox");const sc=[...document.querySelectorAll("#modal .sc")].map(e=>e.innerText.replace(/\\s+/g," ").trim());const r=m.getBoundingClientRect();return {scores:sc,boxH:Math.round(r.height),scrollH:m.scrollHeight,vh:innerHeight,txt:m.innerText.slice(0,600)}})()');
+  Object.assign(rep,await js('(()=>{const m=document.querySelector("#modal .mbox");const sc=[...document.querySelectorAll("#modal .sc")].map(e=>e.innerText.replace(/\\s+/g," ").trim());const r=m.getBoundingClientRect();return {scores:sc,boxH:Math.round(r.height),scrollH:m.scrollHeight,vh:innerHeight,txt:m.innerText.slice(0,600)}})()');
   await shot('04-report-early-exit-1280');
   await viewport(1440,900);await sleep(600);await shot('05-report-early-exit-1440');await viewport(1280,720);
   /* path A: "Menu" (#rnew) → title screen. A player scrolls the report with the mouse wheel until the button is visible (BIO-10 records that this is needed) */
