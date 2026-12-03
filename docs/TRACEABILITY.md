@@ -66,7 +66,9 @@ Modules m1–m5 = `PG_MODS` (`sim/progress.js`), missions in `MIS`. Stage → im
 ## 4. Equipment-centric preparation (OWN; ARCH §2–§4, §6)
 Current code organises phase A **by check category across all Anlagen** (`sim/steps.js` A2/A3/A5, `sim/field.js` `FTASK.A2/A3/A5`);
 the real-input bot log confirms a floor-by-floor walk per category (`LOG:bot-m1-L0.log`, A2: HY1 floor 2 → F0 floor 1 → … R3 floor 2 → N1 floor 1).
-`sim/plant.js` has **not landed** (branch `worktree-agent-ac3eff84c8aa19f93` has no commits beyond `8e7f347` at the time of writing).
+`sim/plant.js` has **not landed** (branch `worktree-agent-ac3eff84c8aa19f93` has no commits beyond `8e7f347` at the time of writing; an uncommitted
+work-in-progress file implements EQ-01, EQ-05, EQ-10–EQ-12 and VA-02–VA-04 in code — reviewed in `docs/SOURCES.md` §7 — but nothing is merged or tested on the base branch,
+so these rows stay **Blocked** until it lands with its Node test).
 
 | ID | Requirement | Source | Current implementation | Verification | Status |
 |---|---|---|---|---|---|

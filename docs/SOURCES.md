@@ -171,8 +171,36 @@ Pending — for the director / owning agent (not trivially safe, shared file, or
 | P-13 | `sim/training.js` `TR_LESSONS` | 8 onboarding lessons unreachable since `trMenu=pgScreen` (`sim/deviation.js:36`) | re-use as onboarding content in the Academy or delete | journey gap |
 
 ## 7. Review of `sim/plant.js` check templates and `v2` assumptions
-Pending: at the time of writing neither `worktree-agent-ac3eff84c8aa19f93` (plant.js) nor `worktree-agent-afebecb917a6008a8` (crew.js) had commits or files
-beyond `8e7f347`. Review criteria to apply when they land: every template item maps to a Q7 clause or is labelled (5); v2 set per G-2;
-validity per G-3; readiness/commission gate per G-4; `sig2.by !== sig1.by` per G-5 with a Node test; inspected-before-sign per G-6;
-reject → blocked → correct → re-verify per G-7; verifier qualification per G-8; status check wording per G-9; no "elektronische Unterschrift" (§4);
-colleague radio lines in Swiss Standard German (no ß), referencing real records, no invented regulatory claims.
+Reviewed: **uncommitted work-in-progress** copy of `sim/plant.js` in worktree `agent-ac3eff84c8aa19f93` (330 lines, file time 2026-12-03 16:00;
+no commit on its branch yet). Findings are **by reading the code, not by running it**; production-core should confirm each with a Node test.
+`sim/crew.js` (worktree `agent-afebecb917a6008a8`) did not exist yet → colleague-line review pending.
+
+Conforms to §5 (keep):
+- Header labels the Visum as simulated, "keine elektronische Unterschrift nach 21 CFR Part 11 / EU GMP Annex 11" (§4 ✓).
+- Calibration items are worded as **status** checks ("Kalibrierstatus … prüfen (Plakette)") — G-9 ✓.
+- Cleaning validity is compared with a scenario date that advances with simulation time (`plDay`), so expiry can happen during the shift — G-3 ✓.
+- `eqInspect`/`eqVerify` refuse the performer as verifier ("Die eigene Aufzeichnung prüft man nicht selbst"), refuse a Visum until every recorded item
+  has been inspected (blind attempts counted and audited), require explicit confirm/reject, record discrepancies recorded-vs-observed — G-5, G-6 ✓.
+- Rejection → status `rejected`, correction by the original operator creates a new record with `corrects` and supersedes the old one (append-only) — G-7, G-19 ✓.
+- `eqSign1` lets an operator sign only the items they performed (attributable, Q7 6.14) ✓.
+- Inbetriebnahme sets the tag only when `ready`, with the blocker shown — G-4, Q7 8.16 ✓.
+- Equivalence is data (`cls` + template + parameter set); F0/F1 share `filt-std` but have different parameter sets, HY1 has the extra `hydro` template — G-11 ✓.
+- `hydro` is `assess:true` (never delegated) — G-13 ✓.
+- `FTASK.A2` texts are now built lazily (`get it()`), which removes the Italian-in-HUD defect P-6 for row A2 (other `FTASK` rows still affected).
+
+Findings for production-core:
+| ID | Finding | Basis | Proposed change | Class |
+|---|---|---|---|---|
+| PL-1 | `opInfo` gives **any unknown operator id** the qualification `verify` (e.g. previous-shift verifier `OP5` in `plantPrevShift`). A verifier must be qualified. | Q7 3.10, 3.12; G-8 | unknown ids get `quals:[]`; add OP5 to `OPS` explicitly if the previous shift needs a verifier | (2) |
+| PL-2 | The player always holds **all** qualifications (`PL_ALLQ`, incl. `prep-hydro` and `verify`) from the first minute, so a trainee gives second Visa on colleagues' records before passing any module. | Q7 3.10/3.12; owner: competency-based distribution | tie the player's `verify`/`prep-*` to the progression state (`pgState` = Bestanden) or label the player's Visum "unter Aufsicht (Training)" in Academy modes | (5)+(7) |
+| PL-3 | `plRefresh` runs for every Anlage every tick, also when it is **in use** or **ZU REINIGEN**: (a) if cleaning validity passes while the Anlage is in use, the clean item reopens, the record is detached and a repeat `prep` task is created; (b) at J5 the tag change to `D` changes the clean item's signature → repeat `prep` tasks for all used equipment at the end of the batch. Cleaning validity (clean-hold time) governs the time **until use starts**; after use the equipment needs cleaning, not a re-check. | Q7 5.21 ("cleaning … and its subsequent release for use", inspection "immediately before use"); (3) clean-hold practice | skip `plRefresh` (or only refresh safety items) while status is `in-use` or `to-clean`; add a Node test that J5 creates no `prep` tasks | (2)+(3) |
+| PL-4 | **All** templates have `v2:true` (comment: "angelehnt an ICH Q7 §6.52"). Defensible but stricter than Q7 for identification/area-only templates (S1, T1, Z1, F0/F1). | G-2 | keep as simulation assumption; cite Q7 6.52 **and 8.13** (other critical activities) in the comment; SME may reduce | (5)+(7) |
+| PL-5 | Calibration items for HY1/R2/R3 temperature probes and D1 load cells have hard-coded evidence ("gültig bis 31.03.2027") and can never fail; only R1, WB1, N1, HY1 analysers are linked to `INSP['cal:*']`. | teaching value | fine for v1; list in the manual's assumptions | (5) |
+| PL-6 | An expired calibration found during preparation blocks the Anlage until E&I recalibrates, but no **impact assessment since the last successful calibration** follows. | Q7 5.35; G-10 | same as P-4: report/deviation question when an instrument was used while out of calibration | (2) |
+| PL-7 | Terminology: "Inbetriebnahme" and status "IN BETRIEB". In German GMP usage *Inbetriebnahme* also means *commissioning* (C&Q of new equipment) and *in Betrieb* means *running*; ARCH §3 itself says "IN GEBRAUCH". The owner uses "Inbetriebnahme" (keep it as customer term, class 4), but the **status tag** should read **IN GEBRAUCH** (Q7 8.16 "processing status"). | Q7 8.16; owner term | tag text "IN GEBRAUCH" (also in existing i18n for `IN USO`); define "Inbetriebnahme (für Charge SIM-0001)" once in the glossary/manual | (4) |
+| PL-8 | Message "Selbstfreigabe verweigert" for a self-verification attempt: *Freigabe* in GMP German means release (QA/FvP). | Q7 2.14, 2.22; AMBV Art. 7 | "Eigene Aufzeichnung: Zweitkontrolle durch eine andere Person nötig" / audit text "Selbstkontrolle als Zweitkontrolle abgelehnt" | terminology |
+| PL-9 | Line clearance item (`area`) is per Anlage and labelled "Line Clearance" | G-14 | fine; it is industry practice (3), not a Q7 term — do not cite Q7 for it | (3) |
+| PL-10 | NPC verifiers (`plFallback`) always judge truthfully and never miss a defect. | — | acceptable (5); state it in the manual so trainees do not learn that a colleague's Visum guarantees correctness | (5) |
+
+Still to review when available: `sim/crew.js` colleague lines (Swiss Standard German, no ß, reference real record/task ids, no invented regulatory
+claims, no "elektronische Unterschrift"/"Freigabe" for a Visum).
