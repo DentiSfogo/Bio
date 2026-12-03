@@ -35,4 +35,36 @@ function sfx(k){if(!SFX.ctx||!SFX.on)return;const now=performance.now();if(SFX.l
  else if(k==='alarm'){tone(780,.18,'triangle',.13);tone(780,.18,'triangle',.13,null,.34);tone(780,.18,'triangle',.13,null,.68)}
  else if(k==='dev')tone(430,.22,'sine',.07);else if(k==='radio'){noise(.15,2100,.09,2);noise(.06,3200,.04,3)}
  else if(k==='lift'){tone(48,1.5,'triangle',.10,62);noise(1.4,160,.06,.8)}}
-if(typeof module!=='undefined')module.exports={sfxMachine,sfxClamp};
+/* ================= MIXER: pure logic (no Web Audio here, so it can be tested in Node) =================
+   The Web Audio graph that uses these functions is in sounds.js (spatial sources, ambience zones, ducking, sliders)
+   and voices.js (voice lines). Everything below is an approximation chosen to sound plausible; it is NOT an acoustic
+   simulation of any real building and has not been calibrated against measurements. */
+const MXD={ref:2,roll:1.15,floor:4.5};
+/* distance gain: identical to the Web Audio PannerNode 'inverse' model that the sources use */
+const mxDist=(d,ref=MXD.ref,roll=MXD.roll)=>{d=Math.max(Number(d)||0,ref);return ref/(ref+roll*(d-ref))};
+const mxDist3=(a,b)=>Math.hypot(a.x-b.x,((a.fl||0)-(b.fl||0))*MXD.floor,(a.z||0)-(b.z||0));
+/* ambience per area: v = ventilation level in the hall tone, r = room tone, lp = low-pass of the room tone (Hz).
+   The control room (sala) is the quietest, the production hall the loudest; upper floors count as the hall. */
+const MXZ={prod:{v:.34,r:0,lp:16000},corr:{v:.12,r:.07,lp:5200},sala:{v:.02,r:.05,lp:2400},spog:{v:.03,r:.08,lp:3800},lab:{v:.04,r:.10,lp:4200},mag:{v:.06,r:.07,lp:4200}};
+const mxZone=(room,fl)=>MXZ[fl>0?'prod':room]||MXZ.corr;
+/* walls and floors between a source and the listener: gain factor and low-pass cut-off (Hz) */
+function mxOcc(sRoom,sFl,lRoom,lFl){const fl=Math.abs((sFl||0)-(lFl||0));let g=1,lp=18000;
+ if(fl){g*=Math.pow(.2,fl);lp=Math.min(lp,fl>1?420:650)}
+ const sr=sFl>0?'prod':sRoom,lr=lFl>0?'prod':lRoom;
+ if(sr!==lr){const hall=sr==='prod'||lr==='prod',open=hall&&(sr==='corr'||lr==='corr');g*=open?.55:hall?.32:.4;lp=Math.min(lp,open?2600:1500)}
+ return {g,lp}}
+/* voice over everything else: duck effects and ambience while a voice line plays */
+const mxDuck=(on,reduced)=>on?{sfx:reduced?.45:.6,amb:reduced?.3:.42}:{sfx:1,amb:1};
+/* user mix: sliders 0..1.5 and the reduced-intensity switch (lower peaks, calmer machinery) */
+const MXS0={sfx:1,amb:1,voice:1,reduced:false};
+function mxClean(o){const r=Object.assign({},MXS0);if(o&&typeof o==='object'){for(const k of['sfx','amb','voice']){const v=Number(o[k]);if(isFinite(v))r[k]=Math.max(0,Math.min(1.5,v))}r.reduced=o.reduced===true}return r}
+const mxPack=s=>JSON.stringify(mxClean(s));
+const mxUnpack=str=>{try{return mxClean(JSON.parse(str))}catch(e){return mxClean(null)}};
+const mxScale=s=>({sfx:s.sfx*(s.reduced?.7:1),amb:s.amb*(s.reduced?.5:1),voice:s.voice,alarm:s.reduced?.55:1,step:s.reduced?.75:1});
+/* voice lines: a recording is found by a hash of the German text about to be spoken (codes of colleague lines are their own) */
+const vxNorm=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
+const vxStrip=s=>vxNorm(s).replace(/^[A-Z]{1,4}\d+ · /,'');
+function vxCode(text){const s=vxStrip(text);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return 'v'+(h>>>0).toString(16).padStart(8,'0')}
+/* user upload (blob URL) beats the built-in clip; null if there is none */
+const vxLookup=(code,rec,assets)=>(rec&&rec[code])||(assets&&assets['voice_'+code])||null;
+if(typeof module!=='undefined')module.exports={sfxMachine,sfxClamp,MXD,mxDist,mxDist3,MXZ,mxZone,mxOcc,mxDuck,MXS0,mxClean,mxPack,mxUnpack,mxScale,vxNorm,vxStrip,vxCode,vxLookup};

@@ -31,3 +31,9 @@ di Kenney su opengameart.org). Titolo, autore, pagina di origine, lavorazione e 
 Alcune registrazioni sono controfigure dichiarate, non l'apparecchio vero: l'agitatore è un'impastatrice da cucina,
 la centrifuga un ventilatore industriale, la pinza di terra un moschettone, il fusto un bidone d'olio vuoto, il carrello
 un carrello d'ospedale. Nessuna è stata registrata in un impianto farmaceutico.
+
+## Voci (sintesi vocale)
+
+I 146 file in `assets/voice/` sono **voce di sintesi (TTS)**, non registrazioni: tedesco standard generato con Piper (build machine only, GPL-3.0) e il modello
+`de_DE-thorsten-medium` (dataset Thorsten-Voice, **CC0 1.0**; base `rdh`, CC0 1.0). Totale 2,6 MB. Origine, licenza, controlli e limiti: `assets/voice/LICENSES.md`
+e `assets/voice/manifest.json`. Non sono mai presentate come registrazioni di persone vere.

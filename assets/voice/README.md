@@ -1,9 +1,12 @@
 # Voci dei colleghi (svizzero tedesco)
 
-Questa cartella è vuota di proposito: non esistono raccolte scaricabili di frasi in svizzero tedesco con una
-licenza che permetta di ridistribuirle (cercato su Wikimedia Commons / Lingua Libre, Freesound, Hugging Face;
-i corpora di ricerca come SwissDial o ArchiMob non hanno licenza chiara o sono solo non commerciali, e gli
-spezzoni di TV e cabaret sono protetti).
+Questa cartella contiene **voci di sintesi (TTS)**, non registrazioni di persone: 146 frasi in tedesco standard generate con
+Piper e il modello Thorsten-Voice (CC0), per Alex, i colleghi via radio e l'altoparlante di reparto. Licenza, origine e limiti:
+`LICENSES.md`; elenco, lunghezze e controlli: `manifest.json`; rigenerazione: `node tools/voice/gen.js`.
+Il dialetto svizzero tedesco non è sintetizzato: il testo dialettale compare solo come sottotitolo, la voce dice la frase in
+tedesco standard. Non esistono raccolte scaricabili di frasi in svizzero tedesco con una licenza che permetta di ridistribuirle
+(cercato su Wikimedia Commons / Lingua Libre, Freesound, Hugging Face; SwissDial e ArchiMob non hanno licenza chiara o sono
+solo non commerciali, e gli spezzoni di TV e cabaret sono protetti): per voci vere vanno fatte registrazioni con colleghi veri.
 
 Le battute qui sotto sono scritte per il simulatore. Per sentirle con voci vere:
 
@@ -12,7 +15,7 @@ Le battute qui sotto sono scritte per il simulatore. Per sentirle con voci vere:
 3. o lo carichi dal gioco (Menu → Battute dei colleghi → Carica registrazioni: resta nel browser),
    oppure lo metti in questa cartella e rifai `node build.js`: finisce dentro `index.html`.
 
-Senza registrazione il gioco usa la voce di sintesi tedesca del dispositivo, se c'è (meglio una voce de-CH).
+Una registrazione caricata o messa in questa cartella con il nome del codice ha la precedenza sulla voce di sintesi incorporata; se non c'è nessuna delle due il gioco usa la voce tedesca del dispositivo, se c'è.
 Il dialetto è un misto zurighese/bernese scritto a orecchio: chi lo parla è libero di dirlo a modo suo.
 
 | Codice | Quando | Battuta | Italiano |
