@@ -178,7 +178,22 @@ const ST=[
 ST.forEach(s=>{s.done=false;s.op1=false;s.ck=(s.chk||[]).map(()=>false);s.ht=0;s.ipcS=null});
 function reqOK(s){return (s.req||[]).every(r=>r[1]())}
 function stepReady(s){return reqOK(s)&&s.ck.every(Boolean)&&(!s.hold||s.ht>=s.hold.min)&&(!s.ipc||(s.ipcS&&s.ipcS.res&&s.ipcS.res.ok))&&(typeof fieldBlock!=='function'||!fieldBlock(s))}
-function stepsTick(dt){const s=ST[SIM.stepI];if(!s||SIM.ended)return;if(typeof fieldChecks==='function')fieldChecks(s);{const e=E[s.eq];if(e&&e.type==='reac'&&tot(e.m)>1){const r=F.rng[s.id]||(F.rng[s.id]={a:e.Ti,b:e.Ti});r.a=Math.min(r.a,e.Ti);r.b=Math.max(r.b,e.Ti)}}if(s.hold&&s.hold.c()&&reqOK(s))s.ht=Math.min(s.hold.min,s.ht+dt);
+/* ---- avanzamento rapido: solo se la riga aspetta davvero il tempo di processo ----
+   FFWPROC: per riga, quali requisiti si avverano da soli con il tempo (atmosfera, temperatura, vuoto, filtrazione).
+   Gli altri requisiti (agitatore, valvole, cariche, pesate) richiedono un gesto del giocatore. */
+const FFWPROC={IDR1:[0],IDR6:[0,1],IDR7:[2],IDR10:[1,2],IDR11:[0,1,3],C1:[1],D1:[0],D2:[0],E1:[0],F1:[0,1],G1:[0,1],G3:[0],H1:[0],H3:[1],H7:[0],I1:[0],I2:[1],I4:[0,1],I6:[0]};
+const FFWHOLD={IDR8:1,C3:1,C5:1,D4:1,D6:1,E5:1,E7:1,G4:1};
+function ffwSig(s){const e=E[s.eq];let g=Math.round(s.ht*100)+'|'+(s.ipcS&&!s.ipcS.res?Math.round(s.ipcS.left):'');if(e)for(const k in e){const v=e[k];if(typeof v==='number')g+='|'+Math.round(v*1000)}if(e&&e.m)g+='|'+Math.round(tot(e.m)*100);return g}
+function ffwWait(s){if(!s||s.done||SIM.ended)return false;if(typeof fieldBlock==='function'&&fieldBlock(s))return false;
+ if(s.ipc){if(!s.ipcS)return false;if(!s.ipcS.res)return true;if(!s.ipcS.res.ok)return false}
+ const need=[];(s.req||[]).forEach((r,i)=>{if(!r[1]())need.push(i)});const holdOpen=!!s.hold&&s.ht<s.hold.min;
+ if(!need.length&&!holdOpen)return false;
+ if(need.some(i=>!(FFWPROC[s.id]||[]).includes(i)))return false;
+ if(holdOpen&&!need.length&&!s.hold.c()&&!FFWHOLD[s.id])return false;
+ return SIM.t-(s._sgT==null?-1e9:s._sgT)<5}
+/* avanza al massimo max minuti simulati, fermandosi appena serve un gesto, scatta un allarme o la riga è pronta */
+function ffwRun(s,max){let n=0;while(n<max&&SIM.ffw&&ffwWait(s)){advance(1);n++}if(!ffwWait(s))SIM.ffw=false;return n}
+function stepsTick(dt){const s=ST[SIM.stepI];if(!s||SIM.ended)return;{const g=ffwSig(s);if(g!==s._sg){s._sg=g;s._sgT=SIM.t}}if(typeof fieldChecks==='function')fieldChecks(s);{const e=E[s.eq];if(e&&e.type==='reac'&&tot(e.m)>1){const r=F.rng[s.id]||(F.rng[s.id]={a:e.Ti,b:e.Ti});r.a=Math.min(r.a,e.Ti);r.b=Math.max(r.b,e.Ti)}}if(s.hold&&s.hold.c()&&reqOK(s))s.ht=Math.min(s.hold.min,s.ht+dt);
  if(s.ipc&&s.ipcS&&!s.ipcS.res){s.ipcS.left-=dt;if(s.ipcS.left<=0){s.ipcS.res=s.ipcS.snap;log(s.ipcS.res.ok?'info':'warn',`${s.id} ${s.ipc.n}: ${s.ipcS.res.txt} → ${s.ipcS.res.ok?'conforme':'NON conforme'}`)}}}
 function takeSample(){const s=ST[SIM.stepI];if(!s.ipc)return;if(s.ipcS&&!s.ipcS.res)return ilk('campione già in laboratorio');s.ipcS={left:s.ipc.d,res:null,snap:s.ipc.f()};log('info',`${s.id}: campione prelevato (${s.ipc.n}), risultato tra ${s.ipc.d} min`)}
 function sign(role){const s=ST[SIM.stepI];if(!s||!['op','ver'].includes(role))return ilk('firma non valida');if(role==='ver'&&(!s.ver||!s.op1||String(s.opBy||F.sig.op).toUpperCase()===String(s.verBy||F.sig.ver).toUpperCase()))return ilk('verifica indipendente richiesta');if(typeof fieldBlock==='function'){const fb=fieldBlock(s);if(fb)return ilk(fb)}if(!stepReady(s))return ilk('la riga non è completa');if(s.ent&&s.entV==null)return ilk('registrare prima il valore richiesto nel batch record');if(role==='op'){s.op1=true;if(!s.ver)finishStep(s)}else if(s.op1)finishStep(s)}

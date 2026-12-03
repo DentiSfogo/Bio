@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),os=require('os'),D=path.join(__dirna
 const rd=f=>fs.readFileSync(path.join(D,f),'utf8');
 const stub=`const $=()=>({classList:{contains:()=>true}});let selEq='HY1',MODE='guided';const HINT={};function audit(u,a,r,d){F.audit.push({t:SIM.t,user:u,act:a,ref:r,det:d||''})}function contDescr(){return ''}`;
 const code=rd('i18n.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+rd('events.js')+rd('inspector.js')+
- ';const X={};"E,ACT,ST,SIM,F,W,CHD,FLD,ISP,INSP,advance,sign,stepReady,tot,fieldStart,fieldTasks,fieldBlock,judge,lotPick,weighDone,labelDone,labelFixable,deliver,chargeAt,gndSet,guideState,ispTick,ispAnswer,VCHK,PPE,ppeHas".split(",").forEach(n=>{try{X[n]=eval(n)}catch(e){}});module.exports=X';
+ ';const X={};"E,ACT,ST,SIM,F,W,CHD,FLD,ISP,INSP,advance,sign,stepReady,tot,fieldStart,fieldTasks,fieldBlock,judge,lotPick,weighDone,labelDone,labelFixable,deliver,chargeAt,gndSet,guideState,ispTick,ffwWait,ffwRun,takeSample,ispAnswer,VCHK,PPE,ppeHas".split(",").forEach(n=>{try{X[n]=eval(n)}catch(e){}});module.exports=X';
 const tmp=path.join(os.tmpdir(),'pharmasim-softlocks-'+process.pid+'.js');
 function load(){fs.writeFileSync(tmp,code);delete require.cache[tmp];const S=require(tmp);fs.unlinkSync(tmp);return S}
 let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('ok  ',m)};
@@ -30,5 +30,19 @@ let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('
  ok(run('sneak')==='off','ispettore in stato sneak dopo il ricaricamento: esce e il report non resta bloccato');
  ok(run('ask')==='off','domanda senza testo: l’ispettore prosegue e se ne va');
  ok(run('inesistente')==='off','stato sconosciuto: l’ispettore se ne va comunque');}
+
+/* 3. avanzamento rapido: solo se la riga aspetta il tempo di processo, e si ferma da solo */
+{const S=load(),{ST,SIM,E}=S;S.fieldStart();const go=id=>{SIM.stepI=ST.findIndex(x=>x.id===id);return ST[SIM.stepI]};
+ let s=go('IDR1');S.advance(6);
+ ok(typeof S.ffwWait==='function'&&!S.ffwWait(s),'IDR1 senza inertizzazione avviata: manca un’azione, niente avanzamento rapido');
+ const m0=SIM.t;SIM.ffw=true;S.ffwRun(s,60);ok(SIM.t-m0<=1&&!SIM.ffw,'avanzamento rapido senza azione: si ferma subito, non corre per ore');
+ S.ACT.inert('HY1');S.advance(2);ok(S.ffwWait(s),'inertizzazione in corso: la riga aspetta il processo, avanzamento rapido offerto');
+ SIM.ffw=true;S.ffwRun(s,600);ok(E.HY1.O2<=1&&!S.ffwWait(s)&&!SIM.ffw,'si ferma da solo quando la condizione di processo è raggiunta');
+ /* campione IPC: senza prelievo è un’azione del giocatore; in laboratorio è tempo */
+ s=go('IDR9');ok(!S.ffwWait(s),'IDR9: campione non ancora prelevato, avanzamento rapido non offerto');
+ S.FLD.smp.push({step:'IDR9',lab:true,st:'lab'});s.ipcS={left:30,res:null,snap:{ok:true,txt:'x'}};ok(S.ffwWait(s),'campione in laboratorio: si attende il tempo');
+ s.ipcS={left:0,res:{ok:true,txt:'x'},snap:null};ok(!S.ffwWait(s),'risultato arrivato: non si attende più');
+ /* un’operazione sul posto mancante blocca l’offerta anche con un hold in corso */
+ s=go('B3');ok(!S.ffwWait(s),'B3: la pesata è un’azione, niente avanzamento rapido');}
 
 console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);

@@ -232,7 +232,7 @@ function gmBoot(){$('#shift-radio').onclick=()=>{if(!gmBlocked())shiftInbox()};$
  window.SIMDBG={trGate,trProfile,trAssess,E,ST,SIM,ACT,F,W,CHD,FAULT,ALM,FLD,DV,ISP,EVS,PL,GM,HS,HSI,NPC,advance,sign,stepReady,quality,QSPEC,gmStart,gmUse,teleport,autoRun,fieldTasks,guideState};
  let last=performance.now(),acc=0,sacc=0;function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const run=GM.started&&!GM.over&&$('#modal').hidden;
   if(run&&!SIM.paused&&!SIM.ended){advance(dt*SIM.speed);const s=ST[SIM.stepI];if(s)F.stats.real[s.ph]=(F.stats.real[s.ph]||0)+dt;
-   if(SIM.ffw&&s){let n=0;while(n<60&&SIM.ffw&&!stepReady(s)){advance(1);n++}if(stepReady(s))SIM.ffw=false}}
+   if(SIM.ffw&&s){ffwRun(s,60);if(ISP.st!=='off')SIM.ffw=false}}
   if(run){fieldTick(0,dt);ispTick(dt);if(ISP.st==='ask'&&ISP.q&&!gmBlocked())cardIspQ();if((SIM.stepI>=GM.end||SIM.ended)&&ISP.st==='off'){gmReport()}}
   if(W3.spin&&!GM.started&&cam){const a=now/14000;cam.position.set(Math.sin(a)*30+2,15,Math.cos(a)*18+30);ctl.target.set(-.5,6.5,0)}else if(W3.spin&&GM.started){W3.spin=false;setView('fp')}
   recTrend();if(ok3d)render3D(dt);sfxSync();acc+=dt;sacc+=dt;if(acc>.25){acc=0;if(GM.started){updateUI();hudTick();shiftHud();gmGuideWay();if(!$('#brdoc').hidden&&SIM.stepI!==window._bri){window._bri=SIM.stepI;renderDoc()}if(tab==='chem'&&$('#app').classList.contains('dcs-on'))renderChem()}}
