@@ -6,7 +6,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),root=path.resolve(__dirname,'..
 const VK={Tab:9,Enter:13,Escape:27,Space:32,KeyE:69,KeyH:72,KeyM:77,KeyT:84,KeyW:87,KeyA:65,KeyS:83,KeyD:68,ShiftLeft:16,ArrowUp:38,ArrowDown:40,ArrowLeft:37,ArrowRight:39};
 async function open(o={}){const chrome=[process.env.CHROME_BIN,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium','/usr/bin/chromium-browser'].filter(Boolean).find(p=>fs.existsSync(p));assert.ok(chrome,'Chrome or Chromium required');assert.equal(typeof WebSocket,'function','Node 22+ required');
  const out=o.out||path.join(root,'visual-audit');fs.mkdirSync(out,{recursive:true});const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bio-e2e-'));
- const server=http.createServer((req,res)=>{if(req.url.split('?')[0]==='/index.html'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(path.join(root,o.file||'index.html')))}else{res.statusCode=404;res.end()}});await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const MIME={'.mp3':'audio/mpeg','.ogg':'audio/ogg','.glb':'model/gltf-binary','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.json':'application/json'};
+ /* the page plus the asset files it loads lazily (assets/..., e.g. voice clips of the online build); nothing outside assets/ */
+ const server=http.createServer((req,res)=>{const u=decodeURIComponent(req.url.split('?')[0]);if(u==='/index.html'){res.setHeader('Content-Type','text/html; charset=utf-8');res.end(fs.readFileSync(path.join(root,o.file||'index.html')));return}
+  const f=path.join(root,u);if(u.startsWith('/assets/')&&f.startsWith(path.join(root,'assets')+path.sep)&&fs.existsSync(f)&&fs.statSync(f).isFile()){res.setHeader('Content-Type',MIME[path.extname(f)]||'application/octet-stream');res.end(fs.readFileSync(f));return}
+  res.statusCode=404;res.end()});await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const url='http://127.0.0.1:'+server.address().port+'/index.html';
  const child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-first-run','--autoplay-policy=no-user-gesture-required','--mute-audio','--remote-debugging-port=0','--user-data-dir='+tmp,'about:blank'],{stdio:'ignore'});
  let seq=0;const pending=new Map(),errors=[],external=[],passed=[],failed=[];

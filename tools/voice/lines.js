@@ -25,7 +25,7 @@ const tts=text=>{let s=norm(text);
   .replace(/(\d) ?°C/g,'$1 Grad Celsius').replace(/°C/g,'Grad Celsius')
   .replace(/(\d)\s?[–]\s?(\d)/g,'$1 bis $2')
   .replace(/(\d) ?kg\b/g,'$1 Kilogramm').replace(/(\d) ?min\b/g,'$1 Minuten')
-  .replace(/\b1 ?h\b/g,'1 Stunde').replace(/(\d) ?h\b/g,'$1 Stunden')
+  .replace(/\b1 ?h(?![\wäöüÄÖÜß])/g,'1 Stunde').replace(/(\d) ?h(?![\wäöüÄÖÜß])/g,'$1 Stunden')
   .replace(/\bbarg\b/g,'bar Überdruck').replace(/\brpm\b/g,'Umdrehungen pro Minute')
   .replace(/×/g,' mal ').replace(/→/g,' nach ').replace(/(\d) ?%/g,'$1 Prozent')
   .replace(/\b([A-Z]{1,3})-(\d\d)(\d\d)\b/g,'$1 $2 $3')

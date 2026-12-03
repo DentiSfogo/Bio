@@ -4,30 +4,36 @@
    3 order vs batch record check teaches line by line (teach.js) before the decision;
    4 first Visum: the personal code is visible while it is chosen, can be hidden/shown, and signing works.
    flock /home/bio-dev/bio-release/browser.lock node sim/test/e2e/route-v3.js [WxH] */
+/* (the silent audio unlock, a volume-0 blank utterance on the first gesture, is not speech and is not counted) */
 const {open}=require('./harness');
 const [W,H]=(process.argv.find(a=>/^\d+x\d+$/.test(a))||'1280x800').split('x').map(Number);
 (async()=>{const h=await open(),{cdp,js,wait,sleep,tap,key,check,shot}=h;
 try{await h.viewport(W,H);
  await cdp('Page.enable');await cdp('Page.addScriptToEvaluateOnNewDocument',{source:`window.__spy={tts:[],src:[]};
-  try{const s0=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{__spy.tts.push(u.text);return s0(u)}}catch(e){}
-  addEventListener('bio:talk',e=>{const d=e.detail;if(d.phase!=='start')return;let k='?';try{const s=vxSrc(d.code);k=!s?'none':s===ASSET['voice_el_'+d.code]?'el':s===ASSET['voice_'+d.code]?'PIPER':'upload'}catch(_){}__spy.src.push({code:d.code,chan:d.chan,speaker:d.speaker,k})});`});
+  try{const s0=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{if(String(u.text||'').trim()&&u.volume!==0)__spy.tts.push(u.text);return s0(u)}}catch(e){}
+  addEventListener('bio:talk',e=>{const d=e.detail;if(d.phase!=='start')return;let k='?';try{const s=vxSrc(d.code);const A=window.__BA||{};k=!s?'none':s===A['voice_el_'+d.code]?'el':s===A['voice_'+d.code]?'PIPER':'upload'}catch(_){}__spy.src.push({code:d.code,chan:d.chan,speaker:d.speaker,k})});`});
  await h.load(true);
- await check('build carries no Piper clips',"!Object.keys(ASSET).some(k=>/^voice_(?!el_|meta|el$)/.test(k))");
+ await check('build carries no Piper clips',"!!window.__BA&&Object.keys(window.__BA).length>50&&!Object.keys(window.__BA).some(k=>/^voice_(?!el_|meta|el$)/.test(k))");
  await tap('#gt-go');await wait(()=>js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'mission started',300000);
  await check('Alex speaks with the female cast clip (ElevenLabs, Lea Brandt), no device TTS',async()=>{await wait(()=>js('__spy.src.some(x=>x.chan==="alex"||x.speaker==="alex"||x.speaker==="trainer")'),'Alex voice',90000);
   const s=await js('JSON.stringify(__spy)');console.log('   voice',s.slice(0,300));const o=JSON.parse(s),a=o.src.filter(x=>x.chan==="alex"||x.speaker==="alex"||x.speaker==="trainer");
-  const meta=await js('JSON.parse(ASSET.voice_el_meta)');return a.length&&a.every(x=>x.k==='el'&&meta[x.code]&&meta[x.code][2]==='alex')&&o.tts.length===0&&!o.src.some(x=>x.k==='PIPER')});
+  const meta=await js('JSON.parse(window.__BA.voice_el_meta)');return a.length&&a.every(x=>x.k==='el'&&meta[x.code]&&meta[x.code][2]==='alex')&&o.tts.length===0&&!o.src.some(x=>x.k==='PIPER')});
  await check('colleagues certified the plant before the shift; learner keeps WB1, R1, HY1 (R2/R3 colleagues live)',async()=>{const r=await js('JSON.stringify(plantRow().map(x=>[x.id,x.status,x.done&&x.done.by,x.ver&&x.ver.by]))');console.log('   plant',r);
   const R=JSON.parse(r),pre=R.filter(x=>x[1]==='in-use'&&x[2]&&x[2]!=='OP1');return ['WB1','R1','HY1','R2','R3'].every(id=>!pre.some(x=>x[0]===id))&&pre.length>=5&&pre.every(x=>x[3]&&x[3]!==x[2])});
  await shot('v3-01-start');
  /* order vs batch record, line by line */
- await key('Tab');await wait(()=>js('document.querySelector("#app").classList.contains("tab-on")'),'tablet',30000);await sleep(700);
+ await key('Tab');await wait(()=>js('document.querySelector("#app").classList.contains("tab-on")'),'tablet',30000);/* the tablet slides in; tap the «Auftrag» app once it has arrived inside the viewport */
+ await wait(()=>js('(()=>{const b=document.querySelector(\'#ttabs [data-tt="ord"]\');if(!b)return false;const r=b.getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth})()'),'order app in view',30000);await sleep(300);
  await tap('#ttabs [data-tt="ord"]');await wait(()=>js('!!document.querySelector("#ux-doc")&&document.querySelector("#ux-doc").getBoundingClientRect().width>0'),'order tab',30000);
  await tap('#ux-doc');await wait(()=>js('!!document.querySelector("#card .tq-rows")'),'line-by-line card',30000);await sleep(600);
  await check('decision disabled before every line is rated',"[...document.querySelectorAll('#card .cft button[data-cb]')].every(b=>b.disabled)");
  await shot('v3-02-doc-lines');
- const n=await js('document.querySelectorAll("#card .tq-r").length'),bad=await js('JSON.stringify(INSP.doc.facts().map(f=>!!f[2]))'),B=JSON.parse(bad);
- for(let i=0;i<n;i++){await js(`document.querySelectorAll('#card .tq-r')[${i}].scrollIntoView({block:'center'});true`);await sleep(150);await tap(`#card .tq-r[data-i="${i}"] .tq-ch [data-tq="${B[i]?0:1}"]`);await sleep(200)}
+ /* each row pairs a field of the order with the batch record; the player answers «stimmt überein / weicht ab» from what is shown.
+    The test answers «stimmt» first and, where guided feedback marks it wrong, corrects it — as a learner would. */
+ const n=await js('document.querySelectorAll("#card .tq-r").length');let wrong=0;
+ for(let i=0;i<n;i++){await js(`document.querySelectorAll('#card .tq-r')[${i}].scrollIntoView({block:'center'});true`);await sleep(150);await tap(`#card .tq-r[data-i="${i}"] .tq-ch [data-tq="1"]`);await sleep(250);
+  if(await js(`document.querySelector('#card .tq-r[data-i="${i}"]').classList.contains('tq-bad')`)){wrong++;await tap(`#card .tq-r[data-i="${i}"] .tq-ch [data-tq="0"]`);await sleep(250)}}
+ console.log('   doc rows',n,'corrected after feedback',wrong);
  await check('every line rated right in guided mode',"document.querySelectorAll('#card .tq-r.tq-good').length===document.querySelectorAll('#card .tq-r').length");
  const ok=await js('INSP.doc.ok()');await tap(ok?'#card .cft .b.ok':'#card .cft .b.ko');await sleep(1200);
  await check('order check recorded with line evidence',"!!SIMDBG.FLD.judged.doc&&!!(SIMDBG.FLD.tq&&SIMDBG.FLD.tq.doc)");

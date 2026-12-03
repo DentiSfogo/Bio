@@ -185,7 +185,7 @@ function worldSync(dt){
   for(const s of[MFX.ST1,MFX.ST2])if(s)s.g.visible=Object.values(s.o).some(o=>o.visible);if(MFX.ST3)MFX.ST3.g.visible=MFX.ST3.o.seed.visible;
   if(MFX.drum)MFX.drum.visible=!!FLD.flags.drumAt;if(VIS.WB1&&VIS.WB1.bins)for(const k in VIS.WB1.bins)VIS.WB1.bins[k].visible=!!cartHas('pes',k)&&roomOf(PL)==='prod'&&Math.hypot(PL.x+13.5,PL.z-.5)<3}
  // faro
- const h=W3.way?HSI[W3.way]:null;P.beacon.visible=false;if(h){const q=hsPos(h);P.beacon.children[0].visible=false;P.beacon.visible=VIEW==='fp'&&Math.hypot(q.x-PL.x,q.z-PL.z)>4&&!(document.getElementById('card')&&!document.getElementById('card').hidden);P.beacon.position.set(q.x,FLY[h.fl],q.z);P.bdia.position.y=q.y-FLY[h.fl]+.42+Math.sin(W3.t*3)*.06;P.bdia.rotation.y=W3.t*2}
+ const h=W3.way?HSI[W3.way]:null;P.beacon.visible=false;if(h){const q=hsPos(h);P.beacon.children[0].visible=false;P.beacon.visible=false;/* V3: spinning diamond retired; goal = floor ring + interaction prompt */P.beacon.position.set(q.x,FLY[h.fl],q.z);P.bdia.position.y=q.y-FLY[h.fl]+.42+Math.sin(W3.t*3)*.06;P.bdia.rotation.y=W3.t*2}
  // lampeggianti quando c'è un allarme non confermato
  const al=typeof pUnack==='function'&&(pUnack()>0||ALM.some(a=>!a.ack));P.beacM.emissive.setHex(al&&Math.floor(W3.t*2.5)%2?0xff3a00:0x000000);
  // montacarichi
@@ -298,8 +298,10 @@ function hsTick(){const el=$('#hsl');if(VIEW!=='fp'||PL.sg){W3.foc=null;$('#prom
   if(!near&&!isWay){if(m)m.style.display='none';continue}
   if(!m){m=h.el=document.createElement('button');m.className='hsm';m.innerHTML=`<i><svg viewBox="0 0 24 24">${ICON[h.ic]||ICON.eye}</svg></i><span></span>`;m.onclick=e=>{e.stopPropagation();if(W3.foc===h||hsReach(h))gmUse(h.id);else if(!hsGo(h))toast(t('Avvicinati per usarlo'))};if(typeof hxMarker==='function')hxMarker(h,m);el.appendChild(m)}
   p.set(q.x,q.y,q.z).project(cam);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1||!near){m.style.display='none';continue}
-  m.style.display='';m.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*hh}px) translate(-14px,-50%)`;const far=d>4.6;m.classList.toggle('far',far);m.classList.toggle('todo',!!todo[h.id]||isWay);m.classList.toggle('npc',!!h.npc);
-  if(!far){const sp=m.lastChild,tx=h.lbl();if(sp.textContent!==tx)sp.textContent=tx}
+  /* V3 contextual markers: task targets always; anything else only within reach range AND roughly where the player looks (no floating dots everywhere) */
+  const far=d>4.6,rel=!!todo[h.id]||isWay||W3.foc===h,va=d<.3?0:Math.acos(clamp((dx*fx+dz*fz)/d,-1,1)),show=rel||(!far&&va<.6);
+  m.style.display=show?'':'none';m.style.transform=`translate(${(p.x+1)/2*w}px,${(1-p.y)/2*hh}px) translate(-14px,-50%)`;m.classList.toggle('far',far);m.classList.toggle('todo',!!todo[h.id]||isWay);m.classList.toggle('npc',!!h.npc);
+  if(show&&!far){const sp=m.lastChild,tx=h.lbl();if(sp.textContent!==tx)sp.textContent=tx}
   if(hsReach(h)){const ang=d<.3?0:Math.acos(clamp((dx*fx+dz*fz)/d,-1,1)),sc=ang*2.2+d*.5-(todo[h.id]?.6:0);if(ang<1.05&&sc<bs){bs=sc;best=h}}}
  if(W3.foc&&W3.foc!==best&&W3.foc.el)W3.foc.el.classList.remove('foc');W3.foc=best;const pr=$('#prompt');
  if(best){best.el.classList.add('foc');const a=gmVerb(best.id);pr.hidden=false;const sig=best.id+a;if(pr.dataset.s!==sig){pr.dataset.s=sig;pr.innerHTML=`<kbd>E</kbd><span>${esc(a)}<small>${esc(best.lbl())}</small></span>`}}else pr.hidden=true}
@@ -352,3 +354,10 @@ function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;
    fpHintTick(rdt);const c=fpCamAim(rdt),bob=FPC.calm?0:Math.sin(PL.bob)*.018*Math.min(1,PL.mv/2);cam.rotation.order='YXZ';cam.position.set(PL.x,PL.y+PL.eye+bob,PL.z);cam.rotation.set(c.pt,c.ry,0)}}
  FLD.pos={x:PL.x,z:PL.z,fl:PL.fl};FLD.loc=roomOf(PL);npcTick(dt);worldSync(dt)}
 function worldPost(dt){if(!W3.ok)return;fpcTick();hsTick();wayTick();if(Math.floor(W3.t*8)!==W3.mt){W3.mt=Math.floor(W3.t*8);miniDraw();const l=FLD.loc,nm=l==='prod'?LOCN.prod[PL.fl]:LOCN[l];const el=$('#loc');if(el.dataset.s!==nm+LANG){el.dataset.s=nm+LANG;el.textContent=t(nm)}}}
+/* Audio contract (bio-audio): NPC footsteps 'anim:npcStep' {id,foot,x,y,z,surf} — stride-based contact (~0.65 m per step),
+   only within 12 m of the camera, at most one event per NPC per 250 ms; surf 'metal' on upper floors/platforms and stairs. */
+{const nt0=npcTick,SP={};npcTick=function(dt){const p0={};for(const id in NPC)p0[id]=[NPC[id].x,NPC[id].z];nt0(dt);if(!window.BIO||!BIO.emit||!cam)return;const now=performance.now();
+ for(const id in NPC){const n=NPC[id],a=p0[id];if(!a)continue;const d=Math.hypot(n.x-a[0],n.z-a[1]);const s=SP[id]||(SP[id]={acc:0,foot:'L',t:0});if(d>1||d<1e-4){if(d>1)s.acc=0;continue}
+  s.acc+=d;if(s.acc<.65)continue;s.acc-=.65;s.foot=s.foot==='L'?'R':'L';if(now-s.t<250||!n.vis)continue;const y=n.y||FLY[n.fl||0];
+  if(Math.hypot(n.x-cam.position.x,y-cam.position.y,n.z-cam.position.z)>12)continue;s.t=now;
+  try{BIO.emit('anim:npcStep',{id,foot:s.foot,x:+n.x.toFixed(2),y:+y.toFixed(2),z:+n.z.toFixed(2),surf:(n.fl||0)>0||Math.abs(y-FLY[n.fl||0])>.05?'metal':'concrete'})}catch(e){}}}}
