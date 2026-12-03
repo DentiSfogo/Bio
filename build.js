@@ -6,7 +6,7 @@
 const fs=require('fs'),path=require('path');
 const D=path.join(__dirname,'sim'),V=path.join(__dirname,'vendor');
 const MODS=[['I18N','i18n.js'],['I18N2','i18n2.js'],['ENGINE','engine.js'],['STEPS','steps.js'],['DCS','dcs.js'],['GUIDE','guide.js'],
- ['FIELD','field.js'],['EVENTS','events.js'],['INSPECTOR','inspector.js'],['MANUAL','manual.js'],
+ ['FIELD','field.js'],['PLANT','plant.js'],['EVENTS','events.js'],['INSPECTOR','inspector.js'],['MANUAL','manual.js'],
   ['UI','ui.js'],['GAME','game.js'],['SCENE','scene.js'],['WORLD','world.js'],['AUDIO','audio.js'],['TRAINING','training.js'],['SHIFT','shift.js'],['SAFETY','safety.js'],['GEAR','gear.js'],['FX','fx.js'],['CHARS','chars.js'],['DECOR','decor.js'],['VOICES','voices.js'],['ASMR','asmr.js'],['GTA','gta.js'],['NAV','nav.js'],['GFX','gfx.js'],['CORP','corp.js'],['HANDS','hands.js'],['HUD','hud.js'],['SOUNDS','sounds.js'],['PERF','perf.js'],['UX','ux.js'],['PROGRESS','progress.js'],['LESSON','lesson.js'],['DEVTRAIN','deviation.js'],['GTA_CSS','gta.css'],['ACADEMY_CSS','academy.css'],['UX_CSS','ux.css']];
 let h=fs.readFileSync(path.join(D,'shell.html'),'utf8');
 /* Build-Kennung: Commit, auf dem der Build beruht, und Zeitpunkt (sichtbar im Titelbildschirm, für Vorschau und Release) */
