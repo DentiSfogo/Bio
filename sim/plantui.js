@@ -76,7 +76,10 @@ function puBind(id){const me=plantMe(),re=()=>plantPanel(id);
  const vr=(res)=>{const v=eqView(id);if(!v.record)return;const D=Object.keys(PUI.disc).filter(k=>PUI.disc[k]).map(k=>({k,note:PUI.note}));const r=eqVerify(v.record.id,me,res,D);puMsg(r);if(r.ok){PUI.disc={};PUI.note=''}re()};
  if($('#pu-conf'))$('#pu-conf').onclick=()=>vr('confirmed');if($('#pu-rej'))$('#pu-rej').onclick=()=>vr('rejected')}
 /* offenes Panel folgt der Welt (Kollege bestätigt, Punkt läuft ab, man geht weg) */
-function puTick(){if(!PUI.id||$('#card').hidden||!$('#card .cbox.pu')){if($('#card').hidden||!$('#card .cbox.pu'))puReset();return}if(document.activeElement&&document.activeElement.id==='pu-note')return;const s=puSig(PUI.id);if(s!==PUI.sig)plantPanel(PUI.id)}
+/* Never replace the pressed button between pointerdown and click. */
+let puPointer=null,puRelease=0;
+if(typeof document!=='undefined'&&document.addEventListener){document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#card .cbox.pu')){clearTimeout(puRelease);puPointer=e.pointerId}},true);document.addEventListener('pointerup',e=>{if(puPointer===e.pointerId)puRelease=setTimeout(()=>{puPointer=null},80)},true);document.addEventListener('pointercancel',()=>{puPointer=null},true);window.addEventListener('blur',()=>{puPointer=null})}
+function puTick(){if(!PUI.id||$('#card').hidden||!$('#card .cbox.pu')){if($('#card').hidden||!$('#card .cbox.pu'))puReset();return}if(puPointer!==null||document.activeElement&&document.activeElement.id==='pu-note')return;const s=puSig(PUI.id);if(s!==PUI.sig)plantPanel(PUI.id)}
 
 /* ---------- Tablet: Reiter «Anlagen» (Ausrüstungsliste) ---------- */
 function puList(){const el=$('#tt-eqp');if(!el)return;if(!plOn()){el.innerHTML='';return}const me=plantMe();

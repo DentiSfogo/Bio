@@ -169,17 +169,6 @@ function alexApply(){if(!ALEX.src||typeof NPC==='undefined'||!NPC.trainer||!W3.o
  const c=alexMake();n.m.g.add(c.root);CHR.mix.push(c);n.m.glb=c;CHR.alex=1}
 {const ca=chrApply;chrApply=function(r){ca(r);try{alexApply()}catch(e){console.warn('alex',e)}}}
 {const wi=worldInit;worldInit=function(){wi();try{alexLoad()}catch(e){console.warn('alex',e)}}}
-/* V3 talk gestures: additive forearm/upper-arm layer while an NPC speaks and stands (one writer, after the mixer).
-   Bones found by name on both rigs (Mixamo "mixamorigRightForeArm", MakeHuman game rig "lowerarm_r"). */
-function chrArmBones(c){if(c.gb!==undefined)return c.gb;const f={};const an=new Set();
- for(const S of[typeof CHR!=='undefined'?CHR.clips:null,typeof ALEX!=='undefined'?ALEX.clips:null])if(S)for(const k in S)for(const tr of S[k].tracks)an.add(tr.name.split('.')[0]);
- c.root.traverse(n=>{if(!n.isBone)return;const s=n.name;
-  if(!f.rf&&/(rightforearm|lowerarm_?r$|forearm[._]?r$)/i.test(s))f.rf=n;else if(!f.lf&&/(leftforearm|lowerarm_?l$|forearm[._]?l$)/i.test(s))f.lf=n;
-  else if(!f.ru&&/(rightarm$|upperarm_?r$|upper_arm[._]?r$)/i.test(s))f.ru=n});
- for(const k in f){f[k].userData.anim=an.has(f[k].name);f[k+'0']=f[k].quaternion.clone()}c.gb=f.rf?f:null;return c.gb}
-function chrGesture(dt){if(!CHR.ok)return;for(const id in NPC){const n=NPC[id],c=n.m.glb;if(!c||!n.vis||!n.m.g.visible||c.work)continue;if(Math.abs(n.x-PL.x)+Math.abs(n.z-PL.z)>20)continue;
-  const B=chrArmBones(c);if(!B)continue;const g=(c.sp||0)*(n.path&&n.path.length?0:1);c.gw=(c.gw||0)+(g-(c.gw||0))*(1-Math.exp(-dt/.35));
-  const w=c.gw,t=c.ph||0;if(w<.01){if(c.gwOn){c.gwOn=false;for(const k of['ru','rf','lf'])if(B[k]&&!B[k].userData.anim)B[k].quaternion.copy(B[k+'0'])}continue}c.gwOn=true;
-  const r=w*(.62+.2*Math.sin(t*2*Math.PI*.7)+.08*Math.sin(t*2*Math.PI*1.9)),l=w*(.3+.12*Math.sin(t*2*Math.PI*.5+1.1)),u=w*(.16+.06*Math.sin(t*2*Math.PI*.7+.4));
-  if(B.ru)chrHeadRot(B.ru,B.ru0,0,u,n.ry);chrHeadRot(B.rf,B.rf0,0,r,n.ry);if(B.lf)chrHeadRot(B.lf,B.lf0,0,l,n.ry)}}
-{const h0=chrHead;chrHead=function(dt){h0(dt);try{chrGesture(dt)}catch(e){}}}
+/* Keep the authored walk/idle arm tracks intact. The previous procedural world-axis
+   arm rotations were unsafe on different skeleton rigs (visible twisting/clipping).
+   Speech gaze remains; reintroduce gestures only with rig-specific validated clips. */

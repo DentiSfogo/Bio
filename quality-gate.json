@@ -181,6 +181,13 @@
         "node",
         "sim/test/e2e/criteria-ui.js"
       ]
+    },
+    {
+      "name": "demo-ux",
+      "command": [
+        "node",
+        "sim/test/regression-demo-ux.js"
+      ]
     }
   ]
 }

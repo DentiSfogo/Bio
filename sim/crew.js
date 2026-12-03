@@ -94,7 +94,7 @@ function crewNpc(o){const id=CREW_LOOK[o.id].npc;return typeof NPC!=='undefined'
 function crewPlace(eq,op){const p=PLACES[eq]||PLACES.sala,off=(CREW_LOOK[op]||{}).off||0;return {x:p.x+off,z:p.z,fl:p.fl}}
 function crewGo(o,to){o.dest={x:to.x,z:to.z,fl:to.fl};o.mv=1;o.arr=0;const n=crewNpc(o);
  if(n&&typeof npcGo==='function'){n.look=false;npcGo(n.id,o.dest,0,()=>{o.arr=1});o.eta=null}
- else o.eta=(Math.abs(to.x-o.x)+Math.abs(to.z-o.z)+Math.abs(to.fl-o.fl)*22)/1.45}
+ else o.eta=(Math.abs(to.x-o.x)+Math.abs(to.z-o.z)+Math.abs(to.fl-o.fl)*22)/1.9}
 function crewMoveTick(o,rdt){if(!o.mv)return;const n=crewNpc(o);
  if(n&&o.eta==null){o.x=n.x;o.z=n.z;o.fl=n.fl;if(o.arr||!n.path.length){o.mv=0;o.arr=0;o.ja=1}return}
  if(o.eta==null)o.eta=0;o.eta-=rdt;if(o.eta<=0){o.mv=0;o.ja=1;o.x=o.dest.x;o.z=o.dest.z;o.fl=o.dest.fl}}

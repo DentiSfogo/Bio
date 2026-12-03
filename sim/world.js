@@ -61,7 +61,7 @@ function route(a,b){const R=[];const P=(x,z,fl,st)=>R.push({x,z,fl,y:FLY[fl],st}
   else{P(s.sx,s.zb+s.dir*.55,f+1);P(s.sx,s.zb,f+1);P(s.sx,s.za,f,1);P(s.sx,s.za-s.dir*.5,f);if(f!==1){P(f===0?-16:-14.6,-4.1,f)}c={x:f!==1?(f===0?-16:-14.6):s.sx,z:f!==1?-4.1:4.15,fl:f}}}
  flat(c,b);return R}
 const routeLen=R=>{let L=0;for(let i=1;i<R.length;i++)L+=Math.hypot(R[i].x-R[i-1].x,R[i].z-R[i-1].z,R[i].y-R[i-1].y);return L};
-function npcGo(id,to,eta,cb){const n=NPC[id];if(!n)return 0;const R=[{x:n.x,z:n.z,fl:n.fl,y:n.y},...route(n,to)];const L=routeLen(R);n.path=R.slice(1);n.v=eta?Math.max(.6,L/eta):1.45;n.cb=cb;n.to=to;return L/1.45}
+function npcGo(id,to,eta,cb){const n=NPC[id];if(!n)return 0;const R=[{x:n.x,z:n.z,fl:n.fl,y:n.y},...route(n,to)];const L=routeLen(R);n.path=R.slice(1);n.v=eta?Math.max(.6,L/eta):(id==='trainer'?2.05:1.9);n.cb=cb;n.to=to;return L/Math.max(.6,n.v)}
 function npcTick(dt){for(const id in NPC){const n=NPC[id],m=n.m;if(n.path.length){let step=n.v*dt;while(step>0&&n.path.length){const q=n.path[0],dx=q.x-n.x,dy=q.y-n.y,dz=q.z-n.z,d=Math.hypot(dx,dy,dz);
     if(d<=step){n.x=q.x;n.y=q.y;n.z=q.z;n.fl=q.fl;step-=d;n.path.shift()}else{n.x+=dx/d*step;n.y+=dy/d*step;n.z+=dz/d*step;step=0;if(Math.hypot(dx,dz)>.01){let tr=Math.atan2(dx,dz),dr=tr-n.ry;while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;n.ry+=dr*Math.min(1,dt*8)}if(q.st)n.fl=dy>0?q.fl-1:q.fl}}
    n.ph+=dt*n.v*4.2;const s=Math.sin(n.ph)*.55;m.LL.rotation.x=s;m.LR.rotation.x=-s;m.AR.rotation.x=s*.7;if(!n.clip)m.AL.rotation.x=-s*.7;

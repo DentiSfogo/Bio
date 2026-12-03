@@ -113,7 +113,7 @@ function vxStart(o,kind,buf){const c=SFX.ctx,dest=(typeof MX!=='undefined'&&MX.v
  src.onended=()=>{[].concat(nodes,extra).forEach(n=>{try{n.disconnect()}catch(e){}});extra.forEach(n=>{try{n.stop()}catch(e){}});if(VX.cur===me){VX.cur=null;vxEmit('end',me,'ended');if(kind==='radio'&&o.open!==false&&typeof sndPlay==='function')sndPlay('radio_squelch',{v:.5});const q=VX.q;VX.q=null;if(q&&performance.now()-q.t<9000)setTimeout(()=>vxPlay(q.o),350)}};
  src.start(t0+pre);return true}
 /* ---- voce ---- */
-function sprVoice(){try{const vs=speechSynthesis.getVoices();return vs.find(v=>/^de[-_]CH/i.test(v.lang))||vs.find(v=>/^de/i.test(v.lang))||null}catch(e){return null}}
+function sprVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>v.localService===true);return vs.find(v=>/^de[-_]CH/i.test(v.lang))||vs.find(v=>/^de/i.test(v.lang))||null}catch(e){return null}}
 function sprSay(l){if(typeof SFX!=='undefined'&&SFX.on===false)return;try{if(SPV.cur){SPV.cur.pause();SPV.cur=null}if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
  if(vxHave(l[0])&&vxPlay({code:l[0],kind:'radio',speaker:SPR_WHO,chan:'spr'}))return;
  if(!VXCFG.piper&&!VXCFG.device)return;                       /* no cast recording: subtitle only (see VXCFG) */

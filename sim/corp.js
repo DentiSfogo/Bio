@@ -25,7 +25,7 @@ function cpUnlock(){if(!SFX.on)return;
  if(!CP.routed){CP.routed=true;cpRoute(CP.compat)}else if(CP.compat&&CP.el&&CP.el.paused&&!document.hidden){const p=CP.el.play();if(p&&p.catch)p.catch(()=>{})}
  if(!CP.hello){const go=()=>{if(c.state==='running'&&!CP.hello&&SFX.on){CP.hello=true;CPS.take5()}};go();if(!CP.hello&&!CP.helloL){CP.helloL=true;try{c.addEventListener('statechange',go)}catch(e){}}}
  if(!CP.unl){CP.unl=true;try{const s=c.createBufferSource();s.buffer=c.createBuffer(1,1,22050);s.connect(c.destination);s.start(0)}catch(e){}
-  try{if(window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}}catch(e){}
+  try{if(window.speechSynthesis){const v=cpVoice();if(v){const u=new SpeechSynthesisUtterance(' ');u.voice=v;u.volume=0;speechSynthesis.speak(u)}}}catch(e){}
   if(CP.ios)cpSilent()}
  else if(CP.sil&&CP.sil.paused&&!document.hidden){const p=CP.sil.play();if(p&&p.catch)p.catch(()=>{})}}
 ['touchend','pointerup','click','keydown'].forEach(ev=>document.addEventListener(ev,cpUnlock,{capture:true,passive:true}));
@@ -44,7 +44,7 @@ const CPS={
 {const v0=sprSay;sprSay=function(l){if(CP.vox)v0(l)}}
 
 /* ---- voce del dispositivo nella lingua dell'interfaccia ---- */
-function cpVoice(){try{const vs=speechSynthesis.getVoices(),re=new RegExp('^'+(LANG==='it'?'it':'de'),'i');return vs.find(v=>re.test(v.lang)&&v.localService!==false)||vs.find(v=>re.test(v.lang))||null}catch(e){return null}}
+function cpVoice(){try{const vs=speechSynthesis.getVoices(),re=new RegExp('^'+(LANG==='it'?'it':'de'),'i');return vs.find(v=>re.test(v.lang)&&v.localService===true)||null}catch(e){return null}}
 function cpSpeak(tx,rate){if(!CP.vox||!SFX.on||!window.speechSynthesis)return false;try{const v=cpVoice();if(!v)return false;const u=new SpeechSynthesisUtterance(tx);u.voice=v;u.lang=v.lang;u.rate=rate||.95;u.pitch=1;u.volume=.95;speechSynthesis.speak(u);return true}catch(e){return false}}
 
 /* ---- altoparlante di reparto ---- */
