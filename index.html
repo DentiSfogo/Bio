@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="a7d94f5 2026-12-03 16:39 UTC">
+<meta name="bio-build" content="0137efb 2026-12-03 18:53 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pharma Simulator</title>
@@ -11635,7 +11635,8 @@ function buildProps(){const SSm=sm(0xc9d0d6,{metalness:1,roughness:.3}),YEL=sm(0
   for(let f=0;f<4;f++){bx(.16,.26,.06,YEL,lx+.95,FLY[f]+1.25,4.58);mk(new THREE.SphereGeometry(.03,10,8),sm(0x1f8a4c,{emissive:0x0a4020}),lx+.95,FLY[f]+1.3,4.54);plane(signTex(t('MONTACARICHI')+' · '+f,'#16191c','#fff',512,96),.9,.17,lx,FLY[f]+2.25,4.62,Math.PI)}}
  // --- spogliatoio: pareti, armadietti, panca
  {const WL=sm(0xe7ebee,{roughness:.8}),LK=sm(0x6f8aa3,{metalness:.3,roughness:.5});bx(.1,3,4.2,WL,13.2,1.5,10.3);bx(.1,3,4.2,WL,17.2,1.5,10.3);bx(4.1,3,.1,WL,15.2,1.5,12.4);bx(.8,3,.1,WL,13.6,1.5,8.2);
-  for(let i=0;i<7;i++){bx(.5,1.9,.45,LK,13.6+i*.53,.95,12.1);bx(.02,.3,.02,BLK,13.78+i*.53,1.1,11.86)}bx(2.2,.06,.4,sm(0x9a7a4e,{roughness:.8}),15.2,.45,10.9);for(const a of[14.3,16.1])bx(.06,.45,.36,GRY,a,.22,10.9);
+  /* placeholder lockers and bench: grouped so the art pass (sim/art-spog.js) can replace them */
+  const SG=new THREE.Group();scene.add(SG);W3.props.spogLegacy=SG;for(let i=0;i<7;i++){bx(.5,1.9,.45,LK,13.6+i*.53,.95,12.1,SG);bx(.02,.3,.02,BLK,13.78+i*.53,1.1,11.86,SG)}bx(2.2,.06,.4,sm(0x9a7a4e,{roughness:.8}),15.2,.45,10.9,SG);for(const a of[14.3,16.1])bx(.06,.45,.36,GRY,a,.22,10.9,SG);
   plane(signTex(t('DPI obbligatori oltre questa porta'),'#1d5fb0','#fff',1024,128),2.4,.3,15.6,2.45,8.27,0);bx(4.1,.06,4.3,sm(0xb9c1c8,{roughness:.7}),15.2,.03,10.3)}
  // --- pareti di fondo di laboratorio e sala controllo: solo in prima persona
  {const g=new THREE.Group();scene.add(g);W3.props.fpOnly=g;const WL=sm(0xe7ebee,{roughness:.8});bx(1.4,3,.08,WL,-1.5,1.5,12.24,g);bx(1.4,3,.08,WL,2.1,1.5,12.24,g);plane(signTex(t('Accettazione campioni'),'#2f5d8a','#fff',768,128),1.9,.3,.3,2.5,12.3,0,g);
@@ -12264,8 +12265,8 @@ function propsBuild(){const SS=sm(0xc9d0d6,{metalness:1,roughness:.3}),WH=sm(0xf
  {bx(.5,.36,.45,WH,-.9,1.13,11.6);bx(.5,.18,.45,sm(0xd9dee2),-.9,1.4,11.6);bx(.3,.2,.02,sm(0x0d2a3a,{emissive:0x1d6fa0,emissiveIntensity:.5}),-.9,1.14,11.37);
   bx(.4,.03,.2,sm(0x2f5d8a),.3,.96,11.85);for(let i=0;i<5;i++)cy(.022,.022,.1,sm(0x8a4b12,{transparent:true,opacity:.8}),.14+i*.08,1.02,11.85,null,8)}
  // spogliatoio: DPI appesi, panca, specchio
- {for(let i=0;i<5;i++){mk(new THREE.SphereGeometry(.13,14,8,0,Math.PI*2,0,Math.PI/2),sm(i%2?0xf2c200:0xffffff,{roughness:.35}),13.75+i*.36,1.95,11.95)}
-  for(let i=0;i<4;i++){bx(.34,.9,.06,sm(i%2?0x2f5d8a:0xf4f6f8,{roughness:.9}),13.45,1.25,8.9+i*.5).rotation.y=Math.PI/2}
+ {const SG=W3.props.spogLegacy||scene;for(let i=0;i<5;i++){mk(new THREE.SphereGeometry(.13,14,8,0,Math.PI*2,0,Math.PI/2),sm(i%2?0xf2c200:0xffffff,{roughness:.35}),13.75+i*.36,1.95,11.95,SG)}
+  for(let i=0;i<4;i++){bx(.34,.9,.06,sm(i%2?0x2f5d8a:0xf4f6f8,{roughness:.9}),13.45,1.25,8.9+i*.5,SG).rotation.y=Math.PI/2}
   bx(.02,1.5,.8,new THREE.MeshPhysicalMaterial({color:0xcfe0ee,metalness:.9,roughness:.05}),17.13,1.3,10.2)}
  // pulsanti di arresto di emergenza e rilevatore fisso alla zona HY1
  FXS.estop={};for(const [id,x,y,z,fl] of[['HY1',E.HY1.x+1.75,FLY[2]+1.3,2.0,2]]){bx(.06,1.3,.06,GRY,x,FLY[fl]+.65,z);bx(.2,.2,.1,YEL,x,y,z);const b=cy(.06,.06,.05,RED,x,y,z+.07,null,16);b.rotation.x=Math.PI/2;plane(signTex(t('ARRESTO DI EMERGENZA'),'#c4372b','#fff',512,96),.4,.075,x,y+.2,z+.02,0);FXS.estop[id]=b;
@@ -13197,6 +13198,11 @@ function artBuild(){
  step('mat',artMaterials);step('shell',artShell);step('lights',artLights);step('floors',artFloors);step('rack',artRack);step('pipes',artPipes);step('instr',artInstruments);step('reac',artReactors);step('extra',artEquipExtra);step('stairs',artStairs);step('clad',artClad);step('signs',artSigns);step('props',artProps);
  ART.ok=true;window.ARTDBG=ART}
 {const wi=worldInit;worldInit=function(){wi();artBuild()};const wp=worldPre;worldPre=function(dt){wp(dt);if(ART.ok)try{artTick(dt)}catch(e){if(!ART.err){ART.err=1;console.warn('art tick',e)}}}}
+
+/* ================= ART: CHANGING ROOM (Garderobe · PSA) — BIO-01 =================
+   Replaces the placeholder lockers, bench, helmet domes and coat slabs (W3.props.spogLegacy, built in world.js / fx.js)
+   with a credible industrial changing area. Cosmetic only: the interaction point 'ppe' and collisions stay as they are.
+   (Stub: filled by the art pass.) */
 
 /* ================= AUDIO CHE PARTE DAVVERO, ALTOPARLANTE DI REPARTO, LMRA, FEEDBACK DEL CAPOTURNO =================
    1. Audio: su iPhone il contesto audio si sblocca solo su touchend/click (non su pointerdown) e può finire

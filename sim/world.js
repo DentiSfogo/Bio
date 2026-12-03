@@ -104,7 +104,8 @@ function buildProps(){const SSm=sm(0xc9d0d6,{metalness:1,roughness:.3}),YEL=sm(0
   for(let f=0;f<4;f++){bx(.16,.26,.06,YEL,lx+.95,FLY[f]+1.25,4.58);mk(new THREE.SphereGeometry(.03,10,8),sm(0x1f8a4c,{emissive:0x0a4020}),lx+.95,FLY[f]+1.3,4.54);plane(signTex(t('MONTACARICHI')+' · '+f,'#16191c','#fff',512,96),.9,.17,lx,FLY[f]+2.25,4.62,Math.PI)}}
  // --- spogliatoio: pareti, armadietti, panca
  {const WL=sm(0xe7ebee,{roughness:.8}),LK=sm(0x6f8aa3,{metalness:.3,roughness:.5});bx(.1,3,4.2,WL,13.2,1.5,10.3);bx(.1,3,4.2,WL,17.2,1.5,10.3);bx(4.1,3,.1,WL,15.2,1.5,12.4);bx(.8,3,.1,WL,13.6,1.5,8.2);
-  for(let i=0;i<7;i++){bx(.5,1.9,.45,LK,13.6+i*.53,.95,12.1);bx(.02,.3,.02,BLK,13.78+i*.53,1.1,11.86)}bx(2.2,.06,.4,sm(0x9a7a4e,{roughness:.8}),15.2,.45,10.9);for(const a of[14.3,16.1])bx(.06,.45,.36,GRY,a,.22,10.9);
+  /* placeholder lockers and bench: grouped so the art pass (sim/art-spog.js) can replace them */
+  const SG=new THREE.Group();scene.add(SG);W3.props.spogLegacy=SG;for(let i=0;i<7;i++){bx(.5,1.9,.45,LK,13.6+i*.53,.95,12.1,SG);bx(.02,.3,.02,BLK,13.78+i*.53,1.1,11.86,SG)}bx(2.2,.06,.4,sm(0x9a7a4e,{roughness:.8}),15.2,.45,10.9,SG);for(const a of[14.3,16.1])bx(.06,.45,.36,GRY,a,.22,10.9,SG);
   plane(signTex(t('DPI obbligatori oltre questa porta'),'#1d5fb0','#fff',1024,128),2.4,.3,15.6,2.45,8.27,0);bx(4.1,.06,4.3,sm(0xb9c1c8,{roughness:.7}),15.2,.03,10.3)}
  // --- pareti di fondo di laboratorio e sala controllo: solo in prima persona
  {const g=new THREE.Group();scene.add(g);W3.props.fpOnly=g;const WL=sm(0xe7ebee,{roughness:.8});bx(1.4,3,.08,WL,-1.5,1.5,12.24,g);bx(1.4,3,.08,WL,2.1,1.5,12.24,g);plane(signTex(t('Accettazione campioni'),'#2f5d8a','#fff',768,128),1.9,.3,.3,2.5,12.3,0,g);

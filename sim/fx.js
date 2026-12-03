@@ -37,8 +37,8 @@ function propsBuild(){const SS=sm(0xc9d0d6,{metalness:1,roughness:.3}),WH=sm(0xf
  {bx(.5,.36,.45,WH,-.9,1.13,11.6);bx(.5,.18,.45,sm(0xd9dee2),-.9,1.4,11.6);bx(.3,.2,.02,sm(0x0d2a3a,{emissive:0x1d6fa0,emissiveIntensity:.5}),-.9,1.14,11.37);
   bx(.4,.03,.2,sm(0x2f5d8a),.3,.96,11.85);for(let i=0;i<5;i++)cy(.022,.022,.1,sm(0x8a4b12,{transparent:true,opacity:.8}),.14+i*.08,1.02,11.85,null,8)}
  // spogliatoio: DPI appesi, panca, specchio
- {for(let i=0;i<5;i++){mk(new THREE.SphereGeometry(.13,14,8,0,Math.PI*2,0,Math.PI/2),sm(i%2?0xf2c200:0xffffff,{roughness:.35}),13.75+i*.36,1.95,11.95)}
-  for(let i=0;i<4;i++){bx(.34,.9,.06,sm(i%2?0x2f5d8a:0xf4f6f8,{roughness:.9}),13.45,1.25,8.9+i*.5).rotation.y=Math.PI/2}
+ {const SG=W3.props.spogLegacy||scene;for(let i=0;i<5;i++){mk(new THREE.SphereGeometry(.13,14,8,0,Math.PI*2,0,Math.PI/2),sm(i%2?0xf2c200:0xffffff,{roughness:.35}),13.75+i*.36,1.95,11.95,SG)}
+  for(let i=0;i<4;i++){bx(.34,.9,.06,sm(i%2?0x2f5d8a:0xf4f6f8,{roughness:.9}),13.45,1.25,8.9+i*.5,SG).rotation.y=Math.PI/2}
   bx(.02,1.5,.8,new THREE.MeshPhysicalMaterial({color:0xcfe0ee,metalness:.9,roughness:.05}),17.13,1.3,10.2)}
  // pulsanti di arresto di emergenza e rilevatore fisso alla zona HY1
  FXS.estop={};for(const [id,x,y,z,fl] of[['HY1',E.HY1.x+1.75,FLY[2]+1.3,2.0,2]]){bx(.06,1.3,.06,GRY,x,FLY[fl]+.65,z);bx(.2,.2,.1,YEL,x,y,z);const b=cy(.06,.06,.05,RED,x,y,z+.07,null,16);b.rotation.x=Math.PI/2;plane(signTex(t('ARRESTO DI EMERGENZA'),'#c4372b','#fff',512,96),.4,.075,x,y+.2,z+.02,0);FXS.estop[id]=b;
