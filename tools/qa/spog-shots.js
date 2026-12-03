@@ -10,6 +10,7 @@
      04-side         CAPTURE ONLY: west wall (coveralls, helmet shelf), HUD hidden
      05-exit         CAPTURE ONLY: from the lockers towards the door (PPE board, dispensers), HUD hidden
      06-bench        CAPTURE ONLY: bench and shoe rack, HUD hidden
+     07-light        CAPTURE ONLY: spawn pose, HUD hidden, area light 0xfff0e0 (QA hook SPOG.qaLight) vs current colour
    Teleport/pitch placement is visual capture, never gameplay evidence. VPS: SwiftShader software WebGL, ~1 FPS. */
 const fs=require('fs'),path=require('path');
 const {open}=require('../../sim/test/e2e/harness');const {PROBE}=require('./probe');
@@ -20,9 +21,9 @@ const ONLY=(process.env.SPOG_VIEWS||'').split(',').filter(Boolean);
  const want=v=>!ONLY.length||ONLY.includes(v);
  const frames=async n=>{const f0=await js('window.__gl.frames');await wait(async()=>(await js('window.__gl.frames'))>=f0+n,n+' frames',120000)};
  const hud=async on=>{await js(`(()=>{let s=document.getElementById('__spoghud');if(!s){s=document.createElement('style');s.id='__spoghud';document.head.appendChild(s)}s.textContent=${on?"''":"'body *{visibility:hidden!important}#c{visibility:visible!important}'"};return 1})()`)};
- /* capture-only placement: position, yaw, pitch; re-applied before the shot because guide code may turn the camera */
- const place=async(x,z,ry,pt)=>{await js(`(()=>{SIMDBG.teleport({x:${x},z:${z},fl:0},${ry});SIMDBG.PL.pt=${pt};return 1})()`);await frames(2);await js(`(()=>{SIMDBG.PL.ry=${ry};SIMDBG.PL.pt=${pt};return 1})()`);await frames(2)};
- const snap=async(name)=>{const f=`spog-${TAG}-${name}`;await shot(f);R.views[name]={png:path.join(OUT,f+'.png'),pos:await js('({x:+SIMDBG.PL.x.toFixed(2),z:+SIMDBG.PL.z.toFixed(2),ry:+SIMDBG.PL.ry.toFixed(3),pt:+SIMDBG.PL.pt.toFixed(3)})')}};
+ /* capture-only placement: position, yaw, pitch; pinned by a 10 ms interval until the shot is taken because guide code turns the camera */
+ const place=async(x,z,ry,pt)=>{await js(`(()=>{clearInterval(window.__pin);SIMDBG.teleport({x:${x},z:${z},fl:0},${ry});SIMDBG.PL.pt=${pt};window.__pin=setInterval(()=>{SIMDBG.PL.ry=${ry};SIMDBG.PL.pt=${pt}},10);return 1})()`);await frames(3)};
+ const snap=async(name)=>{const f=`spog-${TAG}-${name}`;await shot(f);await js('(clearInterval(window.__pin),1)');R.views[name]={png:path.join(OUT,f+'.png'),pos:await js('({x:+SIMDBG.PL.x.toFixed(2),z:+SIMDBG.PL.z.toFixed(2),ry:+SIMDBG.PL.ry.toFixed(3),pt:+SIMDBG.PL.pt.toFixed(3)})')}};
  try{
   await h.viewport(W,H);await cdp('Page.enable');await cdp('Page.addScriptToEvaluateOnNewDocument',{source:PROBE});
   await h.load(true);R.build=await js('(document.querySelector("meta[name=bio-build]")||{}).content||""');
@@ -39,6 +40,8 @@ const ONLY=(process.env.SPOG_VIEWS||'').split(',').filter(Boolean);
   if(want('04-side')){await place(15.75,9.75,Math.PI/2+.12,.02);await snap('04-side')}
   if(want('05-exit')){await place(15.2,11.3,0.25,-.02);await snap('05-exit')}
   if(want('06-bench')){await place(15.6,9.6,Math.PI*.78,-.32);await snap('06-bench')}
+  /* 07 light (CAPTURE ONLY, QA hook): spawn pose with the area-light colour suggested for art-shell.js ART_AREA.spog */
+  if(want('07-light')&&await js('!!(window.SPOG&&SPOG.qaLight)')){const pos=R.views['01-spawn'].pos;R.lightBefore=await js('SPOG.qaLight()');await js('SPOG.qaLight(0xfff0e0,1.0)');await place(pos.x,pos.z,pos.ry,pos.pt);await snap('07-light-fff0e0');await js('SPOG.qaLight('+R.lightBefore[0]+','+R.lightBefore[1]+')');await place(pos.x,pos.z,pos.ry,pos.pt);await snap('07-light-orig')}
   /* 03 locker: placed in front of the PSA locker (capture), opened with the REAL E key */
   if(want('03-locker')){await hud(true);await place(15.36,11.42,Math.PI,-.12);await snap('03-locker-front');
    await key('KeyE');await wait(()=>js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .lock")'),'PPE card open',30000);
