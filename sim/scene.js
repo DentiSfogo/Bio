@@ -92,7 +92,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
  // sicurezza
  const ext=(x,y,z)=>{(window.EXTM=window.EXTM||[]).push({x,y,z,m:[add(BLD,cyl(.09,.09,.5,RED,16),x,y+.45,z),add(BLD,cyl(.04,.04,.08,BLACK,10),x,y+.74,z)]});add(BLD,box(.22,.3,.012,std(0xffffff,{map:signT('FEUERLÖSCHER','#b32020','#ffffff',256,96,40)})),x,y+1.3,z+.11)};
  for(let f=0;f<4;f++){ext(-14.3,FLY[f],Z1-.3);ext(7.2,FLY[f],Z1-.3)}
- {const x=-10.5,z=Z1-.6;add(BLD,cyl(.04,.04,2.4,GRNP,10),x,1.2,z);add(BLD,cyl(.18,.12,.12,GRNP,20),x+.2,2.35,z).rotation.z=.1;plate(BLD,'NOTDUSCHE',x,2.7,z+.05,0,.5,'#2f8f4f','#ffffff')}
+ {const x=-10.5,z=Z1-.6;(window.ARTP=window.ARTP||{}).shower=[add(BLD,cyl(.04,.04,2.4,GRNP,10),x,1.2,z),add(BLD,cyl(.18,.12,.12,GRNP,20),x+.2,2.35,z)];ARTP.shower[1].rotation.z=.1;plate(BLD,'NOTDUSCHE',x,2.7,z+.05,0,.5,'#2f8f4f','#ffffff')}
  const ex=(x,y,z)=>{const t=add(BLD,new THREE.Mesh(new THREE.PlaneGeometry(.45,.4),new THREE.MeshStandardMaterial({map:ctex(128,112,(c)=>{c.fillStyle='#f0b400';c.beginPath();c.moveTo(64,6);c.lineTo(122,106);c.lineTo(6,106);c.closePath();c.fill();c.strokeStyle='#111';c.lineWidth=6;c.stroke();c.fillStyle='#111';c.font='700 38px Arial';c.textAlign='center';c.fillText('EX',64,90)}),transparent:true})),x,y,z);return t};
  ex(-10.2,FLY[2]+2.2,Z0-.5);plate(BLD,'WASSERSTOFFZONE',-8,FLY[2]+2.8,Z0-.5,0,1.1,'#b03a2e','#ffffff');ex(4,FLY[1]+2.2,Z0-.5);ex(12,FLY[0]+2.2,Z0-.5);
  // pacco bombole idrogeno
@@ -126,7 +126,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
   // azionamento
   const dy=headY(0);add(g,cyl(.12*k,.12*k,.14,gl?PAINT:SS),0,dy+.05,0);flg(g,.18*k,0,dy+.12,0,SS,8);add(g,cyl(.13*k,.13*k,.22,clipMat(SS,x,z)),0,dy+.25,0);
   for(let q=0;q<4;q++){const a=P/4+q*P/2;add(g,box(.035,.4*k,.035,GEAR),Math.cos(a)*.16*k,dy+.37+.2*k,Math.sin(a)*.16*k)}add(g,cyl(.2*k,.2*k,.04,GEAR),0,dy+.37,0);add(g,cyl(.2*k,.2*k,.04,GEAR),0,dy+.37+.4*k,0);
-  add(g,gearbox(.5*k,.33*k,.4*k),0,dy+.57+.4*k,0);add(g,motor(.46*k,.16*k),0,dy+.74+.4*k,0);
+  const drvP=[add(g,gearbox(.5*k,.33*k,.4*k),0,dy+.57+.4*k,0),add(g,motor(.46*k,.16*k),0,dy+.74+.4*k,0)];
   const tx=-.45*k,tz=-.32*k;add(g,cyl(.08*k,.08*k,.38*k,SS),tx,dy+.6,tz);add(g,sph(.08*k,SS),tx,dy+.6+.19*k,tz);add(g,sph(.08*k,SS),tx,dy+.6-.19*k,tz);add(g,gauge(.04),tx,dy+.6+.35*k,tz);
   tubeM(g,[V(tx+.06,dy+.5,tz+.04),V(-.12,dy+.22,-.05)],.01,SS,false);tubeM(g,[V(tx+.06,dy+.72,tz+.04),V(-.12,dy+.3,-.05)],.01,SS,false);
   if(v.hydro){add(g,box(.12,.18,.08,std(0xf0b400)),.9*R,yt+.25,.5*R);add(g,box(.12,.18,.08,std(0xf0b400)),-.9*R,yt+.25,-.5*R)}
@@ -141,7 +141,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
   // tubi della camicia
   tubeM(scene,[V(x-(R+.06)*.7,yb-.1,z-(R+.06)*.7),V(x-(R+.6),yb-.1,z-(R+.6)*.7),V(x-(R+.6),b+3.45,z-(R+.6)*.7),V(x-(R+.6),b+3.45,Z0+1.05)],.045,GRNP);
   tubeM(scene,[V(x-(R+.06)*.7,yt-.25,z+(R+.06)*.7),V(x-(R+.8),yt-.25,z+(R+.06)*.7),V(x-(R+.8),b+3.65,z+(R+.06)*.7),V(x-(R+.8),b+3.65,Z0+1.25)],.045,std(0xd0782a));
-  VIS[v.id]={g,lq,lm,lg,rot,ind,top:dy+.9+.9*k,x,z,bot:V(x,by-.42,z),chg,sol,wat,dos,hl:yt+h,R,yb,yt,h,H};}
+  VIS[v.id]={drvP,g,lq,lm,lg,rot,ind,top:dy+.9+.9*k,x,z,bot:V(x,by-.42,z),chg,sol,wat,dos,hl:yt+h,R,yb,yt,h,H};}
  Object.values(E).filter(v=>v.type==='reac').forEach(reactorM);
  // filtri F0 / F1
  for(const id of['F0','F1']){const v=E[id],x=v.x,b=FLY[1],g=G();scene.add(g);g.position.set(x,0,0);const C=m=>clipMat(m,x,0),R=.32,yb=b+.75,yt=b+1.75;
@@ -414,7 +414,7 @@ function buildEnv(){
  const zone=(x0,z0,x1,z1,col,tex)=>{for(const [a,b,w,d] of[[ (x0+x1)/2,z0,x1-x0,.12],[(x0+x1)/2,z1,x1-x0,.12],[x0,(z0+z1)/2,.12,z1-z0],[x1,(z0+z1)/2,.12,z1-z0]]){const m=mk(new THREE.PlaneGeometry(w,d),tex?new THREE.MeshStandardMaterial({map:tex,roughness:.6}):sm(col),a,.008,b);m.rotation.x=-Math.PI/2;m.castShadow=false}};
  const floorTxt=(t,x,z,col,w=2.6)=>{const m=mk(new THREE.PlaneGeometry(w,w*.25),new THREE.MeshStandardMaterial({map:signTex(t,'rgba(0,0,0,0)',col),transparent:true,roughness:.6}),x,.009,z);m.rotation.x=-Math.PI/2;m.castShadow=false};
  const PAL=sm(0x9a7a4e,{roughness:.9});const pallet=(x,z,y=0,g)=>{bx(1.2,.14,.8,PAL,x,y+.07,z,g);return y+.14};
- const drum=(x,y,z,c=0x2a5ea8)=>cy(.29,.29,.88,sm(c,{roughness:.4,metalness:.3}),x,y+.44,z,null,24);
+ const drum=(x,y,z,c=0x2a5ea8)=>{const m=cy(.29,.29,.88,sm(c,{roughness:.4,metalness:.3}),x,y+.44,z,null,24);(window.ARTP=window.ARTP||{}).drums=(window.ARTP.drums||[]).concat([m]);return m};/* static drums: ART swaps them for the GLB drum when it loads */
  const sack=(x,y,z,c=0xe8e2cf)=>{const m=bx(.5,.18,.36,sm(c,{roughness:.9}),x,y+.09,z);m.rotation.y=(Math.random()-.5)*.15;return m};
  const ibc=(x,y,z)=>{bx(1.0,1.0,1.0,new THREE.MeshPhysicalMaterial({color:0xf4f4ee,transparent:true,opacity:.8,roughness:.3}),x,y+.62,z);for(const a of[-.5,.5])for(const b of[-.5,.5])cy(.02,.02,1.06,GAL,x+a,y+.62,z+b,null,6)};
  // gabbia QUARANTENA

@@ -2,9 +2,59 @@
  {
   "file": "props/korean_fire_extinguisher_01.glb",
   "bytes": 329752,
-  "source": "Poly Haven \u00b7 korean_fire_extinguisher_01",
+  "source": "Poly Haven · korean_fire_extinguisher_01",
   "url": "https://polyhaven.com/a/korean_fire_extinguisher_01",
   "licence": "CC0 1.0",
-  "processing": "glTF 1k \u2192 GLB, texture 512 px WebP, mesh semplificata"
+  "processing": "glTF 1k → GLB, texture 512 px WebP, mesh semplificata"
+ },
+ {
+  "file": "props/cart.glb",
+  "bytes": 296524,
+  "sha256": "f982ae4c76bd1ff14f8be78ea2fb7bc27e2cf6fb466f838b99c1489da7142a32",
+  "source": "Tripo Studio (studio.tripo3d.ai), text-to-model HD v3.1, 20k faces, 2K texture, no PBR; decimated (meshoptimizer, gltf-transform), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23c9b-3943-7973-a7bc-135c463be1d3",
+  "licence": "Tripo Terms of User Agreement (v. 2026-11-13) s.5.2: Paid Content - commercial use permitted; Free Outputs - CC0 public waiver. Either way usable commercially, no attribution. See assets/LICENSE.md",
+  "description": "Stainless platform trolley (Materialwagen), 4 castors, push handle; ~1 m long unit model: scale to 0.9 m long",
+  "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/drum.glb",
+  "bytes": 100572,
+  "sha256": "47e80c06857634ce72c5f3bdb8a3fb0c5aee6728e8616a62317b074c4042c605",
+  "source": "Tripo Studio (studio.tripo3d.ai), text-to-model HD v3.1, 20k faces, 2K texture, no PBR; decimated (meshoptimizer, gltf-transform), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23c9d-7d99-7c57-8521-aacebd63031a",
+  "licence": "Tripo Terms of User Agreement (v. 2026-11-13) s.5.2: Paid Content - commercial use permitted; Free Outputs - CC0 public waiver. Either way usable commercially, no attribution. See assets/LICENSE.md",
+  "description": "Blue 200 l steel drum; unit height 1: scale to 0.88 m",
+  "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/shower.glb",
+  "bytes": 226824,
+  "sha256": "c21c340c720080449d8de8c21e5af57b47e74f9b33654771fab2ba0e09e76e27",
+  "source": "Tripo Studio (studio.tripo3d.ai), text-to-model HD v3.1, 20k faces, 2K texture, no PBR; decimated (meshoptimizer, gltf-transform), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23ca0-17ba-76ea-a818-2f60807b6b92",
+  "licence": "Tripo Terms of User Agreement (v. 2026-11-13) s.5.2: Paid Content - commercial use permitted; Free Outputs - CC0 public waiver. Either way usable commercially, no attribution. See assets/LICENSE.md",
+  "description": "Emergency shower + eye wash station; unit height 1: scale to 2.4 m",
+  "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/pallet.glb",
+  "bytes": 308196,
+  "sha256": "931db3484cada18f263edede977caa54b3c911bb6f267458e73e1b6905aa7551",
+  "source": "Tripo Studio (studio.tripo3d.ai), text-to-model HD v3.1, 20k faces, 2K texture, no PBR; decimated (meshoptimizer, gltf-transform), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23ca1-29fe-73ee-89ea-07c50f4567c6",
+  "licence": "Tripo Terms of User Agreement (v. 2026-11-13) s.5.2: Paid Content - commercial use permitted; Free Outputs - CC0 public waiver. Either way usable commercially, no attribution. See assets/LICENSE.md",
+  "description": "Euro pallet with paper sacks; unit ~1 m: scale height to 1.05 m",
+  "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/valve.glb",
+  "bytes": 132412,
+  "sha256": "4f651021566250d1b9d6f30a51a1ef67c4d8eceb6ad35fbbe4a9dd13b6696795",
+  "source": "Tripo Studio (studio.tripo3d.ai), text-to-model HD v3.1, 20k faces, 2K texture, no PBR; decimated (meshoptimizer, gltf-transform), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23ca4-42e9-7924-a344-b474ae062e40",
+  "licence": "Tripo Terms of User Agreement (v. 2026-11-13) s.5.2: Paid Content - commercial use permitted; Free Outputs - CC0 public waiver. Either way usable commercially, no attribution. See assets/LICENSE.md",
+  "description": "Flanged ball valve, red lever; axis along z, unit length 1: scale to 0.42 m",
+  "processing": "text prompt only, no uploaded or third-party input"
  }
 ]

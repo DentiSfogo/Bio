@@ -10,6 +10,11 @@ Le texture sono ridimensionate a 512 px.
 | walk_*.jpg | ambientCG, "MetalWalkway004" — https://ambientcg.com/view?id=MetalWalkway004 |
 | steel_*.jpg | ambientCG, "Metal032" — https://ambientcg.com/view?id=Metal032 |
 | props/korean_fire_extinguisher_01.glb | Poly Haven, "Korean Fire Extinguisher 01" — https://polyhaven.com/a/korean_fire_extinguisher_01 (CC0) |
+| clad_*.jpg | ambientCG, "Metal051A" (alluminio spazzolato, rivestimento isolante) — https://ambientcg.com/view?id=Metal051A (CC0) |
+| tile_*.jpg | ambientCG, "Tiles107" (piastrelle bianche igieniche) — https://ambientcg.com/view?id=Tiles107 (CC0) |
+| tread_*.jpg | ambientCG, "DiamondPlate008A" (lamiera mandorlata) — https://ambientcg.com/view?id=DiamondPlate008A (CC0) |
+| wall_*.jpg | ambientCG, "Plaster001" (intonaco pulito) — https://ambientcg.com/view?id=Plaster001 (CC0) |
+| props/cart.glb, drum.glb, shower.glb, pallet.glb, valve.glb, drive.glb | generati con Tripo Studio (vedi sezione «Modelli generati con Tripo»), non CC0 per origine ma d'uso commerciale |
 | characters/operator.glb | MakeHuman Community (pacchetto makehuman_system_assets, CC0), assemblato con MPFB2 in Blender — dettagli in `characters/SOURCE.md` |
 | characters/labcoat.glb | come sopra (CC0) **più il camice, CC BY 3.0** — dettagli in `characters/SOURCE.md` |
 
@@ -21,6 +26,19 @@ Il credito compare anche nell'app, nel manuale alla pagina «Crediti».
 
 Chi vuole solo risorse CC0 può cancellare `assets/characters/labcoat.glb` e rifare il build:
 ispettore, formatore e laboratorio tornano alla camicia bianca del modello base.
+
+## Modelli generati con Tripo (`assets/props/*.glb`, escluso l'estintore)
+
+Generati il 3.12.2026 con Tripo Studio (modello HD v3.1, solo testo: nessuna immagine caricata, nessun dato o foto di impianti reali),
+poi semplificati e compressi in locale (gltf-transform/meshoptimizer, texture WebP 256–1024 px). ID dei task e hash sono in
+`assets/props/manifest.json`; i prompt sono descrizioni generiche («carrello in acciaio inox con quattro ruote…»).
+
+Condizioni d'uso, dai Termini di Tripo (https://www.tripo3d.ai/terms, «Last updated: November 13, 2026», §5.2; Legal Center
+https://studio.tripo3d.ai/sitehost-legal/legal-center/): i contenuti generati con un abbonamento a pagamento sono del titolare
+(uso commerciale, modifica, distribuzione consentiti); i contenuti generati senza abbonamento («Free Outputs») sono pubblici e
+rinunciati a CC0. In entrambi i casi l'uso commerciale è consentito, senza obbligo di attribuzione. Il tipo di abbonamento del
+conto usato non è verificabile dalla sessione: va confermato dal titolare prima di una pubblicazione commerciale. I modelli non
+rappresentano alcun apparecchio reale né marchio; non vanno presentati come tali.
 
 ## Suoni
 
