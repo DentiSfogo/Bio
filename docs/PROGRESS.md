@@ -29,3 +29,6 @@ Blockers: no GitHub auth (push/publish), AI Game Developer enroll rejected, Trip
 | Training a6d9… | Sonnet (dispatched) | bot, exam flows, trainer/admin E2E, Alex stages | running | – | – |
 | Localization ae27… | Sonnet (dispatched) | German sweep, i18n audit tool + test | running (static, no browser) | – | – |
 Pending after implementation: Opus independent QA, Opus scientific re-review, Haiku German terminology, Sonnet technical artist (assets/audio).
+
+### Model routing rule (owner, enforced from here on)
+Explicit `model` + `effort` on every Agent call: Sonnet high = implementation/gameplay/Academy/technical art; Haiku medium = research/inventories/terminology; Opus high = architecture, integration review, science, independent gameplay QA, adversarial testing; Fable high = exceptional engineering problems (usage permitting). Verify each agent's self-reported model ID against the assignment before integration. Agents ae26…, a6d9…, ae27… were dispatched before this rule (model set, effort not).
