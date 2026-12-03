@@ -27,3 +27,17 @@ The director (main session) merges, runs the gate and deploys. Pages serves `dem
 | tech-art | Sonnet | environments, equipment geometry, PBR, lighting, Tripo assets | wave 1 |
 | ux-design | Sonnet | design system, menu/HUD/tablet/Academy/debrief screens | wave 1 |
 | research | Opus | sources, traceability matrix, science review of new content | wave 1 |
+| audio | Sonnet | spatial mix, interaction audio, offline German TTS voices (Piper) | wave 1 |
+| player-audit | Opus | independent first-time-player audit on the integrated build | wave 2 (after first integration) |
+| perf | Sonnet | profiling, budgets, quality tiers after art lands | wave 2 |
+
+## Reuse and tooling decisions (director)
+| Topic | Decision | Why |
+|---|---|---|
+| Physics (Rapier etc.) | Not adopted; keep the kinematic controller + grid/nav collision, tuned by gameplay agent | Needs are kinematic (walk, stairs, cart sliding on walls); Rapier WASM adds ~2 MB to the offline build and would replace working collision/nav code |
+| NPC behaviour | Reuse existing `npcAdd/npcGo/route` (multi-floor incl. lift) + deterministic per-operator state machines in crew.js | Owner: prefer deterministic scheduling; a behaviour-tree library (e.g. Yuka) adds weight without a concrete gap |
+| 3D assets | Tripo Studio (owner approved credit use on 2026-12-03, economical) + CC0 ambientCG / Poly Haven textures | Licensed, offline-embeddable; provenance recorded in assets/LICENSE.md |
+| Voices | Offline TTS (Piper) with a commercially usable German voice, fallback browser speechSynthesis | Consistent voice on MacBook/Safari; labelled synthetic |
+| AI Game Developer MCP | Not applicable: requires an engine plugin instance (none connected; BIO is plain Three.js) | Checked `list_engine_instances` 2026-12-03 |
+| Figma MCP | Not used: design system is authored directly in CSS tokens | No Figma source of truth exists |
+| Codex / cross-provider review | Forbidden by owner | CLAUDE.md |
