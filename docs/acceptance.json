@@ -1,0 +1,9 @@
+{"commit":"a53bdd8","items":[
+{"id":"P0-logic-suites","status":"pass","evidence":"node sim/test/run.js, field.js, regression-{safety,science,shift,softlocks,training}.js on a53bdd8"},
+{"id":"P0-guidance-hud","status":"partial","evidence":"smoke test on 9fec7d9 (pre-merge) only; merged HUD (hud.js/hands.js) vs ux.js not yet browser-verified"},
+{"id":"P0-stairs-collision-sample-step","status":"open"},
+{"id":"P0-german-everywhere","status":"open","note":"title/UI default de; voices, 3D signage, textures, some prompts still Italian"},
+{"id":"P1-roles-progression","status":"open"},
+{"id":"P2-lessons-exams","status":"open"},
+{"id":"P3-perf-measurement","status":"partial","note":"governor merged; no real-device numbers"},
+{"id":"release-offline-mac","status":"open","note":"native MacBook unverified"}]}
