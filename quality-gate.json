@@ -129,6 +129,7 @@
         "sim/test/regression-progress.js"
       ]
     },
+    {"name": "bus", "command": ["node", "sim/test/regression-bus.js"]},
     {
       "name": "browser-audio",
       "browser": true,
