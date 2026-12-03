@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="443aadd 2026-12-03 22:36 UTC">
+<meta name="bio-build" content="ea93227 2026-12-03 22:49 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Operator Training</title>
@@ -1035,9 +1035,45 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 @media(max-width:800px){.pg3-path{grid-template-columns:1fr}.pg3-hero{padding:12px}.pg3-av{width:64px;height:64px}}
 @media(max-width:420px){#card .cbox.pg3-box .cbd{padding:10px}.pg3-mod{grid-template-columns:72px 1fr}.pg3-steps{flex-wrap:wrap}.pg3-b{flex:1 1 100px}}
 
-/* Tablet device + tablet OS + eBR visual layer (V3). Owner: Academy (tablet agent). Loaded after learn.css. */
+/* Industrial tablet: preserve the rugged case, give its software an actual app launcher. */
+#brw .scr{border-radius:12px;isolation:isolate}
+#brw .tpan{padding:14px;line-height:1.45;scrollbar-gutter:stable;overscroll-behavior:contain}
+#brw #ux-ab.tos-ab{gap:12px;padding:12px 14px;min-height:54px;border-bottom:1px solid #33434f}
+#brw #ux-ab.tos-ab b{font-size:17px;letter-spacing:-.01em}#brw #ux-ab.tos-ab small{font-size:12px;line-height:1.35}
+/* Four plus three icons: no squeezed seven-label strip, no invisible labels. */
+#brw #ttabs.tos-dock{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:4px;padding:8px!important;background:#101921!important;border-top:1px solid #35434e}
+#brw #ttabs.tos-dock button{display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;min-width:0;padding:5px 3px!important;border-radius:9px;white-space:normal!important;text-align:center;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;letter-spacing:0;font-size:11px!important;line-height:1.16!important;color:#c6d2dc!important}
+#brw #ttabs.tos-dock button span{white-space:normal!important;max-width:100%;overflow-wrap:anywhere!important;overflow:visible!important;text-overflow:clip!important}
+#brw #ttabs.tos-dock button.on{background:#f2c200!important;color:#111b23!important}
+#brw #ttabs.tos-dock button.on::before{display:none}#brw #ttabs.tos-dock button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+#brw #ttabs.tos-dock button svg.tos-i{width:19px;height:19px;flex:none}#brw #ttabs.tos-dock button em{top:2px;right:4px;max-width:22px}
+#brw .pu-eql th{font-size:10px;line-height:1.25;overflow-wrap:anywhere}#brw .pu-eql td{padding:8px 4px;vertical-align:middle}#brw .pu-eql td small{display:block}
+#brw .pu-eql .pu-badge{font-size:10px;padding:5px 6px;white-space:normal;line-height:1.15;text-align:center;max-width:100%}
+#brw .pu-eql tr[data-eqp]{min-height:40px}#brw .pu-eql tr[data-eqp]:hover td{background:light-dark(#e1eaf1,#35434f)}
+@media(max-height:690px){#brw #ttabs.tos-dock button{min-height:43px;gap:2px;padding:3px!important}#brw #ttabs.tos-dock button svg.tos-i{width:17px;height:17px}#brw .tpan{padding:10px}}
 
-/* Cards, popups, judgment and equipment interaction panels (V3). Owner: Academy (cards agent). Loaded after tablet.css. */
+/* Shared interaction surface. Keep the native HMI and documentation themes intact. */
+#card{padding:clamp(8px,2vh,22px);background:rgba(8,15,23,.52)}
+#card .cbox{border:1px solid light-dark(#d5dde4,#465663);border-radius:16px;max-height:calc(100dvh - 44px);box-shadow:0 30px 80px #0007;min-height:0}
+#card .chd{align-items:center;background:var(--pn);padding:18px 22px 16px;flex-shrink:0}
+#card .chd>div{min-width:0}#card .chd h3{font-size:clamp(18px,2vw,23px);font-weight:750;line-height:1.2;letter-spacing:-.025em}
+#card .chd p{line-height:1.4;margin-top:4px}#card .chd .x{width:40px;height:40px;border-radius:10px;font-size:22px}
+#card .cbd{min-height:0;overscroll-behavior:contain;padding:18px 22px;scrollbar-gutter:stable}
+#card .cft{flex-shrink:0;align-items:center;padding:12px 22px;background:var(--pn)}
+#card .cft .b{min-height:42px;white-space:normal}#card button:focus-visible{outline:3px solid #b68d00;outline-offset:2px}
+#card .cft button:disabled{cursor:not-allowed;opacity:.65}
+#card .cbox.tq-hmi .chd,#card .cbox.tq-hmi .cft{background:#141e26;color:#edf4f8;border-color:#3c4c59}
+#card .cbox.tq-hmi .chd p{color:#b6c4cf}#card .cbox.tq-hmi .chd .x{background:#24323d;color:#edf4f8;border-color:#4a5c69}
+#card .cbox.pu{width:min(760px,100%);background:var(--pn)}
+.pu .pu-hd{padding-bottom:8px}.pu .pu-next{display:flex;align-items:center;justify-content:space-between;gap:12px;background:light-dark(#eef4fa,#20303f);border:1px solid light-dark(#cdddec,#435e72);border-left:4px solid #497fa8;border-radius:10px;padding:12px 14px;margin:12px 0 15px}
+.pu-next div{display:grid;gap:5px;min-width:0}.pu-next small{font-weight:800;font-size:11px;letter-spacing:.08em;color:light-dark(#456581,#aac4dc)}.pu-next strong{font-size:15px;line-height:1.4;color:var(--ink)}.pu-next .b{flex:none;min-height:40px}
+.pu .pu-check-title{margin:14px 0 8px}.pu .pu-index{font-size:10.5px;letter-spacing:.055em;text-transform:uppercase;font-weight:700;margin-bottom:5px;color:var(--mute)}
+.pu .pu-items>li{padding:12px 14px}.pu .pu-items>li.sel{border:1px solid var(--line);box-shadow:none}.pu .pu-focused>li{padding:14px}.pu .pu-focused .pu-row{padding:0 0 10px;border-bottom:1px solid var(--line)}.pu .pu-focused .pu-nm{font-size:17px}.pu .pu-focused .pu-row>i{display:none}
+.pu .pu-items:not(.pu-focused) .pu-row>button:not(:disabled){background:light-dark(#173d5e,#d8e9f6);color:light-dark(#fff,#142b3d);border-color:transparent;min-width:92px}
+.pu .pu-section{margin:14px 0 8px;color:var(--mute);font-size:12px}.pu .pu-ev .facts{font-size:14px}.pu .pu-decision .pu-act{margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.pu .pu-decision .b{font-size:14px;min-height:46px;white-space:normal;padding:9px}
+.pu .pu-feedback{font-size:14px;line-height:1.45;padding:11px 13px}.pu .pu-blocked{border:1px solid light-dark(#dfb2ac,#7a4740);background:light-dark(#fff2ef,#36221f);padding:14px;border-radius:10px;line-height:1.5;margin:12px 0}.pu .pu-blocked b{font-size:16px;color:light-dark(#942b20,#ffb8ae)}.pu .pu-blocked p{margin:6px 0}.pu .pu-blocked .pu-act{justify-content:flex-start}
+@media(max-width:620px){#card{padding:8px}#card .cbox{max-height:calc(100dvh - 16px)}#card .chd,#card .cbd,#card .cft{padding:12px}#card .chd h3{font-size:18px}.pu .pu-next{align-items:flex-start;flex-direction:column}.pu .pu-next .b{align-self:flex-end}.pu .pu-items>li{padding:10px}.pu .pu-focused>li{padding:10px}.pu .pu-decision .b{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#card *,#brw *{scroll-behavior:auto!important}}
 
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
@@ -9605,17 +9641,22 @@ const puWho=id=>{const o=opInfo(id);return o.player?esc(o.name):esc(o.name)+' <s
 const puT=t0=>t0==null?'':(typeof dts==='function'?dts(t0).slice(11):Math.round(t0)+' min');
 /* vor Ort = auf dem Stock der Anlage, höchstens ein paar Schritte vom Statusschild */
 function puNear(id){const h=typeof HSI!=='undefined'?HSI['tag:'+id]:null;if(!h||typeof PL==='undefined')return false;const q=hsPos(h);return h.fl===PL.fl&&Math.hypot(q.x-PL.x,q.z-PL.z)<5}
+const puOwn=id=>!$('#card').hidden&&$('#card [data-pu-eq]')?.dataset.puEq===id;
 const puFacts=F2=>'<table class="facts">'+F2.map(f=>`<tr><td>${esc(f[0])}</td><td>${esc(f[1])}</td></tr>`).join('')+'</table>';
 function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI.from||'world';if(PUI.id!==id){PUI.id=id;PUI.sel=null;PUI.disc={};PUI.note='';PUI.feedback=null}
  const v=eqView(id),me=plantMe(),n=plantNext(id,me)||{},here=puNear(id),exam=MODE==='exam',sc=$('#card .cbd')?$('#card .cbd').scrollTop:0;
  const ok=v.items.filter(i=>i.st==='ok').length,act=n.act,can=here&&!gmBlockedExceptCard();
- if(PUI.sel&&!v.items.some(i=>i.key===PUI.sel&&i.st==='open'))PUI.sel=null;
- let b=`<div class="pu-hd"><span class="pu-badge s-${v.status}">${puSt(v.status)}</span><span class="pu-why"><b>${xL('Per PO-4471','Für PO-4471')}:</b> ${esc(v.why[0])}</span><span class="pu-fl">${esc(t(FLOORN[v.eq.fl]))}</span></div>`;
+ if(PUI.sel&&(!['prep','correct','sign'].includes(act)||!v.items.some(i=>i.key===PUI.sel&&i.st==='open')))PUI.sel=null;
+ const selected=v.items.find(i=>i.key===PUI.sel),active=!!selected;
+ const nextText=active?xL('Leggi i dati, poi valuta il punto.','Lies die beobachteten Werte und beurteile den Prüfpunkt.'):act==='prep'||act==='correct'?xL('Seleziona un punto aperto.','Wähle einen offenen Prüfpunkt.'):act==='sign'?xL('Controlli conclusi: firma l’esecuzione.','Prüfungen abgeschlossen: Durchführung visieren.'):act==='verify'?xL('Confronta registrazione e osservazione.','Aufzeichnung mit der Beobachtung vergleichen.'):act==='commission'?xL('Tutti i requisiti soddisfatti.','Alle Voraussetzungen erfüllt: Inbetriebnahme.'):act==='blocked'?xL('Non usare l’apparecchio. Segui la deviazione.','Anlage nicht benutzen. Abweichung bearbeiten.'):act==='impact'?xL('Valuta l’impatto con QA.','Auswirkungen mit QA bewerten.'):act==='done'?xL('Apparecchio in uso.','Anlage in Gebrauch.'):xL('Attendi il controllo del collega.','Auf die Prüfung des Kollegen warten.');
+ let b=`<div class="pu-hd" data-pu-eq="${esc(id)}" data-pu-key="${esc(PUI.sel||'')}"><span class="pu-badge s-${v.status}">${puSt(v.status)}</span><span class="pu-why"><b>${xL('Per PO-4471','Für PO-4471')}:</b> ${esc(v.why[0])}</span><span class="pu-fl">${esc(t(FLOORN[v.eq.fl]))}</span></div>`;
  b+=`<div class="pu-prog"><i style="width:${Math.round(ok/v.items.length*100)}%"></i></div><p class="qs">${ok} / ${v.items.length} ${xL('punti conformi','Prüfpunkte konform')} · ${v.v2?xL('quattro occhi: serve il visto di un’altra persona','Vier-Augen: Visum einer anderen Person nötig'):''}</p>`;
- if(PUI.feedback)b+=`<div class="note ${PUI.feedback.ok?'g':'w'} pu-feedback" role="status">${esc(PUI.feedback.msg)}</div>`;
+ b+=`<section class="pu-next" aria-label="${xL('Prossimo passo','Nächster Schritt')}"><div><small>${xL('PROSSIMO PASSO','NÄCHSTER SCHRITT')}</small><strong>${nextText}</strong></div>${active?`<button type="button" class="b" id="pu-back">${xL('← Elenco','← Übersicht')}</button>`:''}</section>`;
+ if(PUI.feedback&&PUI.feedback.msg)b+=`<div class="note ${PUI.feedback.ok?'g':'w'} pu-feedback" role="status">${esc(PUI.feedback.msg)}</div>`;
  const r=v.record,ver=v.verification;
- b+=`<div class="pu-sig"><div><small>${xL('Eseguito','Durchgeführt')}</small>${r?puWho(r.by)+' · '+puT(r.sig1.t)+' · '+r.id+(r.sup?'<br><small class="pu-sup">'+xL('sotto supervisione (training): ','unter Aufsicht (Training): ')+esc(opName(r.sup))+'</small>':''):'<em>–</em>'}</div><div><small>${xL('Verificato','Geprüft')}</small>${ver&&ver.result==='confirmed'&&r&&r.status==='verified'?puWho(ver.by)+' · '+puT(ver.t)+' · '+ver.id:r&&r.status==='rejected'&&ver?'<b class="kot">'+xL('respinto da ','abgelehnt von ')+puWho(ver.by)+'</b>':r&&r.status==='awaiting-v2'?'<em>'+xL('in sospeso','ausstehend')+'</em>':'<em>–</em>'}</div></div>`;
+ if(!active)b+=`<div class="pu-sig"><div><small>${xL('Eseguito','Durchgeführt')}</small>${r?puWho(r.by)+' · '+puT(r.sig1.t)+' · '+r.id+(r.sup?'<br><small class="pu-sup">'+xL('sotto supervisione (training): ','unter Aufsicht (Training): ')+esc(opName(r.sup))+'</small>':''):'<em>–</em>'}</div><div><small>${xL('Verificato','Geprüft')}</small>${ver&&ver.result==='confirmed'&&r&&r.status==='verified'?puWho(ver.by)+' · '+puT(ver.t)+' · '+ver.id:r&&r.status==='rejected'&&ver?'<b class="kot">'+xL('respinto da ','abgelehnt von ')+puWho(ver.by)+'</b>':r&&r.status==='awaiting-v2'?'<em>'+xL('in sospeso','ausstehend')+'</em>':'<em>–</em>'}</div></div>`;
  if(!here&&act!=='done')b+=`<div class="note i">${xL('Si controlla sul posto: vai al cartellino di '+id+' ('+t(FLOORN[v.eq.fl])+'). Qui sul tablet vedi solo lo stato.','Geprüft wird vor Ort: geh zum Statusschild von '+id+' ('+t(FLOORN[v.eq.fl])+'). Auf dem Tablet siehst du nur den Stand.')}</div>`;
+ if(act==='blocked'){b+=`<section class="pu-blocked"><b>${xL('Apparecchio bloccato','Anlage gesperrt')}</b><p>${esc(n.why||v.blockers[0]||'')}</p><p>${xL('Non avviare. Documenta la deviazione e contatta il referente secondo la procedura.','Nicht in Betrieb nehmen. Abweichung dokumentieren und zuständige Stelle gemäss Verfahren informieren.')}</p><div class="pu-act"><button type="button" class="b" id="pu-dev">${xL('Apri deviazioni','Abweichungen öffnen')}</button><button type="button" class="b" id="pu-radio">${xL('Contatta via radio','Funk öffnen')}</button></div></section>`}
  if(act==='wait'){const w=n.who?opInfo(n.who).name:xL('un collega','ein Kollege');b+=`<div class="note i">${n.why==='after-demo'?xL('Apparecchio equivalente: dopo la tua dimostrazione a '+n.dep+' lo controllano i colleghi qualificati. Tu poi verifichi la loro registrazione.','Gleichwertige Anlage: nach deinem Nachweis an '+n.dep+' prüfen sie qualifizierte Kollegen. Du prüfst danach ihre Aufzeichnung.'):n.why==='v2'||n.why==='v2-other'?xL(w+' fa la seconda verifica: confronta la registrazione con quello che vede.',w+' macht die Zweitkontrolle: vergleicht die Aufzeichnung mit dem, was zu sehen ist.'):n.why==='correct'?xL(w+' corregge i punti respinti.',w+' korrigiert die abgelehnten Punkte.'):xL(w+' controlla l’apparecchio.',w+' prüft die Anlage.')}</div>`}
  /* --- Zweitkontrolle: erfasst gegen beobachtet --- */
  if(act==='verify'&&r){const mine=(v.inspected||{})[me]||{},miss=Object.keys(r.values).filter(k=>!mine[k]);
@@ -9626,39 +9667,51 @@ function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI
    <div class="pu-act"><button class="b ok big" id="pu-conf" ${can&&!miss.length&&!nd?'':'disabled'}>${xL('Conferma · visto (simulato)','Bestätigen · Visum (simuliert)')}</button><button class="b ko" id="pu-rej" ${can&&!miss.length&&nd?'':'disabled'}>${xL('Respingi · visto (simulato)','Ablehnen · Visum (simuliert)')}</button></div>
    <p class="qs pu-reason">${miss.length?xL('Niente visto alla cieca: mancano ancora '+miss.length+' punti da guardare','Kein blindes Visum: noch '+miss.length+' Punkte nicht angesehen'):nd?xL('Hai segnato '+nd+' discrepanze: si può solo respingere','Du hast '+nd+' Abweichungen markiert: nur Ablehnen möglich'):''}</p>`}
  /* --- Prüfpunkte --- */
- if(act!=='verify'){b+=`<div class="qh">${xL('Punti di controllo','Prüfpunkte')}</div><ul class="pu-items">`+v.items.map(i=>{const sel=PUI.sel===i.key&&i.st==='open',mineOpen=i.st==='open'&&['prep','correct','sign'].includes(act);
-   return `<li class="st-${i.st} ${sel?'sel':''}"><div class="pu-row"><i></i><span class="pu-nm">${esc(i.name)}${i.cal?` <small class="pu-cal">${xL('stato di taratura, non taratura','Status prüfen, nicht kalibrieren')}</small>`:''}${i.st==='open'&&i.why?`<small class="pu-re">${xL('da ricontrollare','neu zu prüfen')}: ${esc(i.why)}</small>`:''}</span>
+ if(act!=='verify'){b+=`<div class="qh pu-check-title">${active?xL('Controllo','Prüfpunkt')+' '+(v.items.indexOf(selected)+1)+' / '+v.items.length:xL('Punti di controllo','Prüfpunkte')}</div><ul class="pu-items ${active?'pu-focused':''}">`+(active?[selected]:v.items).map(i=>{const sel=PUI.sel===i.key&&i.st==='open',mineOpen=i.st==='open'&&['prep','correct','sign'].includes(act);
+   return `<li class="st-${i.st} ${sel?'sel':''}"><div class="pu-row"><i></i><span class="pu-nm"><small class="pu-index">${String(v.items.indexOf(i)+1).padStart(2,'0')} · ${i.st==='ok'?xL('Registrato','Erfasst'):i.st==='ko'?xL('Bloccato','Gesperrt'):xL('Aperto','Offen')}</small>${esc(i.name)}${i.cal?` <small class="pu-cal">${xL('stato di taratura, non taratura','Status prüfen, nicht kalibrieren')}</small>`:''}${i.st==='open'&&i.why?`<small class="pu-re">${xL('da ricontrollare','neu zu prüfen')}: ${esc(i.why)}</small>`:''}</span>
     <span class="pu-by">${i.st==='open'?'':(i.st==='ok'?'✓ ':'✗ ')+esc(opInfo(i.by).initials)+' · '+puT(i.t)}</span>${mineOpen&&!sel?`<button class="b" data-pk="${i.key}" ${can?'':'disabled'}>${xL('Controlla','Prüfen')}</button>`:''}</div>
-    ${sel?`<div class="pu-ev"><div class="pu-section">${xL('Dati osservati','Beobachtete Werte')}</div>${puFacts(i.facts)}<div class="pu-decision"><div class="pu-section">${xL('Decisione sull’apparecchio','Anlage beurteilen')}</div><div class="pu-act"><button type="button" class="b ko" id="pu-ko" ${can?'':'disabled'}>${xL('Non conforme','Nicht konform')}</button><button type="button" class="b ok" id="pu-ok" ${can?'':'disabled'}>${xL('Conforme','Konform')}</button></div></div></div>`:''}</li>`}).join('')+'</ul>'}
+    ${sel?`<div class="pu-ev"><div class="pu-section">${xL('Dati osservati','Beobachtete Werte')}</div>${puFacts(i.facts)}<div class="pu-decision"><div class="pu-section">${xL('Decisione sull’apparecchio','Anlage beurteilen')}</div><div class="pu-act"><button type="button" class="b ko" id="pu-ko" ${can?'':'disabled'}>${xL('Registra non conforme','Nicht konform erfassen')}</button><button type="button" class="b ok" id="pu-ok" ${can?'':'disabled'}>${xL('Registra conforme','Konform erfassen')}</button></div></div></div>`:''}</li>`}).join('')+'</ul>'}
  if(act==='impact')b+=`<div class="note w"><b>${esc(n.why||'')}</b><br>${xL('Lo strumento era fuori taratura: cosa si fa oltre alla nuova taratura?','Das Instrument war ausserhalb der Kalibrierung: was ist ausser der neuen Kalibrierung zu tun?')}</div><div class="opts">${[1,0,2].map(i=>`<button class="opt" data-im="${i}" ${can?'':'disabled'}><u></u><span>${esc(xL(...PL_IMPACT[i]))}</span></button>`).join('')}</div>`;
  if(act==='sign')b+=`<div class="pu-act"><button class="b big acc" id="pu-sign" ${can?'':'disabled'}>${xL('Visto (simulato): eseguito','Visum (simuliert): durchgeführt')}</button></div>`;
  /* --- Inbetriebnahme --- */
  const why=v.canCommission?(can?'':xL('sul posto','vor Ort')):(v.blockers[0]||'');
- if(act!=='done')b+=`<div class="pu-com ${v.canCommission?'on':''}"><button class="b big ${v.canCommission?'ok':''}" id="pu-com" ${v.canCommission&&can?'':'disabled'}>${xL('Messa in uso per il lotto SIM-0001','Inbetriebnahme für Charge SIM-0001')}</button><span>${v.canCommission?xL('Pronto: tutti i requisiti soddisfatti','Bereit: alle Voraussetzungen erfüllt'):esc(why)}</span></div>`;
- else b+=`<div class="note g">${xL('In uso dal ','In Gebrauch seit ')}${puT(v.com&&v.com.t)} · ${puWho(v.com&&v.com.by)}</div>`;
- const lb=(FLD.logb[id]||[]).slice(-3);if(lb.length)b+=`<details class="pu-log"><summary>${xL('Logbook dell’apparecchio','Logbuch der Anlage')}</summary><table class="facts">${lb.map(l=>`<tr><td>${typeof dts==='function'?dts(l.t):''}</td><td>${esc(t(l.txt))} · ${esc(l.by)}</td></tr>`).join('')}</table></details>`;
- b+=`<p class="qs pu-sim">${xL('Visto = firma simulata (sigla e ora), non una firma elettronica qualificata.','Visum = simulierte Signatur (Kürzel und Zeit), keine qualifizierte elektronische Unterschrift.')}</p>`;
+ if(!active&&act!=='done')b+=`<div class="pu-com ${v.canCommission?'on':''}"><button class="b big ${v.canCommission?'ok':''}" id="pu-com" ${v.canCommission&&can?'':'disabled'}>${xL('Messa in uso per il lotto SIM-0001','Inbetriebnahme für Charge SIM-0001')}</button><span>${v.canCommission?xL('Pronto: tutti i requisiti soddisfatti','Bereit: alle Voraussetzungen erfüllt'):esc(why)}</span></div>`;
+ else if(act==='done')b+=`<div class="note g">${xL('In uso dal ','In Gebrauch seit ')}${puT(v.com&&v.com.t)} · ${puWho(v.com&&v.com.by)}</div>`;
+ const lb=(FLD.logb[id]||[]).slice(-3);if(!active&&lb.length)b+=`<details class="pu-log"><summary>${xL('Logbook dell’apparecchio','Logbuch der Anlage')}</summary><table class="facts">${lb.map(l=>`<tr><td>${typeof dts==='function'?dts(l.t):''}</td><td>${esc(t(l.txt))} · ${esc(l.by)}</td></tr>`).join('')}</table></details>`;
+ if(!active)b+=`<p class="qs pu-sim">${xL('Visto = firma simulata (sigla e ora), non una firma elettronica qualificata.','Visum = simulierte Signatur (Kürzel und Zeit), keine qualifizierte elektronische Unterschrift.')}</p>`;
  /* card() runs the previous onClose even on a redraw. Do not clear this panel's live state. */
  PUI.drawing=true;try{card({title:id+' · '+t(v.eq.name),sub:xL('Pannello dell’apparecchio','Anlagen-Panel')+(PUI.from==='tab'?' · Tablet':''),wide:true,body:b,btns:[...(!here&&MODE!=='exam'&&act!=='done'?[{l:xL('Mostrami la strada','Zeig mir den Weg'),fn:()=>{wayTo('tag:'+id)}}]:[]),{l:xL('Chiudi','Schliessen'),c:'big'}],onClose:puReset,after:()=>puBind(id)});}finally{PUI.drawing=false}
  const bd=$('#card .cbd');if(bd)bd.scrollTop=sc;$('#card .cbox').classList.add('pu');PUI.evn=(FLD.plant&&FLD.plant.evn)||0;PUI.sig=puSig(id);return true}
 const gmBlockedExceptCard=()=>!$('#dlg').hidden||!$('#modal').hidden||!$('#brdoc').hidden;
-const puSig=id=>{const v=eqView(id);return v?[v.status,v.items.map(i=>i.st+i.by).join(),v.record&&v.record.status,JSON.stringify(v.inspected),puNear(id),plantNext(id).act,LANG].join('|'):''};
+const puSig=id=>{const v=eqView(id);return v?[v.status,v.items.map(i=>i.st+i.by).join(),v.record&&v.record.status,JSON.stringify(v.inspected),puNear(id),gmBlockedExceptCard(),plantNext(id)?.act,MODE,LANG].join('|'):''};
 function puMsg(r){if(!r)return;if(r.msg)toast(r.msg);if(r.ok&&typeof gmSave==='function')gmSave()}
-function puDecision(id,me,value){
- const v=eqView(id),n=plantNext(id,me),it=v&&v.items.find(i=>i.key===PUI.sel&&i.st==='open');
- if(PUI.id!==id||!it||!puNear(id)||gmBlockedExceptCard()||!n||!['prep','correct','sign'].includes(n.act))return;
+/* Use the identity and item key of the rendered card, not a global selection that another
+   close/redraw callback may have cleared. Never act on a stale or covered card. */
+function puDecision(id,me,value,key){
+ if(!puOwn(id))return;
+ const marker=$('#card [data-pu-eq]'),rendered=marker.dataset.puKey||'';
+ key=key||rendered;if(!key||key!==rendered)return;
+ const v=eqView(id),n=plantNext(id,me),it=v&&v.items.find(i=>i.key===key&&i.st==='open');
+ PUI.id=id;PUI.sel=key;
+ const reject=msg=>{PUI.feedback={ok:false,msg};plantPanel(id);const bd=$('#card .cbd');if(bd)bd.scrollTop=0};
+ if(!it||!n||!['prep','correct','sign'].includes(n.act))return reject(xL('Lo stato è cambiato. Segui il prossimo passo indicato.','Der Anlagenstatus hat sich geändert. Folge dem angezeigten nächsten Schritt.'));
+ if(!puNear(id))return reject(xL('Controlla sul posto.','Prüfung nur direkt an der Anlage möglich.'));
+ if(gmBlockedExceptCard())return reject(xL('Chiudi la finestra sovrapposta.','Schliesse zuerst das andere geöffnete Fenster.'));
  const kind=typeof crKind==='function'?crKind(it.k||it.key):null;
- if(kind&&typeof crLocked==='function'&&crLocked(kind))return;
+ if(kind&&typeof crLocked==='function'&&crLocked(kind))return reject(xL('Completa prima gli esempi.','Löse zuerst beide Übungsbeispiele.'));
  const r=eqCheck(id,it.key,me,value);PUI.feedback={ok:r.ok&&value==='ok',msg:r.msg||''};
  if(r.ok){if(kind&&typeof crCount==='function')crCount(kind);PUI.sel=null;
   if(value==='ok'&&MODE==='guided'){const a=plantNext(id,me),next=eqView(id).items.find(i=>i.st==='open');if(a&&['prep','correct'].includes(a.act)&&next)PUI.sel=next.key}}
  if(typeof gmSave==='function')gmSave();if(typeof sfx==='function')sfx(r.ok?'click':'fail');
  plantPanel(id);const bd=$('#card .cbd');if(bd)bd.scrollTop=0;
 }
-function puBind(id){const me=plantMe(),re=()=>plantPanel(id);
- $$('#card [data-pk]').forEach(b=>b.onclick=()=>{PUI.sel=b.dataset.pk;PUI.feedback=null;re()});
- if($('#pu-ok'))$('#pu-ok').onclick=()=>puDecision(id,me,'ok');
- if($('#pu-ko'))$('#pu-ko').onclick=()=>puDecision(id,me,'ko');
+function puBind(id){const me=plantMe(),key=PUI.sel,re=()=>plantPanel(id);
+ $$('#card [data-pk]').forEach(b=>b.onclick=()=>{if(!puOwn(id)||b.disabled)return;PUI.id=id;PUI.sel=b.dataset.pk;PUI.feedback=null;re()});
+ if($('#pu-back'))$('#pu-back').onclick=()=>{if(!puOwn(id))return;PUI.id=id;PUI.sel=null;PUI.feedback=null;re();const bd=$('#card .cbd');if(bd)bd.scrollTop=0};
+ if($('#pu-dev'))$('#pu-dev').onclick=()=>{if(!puOwn(id))return;closeCard();gmTablet(true);ttab('dev')};
+ if($('#pu-radio'))$('#pu-radio').onclick=()=>{if(!puOwn(id))return;closeCard();gmPhone()};
+ if($('#pu-ok'))$('#pu-ok').onclick=()=>puDecision(id,me,'ok',key);
+ if($('#pu-ko'))$('#pu-ko').onclick=()=>puDecision(id,me,'ko',key);
  $$('#card [data-im]').forEach(b=>b.onclick=()=>{puMsg(eqImpact(id,me,+b.dataset.im));re()});
  if($('#pu-sign'))$('#pu-sign').onclick=()=>{puMsg(eqSign1(id,me));re()};
  if($('#pu-com'))$('#pu-com').onclick=()=>{const r=eqCommission(id,me);puMsg(r);if(r.ok&&typeof sfx==='function')sfx('ok');re()};
@@ -9671,7 +9724,7 @@ function puBind(id){const me=plantMe(),re=()=>plantPanel(id);
 /* Never replace the pressed button between pointerdown and click. */
 let puPointer=null,puRelease=0;
 if(typeof document!=='undefined'&&document.addEventListener){document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#card .cbox.pu')){clearTimeout(puRelease);puPointer=e.pointerId}},true);document.addEventListener('pointerup',e=>{if(puPointer===e.pointerId)puRelease=setTimeout(()=>{puPointer=null},80)},true);document.addEventListener('pointercancel',()=>{puPointer=null},true);window.addEventListener('blur',()=>{puPointer=null})}
-function puTick(){if(!PUI.id||$('#card').hidden||!$('#card .cbox.pu')){if($('#card').hidden||!$('#card .cbox.pu'))puReset();return}if(puPointer!==null||document.activeElement&&document.activeElement.id==='pu-note')return;const s=puSig(PUI.id);if(s!==PUI.sig)plantPanel(PUI.id)}
+function puTick(){if(PUI.drawing)return;const marker=$('#card [data-pu-eq]');if($('#card').hidden||!marker){puReset();return}if(puPointer!==null||document.activeElement&&document.activeElement.id==='pu-note')return;const id=marker.dataset.puEq;if(!plOn()||!EQ[id])return;if(PUI.id!==id){PUI.id=id;PUI.sel=marker.dataset.puKey||null;PUI.sig=''}const s=puSig(id);if(s!==PUI.sig)plantPanel(id)}
 
 /* ---------- Tablet: Reiter «Anlagen» (Ausrüstungsliste) ---------- */
 function puList(){const el=$('#tt-eqp');if(!el)return;if(!plOn()){el.innerHTML='';return}const me=plantMe();
