@@ -1,0 +1,31 @@
+name: Prepare rebuilt public BIO preview
+on:
+  push:
+    branches: [fix/demo-integrated-ux-20261203]
+    paths: ['.github/workflows/prepare-public-preview.yml']
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify deterministic checks and rebuild
+        run: node tools/quality-gate.js --no-browser
+      - name: Verify generated HTML identity
+        run: |
+          node -e 'const fs=require("fs"),cp=require("child_process"),sha=cp.execSync("git rev-parse --short HEAD",{encoding:"utf8"}).trim();for(const p of ["index.html","index-cdn.html","index-offline.html"]){const s=fs.readFileSync(p,"utf8");if(!s.includes("name=\"bio-build\" content=\""+sha+" "))throw Error(p+" is stale");if(!s.includes("Kein KI-Modelltraining im Spiel"))throw Error(p+" lacks latest changes");}console.log("Verified generated HTML for "+sha)'
+      - name: Commit rebuilt development preview to staging branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git rev-parse HEAD > BUILD-COMMIT.txt
+          printf '%s\n' 'Development preview only. Full browser QA not yet passed. No real SOPs or personnel data.' > PREVIEW-STATUS.txt
+          git switch -c release/preview-20261203-7ad9b4b
+          git add -- index.html index-cdn.html index-offline.html BUILD-COMMIT.txt PREVIEW-STATUS.txt
+          git commit -m "Build public development preview from integrated source"
+          git push origin HEAD:refs/heads/release/preview-20261203-7ad9b4b
+          git rev-parse HEAD
