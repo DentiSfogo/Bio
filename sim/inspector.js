@@ -18,7 +18,7 @@ const ISPQ=[
  {ph:['B','E','IDR'],q:_('Perché si collega la pinza di terra prima di caricare una polvere?'),a:[_('Per scaricare l’elettricità statica che potrebbe innescare polvere o vapori'),_('Per pesare meglio'),_('Per tenere fermo il contenitore')]}];
 /* controlli sullo stato reale: restituiscono osservazioni {c:'cri|maj|oth', txt, ref} */
 function ispChecks(place){const O=[],add=(c,txt,ref)=>O.push({c,txt,ref}),s=ST[SIM.stepI];
- if(FLD.pos&&inProd(FLD.pos)&&!ppeHas('base'))add('maj',_('Operatore in reparto senza i dispositivi di protezione previsti'),'ICH Q7 3.21');
+ if(FLD.pos&&inProd(FLD.pos)&&!ppeHas('base'))add('maj',_('Operatore in reparto senza i dispositivi di protezione previsti'),'VUV Art. 11 · SiFo des Standorts');
  for(const id of LCEQ){const used=tot(E[id].m)>1||(id==='F0'&&(E.F0.m.cat||0)>.1);if(used&&FLD.tag[id]==='P')add('maj',tf(_('{0} contiene prodotto ma il cartellino dice PULITO: stato dell’apparecchio non identificato'),id),'ICH Q7 5.26')}
  messOpen().filter(m=>!place||m.fl===place.fl).forEach(m=>add(m.type==='estint'?'maj':'oth',t(MESS[m.type].n)+': '+t(MESS[m.type].why),m.type==='estint'?_('sicurezza'):'EU GMP 3 / 5'));
  if(anomOn('lotMis'))add('maj',_('Materiale in quarantena fuori dall’area segregata, non segnalato'),'ICH Q7 7.20');
