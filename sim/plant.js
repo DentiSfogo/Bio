@@ -180,7 +180,7 @@ function plBlockers(id){const P=plP(),e=P.eqs[id],L=plItems(id),out=[];
  return out}
 function plStatus(id){const e=plP().eqs[id],L=plItems(id),r=e.rec?plRec(e.rec):null,st=k=>plSt(id,k).st;
  if(FLD.tag[id]==='D')return 'to-clean';if(e.com&&FLD.tag[id]==='U')return 'in-use';
- if(r&&r.status==='rejected')return 'rejected';if(L.some(q=>st(q.key)==='ko')||e.restr.length)return 'blocked';
+ if(L.some(q=>st(q.key)==='ko')||e.restr.length)return 'blocked';if(r&&r.status==='rejected')return 'rejected';
  if(r&&r.status==='verified')return plBlockers(id).length?'verified':'ready';if(r&&r.status==='awaiting-v2')return 'checked';
  return L.some(q=>st(q.key)!=='open')?'in-check':'unknown'}
 const plantReady=id=>plOn()&&!!EQ[id]&&(plRefresh(id),plStatus(id)==='ready');
