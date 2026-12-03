@@ -1,1 +1,22 @@
-/* Cards, popups, judgment and equipment interaction panels (V3). Owner: Academy (cards agent). Loaded after tablet.css. */
+/* Shared interaction surface. Keep the native HMI and documentation themes intact. */
+#card{padding:clamp(8px,2vh,22px);background:rgba(8,15,23,.52)}
+#card .cbox{border:1px solid light-dark(#d5dde4,#465663);border-radius:16px;max-height:calc(100dvh - 44px);box-shadow:0 30px 80px #0007;min-height:0}
+#card .chd{align-items:center;background:var(--pn);padding:18px 22px 16px;flex-shrink:0}
+#card .chd>div{min-width:0}#card .chd h3{font-size:clamp(18px,2vw,23px);font-weight:750;line-height:1.2;letter-spacing:-.025em}
+#card .chd p{line-height:1.4;margin-top:4px}#card .chd .x{width:40px;height:40px;border-radius:10px;font-size:22px}
+#card .cbd{min-height:0;overscroll-behavior:contain;padding:18px 22px;scrollbar-gutter:stable}
+#card .cft{flex-shrink:0;align-items:center;padding:12px 22px;background:var(--pn)}
+#card .cft .b{min-height:42px;white-space:normal}#card button:focus-visible{outline:3px solid #b68d00;outline-offset:2px}
+#card .cft button:disabled{cursor:not-allowed;opacity:.65}
+#card .cbox.tq-hmi .chd,#card .cbox.tq-hmi .cft{background:#141e26;color:#edf4f8;border-color:#3c4c59}
+#card .cbox.tq-hmi .chd p{color:#b6c4cf}#card .cbox.tq-hmi .chd .x{background:#24323d;color:#edf4f8;border-color:#4a5c69}
+#card .cbox.pu{width:min(760px,100%);background:var(--pn)}
+.pu .pu-hd{padding-bottom:8px}.pu .pu-next{display:flex;align-items:center;justify-content:space-between;gap:12px;background:light-dark(#eef4fa,#20303f);border:1px solid light-dark(#cdddec,#435e72);border-left:4px solid #497fa8;border-radius:10px;padding:12px 14px;margin:12px 0 15px}
+.pu-next div{display:grid;gap:5px;min-width:0}.pu-next small{font-weight:800;font-size:11px;letter-spacing:.08em;color:light-dark(#456581,#aac4dc)}.pu-next strong{font-size:15px;line-height:1.4;color:var(--ink)}.pu-next .b{flex:none;min-height:40px}
+.pu .pu-check-title{margin:14px 0 8px}.pu .pu-index{font-size:10.5px;letter-spacing:.055em;text-transform:uppercase;font-weight:700;margin-bottom:5px;color:var(--mute)}
+.pu .pu-items>li{padding:12px 14px}.pu .pu-items>li.sel{border:1px solid var(--line);box-shadow:none}.pu .pu-focused>li{padding:14px}.pu .pu-focused .pu-row{padding:0 0 10px;border-bottom:1px solid var(--line)}.pu .pu-focused .pu-nm{font-size:17px}.pu .pu-focused .pu-row>i{display:none}
+.pu .pu-items:not(.pu-focused) .pu-row>button:not(:disabled){background:light-dark(#173d5e,#d8e9f6);color:light-dark(#fff,#142b3d);border-color:transparent;min-width:92px}
+.pu .pu-section{margin:14px 0 8px;color:var(--mute);font-size:12px}.pu .pu-ev .facts{font-size:14px}.pu .pu-decision .pu-act{margin-top:8px;grid-template-columns:repeat(2,minmax(0,1fr))}.pu .pu-decision .b{font-size:14px;min-height:46px;white-space:normal;padding:9px}
+.pu .pu-feedback{font-size:14px;line-height:1.45;padding:11px 13px}.pu .pu-blocked{border:1px solid light-dark(#dfb2ac,#7a4740);background:light-dark(#fff2ef,#36221f);padding:14px;border-radius:10px;line-height:1.5;margin:12px 0}.pu .pu-blocked b{font-size:16px;color:light-dark(#942b20,#ffb8ae)}.pu .pu-blocked p{margin:6px 0}.pu .pu-blocked .pu-act{justify-content:flex-start}
+@media(max-width:620px){#card{padding:8px}#card .cbox{max-height:calc(100dvh - 16px)}#card .chd,#card .cbd,#card .cft{padding:12px}#card .chd h3{font-size:18px}.pu .pu-next{align-items:flex-start;flex-direction:column}.pu .pu-next .b{align-self:flex-end}.pu .pu-items>li{padding:10px}.pu .pu-focused>li{padding:10px}.pu .pu-decision .b{font-size:13px}}
+@media(prefers-reduced-motion:reduce){#card *,#brw *{scroll-behavior:auto!important}}
