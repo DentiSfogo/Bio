@@ -1,9 +1,19 @@
-/* ================= BATTUTE DEI COLLEGHI IN SVIZZERO TEDESCO =================
+/* ================= BATTUTE DEI COLLEGHI, VOCE DI ALEX E ANNUNCI: LA VOCE ================= 
    Il collega via radio commenta quello che succede: ispezione andata bene o male, DPI dimenticati, deviazioni,
    Znüni, fine turno. Testo in dialetto con il sottotitolo nella lingua scelta.
-   Voce: se esiste una registrazione vera con il codice della battuta (assets/voice/<codice>.mp3 nel build, oppure
-   caricata dal menu e salvata nel browser) si sente quella; altrimenti, se il dispositivo ha una voce tedesca
-   di sintesi, la legge quella. Nessuna registrazione di terzi è inclusa: vanno fatte con i colleghi veri. */
+
+   Voce, in ordine:
+   1. una registrazione caricata dall'utente (menu → Battute dei colleghi, resta nel browser);
+   1b. file premium opzionali assets/voice/el/<codice>.mp3 (ASSET.voice_el_<codice>, vedi el/README.md), prima dei file Piper;
+   2. la voce di SINTESI TEDESCA incorporata (assets/voice/<codice>.mp3, vedi assets/voice/manifest.json e LICENSES.md):
+      Piper + modello Thorsten-Voice (CC0), tedesco standard, uguale per Alex, colleghi e altoparlante. È una voce
+      sintetica (TTS), mai presentata come registrazione di una persona vera e non è dialetto;
+   3. la voce tedesca del dispositivo (speechSynthesis), se il file manca.
+   Codici: le battute dei colleghi usano il proprio codice (start_1 ...); ogni altra frase (Alex, altoparlante, radio di
+   turno) il codice 'v' + hash FNV-1a del testo tedesco (vxCode in audio.js, tools/voice/lines.js). Se la frase cambia,
+   il file non corrisponde più e il gioco passa alla voce del dispositivo finché non si rifà `node tools/voice/gen.js`.
+   Una voce alla volta: Alex ha la precedenza, poi annuncio, poi radio (la radio attende fino a 9 s). Mentre parla una voce
+   effetti e ambiente si abbassano (ducking). La radio passa per un filtro passa-banda con rumore e clic di trasmissione. */
 const SPR=[
  ['start_1','start','Hoi zäme! Guet gschlafe? Denn los, d Charge wartet nöd.','Ciao a tutti! Dormito bene? Allora via, il lotto non aspetta.','Hallo zusammen! Gut geschlafen? Dann los, die Charge wartet nicht.'],
  ['start_2','start','Morge! Zerscht d Schutzbrülle, denn s Batch Record.','Buongiorno! Prima gli occhiali, poi il batch record.','Morgen! Zuerst die Schutzbrille, dann das Batch Record.'],
@@ -38,10 +48,40 @@ function sprLoadAll(){sprDB(db=>{if(!db)return;try{const st=db.transaction('clip
 function sprKeyOf(name){const b=name.toLowerCase().replace(/\.[a-z0-9]+$/,'').replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'');return SPR.some(l=>l[0]===b)?b:null}
 function sprAddFiles(files,done){let n=0,bad=[];[...files].forEach(f=>{const k=sprKeyOf(f.name);if(!k||!/^audio\//.test(f.type||'audio/x')){bad.push(f.name);return}n++;try{SPV.rec[k]=URL.createObjectURL(f)}catch(e){}sprDB(db=>{if(!db)return;try{db.transaction('clip','readwrite').objectStore('clip').put(f,k)}catch(e){}})});done(n,bad)}
 function sprDel(k){delete SPV.rec[k];sprDB(db=>{if(!db)return;try{db.transaction('clip','readwrite').objectStore('clip').delete(k)}catch(e){}})}
-function sprClip(k){return SPV.rec[k]||(typeof ASSET!=='undefined'&&ASSET['voice_'+k])||null}
+function sprClip(k){return vxLookup(k,SPV.rec,typeof ASSET!=='undefined'?ASSET:null)}
+/* ---- il motore della voce: decodifica, filtri per tipo (Alex pulito, radio a banda stretta, altoparlante), una voce alla volta ---- */
+const VX={buf:{},pend:{},cur:null,q:null,meta:null};
+const VXP={alex:3,pa:2,radio:1};
+function vxMeta(){if(!VX.meta){try{VX.meta=JSON.parse((typeof ASSET!=='undefined'&&ASSET.voice_meta)||'{}')}catch(e){VX.meta={}}}return VX.meta}
+const vxKind=code=>(vxMeta()[code]||[])[0]||'alex';
+const vxHave=code=>!!vxLookup(code,SPV.rec,typeof ASSET!=='undefined'?ASSET:null);
+function vxLoad(code,cb){if(VX.buf[code])return cb(VX.buf[code]);const u=vxLookup(code,SPV.rec,typeof ASSET!=='undefined'?ASSET:null),c=SFX.ctx;if(!u||!c)return cb(null);
+ (VX.pend[code]=VX.pend[code]||[]).push(cb);if(VX.pend[code].length>1)return;
+ const fin=b=>{if(b)VX.buf[code]=b;const q=VX.pend[code]||[];delete VX.pend[code];q.forEach(f=>f(b))},dec=ab=>{try{const p=c.decodeAudioData(ab,fin,()=>fin(null));if(p&&p.catch)p.catch(()=>{})}catch(e){fin(null)}};
+ if(/^data:/.test(u)){try{const bin=atob(u.split(',')[1]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);dec(a.buffer)}catch(e){fin(null)}}
+ else{try{fetch(u).then(r=>r.arrayBuffer()).then(dec).catch(()=>fin(null))}catch(e){fin(null)}}}
+function vxCurve(k){const n=256,a=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;a[i]=Math.tanh(x*k)/Math.tanh(k)}return a}
+function vxStop(fast){const v=VX.cur;if(!v)return;VX.cur=null;try{v.g.gain.cancelScheduledValues(0);v.g.gain.setTargetAtTime(0,SFX.ctx.currentTime,fast?.025:.08);v.src.stop(SFX.ctx.currentTime+(fast?.1:.3))}catch(e){}}
+/* o: {code, kind:'alex'|'radio'|'pa', open:false = no key-press click (the caller already played one), delay:seconds}; true = accepted */
+function vxPlay(o){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running'||!vxHave(o.code))return false;const kind=VXP[o.kind]?o.kind:'alex';
+ if(VX.cur&&VXP[kind]<VXP[VX.cur.kind]){VX.q={o,t:performance.now()};return true}
+ vxLoad(o.code,buf=>{if(!buf||!SFX.on||c.state!=='running')return;if(VX.cur&&VXP[kind]<VXP[VX.cur.kind]){VX.q={o,t:performance.now()};return}vxStop(true);vxStart(o,kind,buf)});return true}
+function vxStart(o,kind,buf){const c=SFX.ctx,dest=(typeof MX!=='undefined'&&MX.voice)||SFX.g,t0=c.currentTime+.02+(o.delay||0),src=c.createBufferSource(),g=c.createGain(),nodes=[src,g],extra=[];src.buffer=buf;g.gain.value=1;
+ let head=src,pre=0;
+ if(kind==='radio'){const hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),sh=c.createWaveShaper(),pk=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=330;hp.Q.value=.7;lp.type='lowpass';lp.frequency.value=3300;lp.Q.value=.8;sh.curve=vxCurve(2.2);pk.type='peaking';pk.frequency.value=1800;pk.gain.value=5;pk.Q.value=.9;
+  src.connect(hp);hp.connect(lp);lp.connect(sh);sh.connect(pk);pk.connect(g);g.gain.value=1.3;nodes.push(hp,lp,sh,pk);
+  if(SFX.buffer){const ns=c.createBufferSource(),bp=c.createBiquadFilter(),ng=c.createGain();ns.buffer=SFX.buffer;ns.loop=true;bp.type='bandpass';bp.frequency.value=1900;bp.Q.value=.6;ng.gain.value=.022;ns.connect(bp);bp.connect(ng);ng.connect(dest);extra.push(ns,bp,ng);ns.start(t0,Math.random()*2)}
+  if(o.open!==false&&typeof sndPlay==='function'){sndPlay('radio_squelch_2',{v:.42,rate:1.3});pre=.2}}
+ else if(kind==='pa'){const hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),pk=c.createBiquadFilter(),d=c.createDelay(.3),fb=c.createGain(),wet=c.createGain();hp.type='highpass';hp.frequency.value=260;lp.type='lowpass';lp.frequency.value=4600;pk.type='peaking';pk.frequency.value=1300;pk.gain.value=3;pk.Q.value=.8;d.delayTime.value=.09;fb.gain.value=.24;wet.gain.value=.2;
+  src.connect(hp);hp.connect(lp);lp.connect(pk);pk.connect(g);pk.connect(d);d.connect(fb);fb.connect(d);d.connect(wet);wet.connect(g);nodes.push(hp,lp,pk,d,fb,wet)}
+ else src.connect(g);
+ g.connect(dest);const me={src,g,kind,code:o.code,t:performance.now()};VX.cur=me;VX.n=(VX.n||0)+1;(VX.log||(VX.log=[])).push({code:o.code,kind});if(VX.log.length>40)VX.log.shift();
+ src.onended=()=>{[].concat(nodes,extra).forEach(n=>{try{n.disconnect()}catch(e){}});extra.forEach(n=>{try{n.stop()}catch(e){}});if(VX.cur===me){VX.cur=null;if(kind==='radio'&&o.open!==false&&typeof sndPlay==='function')sndPlay('radio_squelch',{v:.5});const q=VX.q;VX.q=null;if(q&&performance.now()-q.t<9000)setTimeout(()=>vxPlay(q.o),350)}};
+ src.start(t0+pre);return true}
 /* ---- voce ---- */
 function sprVoice(){try{const vs=speechSynthesis.getVoices();return vs.find(v=>/^de[-_]CH/i.test(v.lang))||vs.find(v=>/^de/i.test(v.lang))||null}catch(e){return null}}
 function sprSay(l){if(typeof SFX!=='undefined'&&SFX.on===false)return;try{if(SPV.cur){SPV.cur.pause();SPV.cur=null}if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
+ if(vxHave(l[0])&&vxPlay({code:l[0],kind:'radio'}))return;
  const u=sprClip(l[0]);if(u){try{const a=new Audio(u);a.volume=.9;SPV.cur=a;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}return}
  try{const v=sprVoice();if(!v)return;const s=new SpeechSynthesisUtterance(/^de[-_]CH/i.test(v.lang)?l[2]:l[4]);s.voice=v;s.lang=v.lang;s.rate=.96;s.pitch=.92;s.volume=.9;speechSynthesis.speak(s)}catch(e){}}
 /* ---- fumetto radio ---- */
@@ -49,9 +89,11 @@ function sprShow(l){let b=$('#spr');if(!b){b=document.createElement('div');b.id=
  b.innerHTML=`<i>U</i><div><small>Urs · ${t(_('collega via radio'))}</small><b>${esc(l[2])}</b><span>${esc(LANG==='de'?l[4]:l[3])}</span></div>`;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(SPV.hide);SPV.hide=setTimeout(()=>b.classList.remove('on'),7500)}
 /* una battuta per contesto: mai due di fila uguali, non più di una ogni mezzo minuto (ispezione e fine turno passano sempre) */
 function spr(ctx,force){if(!SPV.on||typeof GM==='undefined'||!GM.started)return;const now=performance.now()/1000;if(!force&&now-SPV.last<28)return;const L=SPR.filter(l=>l[1]===ctx);if(!L.length)return;
- let l=L[Math.floor(Math.random()*L.length)];if(L.length>1&&SPV.seen[ctx]===l[0])l=L[(L.indexOf(l)+1)%L.length];SPV.seen[ctx]=l[0];SPV.last=now;sprShow(l);sprSay(l)}
+ let l=L[Math.floor(Math.random()*L.length)];if(L.length>1&&SPV.seen[ctx]===l[0])l=L[(L.indexOf(l)+1)%L.length];SPV.seen[ctx]=l[0];SPV.last=now;sprGo(l,0)}
+/* one voice at a time: while Alex is speaking (subtitle up) the colleague waits, subtitle and voice together */
+function sprGo(l,n){if(typeof UX!=='undefined'&&UX.say&&n<30){setTimeout(()=>sprGo(l,n+1),500);return}sprShow(l);sprSay(l)}
 /* ---- elenco, prova e caricamento delle registrazioni ---- */
-function sprCard(){const row=l=>`<div class="sprr"><button data-sp="${l[0]}" title="${t(_('Ascolta'))}">▶</button><div><code>${l[0]}</code><b>${esc(l[2])}</b><span>${esc(LANG==='de'?l[4]:l[3])}</span></div><em class="${sprClip(l[0])?'ok':''}">${sprClip(l[0])?t(_('registrata')):(SPV.rec[l[0]]?'':t(_('voce di sintesi')))}</em></div>`;
+function sprCard(){const row=l=>`<div class="sprr"><button data-sp="${l[0]}" title="${t(_('Ascolta'))}">▶</button><div><code>${l[0]}</code><b>${esc(l[2])}</b><span>${esc(LANG==='de'?l[4]:l[3])}</span></div><em class="${SPV.rec[l[0]]?'ok':''}">${SPV.rec[l[0]]?t(_('registrata')):t(_('voce di sintesi'))}</em></div>`;
  const draw=()=>`<p class="qs">${t(_('Per sentire voci vere: registra la battuta con il telefono, dai al file il nome del codice (per esempio isp_fail_1.m4a) e caricalo qui. Resta salvato in questo browser.'))}</p><div class="sprt"><label class="btn2">${t(_('Carica registrazioni'))}<input type="file" id="sprf" accept="audio/*" multiple hidden></label><button class="btn2" id="spron">${t(_('Battute'))}: <b>${t(SPV.on?'sì':'no')}</b></button><span id="sprm"></span></div><div class="sprl">${SPR.map(row).join('')}</div>`;
  const bind=()=>{$$('#card [data-sp]').forEach(b=>b.onclick=()=>{const l=SPR.find(x=>x[0]===b.dataset.sp);sprShow(l);sprSay(l)});$('#spron').onclick=()=>{SPV.on=!SPV.on;try{localStorage.setItem('pharma-voci',SPV.on?'1':'0')}catch(e){}re()};
   $('#sprf').onchange=e=>sprAddFiles(e.target.files,(n,bad)=>{re();$('#sprm').textContent=tf(_('{0} caricate'),n)+(bad.length?' · '+tf(_('{0} con nome non riconosciuto'),bad.length):'')})},re=()=>{$('#card .cbd').innerHTML=draw();bind()};
@@ -72,3 +114,6 @@ function sprTick(){if(!GM.started||GM.over)return;
  toast=function(m){toast0(m);const s=String(m);if(/messa a terra|pinza di terra|erdung|erdungszange/i.test(s))spr('ground');else if(/etichett|etikett/i.test(s)&&/sbagliat|errat|non corrisp|falsch|stimmt nicht/i.test(s))spr('label')};
  gmMenuBtn=function(){menu0();const o=$('#card .opts'),ref=$('#m4');if(!o)return;const b=document.createElement('button');b.className='opt';b.innerHTML=`<span>${t(_('Battute dei colleghi'))} · Schwiizerdütsch</span>`;b.onclick=()=>{closeCard();sprCard()};o.insertBefore(b,ref||null)}}
 sprLoadAll();
+
+/* debug / test access (sim/test/e2e/audio.js) */
+window.VXDBG={VX,vxPlay,vxHave,vxLoad,vxStop,vxKind,vxCode,spr,SPR,sprSay};

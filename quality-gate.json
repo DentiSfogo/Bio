@@ -23,6 +23,13 @@
       ]
     },
     {
+      "name": "audio-mixer",
+      "command": [
+        "node",
+        "sim/test/regression-audio.js"
+      ]
+    },
+    {
       "name": "safety",
       "command": [
         "node",
