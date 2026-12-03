@@ -7,11 +7,6 @@
    "evidence": "node sim/test/run.js, field.js, regression-{safety,science,shift,softlocks,training}.js on a53bdd8"
   },
   {
-   "id": "P0-german-everywhere",
-   "status": "open",
-   "note": "title/UI default de; voices, 3D signage, textures, some prompts still Italian"
-  },
-  {
    "id": "P2-lessons-exams",
    "status": "open"
   },
@@ -19,11 +14,6 @@
    "id": "P3-perf-measurement",
    "status": "partial",
    "note": "governor merged; no real-device numbers"
-  },
-  {
-   "id": "release-offline-mac",
-   "status": "open",
-   "note": "native MacBook unverified"
   },
   {
    "id": "P1-roles-progression",
@@ -42,6 +32,24 @@
    "status": "pass",
    "evidence": "diagnostic walk: lab was sealed (no door in collision/glass); door opening + flush floor added, player now reaches counter; control-room has rear entrance (unchanged)",
    "gaps": "stairs geometry and corner softlocks not yet reproduced"
+  },
+  {
+   "id": "P0-stairs-floor-transitions",
+   "status": "pass-partial",
+   "evidence": "sim/test/e2e/walk.js: guided walk ground->floor 2 over two flights reached HY1, no errors (screenshots stairs-b/c)",
+   "gaps": "only one route; other stairs, corners, lift not tested; owner's 'floating steps' visual not judged"
+  },
+  {
+   "id": "P0-german",
+   "status": "partial",
+   "evidence": "runtime Italian scan of title/HUD/tablet/manual/menu: no hits; 3D signs and pipe markers translated",
+   "gaps": "spoken audio and textures not audio-verified; English not offered"
+  },
+  {
+   "id": "release-offline",
+   "status": "partial",
+   "evidence": "tools/release.js builds /home/bio-dev/bio-release/build/BIO-<date>-<commit>/ with checksum",
+   "gaps": "WebKit not installed (no root); native MacBook unverified; no gameplay recording; perf numbers only draw-call level"
   }
  ]
 }
