@@ -38,7 +38,7 @@ function unitPhases(id){const v=E[id],L=[];if(!v)return L;
 function unitState(id){const L=unitPhases(id);return L.some(p=>p.st==='HELD')?'HELD':L.length?'RUNNING':'IDLE'}
 function phaseCmd(id,k,i,cmd){const v=E[id];
  if(k==='busy'){if(cmd==='hold')v.busy.held=true;else if(cmd==='restart')v.busy.held=false;else{log('dev',`${id}: fase ${BK[v.busy.kind]} abortita dall’operatore`);v.busy=null}}
- else if(k==='feed'){const f=feeds[i];if(!f)return;if(cmd==='hold')f.held=true;else if(cmd==='restart')f.held=false;else{feeds.splice(i,1);if(f.c)CHD[f.c.id]=f.total-f.left;log('dev',`${id}: carico abortito, caricati ${f1(f.total-f.left,1)} di ${f1(f.total,1)} kg`)}}
+ else if(k==='feed'){const f=feeds[i];if(!f)return;if(cmd==='hold')f.held=true;else if(cmd==='restart')f.held=false;else{feeds.splice(i,1);if(f.c)CHD[f.c.id]=f.total-f.left;log('dev',`${id}: carico abortito, caricati ${f1(f.total-f.left,1)} / ${f1(f.total,1)} kg`)}}
  else if(k==='dose'){if(cmd==='hold')E.D1.held=true;else if(cmd==='restart')E.D1.held=false;else{E.D1.dosing=false;E.D1.held=false;log('info','R1: dosaggio abortito dall’operatore')}}
  else if(k==='ramp'){if(cmd==='hold')v.rampHeld=true;else if(cmd==='restart')v.rampHeld=false;else{v.TiSet=Math.round(v.TiT*10)/10;v.rampHeld=false;log('info',`${id}: rampa abortita, setpoint fermo a ${f1(v.TiSet,1)} °C`)}}
  else if(k==='h2'&&cmd==='abort')ACT.h2(false);else if(k==='valve'&&cmd==='abort')ACT.valve(id,false);

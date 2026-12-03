@@ -37,6 +37,20 @@
       ]
     },
     {
+      "name": "i18n",
+      "command": [
+        "node",
+        "sim/test/regression-i18n.js"
+      ]
+    },
+    {
+      "name": "i18n-audit",
+      "command": [
+        "node",
+        "tools/i18n-audit.js"
+      ]
+    },
+    {
       "name": "build",
       "command": [
         "node",

@@ -83,3 +83,5 @@ const MAN=[
  ['p',_('Ambiente luminoso ed estintore: Poly Haven (CC0). Calcestruzzo, grigliato e acciaio: ambientCG (CC0).')],
  ['p',_('Suoni: registrazioni CC0 da freesound.org e dai pacchetti di Kenney (opengameart.org), tagliate e livellate. Alcune sono controfigure dichiarate: per esempio l’agitatore è un’impastatrice da cucina e la centrifuga un ventilatore industriale. Autori, pagine di origine e licenze sono nel file assets/audio/LICENSES.md del progetto.')],
  ['p',_('Motore grafico: three.js (licenza MIT).')]],src:['makehumancommunity.org','polyhaven.com','ambientcg.com','freesound.org','opengameart.org','creativecommons.org/licenses/by/3.0/']}];
+/* le fonti si mostrano senza t() nel render: tradotte al momento della stampa (String(x) chiama toString) */
+MAN.forEach(m=>{if(m.src)m.src=m.src.map(s=>({toString:()=>t(s)}))});

@@ -164,7 +164,7 @@ function buildMess(m){const g=new THREE.Group();g.position.set(m.x,FLY[m.fl],m.z
  if(k==='sacco'){const b=bx(.55,.05,.4,sm(0xe8e2cf,{roughness:.95}),0,.03,0,g);b.rotation.y=.5;bx(.3,.03,.3,sm(0xd9d0b5,{roughness:.95}),.2,.06,.1,g).rotation.y=-.4}
  else if(k==='tubo'){const p=new THREE.CatmullRomCurve3([V3(-.8,.04,0),V3(-.3,.04,.35),V3(.2,.04,-.3),V3(.8,.04,.1)]);mk(new THREE.TubeGeometry(p,24,.035,8),sm(0x2c2f33,{roughness:.6}),0,0,0,g)}
  else if(k==='pozza'){const p=mk(new THREE.CircleGeometry(.5,24),new THREE.MeshStandardMaterial({color:0x9fc2dd,transparent:true,opacity:.55,roughness:.05,metalness:.2}),0,.012,0,g);p.rotation.x=-Math.PI/2;p.scale.set(1,.7,1);p.castShadow=false}
- else if(k==='etich'){const p=plane(labTex(t('IN USO'),'#2d6fb4','#fff',['Ibuprofene','Lotto LP-0457','']),.26,.17,0,.012,0,0,g);p.rotation.x=-Math.PI/2;p.rotation.z=.6}
+ else if(k==='etich'){const p=plane(labTex(t('IN USO'),'#2d6fb4','#fff',['Ibuprofen','Charge LP-0457','']),.26,.17,0,.012,0,0,g);p.rotation.x=-Math.PI/2;p.rotation.z=.6}
  else if(k==='estint'){bx(1.2,.14,.8,sm(0x9a7a4e,{roughness:.9}),0,.07,0,g);for(let i=0;i<4;i++)bx(.5,.3,.36,sm(0xc9b48c,{roughness:.9}),-.27+(i%2)*.54,.29+Math.floor(i/2)*.31,0,g)}
  else if(k==='fusto'){cy(.29,.29,.88,sm(0x2a5ea8,{roughness:.4,metalness:.3}),0,.44,0,g,22);cy(.27,.27,.02,sm(0xf4f2ea,{roughness:.9}),0,.86,0,g,22);const l=cy(.3,.3,.03,sm(0x2a5ea8,{roughness:.4,metalness:.3}),.5,.02,.2,g,22)}
  W3.mess[m.id]=g}
@@ -270,7 +270,7 @@ function wayTick(){const el=$('#way'),h=W3.way?HSI[W3.way]:null;if(!h||VIEW!=='f
 function miniDraw(){const cv=$('#mini');if(!cv||cv.offsetParent===null)return;const x=cv.getContext('2d'),Wd=cv.width,Hd=cv.height,S=12.4,ox=18.6*S,oz=5.2*S;x.clearRect(0,0,Wd,Hd);const X=v=>ox+v*S,Z=v=>oz+v*S,fl=PL.fl;
  x.fillStyle='rgba(255,255,255,.07)';x.fillRect(X(-18),Z(-4.6),35*S,9.2*S);x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=2;x.strokeRect(X(-18),Z(-4.6),35*S,9.2*S);
  x.font='600 17px Archivo, sans-serif';x.textBaseline='middle';x.textAlign='center';
- if(fl===0){x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=1.5;for(const [a,b,c,d,n] of[[-13.3,9.6,-2.9,13.4,'MAG'],[-2.2,7.6,2.8,12.2,'LAB'],[4.2,7.6,11.2,12.2,'DCS'],[13.2,8.2,17.2,12.4,'DPI']]){x.strokeRect(X(a),Z(b),(c-a)*S,(d-b)*S);x.fillStyle='rgba(255,255,255,.5)';x.fillText(n,X((a+c)/2),Z((b+d)/2))}}
+ if(fl===0){x.strokeStyle='rgba(255,255,255,.25)';x.lineWidth=1.5;for(const [a,b,c,d,n] of[[-13.3,9.6,-2.9,13.4,'ROH'],[-2.2,7.6,2.8,12.2,'LAB'],[4.2,7.6,11.2,12.2,'DCS'],[13.2,8.2,17.2,12.4,'PSA']]){x.strokeRect(X(a),Z(b),(c-a)*S,(d-b)*S);x.fillStyle='rgba(255,255,255,.5)';x.fillText(n,X((a+c)/2),Z((b+d)/2))}}
  else{x.fillStyle='rgba(255,255,255,.45)';x.textAlign='left';x.fillText(t(FLOORN[fl]),X(-18),Z(8))}
  x.textAlign='center';
  for(const id in E){const v=E[id];if(v.fl!==fl&&!(v.type==='reac'&&fl===1))continue;const cur=ST[SIM.stepI]&&ST[SIM.stepI].eq===id;x.beginPath();x.arc(X(v.x),Z(v.z||0),(v.R||.6)*S*(v.fl!==fl?.8:1),0,7);x.fillStyle=v.fl!==fl?'rgba(255,255,255,.08)':cur?'#f2c200':'rgba(255,255,255,.3)';x.fill();if(v.fl===fl){x.fillStyle=cur?'#171b1f':'#fff';x.font='700 15px "Archivo Narrow", sans-serif';x.fillText(id,X(v.x),Z(v.z||0)+1)}}
