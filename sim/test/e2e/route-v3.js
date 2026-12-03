@@ -35,7 +35,7 @@ try{await h.viewport(W,H);
   if(await js(`document.querySelector('#card .tq-r[data-i="${i}"]').classList.contains('tq-bad')`)){wrong++;await tap(`#card .tq-r[data-i="${i}"] .tq-ch [data-tq="0"]`);await sleep(250)}}
  console.log('   doc rows',n,'corrected after feedback',wrong);
  await check('every line rated right in guided mode',"document.querySelectorAll('#card .tq-r.tq-good').length===document.querySelectorAll('#card .tq-r').length");
- const ok=await js('INSP.doc.ok()');await tap(ok?'#card .cft .b.ok':'#card .cft .b.ko');await sleep(1200);
+ const ok=wrong===0;  /* like the learner: a pair that does not match makes the order check nonconforming */await tap(ok?'#card .cft .b.ok':'#card .cft .b.ko');await sleep(1200);
  await check('order check recorded with line evidence',"!!SIMDBG.FLD.judged.doc&&!!(SIMDBG.FLD.tq&&SIMDBG.FLD.tq.doc)");
  /* first Visum on A1: tick the three items, sign */
  if(!(await js('document.querySelector("#app").classList.contains("tab-on")'))){await key('Tab');await sleep(800)}
@@ -48,7 +48,7 @@ try{await h.viewport(W,H);
   await tap('#esp');await cdp('Input.insertText',{text:'4711'});await sleep(200);await shot('v3-03-visum-first-code');
   await tap('#esv');await sleep(200);await check('toggle hides the code',"document.querySelector('#esp').type==='password'");await tap('#esv');await sleep(150);
   await check('toggle shows it again and the value is what was typed',"document.querySelector('#esp').type==='text'&&document.querySelector('#esp').value==='4711'");
-  await tap('#dok');await sleep(1500);await check('first Visum accepted (code set)',"!!F.login&&!!F.pw[F.login]&&document.querySelector('#dlg').hidden")}
+  await tap('#dok');await sleep(1500);await check('first Visum accepted (code set)',"!!SIMDBG.F.login&&!!SIMDBG.F.pw[SIMDBG.F.login]&&document.querySelector('#dlg').hidden")}
  else console.log('   NOTE A1 Visum not reachable yet in this state (sgO disabled): Visum dialog not exercised');
  await shot('v3-04-after');
 }catch(e){console.log('STOP',String(e.message||e).slice(0,260));h.failed.push('stop')}
