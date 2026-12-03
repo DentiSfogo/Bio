@@ -66,5 +66,7 @@ const vxNorm=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
 const vxStrip=s=>vxNorm(s).replace(/^[A-Z]{1,4}\d+ · /,'');
 function vxCode(text){const s=vxStrip(text);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return 'v'+(h>>>0).toString(16).padStart(8,'0')}
 /* user upload (blob URL) beats the built-in clip; null if there is none */
-const vxLookup=(code,rec,assets)=>(rec&&rec[code])||(assets&&assets['voice_'+code])||null;
+/* order: 1. user upload (rec)  2. ElevenLabs/studio files assets/voice/el/<code>.mp3 (ASSET.voice_el_<code>)  3. built-in Piper file assets/voice/<code>.mp3 (ASSET.voice_<code>)
+   (4. device speechSynthesis is the caller's fallback when this returns null) */
+const vxLookup=(code,rec,assets)=>(rec&&rec[code])||(assets&&(assets['voice_el_'+code]||assets['voice_'+code]))||null;
 if(typeof module!=='undefined')module.exports={sfxMachine,sfxClamp,MXD,mxDist,mxDist3,MXZ,mxZone,mxOcc,mxDuck,MXS0,mxClean,mxPack,mxUnpack,mxScale,vxNorm,vxStrip,vxCode,vxLookup};

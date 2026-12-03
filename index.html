@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="8e7f347 2026-12-03 16:19 UTC">
+<meta name="bio-build" content="43c7160 2026-12-03 16:28 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pharma Simulator</title>
@@ -10926,7 +10926,9 @@ const vxNorm=s=>String(s==null?'':s).replace(/\s+/g,' ').trim();
 const vxStrip=s=>vxNorm(s).replace(/^[A-Z]{1,4}\d+ · /,'');
 function vxCode(text){const s=vxStrip(text);let h=0x811c9dc5;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,0x01000193)>>>0}return 'v'+(h>>>0).toString(16).padStart(8,'0')}
 /* user upload (blob URL) beats the built-in clip; null if there is none */
-const vxLookup=(code,rec,assets)=>(rec&&rec[code])||(assets&&assets['voice_'+code])||null;
+/* order: 1. user upload (rec)  2. ElevenLabs/studio files assets/voice/el/<code>.mp3 (ASSET.voice_el_<code>)  3. built-in Piper file assets/voice/<code>.mp3 (ASSET.voice_<code>)
+   (4. device speechSynthesis is the caller's fallback when this returns null) */
+const vxLookup=(code,rec,assets)=>(rec&&rec[code])||(assets&&(assets['voice_el_'+code]||assets['voice_'+code]))||null;
 if(typeof module!=='undefined')module.exports={sfxMachine,sfxClamp,MXD,mxDist,mxDist3,MXZ,mxZone,mxOcc,mxDuck,MXS0,mxClean,mxPack,mxUnpack,mxScale,vxNorm,vxStrip,vxCode,vxLookup};
 
 /* Local educational training records, not validated GMP or identity/authentication records.
@@ -11523,6 +11525,7 @@ function decorBuild(){const X0=-18,X1=17,Z0=-4.6;
 
    Voce, in ordine:
    1. una registrazione caricata dall'utente (menu → Battute dei colleghi, resta nel browser);
+   1b. file premium opzionali assets/voice/el/<codice>.mp3 (ASSET.voice_el_<codice>, vedi el/README.md), prima dei file Piper;
    2. la voce di SINTESI TEDESCA incorporata (assets/voice/<codice>.mp3, vedi assets/voice/manifest.json e LICENSES.md):
       Piper + modello Thorsten-Voice (CC0), tedesco standard, uguale per Alex, colleghi e altoparlante. È una voce
       sintetica (TTS), mai presentata come registrazione di una persona vera e non è dialetto;

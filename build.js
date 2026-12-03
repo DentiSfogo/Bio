@@ -18,6 +18,8 @@ const assets={};for(const f of fs.readdirSync(AD)){const e=f.split('.').pop();if
 const PD=path.join(AD,'props');if(fs.existsSync(PD))for(const f of fs.readdirSync(PD))if(f.endsWith('.glb'))assets['prop_'+f.replace('.glb','')]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(PD,f)).toString('base64');
 for(const c of['operator','labcoat']){const GLB=path.join(AD,'characters',c+'.glb');if(fs.existsSync(GLB))assets['char_'+c]='data:model/gltf-binary;base64,'+fs.readFileSync(GLB).toString('base64')}
 {const VD=path.join(AD,'voice'),MT={mp3:'audio/mpeg',ogg:'audio/ogg',m4a:'audio/mp4',wav:'audio/wav',webm:'audio/webm'};if(fs.existsSync(VD))for(const f of fs.readdirSync(VD)){const m=f.match(/^([a-z0-9_]+)\.(mp3|ogg|m4a|wav|webm)$/);if(m)assets['voice_'+m[1]]='data:'+MT[m[2]]+';base64,'+fs.readFileSync(path.join(VD,f)).toString('base64')}
+ /* premium voice files (assets/voice/el/<code>.mp3, e.g. ElevenLabs): looked up before the built-in Piper files, see vxLookup in sim/audio.js */
+ {const ED=path.join(VD,'el');if(fs.existsSync(ED))for(const f of fs.readdirSync(ED)){const m=f.match(/^([a-z0-9_]+)\.(mp3|ogg|m4a|wav|webm)$/);if(m)assets['voice_el_'+m[1]]='data:'+MT[m[2]]+';base64,'+fs.readFileSync(path.join(ED,f)).toString('base64')}}
  /* kind (alex/radio/pa) and length of every synthetic voice line: assets/voice/manifest.json */
  if(fs.existsSync(path.join(VD,'manifest.json'))){const vm={};for(const e of JSON.parse(fs.readFileSync(path.join(VD,'manifest.json'),'utf8')).lines)if(assets['voice_'+e.code])vm[e.code]=[e.kind,e.seconds];assets.voice_meta=JSON.stringify(vm)}}
 /* suoni registrati CC0 (assets/audio/manifest.json, LICENSES.md): solo quelli che il gioco usa davvero */

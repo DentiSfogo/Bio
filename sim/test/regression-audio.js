@@ -57,7 +57,7 @@ const roomOf=new Function(rd('sim/world.js').match(/^function roomOf\(p\)\{[^\n]
 const L=require('../../tools/voice/lines.js');
 {ok(A.vxCode('Hallo, Alex hier.')===L.vxCode('Hallo, Alex hier.'),'runtime and generator use the same hash');ok(A.vxCode('B3 · Hallo')===A.vxCode('Hallo'),'step prefix is not spoken and not part of the code');
  ok(A.vxCode('Hallo  \n du')===A.vxCode('Hallo du')&&A.vxCode('Hallo')!==A.vxCode('Hallo!'),'whitespace is normalised, text is not');ok(/^v[0-9a-f]{8}$/.test(A.vxCode('x')),'code format');
- const rec={a:'blob:1'},assets={voice_a:'data:x',voice_b:'data:y'};ok(A.vxLookup('a',rec,assets)==='blob:1','user recording beats the built-in clip');ok(A.vxLookup('b',rec,assets)==='data:y','built-in clip');ok(A.vxLookup('c',rec,assets)===null&&A.vxLookup('c',null,null)===null,'no clip: null (the device voice takes over)')}
+ const rec={a:'blob:1'},assets={voice_a:'data:x',voice_b:'data:y'};ok(A.vxLookup('a',rec,assets)==='blob:1','user recording beats the built-in clip');ok(A.vxLookup('b',rec,assets)==='data:y','built-in clip');const as2={voice_el_b:'data:el',voice_b:'data:piper',voice_el_d:'data:el2'};ok(A.vxLookup('b',null,as2)==='data:el'&&A.vxLookup('b',{b:'blob:u'},as2)==='blob:u'&&A.vxLookup('d',null,as2)==='data:el2','order: user upload, then el/ files, then built-in Piper');ok(A.vxLookup('c',rec,assets)===null&&A.vxLookup('c',null,null)===null,'no clip: null (the device voice takes over)')}
 {const dir=path.join(ROOT,'assets','voice'),M=JSON.parse(rd('assets/voice/manifest.json'));
  ok(/synthetic/i.test(M.note)&&/not a recording/i.test(M.note),'manifest says the voice is synthetic');ok(M.model&&/CC0/.test(M.model.licence)&&M.model.sha256,'model licence and checksum recorded');
  ok(M.totals.bytes<4*1024*1024,'voice lines stay below 4 MB ('+M.totals.bytes+' bytes)');
@@ -72,6 +72,6 @@ const L=require('../../tools/voice/lines.js');
  console.log('   voice coverage: '+have+'/'+cur.length+' lines of the guided demo path have a recording'+(miss.length?'; without: '+miss.slice(0,3).map(l=>l.code).join(',')+(miss.length>3?' ...':'')+' (device voice is used for those)':''));
  ok(have/cur.length>=.8,'at least 80 % of the demo-path lines have a recording (run node tools/voice/gen.js)')}
 /* the engine must find these lines: the built-in clip lookup uses ASSET.voice_<code> and the manifest kind (build.js) */
-{const b=rd('build.js');ok(/assets\.voice_meta=/.test(b)&&/assets\['voice_'\+m\[1\]\]/.test(b),'build.js embeds voice clips and their kinds')}
+{const b=rd('build.js');ok(/assets\.voice_meta=/.test(b)&&/assets\['voice_el_'\+m\[1\]\]/.test(b)&&/assets\['voice_'\+m\[1\]\]/.test(b),'build.js embeds voice clips and their kinds')}
 
 console.log('Audio mixer: distance, walls/floors, zones, ducking, user mix, voice lookup and shipped lines: PASS ('+n+' checks)');

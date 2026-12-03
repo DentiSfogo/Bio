@@ -4,6 +4,7 @@
 
    Voce, in ordine:
    1. una registrazione caricata dall'utente (menu → Battute dei colleghi, resta nel browser);
+   1b. file premium opzionali assets/voice/el/<codice>.mp3 (ASSET.voice_el_<codice>, vedi el/README.md), prima dei file Piper;
    2. la voce di SINTESI TEDESCA incorporata (assets/voice/<codice>.mp3, vedi assets/voice/manifest.json e LICENSES.md):
       Piper + modello Thorsten-Voice (CC0), tedesco standard, uguale per Alex, colleghi e altoparlante. È una voce
       sintetica (TTS), mai presentata come registrazione di una persona vera e non è dialetto;
