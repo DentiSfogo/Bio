@@ -6,7 +6,7 @@ const {open}=require('../../sim/test/e2e/harness.js'),path=require('path');
 const OUT=process.argv[2]||path.join(__dirname,'../../docs/presentation/screenshots');
 const SIZES=(process.argv[3]||'1920x1080,1280x800').split(',').map(s=>s.split('x').map(Number));
 const OVL=`(()=>{const vis=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>4&&r.height>4&&c.visibility!=='hidden'&&+c.opacity>0.05&&r.bottom>0&&r.right>0&&r.top<innerHeight&&r.left<innerWidth};
- const L=[...document.querySelectorAll('body *')].filter(e=>{const p=getComputedStyle(e).position;return (p==='absolute'||p==='fixed')&&vis(e)&&(e.innerText||'').trim().length>8&&e.id!=='c'});
+ const L=[...document.querySelectorAll('body *')].filter(e=>{const p=getComputedStyle(e).position;return (p==='absolute'||p==='fixed')&&vis(e)&&(e.innerText||'').trim().length>8&&e.id!=='c'&&(()=>{const r=e.getBoundingClientRect();return r.width*r.height<0.9*innerWidth*innerHeight})()});  /* full-screen layers (#app, #modal backdrop) are containers, not instructions */
  const top=L.filter(e=>!L.some(o=>o!==e&&o.contains(e)));const nm=e=>(e.id?'#'+e.id:e.tagName.toLowerCase()+'.'+[...e.classList].slice(0,2).join('.'))+' «'+(e.innerText||'').trim().slice(0,28).replace(/\\s+/g,' ')+'»';
  const out=[];for(let i=0;i<top.length;i++)for(let j=i+1;j<top.length;j++){const a=top[i].getBoundingClientRect(),b=top[j].getBoundingClientRect();
   const w=Math.min(a.right,b.right)-Math.max(a.left,b.left),h=Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top);if(w>0&&h>0&&w*h>600)out.push(nm(top[i])+' × '+nm(top[j])+' '+Math.round(w*h)+'px²')}
