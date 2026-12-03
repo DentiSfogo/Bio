@@ -10,7 +10,7 @@ const out=process.env.BIO_SHOTS||'/home/bio-dev/bio-release/screenshots';let bad
   await p.waitForFunction('SIMDBG.GM.started&&SIMDBG.GM.pg&&SIMDBG.GM.pg.demo',null,{timeout:120000});ok(true,'Lauf mit Vorführung gestartet');
   const seen=new Set();let moved=false,x0=null,shot=false,started=false;
   for(let i=0;i<200;i++){await p.waitForTimeout(2000);
-   const st=await p.evaluate(()=>({sub:(document.querySelector('#uxb.on span')||{}).innerText||null,tx:SIMDBG.NPC.trainer.x,tz:SIMDBG.NPC.trainer.z,run:!!UXD.run}));
+   const st=await p.evaluate(()=>({sub:(document.querySelector('#uxb.on span')||{}).innerText||null,tx:SIMDBG.NPC.trainer.x,tz:SIMDBG.NPC.trainer.z,run:!!UXDBG.UXD.run}));
    if(st.run)started=true;if(x0==null)x0=[st.tx,st.tz];if(Math.hypot(st.tx-x0[0],st.tz-x0[1])>2)moved=true;if(st.sub)seen.add(st.sub.slice(0,40));
    if(st.sub&&!shot){shot=true;await p.screenshot({path:out+'/demo-01-alex.png',timeout:120000}).catch(()=>{})}
    if(started&&!st.run)break}

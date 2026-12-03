@@ -234,3 +234,4 @@ function uxDemoStart(mid){const list=(UXD.steps[mid]||[]).filter(s=>HSI[s[0]]);i
  next();return true}
 {const cs0=uxTick;uxTick=function(){cs0();if(UXD.run&&guided())wayTo(UXD.run.phase==='say'&&UXD.run.h?UXD.run.h.id:null)}}
 {const ga1=gtaAfter;gtaAfter=function(fresh){ga1(fresh);uxDemoStop();if(fresh&&guided()&&GM.pg&&GM.pg.demo)setTimeout(()=>uxDemoStart(GM.mis.id),2500)}}
+window.UXDBG.UXD=UXD;
