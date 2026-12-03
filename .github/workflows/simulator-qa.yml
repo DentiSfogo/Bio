@@ -1,7 +1,7 @@
 name: Simulator QA
 on:
   push:
-    branches: [feature/reparto-formazione-audio, claude/sweet-heisenberg-7kaj68]
+    branches: [feature/reparto-formazione-audio, claude/sweet-heisenberg-7kaj68, demo/ot-review-2026-12-04]
   pull_request:
 permissions:
   contents: read
