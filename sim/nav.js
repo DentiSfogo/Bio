@@ -63,7 +63,8 @@ function navTick(dt){if(!NV.mesh)return;NV.t+=dt;const on=GM.started&&!GM.over&&
   NV.v.set(a.x+dx*k,a.y+dy*k+.035,a.z+dz*k);NV.e.set(-Math.atan2(dy,Math.max(1e-4,hd)),Math.atan2(dx,dz),0);NV.q.setFromEuler(NV.e);const far=Math.min(1,(NV.len-l)/1.2),nr=Math.min(1,(l-.4)/1.2),sc=.75+.25*Math.min(far,nr);NV.s.set(sc,sc,sc);NV.m.compose(NV.v,NV.q,NV.s);NV.mesh.setMatrixAt(n++,NV.m)}
  NV.mesh.count=n;NV.mesh.instanceMatrix.needsUpdate=true;
  const y=FLY[g.fl],pu=.5+.5*Math.sin(NV.t*3.2),d=Math.hypot(g.bx-PL.x,g.bz-PL.z),same=g.fl===PL.fl;
- NV.beam.visible=same&&d>3.6;NV.beam.position.set(g.bx,y+1.6,g.bz);NV.beam.material.opacity=.55+.35*pu;
- NV.ring.visible=same&&d>2.6;NV.ring.position.set(g.x,y+.04,g.z);NV.ring.scale.setScalar(.85+.3*pu);NV.ring.material.opacity=.95-.45*pu}
+ const cardOn=(()=>{const c=document.getElementById('card');return !!c&&!c.hidden})();/* contract §5: light column only far away (>15 m); subtle floor ring; nothing while a card is open */
+ NV.beam.visible=!cardOn&&same&&d>15;NV.beam.position.set(g.bx,y+1.6,g.bz);NV.beam.material.opacity=.22+.12*pu;
+ NV.ring.visible=!cardOn&&same&&d>1.6;NV.ring.position.set(g.x,y+.02,g.z);NV.ring.scale.setScalar(.7+.08*pu);NV.ring.material.opacity=.55-.2*pu}
 {const init0=worldInit,post0=worldPost;worldInit=function(){init0();try{navBuild()}catch(e){console.error('nav',e)}};worldPost=function(dt){post0(dt);try{navTick(dt||0)}catch(e){}}}
 window.NAVDBG={NV,audit:navAudit,navCompute,navClear,navFree};
