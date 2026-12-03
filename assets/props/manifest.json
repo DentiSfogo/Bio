@@ -86,5 +86,49 @@
   "licence": "Tripo Terms of User Agreement (v. 2026-11-13) s.5.2: Paid Content - commercial use permitted; Free Outputs - CC0 public waiver. Either way usable commercially, no attribution. See assets/LICENSE.md",
   "description": "Electrical control cabinet with E-stop and indicator lights; unit height 1: scale to 1.9 m",
   "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/lockers.glb",
+  "bytes": 344720,
+  "sha256": "728a0e1b3148562b54006b3a0b6ad3394c24b8511a00f1430e565d2902dda0ef",
+  "source": "Tripo Studio (studio.tripo3d.ai, Pro plan per owner), text-to-model HD v3.5-20261108, 20k faces, 2K PBR texture; decimated (meshoptimizer, gltf-transform, tools/pipeline/process-glb.mjs), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23d51-f894-7a6f-9104-bedb267cfb4e",
+  "credits_ref": 45,
+  "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan outputs owned by account holder, commercial use permitted. See assets/LICENSE.md",
+  "description": "Bank of four powder-coated steel personnel lockers (Garderobe)",
+  "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/bench.glb",
+  "bytes": 257092,
+  "sha256": "b62f39b6b81639493355c522ac84688fcf8d46d38d613ed4a5dc93fd42899fc1",
+  "source": "Tripo Studio (studio.tripo3d.ai, Pro plan per owner), text-to-model HD v3.5-20261108, 20k faces, 2K PBR texture; decimated (meshoptimizer, gltf-transform, tools/pipeline/process-glb.mjs), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23d52-0d3f-7827-a414-787f2c2e9b0b",
+  "credits_ref": 45,
+  "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan outputs owned by account holder, commercial use permitted. See assets/LICENSE.md",
+  "description": "Changing-room bench, wood slats on steel frame",
+  "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/ppestation.glb",
+  "bytes": 390296,
+  "sha256": "0937a5b8fc0850104e57a5120ac33ad6ec72321e49a71c1e35167b45674c2a52",
+  "source": "Tripo Studio (studio.tripo3d.ai, Pro plan per owner), text-to-model HD v3.5-20261108, 20k faces, 2K PBR texture; decimated (meshoptimizer, gltf-transform, tools/pipeline/process-glb.mjs), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23d52-08b0-7e06-bbf0-f3a82a94788d",
+  "credits_ref": 45,
+  "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan outputs owned by account holder, commercial use permitted. See assets/LICENSE.md",
+  "description": "Wall PPE station: helmets, goggles, gloves, earplugs",
+  "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/floorscale.glb",
+  "bytes": 416740,
+  "sha256": "d652b2f1f7a4338902469c7b25fc86e0cea2508f721f50fc948f7f835a58c9bb",
+  "source": "Tripo Studio (studio.tripo3d.ai, Pro plan per owner), text-to-model HD v3.5-20261108, 20k faces, 2K PBR texture; decimated (meshoptimizer, gltf-transform, tools/pipeline/process-glb.mjs), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23d52-0657-79f1-9bcd-41bb1f521b3d",
+  "credits_ref": 45,
+  "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan outputs owned by account holder, commercial use permitted. See assets/LICENSE.md",
+  "description": "Stainless platform floor scale with terminal column (WB1)",
+  "processing": "text prompt only, no uploaded or third-party input"
  }
 ]

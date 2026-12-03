@@ -344,7 +344,7 @@ function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;
  /* the player's own walking and looking use real elapsed time (BIO-03): the game clamps dt to 0.1 s for the simulation, which
     turned walking into slow motion whenever the frame rate dropped below 10 fps. Capped at 0.25 s (tab switch, hitch) and
     integrated in sub-steps of at most 1/45 s so collisions stay exact. */
- const now=performance.now(),rdt=W3.rt0?clamp((now-W3.rt0)/1000,dt,.25):dt;W3.rt0=now;W3.rdt=rdt;
+ const now=performance.now(),rdt=W3.rt0?clamp((now-W3.rt0)/1000,dt,.5):dt;W3.rt0=now;W3.rdt=rdt;
  if(VIEW==='orbit'){ctl.update();W3.me.g.position.set(PL.x,PL.y,PL.z);W3.me.g.rotation.y=PL.ry+Math.PI}
  else{if(!gmBlocked()){const n=Math.max(1,Math.ceil(rdt*45));for(let i=0;i<n;i++)plMove(rdt/n)}else PL.mv=0;
   if(PL.lift){const L=PL.lift;L.k=Math.min(1,L.k+rdt/Math.max(1.6,Math.abs(L.y1-L.y0)/2.4));const e=L.k<.5?2*L.k*L.k:1-(-2*L.k+2)**2/2;PL.y=L.y0+(L.y1-L.y0)*e;W3.props.cab.position.y=PL.y;if(L.k>=1){PL.fl=L.fl;PL.y=FLY[L.fl];PL.lift=null;PL.z=4.05;PL.x=-14.9;PL.ry=0}}
