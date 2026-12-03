@@ -51,6 +51,13 @@
       ]
     },
     {
+      "name": "plant",
+      "command": [
+        "node",
+        "sim/test/regression-plant.js"
+      ]
+    },
+    {
       "name": "i18n",
       "command": [
         "node",

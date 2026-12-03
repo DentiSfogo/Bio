@@ -114,7 +114,10 @@ function crewCands(op){const now=crewNow();return crewTasks().filter(tk=>tk.stat
   /* die Schichtleitung prüft nur, wenn zugeteilt oder wenn seit 4 min niemand übernimmt */
   (op!=='SL1'||tk.assignee==='SL1'||now-(tk.t||0)>=4)&&crewCan(op,tk)&&!crewConflict(tk,op)&&(tk.local||!tk.deps||!tk.deps.length||crewDepsOk(tk)))
  .sort((a,b)=>((b.prio||0)>=8)-((a.prio||0)>=8)||(b.assignee===op)-(a.assignee===op)||(a.kind==='verify'?0:1)-(b.kind==='verify'?0:1)||(a.prio||0)-(b.prio||0)||(a.t||0)-(b.t||0)||(a.id<b.id?-1:1))}
-function crewSchedule(){const S=crewS();
+/* Aufgaben für Personen, die nicht in dieser Schicht sind (z. B. OP5 der Vorschicht): an eine anwesende qualifizierte Person */
+function crewOrphans(){const here=crewIds();for(const x of crewTasks()){if(x.local||!(x.kind==='prep'||x.kind==='correct')||x.state!=='open'||!x.assignee||crewIsMe(x.assignee)||here.includes(x.assignee))continue;
+ const to=here.filter(id=>id!=='SL1'&&crewFree(id)&&crewCan(id,x)).sort((p,q)=>crewLoad(p)-crewLoad(q)||(p<q?-1:1))[0];if(to&&crewReassign(x,to))crewNote('orphan '+x.id+' '+x.eq+' -> '+to)}}
+function crewSchedule(){const S=crewS();crewOrphans();
  /* wer am wenigsten zugeteilt hat und am wenigsten vorbereiten kann, nimmt zuerst (Prüfende entlasten die Vorbereitenden) */
  const ids=crewIds().slice().sort((a,b)=>crewLoad(a)-crewLoad(b)||OPS[a].quals.length-OPS[b].quals.length||(a<b?-1:1));
  for(const id of ids){const o=S.ops[id];if(!o||o.st!=='idle'||o.mv)continue;for(const c of crewCands(id)){const r=crewReserve(c,id);if(r&&r.ok!==false){crewBegin(o,c);break}}}
@@ -282,13 +285,12 @@ function crewHook(){if(CREW_RT.hooked||typeof W3==='undefined'||!W3.ok)return;CR
 .crv td,.crv th{padding:6px 8px;border-bottom:1px solid #e1e6ea;text-align:left;vertical-align:top;font-size:13px}.crv th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:#56636e}.crv .ko{color:#c4372b;font-weight:700}
 @media(max-width:600px){#crewr{left:8px;right:8px;bottom:206px;max-width:none}#crewq{right:8px;top:176px;max-width:215px}}`;document.head.appendChild(st);
  for(const id of['crewr','crewq']){const b=document.createElement('div');b.id=id;if(id==='crewr')b.setAttribute('role','status');else b.hidden=true;($('#stage')||document.body).appendChild(b)}
- /* Zweitkontrolle einer Zeile: eine Person vor Ort statt der früheren OP2-Automatik */
- const gv0=gmVerify;gmVerify=function(s){if(crewOn())return crewVerifyRow(s);return gv0(s)};
+ /* Zweitkontrolle einer Zeile: sim/plantui.js leitet gmVerify(s) an crewVerifyRow(s) weiter (false = Kollege kommt, visiert selbst) */
  if(typeof uxObjective==='function'){const uo0=uxObjective;uxObjective=function(){const s=ST[SIM.stepI];if(crewOn()&&s&&s.ver&&s.op1&&!s.done&&typeof guided==='function'&&guided()){const g=guideState(s),q=g&&g.cur>=0?g.L[g.cur]:null;if(q&&q.a==='sgV'){const r=crewRowObjective(s);if(r)return r}}return uo0()}}
  const gu0=gmUse;gmUse=function(id){const k=id.split(':')[0],a=id.slice(k.length+1);
   if(crewOn()&&k==='npc'){const op=crewIds().find(x=>CREW_LOOK[x].npc===a);if(op){if(typeof sfx==='function')sfx('click');return crewCardOp(op)}}
   /* Zweitkontrolle eines Kollegen-Datensatzes: das Anlagen-Panel von plant.js, wenn vorhanden, sonst die Karte hier */
-  if(crewOn()&&k==='tag'&&!['eqPanel','plantPanel','cardEq'].some(f=>typeof globalThis[f]==='function')){const tk=crewMyVerify().find(x=>x.eq===a);if(tk){if(typeof sfx==='function')sfx('click');return crewVerifyCard(tk.rec)}}return gu0(id)};
+  if(crewOn()&&k==='tag'&&typeof plantPanel!=='function'){const tk=crewMyVerify().find(x=>x.eq===a);if(tk){if(typeof sfx==='function')sfx('click');return crewVerifyCard(tk.rec)}}return gu0(id)};
  if(typeof gmTodoHS==='function'){const td0=gmTodoHS;gmTodoHS=function(){const r=Object.assign({},td0());if(crewOn())for(const m of crewS().msgs)if(m.st==='accepted')for(const eq of crewMsgEqs(m))r['tag:'+eq]=1;return r}}
  if(typeof shiftReport==='function'){const sr0=shiftReport;shiftReport=function(){return sr0()+(crewOn()?crewReport():'')}}
  /* eine Stimme zur Zeit: Alex und die Funksprüche warten, solange eine Crew-Meldung spricht */
