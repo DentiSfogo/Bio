@@ -1290,9 +1290,9 @@ Object.assign(DE,{
 });
 /* Revisione lingua: voci mancanti o diventate obsolete dopo le modifiche al testo italiano (tools/i18n-audit.js) */
 Object.assign(DE,{
-"Cristallizzazione: la solubilità del paracetamolo scende da circa 200 g/kg a 90 °C a circa 8 g/kg a 5 °C. Il seme guida la crescita di cristalli grandi e filtrabili; il p-amminofenolo resta in soluzione.":"Kristallisation: Die Löslichkeit von Paracetamol sinkt von etwa 200 g/kg bei 90 °C auf etwa 8 g/kg bei 5 °C. Die Impfkristalle führen zu grossen, gut filtrierbaren Kristallen; p-Aminophenol bleibt in Lösung.",
-"Ricristallizzazione: il grezzo si scioglie in acqua quasi bollente (solubilità oltre 250 g/kg a 95 °C, contro circa 8 g/kg a 5 °C). Il sodio ditionito impedisce l’ossidazione; il carbone attivo adsorbe i prodotti colorati.":"Umkristallisation: Das Rohprodukt löst sich in fast siedendem Wasser (Löslichkeit über 250 g/kg bei 95 °C gegenüber etwa 8 g/kg bei 5 °C). Natriumdithionit verhindert die Oxidation; die Aktivkohle adsorbiert die farbigen Nebenprodukte.",
-"Resa calcolata: kg nei fusti / 69,3 kg teorici × 100":"Berechnete Ausbeute: kg in den Fässern / 69,3 kg theoretisch × 100",
+"Cristallizzazione: la solubilità del paracetamolo scende da circa 200 g/kg a 90 °C (valore estrapolato dal modello) a circa 8 g/kg a 5 °C. Il seme guida la crescita di cristalli grandi e filtrabili; il p-amminofenolo resta in soluzione.":"Kristallisation: Die Löslichkeit von Paracetamol sinkt von etwa 200 g/kg bei 90 °C (vom Modell extrapolierter Wert) auf etwa 8 g/kg bei 5 °C. Die Impfkristalle führen zu grossen, gut filtrierbaren Kristallen; p-Aminophenol bleibt in Lösung.",
+"Ricristallizzazione: il grezzo si scioglie in acqua quasi bollente (solubilità circa 250 g/kg a 95 °C secondo il modello, valore estrapolato, contro circa 8 g/kg a 5 °C, valore misurato). Il sodio ditionito impedisce l’ossidazione; il carbone attivo adsorbe i prodotti colorati.":"Umkristallisation: Das Rohprodukt löst sich in fast siedendem Wasser (Löslichkeit laut Modell etwa 250 g/kg bei 95 °C, extrapolierter Wert, gegenüber etwa 8 g/kg bei 5 °C, Messwert). Natriumdithionit verhindert die Oxidation; die Aktivkohle adsorbiert die farbigen Nebenprodukte.",
+"Resa calcolata: kg nei fusti / 69,2 kg teorici × 100":"Berechnete Ausbeute: kg in den Fässern / 69,2 kg theoretisch × 100",
 "Grezzo umido":"Feuchtes Rohprodukt",
 "Qualità del prodotto":"Produktqualität",
 "Nessun flusso in questo momento.":"Im Moment kein Durchfluss.",
