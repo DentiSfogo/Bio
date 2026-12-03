@@ -22,7 +22,7 @@ function ispChecks(place){const O=[],add=(c,txt,ref)=>O.push({c,txt,ref}),s=ST[S
  for(const id of LCEQ){const used=tot(E[id].m)>1||(id==='F0'&&(E.F0.m.cat||0)>.1);if(used&&FLD.tag[id]==='P')add('maj',tf(_('{0} contiene prodotto ma il cartellino dice PULITO: stato dell’apparecchio non identificato'),id),'ICH Q7 5.26')}
  messOpen().filter(m=>!place||m.fl===place.fl).forEach(m=>add(m.type==='estint'?'maj':'oth',t(MESS[m.type].n)+': '+t(MESS[m.type].why),m.type==='estint'?_('sicurezza'):'EU GMP 3 / 5'));
  if(anomOn('lotMis'))add('maj',_('Materiale in quarantena fuori dall’area segregata, non segnalato'),'ICH Q7 7.20');
- for(const k in FLD.wc)if(!FLD.wc[k].lab&&CHD[k]==null)add('maj',_('Contenitore pesato senza etichetta di identificazione'),'ICH Q7 8.12');
+ for(const k in FLD.wc)if(!FLD.wc[k].lab&&CHD[k]==null)add('maj',_('Contenitore pesato senza etichetta di identificazione'),'ICH Q7 8.11');
  for(const k in CALPT)if(anomOn('cal:'+k))add('maj',tf(_('{0}: bollino di taratura scaduto e strumento non messo fuori servizio'),t(CALPT[k][0])),'ICH Q7 5.34');
  fakeTicks().forEach(f=>add('maj',tf(_('Riga {0}: controllo spuntato nel batch record senza evidenza che sia stato eseguito'),f.id),'ICH Q7 6.14'));
  if(s&&reqOK(s)&&s.req&&!s.op1&&F.start[s.id]!=null&&SIM.t-F.start[s.id]>90&&!s.hold&&!s.ipc)add('oth',tf(_('Riga {0}: operazione eseguita ma non ancora registrata nel batch record'),s.id),'ICH Q7 6.14');

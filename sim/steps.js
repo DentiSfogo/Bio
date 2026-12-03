@@ -2,16 +2,17 @@
 const MATS=[
  {k:'pNP',n:'p-Nitrofenolo',t:63.7,tol:0.3,lots:['PNP-2311 · rilasciato','PNP-2312 · quarantena']},
  {k:'cat',n:'Catalizzatore Pd/C 5 % (50 % umido)',t:1.30,tol:0.03,lots:['CAT-2309 · rilasciato']},
- {k:'carb',n:'Carbone attivo',t:2.50,tol:0.05,lots:['CA-2305 · scaduto','CA-2310 · rilasciato']},
+ {k:'carb',n:'Carbone attivo',t:2.50,tol:0.05,lots:['CA-2305 · ritest superato','CA-2310 · rilasciato']},
  {k:'dit',n:'Sodio ditionito',t:0.25,tol:0.01,lots:['DIT-2308 · rilasciato','DIT-2310 · respinto']},
  {k:'seed',n:'Seme di paracetamolo',t:0.25,tol:0.01,lots:['APAP-2310 · rilasciato']},
  {k:'Ac2O',n:'Anidride acetica → D1',t:51.5,tol:0.3,lots:['AA-2311 · quarantena','AA-2310 · rilasciato']}];
-/* stato dei lotti: R rilasciato, Q quarantena, S scaduto (ritest superato), X respinto */
+const YTH=MATS[0].t/MW.pNP*MW.APAP;   // resa teorica: 63,7 kg / 139,11 · 151,16 = 69,22 kg
+/* stato dei lotti: R rilasciato, Q quarantena, S ritest superato, X respinto */
 const LOTINFO={'PNP-2311':{st:'R',in:'02.10.2026',rel:'14.10.2026',exp:'10.2028'},'PNP-2312':{st:'Q',in:'27.11.2026',note:'campionato il 28.11.2026, analisi QC in corso'},
  'CAT-2309':{st:'R',in:'11.09.2026',rel:'22.09.2026',exp:'09.2027'},'CA-2310':{st:'R',in:'05.10.2026',rel:'16.10.2026',exp:'10.2028'},'CA-2305':{st:'S',in:'03.05.2024',rel:'15.05.2024',exp:'30.11.2026',note:'data di ritest superata il 30.11.2026'},
  'DIT-2308':{st:'R',in:'18.08.2026',rel:'29.08.2026',exp:'08.2027'},'DIT-2310':{st:'X',in:'02.11.2026',note:'titolo fuori specifica (OOS), in attesa di reso al fornitore'},
  'APAP-2310':{st:'R',in:'20.10.2026',rel:'24.10.2026',exp:'10.2029'},'AA-2311':{st:'Q',in:'30.11.2026',note:'in attesa del campionamento QA'},'AA-2310':{st:'R',in:'09.10.2026',rel:'20.10.2026',exp:'10.2027'}};
-const LOTST={R:'RILASCIATO',Q:'QUARANTENA',S:'SCADUTO / RITEST',X:'RESPINTO'};
+const LOTST={R:'RILASCIATO',Q:'QUARANTENA',S:'RITEST SUPERATO',X:'RESPINTO'};
 const CH=[
  {id:'wHY1',to:'HY1',label:'Acqua purificata dal contatore',water:true,def:450,T:20,rate:30},
  {id:'pNP',to:'HY1',label:'p-Nitrofenolo da CS1 (valvola split)',w:'pNP',comp:'pNP',rate:8,needAgit:true},
@@ -27,7 +28,7 @@ const num=x=>{const v=parseFloat(String(x).replace(',','.'));return isNaN(v)?nul
 const ACT={
  hood(on){E.WB1.hood=on;log('info',`WB1: aspirazione ${on?'accesa':'spenta'}`)},
  tripReset(k){return tripReset(k)},
- weigh(k,kgIn,lot){const m=MATS.find(x=>x.k===k),kg=num(kgIn);if(!lot)return perm('scegliere il lotto');if(/quarantena/.test(lot))return perm(`il lotto ${lot.split(' ·')[0]} è in quarantena: QA non l’ha ancora rilasciato, non si può usare`);if(/scaduto/.test(lot))return perm(`il lotto ${lot.split(' ·')[0]} ha superato la data di ritest: bloccato fino a nuova analisi`);if(/respinto/.test(lot))return perm(`il lotto ${lot.split(' ·')[0]} è respinto da QA: non conforme, non si può usare`);
+ weigh(k,kgIn,lot){const m=MATS.find(x=>x.k===k),kg=num(kgIn);if(!lot)return perm('scegliere il lotto');if(/quarantena/.test(lot))return perm(`il lotto ${lot.split(' ·')[0]} è in quarantena: QA non l’ha ancora rilasciato, non si può usare`);if(/ritest superato/.test(lot))return perm(`il lotto ${lot.split(' ·')[0]} ha superato la data di ritest: bloccato fino a nuova analisi`);if(/respinto/.test(lot))return perm(`il lotto ${lot.split(' ·')[0]} è respinto da QA: non conforme, non si può usare`);
   if(kg==null||kg<=0)return inv('inserire la quantità da pesare');if(k!=='Ac2O'&&!E.WB1.hood)return perm('accendere l’aspirazione della cabina prima di pesare');
   if(CHD[k]||(k==='Ac2O'&&E.D1.dosing))return perm('materiale già caricato');
   const real=Math.round((kg+(Math.random()-0.5)*m.tol*0.3)*100)/100;W[k]={kg:real,lot};if(k==='Ac2O')E.D1.m={Ac2O:real};
@@ -82,10 +83,10 @@ const ACT={
  drums(){const s=E.S1,kg=tot(s.m);if(kg<1)return perm('S1: nessun prodotto');if(tot(E.T1.m)>0.5)return perm('T1 non ancora vuoto');const n=Math.ceil(kg/25),d=[];let r=kg;for(let i=0;i<n;i++){const x=Math.min(25,r);d.push(x);r-=x}F.drums=d;log('info',`S1: ${n} fusti pesati ed etichettati (quarantena)`)},
  qc(){if(!F.drums)return perm('pesare ed etichettare prima i fusti');F.qc=quality(E.S1.m);log('info','S1: campione QC prelevato e analizzato')}
 };
-function quality(m){const A=m.APAP||0,M=tot(m),dry=M-(m.H2O||0)-(m.AcOH||0);return {kg:M,assay:dry>0?A/dry*100:0,pap:A>0?(m.pAP||0)/A*1e6:0,diac:A>0?(m.diac||0)/A*100:0,lod:M>0?((m.H2O||0)+(m.AcOH||0))/M*100:0,ash:dry>0?((m.dit||0)+(m.carb||0)+(m.cat||0))/dry*100:0,col:A>0?(m.col||0)/A*1e4:0}}
+function quality(m){const A=m.APAP||0,M=tot(m),dry=M-(m.H2O||0)-(m.AcOH||0);return {kg:M,assay:dry>0?A/dry*100:0,pap:A>0?(m.pAP||0)/A*1e6:0,diac:A>0?(m.diac||0)/A*100:0,lod:M>0?((m.H2O||0)+(m.AcOH||0))/M*100:0,ash:dry>0?((m.dit||0)+(m.carb||0)+(m.cat||0))/dry*100:0,col:A>0?(m.col||0)/A*1e4:0,pnp:A>0?(m.pNP||0)/A*100:0}}
 const QSPEC=q=>[['Aspetto',q.col<1.5?'Polvere cristallina bianca':q.col<4?'Polvere bianco sporco':'Polvere colorata','Polvere cristallina bianca',q.col<1.5],
- ['Titolo (sostanza secca)',q.assay.toFixed(1).replace('.',',')+' %','≥ 99,0 %',q.assay>=99],['4-Amminofenolo',Math.round(q.pap)+' ppm','≤ 50 ppm',q.pap<=50],
- ['Impurezza diacetilata',q.diac.toFixed(2).replace('.',',')+' %','≤ 0,05 %',q.diac<=0.05],['Perdita all’essiccamento',q.lod.toFixed(2).replace('.',',')+' %','≤ 0,5 %',q.lod<=0.5],['Ceneri e residui inorganici',q.ash.toFixed(2).replace('.',',')+' %','≤ 0,1 %',q.ash<=0.1]];
+ ['Titolo (sostanza secca)',q.assay.toFixed(1).replace('.',',')+' %','99,0–101,0 %',q.assay>=99&&q.assay<=101],['4-Amminofenolo',Math.round(q.pap)+' ppm','≤ 50 ppm',q.pap<=50],
+ ['4-Nitrofenolo (materia prima di questa via)',q.pnp.toFixed(3).replace('.',',')+' %','≤ 0,05 %',q.pnp<=0.05],['Impurezza diacetilata',q.diac.toFixed(2).replace('.',',')+' %','≤ 0,05 %',q.diac<=0.05],['Impurezze totali (somma di quelle del modello)',(q.pap/1e4+q.pnp+q.diac).toFixed(3).replace('.',',')+' %','≤ 0,2 %',q.pap/1e4+q.pnp+q.diac<=0.2],['Perdita all’essiccamento',q.lod.toFixed(2).replace('.',',')+' %','≤ 0,5 %',q.lod<=0.5],['Ceneri e residui inorganici',q.ash.toFixed(2).replace('.',',')+' %','≤ 0,1 %',q.ash<=0.1]];
 
 /* ================= BATCH RECORD ================= */
 const PH=[
@@ -173,7 +174,7 @@ const ST=[
  {id:'J1',ph:'J',eq:'T1',op:'Scaricare T1 attraverso il setaccio S1 nei fusti',par:'Setaccio integro · fusti messi a terra',req:[['T1 vuoto',()=>tot(E.T1.m)<=0.5&&tot(E.S1.m)>10]],chk:['Setaccio integro prima e dopo']},
  {id:'J2',ph:'J',eq:'S1',op:'Pesare ed etichettare ogni fusto',par:'Prodotto, lotto, peso netto, data, stato “quarantena”',ver:1,req:[['Fusti etichettati',()=>!!F.drums]],chk:['Etichette riconciliate: stampate = applicate + annullate']},
  {id:'J3',ph:'J',eq:'S1',op:'Prelevare il campione QC',par:'Secondo il piano di campionamento',req:[['Campione analizzato',()=>!!F.qc]]},
- {id:'J4',ph:'J',eq:'S1',op:'Calcolare la resa',par:'Tra 70 e 88 % del teorico (69,3 kg)',ver:1,chk:['Resa calcolata e confrontata con il range']},
+ {id:'J4',ph:'J',eq:'S1',op:'Calcolare la resa',par:'Tra 70 e 88 % del teorico (69,2 kg)',ver:1,chk:['Resa calcolata e confrontata con il range']},
  {id:'J5',ph:'J',eq:'S1',op:'Mettere l’equipment in stato “da pulire”',par:'Etichette di stato aggiornate',chk:['Etichette “da pulire” su tutto l’equipment','Catalizzatore esausto in F0 consegnato bagnato al recupero']},
  {id:'J6',ph:'J',eq:'S1',op:'Chiudere il batch record e consegnarlo a QA',par:'Batch record completo',ver:1,chk:['Tutte le righe firmate','Deviazioni descritte','Logbook degli apparecchi aggiornato: uso, lotto, data, firma']}];
 ST.forEach(s=>{s.done=false;s.op1=false;s.ck=(s.chk||[]).map(()=>false);s.ht=0;s.ipcS=null});
@@ -183,7 +184,7 @@ function stepsTick(dt){const s=ST[SIM.stepI];if(!s||SIM.ended)return;if(typeof f
  if(s.ipc&&s.ipcS&&!s.ipcS.res){s.ipcS.left-=dt;if(s.ipcS.left<=0){s.ipcS.res=s.ipcS.snap;log(s.ipcS.res.ok?'info':'warn',`${s.id} ${s.ipc.n}: ${s.ipcS.res.txt} → ${s.ipcS.res.ok?'conforme':'NON conforme'}`)}}}
 function takeSample(){const s=ST[SIM.stepI];if(!s.ipc)return;if(s.ipcS&&!s.ipcS.res)return perm('campione già in laboratorio');s.ipcS={left:s.ipc.d,res:null,snap:s.ipc.f()};log('info',`${s.id}: campione prelevato (${s.ipc.n}), risultato tra ${s.ipc.d} min`)}
 function sign(role){const s=ST[SIM.stepI];if(!s||!['op','ver'].includes(role))return inv('firma non valida');if(role==='ver'&&(!s.ver||!s.op1||String(s.opBy||F.sig.op).toUpperCase()===String(s.verBy||F.sig.ver).toUpperCase()))return perm('verifica indipendente richiesta');if(typeof fieldBlock==='function'){const fb=fieldBlock(s);if(fb)return perm(fb)}if(!stepReady(s))return perm('la riga non è completa');if(s.ent&&s.entV==null)return perm('registrare prima il valore richiesto nel batch record');if(role==='op'){s.op1=true;if(!s.ver)finishStep(s)}else if(s.op1)finishStep(s)}
-function finishStep(s){if(typeof fieldSeal==='function')fieldSeal(s);s.done=true;F.signed[s.id]=SIM.t;recStep(s);log('ok',`${s.id} firmato`);if(s.id==='J4'){const y=F.qc?F.qc.kg/69.26*100:0;F.yield=y;if(y<70||y>88)log('dev',`Resa ${y.toFixed(1)} % fuori range: indagine da aprire`)}
+function finishStep(s){if(typeof fieldSeal==='function')fieldSeal(s);s.done=true;F.signed[s.id]=SIM.t;recStep(s);log('ok',`${s.id} firmato`);if(s.id==='J4'){const y=F.qc?F.qc.kg/YTH*100:0;F.yield=y;if(y<70||y>88)log('dev',`Resa ${y.toFixed(1)} % fuori range: indagine da aprire`)}
  SIM.stepI++;if(ST[SIM.stepI])F.start[ST[SIM.stepI].id]=SIM.t;if(SIM.stepI>=ST.length){SIM.ended=true;log('ok','Lotto completato e consegnato a QA')}}
 /* pulsanti da evidenziare in modalità guidata */
 const HL={B2:['hood'],B3:['weigh:pNP'],B4:['weigh:cat','weigh:carb','weigh:dit','weigh:seed'],B5:['weigh:Ac2O'],IDR1:['inert:HY1'],IDR2:['charge:wHY1','agit:HY1'],IDR3:['charge:pNP'],IDR4:['charge:cat'],IDR5:['leak'],IDR6:['vent:HY1','tset:HY1'],
@@ -212,5 +213,13 @@ function recVals(s){const e=E[s.eq],v=[];
 function recStep(s){const t0=F.start[s.id]??SIM.t;F.rec[s.id]={t0,t1:SIM.t,v:recVals(s),ipc:s.ipcS&&s.ipcS.res?s.ipcS.res.txt:null,ok:s.ipcS&&s.ipcS.res?s.ipcS.res.ok:null,ck:(s.chk||[]).length,na:s.na?JSON.parse(JSON.stringify(s.na)):null,ent:s.ent?(m=>({l:s.ent[0],u:s.ent[1],v:s.entV,m,tol:s.ent[3],ok:Math.abs(s.entV-m)<=s.ent[3]}))(s.ent[2]()):null,op:s.opBy||F.sig.op,ver:s.ver?(s.verBy||F.sig.ver):null,dev:F.devs.filter(d=>d.t>=t0-0.01&&d.t<=SIM.t+0.01).map(d=>F.devs.indexOf(d)+1)}}
 
 /* valori da registrare a mano (letti dallo strumento) */
-const ENT={IDR8:['Ti letta su TIC-1001 a fine post-reazione','°C',()=>E.HY1.Ti,1],C5:['Ti letta su TIC-1101 a fine mantenimento','°C',()=>E.R1.Ti,1],D7:['Peso del grezzo umido letto in bilancia','kg',()=>F.crudeKg,0.5],G2:['Ti letta su TIC-1301 alla firma','°C',()=>E.R3.Ti,1],J2:['Peso netto totale dei fusti','kg',()=>tot(E.S1.m),0.5],J4:['Resa calcolata: kg nei fusti / 69,3 kg teorici × 100','%',()=>F.qc?F.qc.kg/69.26*100:0,0.5]};
+const ENT={IDR8:['Ti letta su TIC-1001 a fine post-reazione','°C',()=>E.HY1.Ti,1],C5:['Ti letta su TIC-1101 a fine mantenimento','°C',()=>E.R1.Ti,1],D7:['Peso del grezzo umido letto in bilancia','kg',()=>F.crudeKg,0.5],G2:['Ti letta su TIC-1301 alla firma','°C',()=>E.R3.Ti,1],J2:['Peso netto totale dei fusti','kg',()=>tot(E.S1.m),0.5],J4:['Resa calcolata: kg nei fusti / 69,3 kg teorici × 100','%',()=>F.qc?F.qc.kg/YTH*100:0,0.5]};
 for(const id in ENT){const s=ST.find(x=>x.id===id);if(s)s.ent=ENT[id]}
+
+/* revisione per eccezione. Una correzione GDP di un valore critico non cancella il rilievo: il valore originale fuori tolleranza resta contato e
+   la correzione resta «in attesa di revisione» della seconda persona / QA (ALCOA: l'originale resta leggibile, la modifica è attribuibile) */
+function rbe(){const orig=(id,r)=>{const c=F.corr[id];return c&&c.length?c[0].old:r.ent.v};
+ const exc=Object.entries(F.rec).filter(([id,r])=>r.ent&&(!r.ent.ok||Math.abs(orig(id,r)-r.ent.m)>r.ent.tol));
+ const pend=Object.keys(F.corr).filter(id=>F.corr[id].length&&F.rec[id]&&F.rec[id].ent);
+ const na=Object.values(F.rec).reduce((n,r)=>n+(r.na?Object.keys(r.na).length:0),0);
+ return {exc,pend,na,corr:Object.values(F.corr).reduce((n,a)=>n+a.length,0),com:Object.values(F.com).reduce((n,a)=>n+a.length,0),devs:F.devs.length,palm:LOG.filter(l=>l.type==='palm').length}}

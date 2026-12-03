@@ -4,7 +4,7 @@ const fs=require('fs'),path=require('path'),os=require('os'),D=path.join(__dirna
 const rd=f=>fs.readFileSync(path.join(D,f),'utf8');
 const stub=`const $=()=>({classList:{contains:()=>true}});let selEq='HY1',MODE='guided';const HINT={};function audit(u,a,r,d){F.audit.push({t:SIM.t,user:u,act:a,ref:r,det:d||''})}function contDescr(){return ''}`;
 const code=rd('i18n.js')+rd('i18n2.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+rd('events.js')+rd('inspector.js')+rd('manual.js')+
- ';module.exports={E,ACT,ST,SIM,F,W,CHD,LOG,AP,ALM,MAN,WHY,CONC,LIM,TRIPDEF,HORN,advance,sigAuth,esignAudit,hsh,DE,QSPEC,quality,tot,feeds,fpState,fpChange,hornSilence,ackP,unitState,unitPhases,phaseCmd,startBusy,tripOf,pUnack,trMsg}';
+ ';module.exports={E,ACT,ST,SIM,F,W,CHD,LOG,AP,ALM,MAN,WHY,CONC,LIM,TRIPDEF,HORN,advance,sigAuth,esignAudit,hsh,DE,QSPEC,quality,tot,feeds,fpState,fpChange,hornSilence,ackP,rbe,YTH,LOTST,MATS,unitState,unitPhases,phaseCmd,startBusy,tripOf,pUnack,trMsg}';
 const tmp=path.join(os.tmpdir(),'pharmasim-science-'+process.pid+'.js');fs.writeFileSync(tmp,code);const S=require(tmp);fs.unlinkSync(tmp);
 let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('ok  ',m)};
 const {F,E,ACT,AP,LOG,SIM,advance}=S;
@@ -90,5 +90,39 @@ const lastMsg=()=>LOG[0].msg,lastType=()=>LOG[0].type;
  ok(/wasMan/.test(rd('steps.js')),'trasferimento dall’uscita manuale nel codice del setpoint')}
 /* --- 11. tag del rilevatore di idrogeno --- */
 {const all=['field.js','fx.js','i18n.js','i18n2.js','events.js','guide.js','manual.js'].map(rd).join('');ok(!/GA-1020/.test(all)&&/AT-1020/.test(all),'rilevatore H₂: tag ISA-5.1 AT-1020 ovunque')}
+
+/* ====================== GRUPPO 3: GMP e testo chimico ====================== */
+{const insp=rd('inspector.js'),ev=rd('events.js');
+ ok(/'ICH Q7 8\.11'/.test(insp)&&!/ICH Q7 8\.12/.test(insp),'contenitore pesato senza etichetta: ICH Q7 8.11 (non 8.12)');
+ ok(/valida \(ICH Q7, 5\.35\)/.test(ev)&&/\(ICH Q7, 5\.34\)/.test(ev),'strumento fuori taratura: 5.34 per l’uso, 5.35 per l’indagine sui lotti');
+ ok(/senza decisione QA \(ICH Q7, 14\.2\)/.test(ev)&&!/non si rimette dentro/.test(ev),'materiale uscito dal processo: non assoluto, decisione QA (14.2); la resa resta 8.14');
+ ok(Object.keys(S.DE).some(k=>/14\.2\)\.$/.test(k)&&/Resa fuori/.test(k)),'testo corretto con la traduzione tedesca');
+ /* resa teorica */
+ ok(Math.abs(S.YTH-63.7/139.11*151.16)<1e-9&&S.YTH.toFixed(2)==='69.22','resa teorica 69,22 kg (63,7/139,11·151,16)');
+ ok(!/69\.26|69,26/.test(['steps.js','ui.js','guide.js','manual.js','engine.js'].map(rd).join('')),'nessun 69,26 nei moduli');
+ /* specifica: titolo con limite superiore, 4-nitrofenolo, impurezze totali */
+ const q0={col:0,assay:99.8,pap:10,diac:0.01,lod:0.2,ash:0.01,pnp:0.001,kg:60},row=(q,n)=>S.QSPEC(q).find(r=>r[0].indexOf(n)===0);
+ ok(S.QSPEC(q0).every(r=>r[3]),'prodotto buono: specifica conforme');
+ ok(row({...q0,assay:101.4},'Titolo')[3]===false&&/101,0/.test(row(q0,'Titolo')[2]),'titolo sopra 101,0 %: non conforme');
+ ok(row({...q0,pnp:0.08},'4-Nitrofenolo')[3]===false&&/0,05/.test(row(q0,'4-Nitrofenolo')[2]),'4-nitrofenolo oltre 0,05 %: non conforme');
+ ok(row({...q0,diac:0.05,pnp:0.05,pap:1200},'Impurezze totali')[3]===false&&/0,2/.test(row(q0,'Impurezze totali')[2]),'impurezze totali oltre 0,2 %: non conformi anche se ciascuna è sotto il suo limite');
+ const man=S.MAN.map(m=>m.b.map(b=>JSON.stringify(b[1])).join(' ')).join(' ');
+ ok(/11ª edizione/.test(man)&&/Fa fede l’edizione in vigore/.test(man)&&/0,2 %/.test(man),'manuale: 11ª edizione, limiti totali, si controlla l’edizione in vigore');
+ ok(/ICH Q3D/.test(man)&&/fuori dall’ambito del modello/.test(man),'palladio residuo (ICH Q3D) dichiarato fuori ambito');
+ ok(/numeri dei tag/.test(man)&&/340 kg/.test(man)&&/finestra di resa del 70–88 %/.test(man)&&/LMRA/.test(man)&&/thermosiphon/.test(man),'manuale: elenco delle ipotesi esteso (tag, limiti, 340 kg, LMRA, thermosiphon, finestra di resa)');
+ ok(/IIC/.test(man)&&/T1/.test(man)&&/IIC, classe di temperatura T1/.test(rd('safety.js')),'idrogeno: gruppo IIC e classe T1 nel manuale e nella SiFo');
+ ok(/classificazione della zona è un’ipotesi didattica/.test(rd('safety.js')),'zona EX etichettata come ipotesi');
+ /* ritest, non scadenza */
+ ok(S.LOTST.S==='RITEST SUPERATO'&&!/SCADUTO/.test(rd('steps.js')),'stato lotto: «RITEST SUPERATO»');
+ ok(/Pd\/C|catalizzatore/i.test(rd('safety.js'))&&/visiera e indumenti ignifughi/.test(rd('safety.js'))&&/nemmeno quello esausto/.test(rd('safety.js')),'Pd/C: guanti, visiera, indumenti ignifughi, anche esausto bagnato');
+ const g=rd('guide.js');ok(!/si toglie l’azoto prima di dare idrogeno/.test(g)&&/pressione dell’azoto/.test(g),'guida IDR6: si abbassa la pressione dell’azoto');
+ ok(/prima suona l’allarme di temperatura alta/.test(g)&&/Il mantenimento è accettabile perché/.test(g),'guida: allarme prima dell’interblocco; motivo del mantenimento a 85 °C');
+ ok(/p-amminofenolo residuo si ossida/.test(g)&&!/Nella centrifuga ci sono parti in movimento e vapori/.test(g),'inertizzazione di Z1/N1/T1: ossidazione e polvere, non vapori infiammabili');
+ /* correzione di un valore critico */
+ F.rec.TST={ent:{l:'Ti',v:80,m:80,tol:1,ok:true,u:'°C'}};F.corr.TST=[{old:92,nv:80,why:'Errore di trascrizione',user:'OP1',t:1}];
+ const x=S.rbe();ok(x.exc.some(([id])=>id==='TST')&&x.pend.includes('TST')&&x.corr>=1,'valore originale fuori tolleranza corretto dopo: resta eccezione e correzione in attesa di revisione');
+ F.rec.TST2={ent:{l:'Ti',v:80,m:80,tol:1,ok:true,u:'°C'}};F.corr.TST2=[{old:80.5,nv:80,why:'x',user:'OP1',t:1}];const x2=S.rbe();ok(!x2.exc.some(([id])=>id==='TST2')&&x2.pend.includes('TST2'),'correzione di un valore già in tolleranza: nessuna eccezione, ma resta da rivedere');
+ ok(/correzione in attesa di revisione/.test(rd('ui.js')),'il documento mostra «correzione in attesa di revisione»');
+ delete F.rec.TST;delete F.rec.TST2;delete F.corr.TST;delete F.corr.TST2}
 
 console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);
