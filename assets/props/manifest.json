@@ -130,5 +130,49 @@
   "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan outputs owned by account holder, commercial use permitted. See assets/LICENSE.md",
   "description": "Stainless platform floor scale with terminal column (WB1)",
   "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/hosereel.glb",
+  "bytes": 263564,
+  "sha256": "eb0e1b5bca552849a3ce19559ba972ee3379c87e330d8b67391db4412ebe364e",
+  "source": "Tripo Studio, text-to-model HD v3.5-20261108, 2K PBR; decimated to 6k tris, WebP 512 (tools/pipeline/process-glb.mjs)",
+  "tripo_task_id": "01a23d5b-d01d-775d-8098-a2e0a8e39d42",
+  "credits_ref": 45,
+  "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan output, commercial use permitted. See assets/LICENSE.md",
+  "description": "Fire hose reel cabinet (corridor)",
+  "processing": "text prompt only"
+ },
+ {
+  "file": "props/eyewash.glb",
+  "bytes": 267196,
+  "sha256": "f9ce6d7f3462f78026ead59baa1d1a6ef567d7a68539f01fe888005d81dd048c",
+  "source": "Tripo Studio, text-to-model HD v3.5-20261108, 2K PBR; decimated to 6k tris, WebP 512 (tools/pipeline/process-glb.mjs)",
+  "tripo_task_id": "01a23d5b-d274-76f8-aea5-4af6beecceb2",
+  "credits_ref": 45,
+  "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan output, commercial use permitted. See assets/LICENSE.md",
+  "description": "Emergency eyewash station (corridor)",
+  "processing": "text prompt only"
+ },
+ {
+  "file": "props/sink.glb",
+  "bytes": 214636,
+  "sha256": "4a5b4b06c07ae992e69a7e1a5bc668518f50d3dfdd38ec9602cd1d88acb44603",
+  "source": "Tripo Studio, text-to-model HD v3.5-20261108, 2K PBR; decimated to 6k tris, WebP 512 (tools/pipeline/process-glb.mjs)",
+  "tripo_task_id": "01a23d5b-d4b1-7657-a8ae-82e7f9ed25c9",
+  "credits_ref": 45,
+  "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan output, commercial use permitted. See assets/LICENSE.md",
+  "description": "Stainless wash basin with mirror and dispenser (Garderobe)",
+  "processing": "text prompt only"
+ },
+ {
+  "file": "props/palletjack.glb",
+  "bytes": 266808,
+  "sha256": "1cdfcaef32655fcca729fde9e51bb8f1bdbda31c89b08a0e4fc62ee636c39869",
+  "source": "Tripo Studio, text-to-model HD v3.5-20261108, 2K PBR; decimated to 6k tris, WebP 512 (tools/pipeline/process-glb.mjs)",
+  "tripo_task_id": "01a23d5b-d6f0-7d5f-9c64-b28b218f63cd",
+  "credits_ref": 45,
+  "licence": "Tripo Terms (v. 2026-11-13) s.5.2: paid-plan output, commercial use permitted. See assets/LICENSE.md",
+  "description": "Manual pallet jack (warehouse)",
+  "processing": "text prompt only"
  }
 ]

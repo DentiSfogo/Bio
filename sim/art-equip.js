@@ -165,3 +165,14 @@ function artBuild(){
  step('mat',artMaterials);step('shell',artShell);step('lights',artLights);step('floors',artFloors);step('rack',artRack);step('pipes',artPipes);step('instr',artInstruments);step('reac',artReactors);step('extra',artEquipExtra);step('stairs',artStairs);step('clad',artClad);step('signs',artSigns);step('props',artProps);
  ART.ok=true;window.ARTDBG=ART}
 {const wi=worldInit;worldInit=function(){wi();artBuild()};const wp=worldPre;worldPre=function(dt){wp(dt);if(ART.ok)try{artTick(dt)}catch(e){if(!ART.err){ART.err=1;console.warn('art tick',e)}}}}
+/* ---------- environment props, Tripo batch 2 (assets/props/*.glb, task ids in manifest): corridor safety equipment,
+   changing-room wash basin, warehouse pallet jack. Each one only if its GLB is present. ---------- */
+function artEnv2(){const W=(k,f)=>{if(typeof ASSET!=='undefined'&&ASSET[k])artGlb(k,f)};
+ /* corridor, control-room wall (corridor face z 7.55): fire hose reel and eyewash, facing the corridor (-z) */
+ W('prop_hosereel',(src,bb)=>{const r=artPlaceFacing(src,bb,.85,7.0,7.5,0,-1,scene);r.g.position.y=.75;r.g.position.z=7.55-r.d/2});
+ W('prop_eyewash',(src,bb)=>{const r=artPlaceFacing(src,bb,1.7,9.6,7.5,0,-1,scene);artBlock(0,9.6-r.w/2,7.55-r.d,9.6+r.w/2,7.55);r.g.position.z=7.55-r.d/2});
+ /* changing room east wall (inner face x 17.15): wash basin facing west */
+ W('prop_sink',(src,bb)=>{const r=artPlaceFacing(src,bb,1.5,17.0,9.2,-1,0,scene);r.g.position.y=.45;r.g.position.x=17.15-r.d/2});
+ /* warehouse: pallet jack parked next to the pallets */
+ W('prop_palletjack',(src,bb)=>{const w=artPlace(src,bb,1.2,-15.3,0,11.2,-.35,scene);w.userData.art=1;artBlock(0,-15.9,10.5,-14.7,11.9)})}
+{const wi=worldInit;worldInit=function(){wi();try{artEnv2()}catch(e){console.warn('art env2',e)}}}

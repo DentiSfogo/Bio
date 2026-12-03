@@ -116,7 +116,10 @@ function chrTick(dt){if(!CHR.ok)return;for(const id in NPC){const n=NPC[id],c=n.
    fades in and out (no lip-sync is claimed). Speaking = the trainer during her demonstration line, or a crew member whose
    radio/colleague message is on screen. */
 const _hq=new THREE.Quaternion(),_hq2=new THREE.Quaternion(),_hpq=new THREE.Quaternion(),_hv=new THREE.Vector3(),_hax=new THREE.Vector3(),_hup=new THREE.Vector3(0,1,0);
-function chrSpeaking(id){try{if(id==='trainer'&&typeof UXD!=='undefined'&&UXD.run&&UXD.run.phase==='say'&&typeof UX!=='undefined'&&UX.say)return true;
+/* contract §2: voice:start/voice:end {code,kind,speaker} from Audio drive the talk layer of the speaking NPC only (bus.js; no-op without it) */
+const CHR_TALK={};function chrTalkBus(){if(CHR_TALK.on||!window.BIO||!BIO.on)return;CHR_TALK.on=1;
+ BIO.on('voice:start',p=>{if(p&&p.speaker)CHR_TALK[p.speaker]=performance.now()+((p.dur||8)+1)*1000});BIO.on('voice:end',p=>{if(p&&p.speaker)delete CHR_TALK[p.speaker]})}
+function chrSpeaking(id){chrTalkBus();if(CHR_TALK[id]&&performance.now()<CHR_TALK[id])return true;try{if(id==='trainer'&&typeof UXD!=='undefined'&&UXD.run&&UXD.run.phase==='say'&&typeof UX!=='undefined'&&UX.say)return true;
  if(typeof CREW_RT!=='undefined'&&CREW_RT.ui&&typeof crewS==='function'){const m=(crewS().msgs||[]).find(x=>x.id===CREW_RT.ui.id);if(m&&m.from&&typeof CREW_LOOK!=='undefined'&&CREW_LOOK[m.from]&&CREW_LOOK[m.from].npc===id)return true}}catch(e){}return false}
 function chrHeadRot(b,q0,yaw,pitch,ry){if(!b)return;if(!b.userData.anim)b.quaternion.copy(q0);b.parent.updateWorldMatrix(true,false);b.parent.getWorldQuaternion(_hpq);
  /* yaw about world up, pitch about the NPC's (yawed) right axis, expressed in the parent's space */
