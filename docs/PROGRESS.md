@@ -27,4 +27,5 @@ Blockers: no GitHub auth (push/publish), AI Game Developer enroll rejected, Trip
 | Impl ac0d… | Sonnet (dispatched) | performance governor | stopped (part 1 only) | governor merged | 3e17311 |
 | Gameplay ae26… | Sonnet (dispatched) | softlocks 6-9, stairs, lab, routing | running | – | – |
 | Training a6d9… | Sonnet (dispatched) | bot, exam flows, trainer/admin E2E, Alex stages | running | – | – |
+| Localization ae27… | Sonnet (dispatched) | German sweep, i18n audit tool + test | running (static, no browser) | – | – |
 Pending after implementation: Opus independent QA, Opus scientific re-review, Haiku German terminology, Sonnet technical artist (assets/audio).
