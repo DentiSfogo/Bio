@@ -84,3 +84,14 @@ Style must follow the design-system tokens in `sim/ux.css` (ux-design agent will
 ## 7. Measures (before/after, from real play)
 Equipment visits per Anlage in phase A, floor transitions, walking time vs task time, number of tasks done by colleagues,
 verifications performed by the player (confirm/reject correctness), blind-sign attempts blocked.
+
+## 8. Implementation status (production-core)
+API skeleton + logic: commit `4c6e167` on branch `worktree-agent-ac3eff84c8aa19f93` (based on `8e7f347`). Module `sim/plant.js`,
+registered in `build.js` MODS after `FIELD` (shell slot `/*PLANT*/`). All §5 names exist with the documented signatures.
+- **State:** `FLD.plant` (plain data) → saved/restored by the existing `gmSave`/`gmResume` and the row checkpoint; `plantSave()`/`plantLoad(o)` return/accept a deep copy.
+- **Registry:** `EQ` (12 Anlagen: LCEQ + WB1 + D1), `TPL` (`reac-std` HY1/R1/R2/R3, `hydro` HY1 only, `filt-std` F0/F1 with different parameter sets → not equivalent, `cent-std`, `nut-std`, `dry-std`, `sieve-std`, `wb-std`, `dose-std`), `OPS` (OP2 Reto Ammann, OP3 Sandra Keller, OP4 Luca Brunner, SL1 Monika Frei shift-lead, QA1 Daniel Huber qa; player = `F.sig.op`, see `opInfo(id)`), `PLROUTE` (floor, then aisle order).
+- **Item keys** are `'<tpl>.<k>'` (e.g. `reac-std.clean`, `hydro.h2det`); `eqCheck` also accepts the bare `k`. Values `'ok'|'ko'`.
+- **Events** (`plantOn(evt,fn)` → returns unsubscribe): `record`, `verify-request` {eq,rec,by,task,assignee}, `verified`, `rejected` {disc}, `blocked`, `ready`, `commissioned`, `expired` {items}, plus `assigned` {task,eq,op} (NPC prep task assigned).
+- **Crew hook:** call `plantCrew(true)` once crew.js is active; this disables the built-in fallback colleague (`plFallback`: no 3D movement, inspects evidence truthfully, can reject). Helpers for crew: `plantNext(eqId,opId)` → `{act:'prep'|'sign'|'verify'|'correct'|'commission'|'wait'|'blocked'|'done', who, why}`, `opInfo`, `opName`, `plItems`.
+- **Distribution:** prep tasks of templates the player has not demonstrated stay with the player (first instance in route order); equivalent instances wait (`deps`) until the player's record is verified, then go to qualified NPCs (operators before shift lead, least loaded). `scn.assess` (default `['hydro']`, exam: all templates) is never delegated.
+- **Batch record:** row `A2` = "Anlagenkontrolle gemäss Ausrüstungsliste" (req: each Anlage ready and in use); former A3/A5 folded into the Anlage templates; A4 now runs before A2. `crewVerifyRow(s)` hook for `ver:1` rows: see `sim/ux.js`.
