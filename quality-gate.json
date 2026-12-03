@@ -41,9 +41,9 @@
       "command": [
         "node",
         "sim/test/regression-science.js"
-        ]
-      },
-      {
+      ]
+    },
+    {
       "name": "softlocks",
       "command": [
         "node",
@@ -64,6 +64,13 @@
       "command": [
         "node",
         "sim/test/e2e/p0.js"
+      ]
+    },
+    {
+      "name": "progress",
+      "command": [
+        "node",
+        "sim/test/regression-progress.js"
       ]
     },
     {
