@@ -66,7 +66,10 @@ function npcTick(dt){for(const id in NPC){const n=NPC[id],m=n.m;if(n.path.length
     if(d<=step){n.x=q.x;n.y=q.y;n.z=q.z;n.fl=q.fl;step-=d;n.path.shift()}else{n.x+=dx/d*step;n.y+=dy/d*step;n.z+=dz/d*step;step=0;if(Math.hypot(dx,dz)>.01){let tr=Math.atan2(dx,dz),dr=tr-n.ry;while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;n.ry+=dr*Math.min(1,dt*8)}if(q.st)n.fl=dy>0?q.fl-1:q.fl}}
    n.ph+=dt*n.v*4.2;const s=Math.sin(n.ph)*.55;m.LL.rotation.x=s;m.LR.rotation.x=-s;m.AR.rotation.x=s*.7;if(!n.clip)m.AL.rotation.x=-s*.7;
    if(!n.path.length){m.LL.rotation.x=m.LR.rotation.x=m.AR.rotation.x=0;if(!n.clip)m.AL.rotation.x=0;if(n.face!=null)n.ry=n.face;const cb=n.cb;n.cb=null;if(cb)cb()}}
-  else if(n.look&&n.fl===PL.fl){const tr=Math.atan2(PL.x-n.x,PL.z-n.z);let dr=tr-n.ry;while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;n.ry+=dr*Math.min(1,dt*4)}
+  /* attention: the head follows the player (chars.js chrHead, ±60°); the body turns only when the player is far to the side
+     (hysteresis 1.0 -> 0.3 rad), time-based, and not while the trainer explains a piece of equipment she is facing */
+  else if(n.look&&n.fl===PL.fl&&!(id==='trainer'&&typeof UXD!=='undefined'&&UXD.run&&UXD.run.phase==='say')){const tr=Math.atan2(PL.x-n.x,PL.z-n.z);let dr=tr-n.ry;while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;
+   if(Math.hypot(PL.x-n.x,PL.z-n.z)>9)n.turn=false;else if(Math.abs(dr)>1.0)n.turn=true;else if(Math.abs(dr)<.3)n.turn=false;if(n.turn)n.ry+=dr*(1-Math.exp(-dt*3))}
   m.g.visible=n.vis;m.g.position.set(n.x,n.y,n.z);m.g.rotation.y=n.ry}}
 const npcDist=id=>{const n=NPC[id];return n&&n.vis?Math.hypot(n.x-PL.x,n.z-PL.z)+Math.abs(n.y-PL.y)*3:1e9};
 
@@ -158,7 +161,7 @@ function buildHS(){const A=(id,fl,x,y,z,ic,lbl,o)=>{const h=Object.assign({id,fl
 }
 function hsDyn(){ // punti che compaiono e scompaiono: disordine, colleghi
  for(const m of FLD.mess){const id='mess:'+m.id;if(!HSI[id]){const h={id,fl:m.fl,x:m.x,y:FLY[m.fl]+.45,z:m.z,ic:'broom',lbl:()=>t(MESS[m.type].n),vis:()=>!m.fixed};HS.push(h);HSI[id]=h}}
- for(const id in NPC){const k='npc:'+id,n=NPC[id];if(!HSI[k]){const h={id:k,fl:n.fl,x:n.x,y:n.y+1.75,z:n.z,ic:'talk',npc:1,lbl:()=>id==='isp'?shiftName():id==='trainer'?'Fachtrainer':t('Collega OP2'),vis:()=>n.vis&&!n.path.length};HS.push(h);HSI[k]=h}const h=HSI[k];h.fl=n.fl;h.x=n.x;h.y=n.y+1.75;h.z=n.z}}
+ for(const id in NPC){const k='npc:'+id,n=NPC[id];if(!HSI[k]){const h={id:k,fl:n.fl,x:n.x,y:n.y+1.75,z:n.z,ic:'talk',npc:1,lbl:()=>id==='isp'?shiftName():id==='trainer'?'Alex · Ausbilderin':t('Collega OP2'),vis:()=>n.vis&&!n.path.length};HS.push(h);HSI[k]=h}const h=HSI[k];h.fl=n.fl;h.x=n.x;h.y=n.y+1.75;h.z=n.z}}
 
 /* ---------- stato fisico → grafica ---------- */
 function buildMess(m){const g=new THREE.Group();g.position.set(m.x,FLY[m.fl],m.z);scene.add(g);const k=m.type;
@@ -195,8 +198,8 @@ function worldInput(){const cv=$('#c');let drag=null;
   if(e.code==='Tab'&&!e.shiftKey&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&typeof gmTabKey==='function'&&gmTabKey(e))return;if(e.code==='KeyE'||e.code==='Enter'||e.code==='Space'){e.preventDefault();if(!e.repeat)hsUse();return}if(e.code==='KeyM'){setView(VIEW==='fp'?'orbit':'fp');return}if(e.code==='KeyT'&&!e.repeat){gmPhone();return}if(e.code==='KeyH'&&!e.repeat&&typeof gmHelp==='function'){gmHelp();return}if(e.code==='Escape'){gmEsc();return}
   if(/^(Key[WASD]|Arrow|Shift)/.test(e.code)){KEYS[e.code]=1;if(e.code.startsWith('Arrow'))e.preventDefault()}});
  addEventListener('keyup',e=>{delete KEYS[e.code];if(typeof hxKeyUp==='function')hxKeyUp(e)});addEventListener('blur',()=>{for(const k in KEYS)delete KEYS[k]});
- cv.addEventListener('pointerdown',e=>{if(VIEW!=='fp')return;if(typeof hxDown==='function'&&hxDown(e))return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
- cv.addEventListener('pointermove',e=>{if(!drag||VIEW!=='fp')return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);const k=e.pointerType==='touch'?.006:.0042;PL.ry-=dx*k;PL.pt=clamp(PL.pt-dy*k,-1.25,1.25)});
+ cv.addEventListener('pointerdown',e=>{if(VIEW!=='fp'||FPC.lock)return;if(typeof hxDown==='function'&&hxDown(e))return;drag={x:e.clientX,y:e.clientY,id:e.pointerId,m:0};try{cv.setPointerCapture(e.pointerId)}catch(x){}});
+ cv.addEventListener('pointermove',e=>{if(!drag||VIEW!=='fp')return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.m+=Math.abs(dx)+Math.abs(dy);const k=(e.pointerType==='touch'?.006:.0042)*FPC.sens;fpLook(-dx*k,-dy*k)});
  const up=()=>{drag=null};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
  cv.addEventListener('wheel',e=>{if(VIEW==='fp')e.preventDefault()},{passive:false});
  // joystick per il tocco
@@ -205,23 +208,73 @@ function worldInput(){const cv=$('#c');let drag=null;
  $('#prompt').onclick=()=>hsUse();$('#way').onclick=()=>gmGoWay()}
 function plMove(dt){if(PL.lift||PL.sg||PL.lock>0){PL.lock=Math.max(0,PL.lock-dt);PL.mv=0;return}
  let f=0,s=0;if(KEYS.KeyW||KEYS.ArrowUp)f+=1;if(KEYS.KeyS||KEYS.ArrowDown)f-=1;if(KEYS.KeyD)s+=1;if(KEYS.KeyA)s-=1;f-=W3.joy.y;s+=W3.joy.x;
- if(KEYS.ArrowLeft)PL.ry+=2.0*dt;if(KEYS.ArrowRight)PL.ry-=2.0*dt;
- /* passo 3,0 m/s, corsa 4,7 m/s (in reparto un tetto gentile di 3,8, mai un blocco), carrello pesante -20 %; la velocità
+ if(KEYS.ArrowLeft)fpLook(2.0*dt,0);if(KEYS.ArrowRight)fpLook(-2.0*dt,0);
+ /* velocità in MOVE (sotto): passo 3,0 m/s, passo svelto 4,7 m/s solo fuori dal reparto; in reparto e sulle scale Shift non fa correre (avviso), carrello pesante -20 %; la velocità
     sale e scende in circa 0,15 s e lungo i muri si scivola (la parte della velocità contro il muro si annulla) */
- const run=KEYS.ShiftLeft||KEYS.ShiftRight,v=(run?(FLD.loc==='prod'?3.8:4.7):3.0)*(cartHeavy()?.8:1),m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
+ const run=KEYS.ShiftLeft||KEYS.ShiftRight,noRun=FLD.loc==='prod'||PL.st!=null,v=(run&&!noRun?MOVE.fast:MOVE.walk)*(cartHeavy()?.8:1),m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
+ if(run&&noRun&&m>.01)moveNoRunHint();
  const fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry),rx=Math.cos(PL.ry),rz=-Math.sin(PL.ry),tx=(fx*f+rx*s)*v,tz=(fz*f+rz*s)*v,k=1-Math.exp(-dt/(m>.01?.055:.04));
  PL.vx=(PL.vx||0)+(tx-(PL.vx||0))*k;PL.vz=(PL.vz||0)+(tz-(PL.vz||0))*k;if(m<.01&&Math.hypot(PL.vx,PL.vz)<.05){PL.vx=PL.vz=0;PL.mv=0;if(PL.st==null)return}
  let dx=PL.vx*dt,dz=PL.vz*dt;PL.mv=Math.hypot(PL.vx,PL.vz);
- if(PL.st!=null){const S=STAIRS[PL.st];PL.ss+=dz*S.dir/6.6;PL.x+=(S.sx-PL.x)*Math.min(1,dt*6);PL.z=S.za+(S.zb-S.za)*clamp(PL.ss,0,1);PL.y=FLY[S.f]+4.5*clamp(PL.ss,0,1);
-  if(PL.ss<0){PL.st=null;PL.fl=S.f;PL.y=FLY[S.f];PL.z=S.za-S.dir*.36}else if(PL.ss>1){PL.st=null;PL.fl=S.f+1;PL.y=FLY[S.f+1];PL.z=S.zb+S.dir*.36}return}
+ /* sulla scala si sale più piano che in piano (MOVE.stair); ingresso e uscita senza salti: la posizione lungo la scala parte da
+    dove sei e può uscire un poco da 0..1 sul pianerottolo (recupero di 2985c1e, hotfix scale) */
+ if(PL.st!=null){const S=STAIRS[PL.st];PL.ss+=dz*MOVE.stair*S.dir/6.6;PL.x+=(S.sx-PL.x)*Math.min(1,dt*6);PL.z=S.za+(S.zb-S.za)*PL.ss;PL.y=FLY[S.f]+4.5*clamp(PL.ss,0,1);
+  if(PL.ss<-.0615){PL.st=null;PL.fl=S.f;PL.y=FLY[S.f]}else if(PL.ss>1.12){PL.st=null;PL.fl=S.f+1;PL.y=FLY[S.f+1]}return}
  // (senza comando si prosegue solo per inerzia)
  // ingresso sulle scale
- if(m>=.01)for(const S of STAIRS){if(Math.abs(PL.x-S.sx)>.55)continue;const up=PL.fl===S.f&&(PL.z-S.za)*S.dir>-.75&&(PL.z-S.za)*S.dir<.05&&dz*S.dir>0,dn=PL.fl===S.f+1&&(PL.z-S.zb)*S.dir<.75&&(PL.z-S.zb)*S.dir>-.05&&dz*S.dir<0;
-  if(up||dn){if(cartHeavy()){if(!W3.stw||W3.t-W3.stw>4){W3.stw=W3.t;toast(typeof cartStairsHint==='function'?cartStairsHint():t('Con il carrello non si usano le scale: prendi il montacarichi'))}break}PL.st=S.f;PL.ss=up?.02:.98;return}}
+ if(m>=.01)for(const S of STAIRS){if(Math.abs(PL.x-S.sx)>.55)continue;const up=PL.fl===S.f&&(PL.z-S.za)*S.dir>-.75&&(PL.z-S.za)*S.dir<.05&&tz*S.dir>.05,dn=PL.fl===S.f+1&&(PL.z-S.zb)*S.dir<.75&&(PL.z-S.zb)*S.dir>-.05&&tz*S.dir<-.05;
+  if(up||dn){if(cartHeavy()){if(!W3.stw||W3.t-W3.stw>4){W3.stw=W3.t;toast(typeof cartStairsHint==='function'?cartStairsHint():t('Con il carrello non si usano le scale: prendi il montacarichi'))}break}PL.st=S.f;PL.ss=clamp((PL.z-S.za)/(S.zb-S.za),up?-.065:.9,up?.1:1.11);return}}
  const q=collide(PL.x+dx,PL.z+dz,PL.fl);PL.vx=(q[0]-PL.x)/Math.max(dt,1e-4);PL.vz=(q[1]-PL.z)/Math.max(dt,1e-4);PL.x=q[0];PL.z=q[1];PL.y=FLY[PL.fl]}
 function teleport(p,ry){PL.st=null;PL.x=p.x;PL.z=p.z;PL.fl=p.fl;PL.y=FLY[p.fl];if(ry!=null)PL.ry=ry;PL.pt=0;const q=collide(PL.x,PL.z,PL.fl);PL.x=q[0];PL.z=q[1]}
 function liftRide(fl){if(fl===PL.fl||PL.lift)return;PL.lift={y0:PL.y,y1:FLY[fl],fl,k:0};PL.x=-15.4;PL.z=5.3;PL.ry=0;if(typeof sfx==='function')sfx('lift')}
-function setView(v){VIEW=v;$('#app').dataset.view=v;if(!cam)return;if(v==='orbit'){ctl.enabled=true;cam.fov=38;cam.updateProjectionMatrix();const o=W3.orb||{p:V3(9,16,42),t:V3(-.5,7,0)};cam.position.copy(o.p);ctl.target.copy(o.t);cam.rotation.order='XYZ'}else{W3.orb={p:cam.position.clone(),t:ctl.target.clone()};ctl.enabled=false;cam.fov=72;cam.updateProjectionMatrix();if(SECT)setSection(false)}
+/* ---------- first-person controls (BIO-03, Graphics) ----------
+   MOVE: walking speeds in m/s (contract §7: walk 3.0 m/s real time at any FPS ≥ 5). Faster walk (Shift) only outside production; in production
+   and on stairs Shift does not make you run (a short hint says why). Stairs are climbed at 70 % of the walking pace.
+   FPC: pointer-lock mouse look (click the 3D view to capture the mouse, Esc releases it; drag-to-look stays as fallback and
+   for touch), sensitivity, field of view, reduced motion (no head bob), and smoothing of camera turns that come from code
+   (guide turns, trainer, re-spawn) instead of instant snaps. Settings: localStorage bio-mouse (sensitivity factor, 0.3..3),
+   bio-mouse-inv=1 (invert Y), or URL ?mouse=1.4 */
+const MOVE={walk:3.0,fast:4.7,stair:.7};
+const FPC={lock:false,want:false,fov:62,sens:1,inv:false,calm:false,off:{ry:0,pt:0},last:null,inDy:0,inDp:0,hintT:0,lockT:0};
+{try{const q=new URLSearchParams(location.search),v=+(q.get('mouse')||localStorage.getItem('bio-mouse')||1);FPC.sens=clamp(v||1,.3,3);FPC.inv=localStorage.getItem('bio-mouse-inv')==='1'}catch(e){}
+ try{const mq=matchMedia('(prefers-reduced-motion: reduce)');FPC.calm=mq.matches;mq.addEventListener&&mq.addEventListener('change',e=>{FPC.calm=e.matches})}catch(e){}}
+function moveNoRunHint(){if(W3.t-FPC.hintT<20)return;FPC.hintT=W3.t;toast(acL('Nel reparto e sulle scale non si corre','Im Betrieb und auf Treppen wird nicht gerannt'))}
+/* look input: every change of yaw/pitch made by the player is counted here, so that what remains is a change made by code */
+/* camLookAt (contract §2 rule 1): a gentle suggestion where to look (trainer speaking); dt-based, yields to the player (no auto-turn
+   while mouse/keys moved the view in the last 1.5 s or the player walks), none with reduced motion. Call it every frame/tick while wanted. */
+function fpLookHint(x,z){FPC.hint={x,z,t:performance.now()}}
+function camLookAt(t){if(t&&t.x!=null)fpLookHint(t.x,t.z)}
+function fpHintTick(dt){const h=FPC.hint;if(!h||performance.now()-h.t>600){FPC.hint=null;return}if(FPC.calm||performance.now()-(FPC.inT||0)<1500||PL.mv>.2||PL.sg||PL.lift||(typeof HX!=='undefined'&&HX.mode!=='idle'))return;
+ let d=Math.atan2(-(h.x-PL.x),-(h.z-PL.z))-PL.ry;while(d>Math.PI)d-=2*Math.PI;while(d<-Math.PI)d+=2*Math.PI;if(Math.abs(d)<.05)return;PL.ry+=d*(1-Math.exp(-dt/.7))}
+function fpLook(dy,dp){if(Math.abs(dy)>1e-5||Math.abs(dp)>1e-5)FPC.inT=performance.now();PL.ry+=dy;const p0=PL.pt;PL.pt=clamp(PL.pt+dp,-1.25,1.25);FPC.inDy+=dy;FPC.inDp+=PL.pt-p0}
+/* camera aim = logical aim (PL.ry/PL.pt, used by targeting) minus a decaying offset: an instant turn done by code is shown as a
+   quick, eased turn (~0.25 s) instead of a cut; player input is never smoothed (no lag on mouse look) */
+function fpCamAim(dt){const L=FPC.last;if(L&&!PL.lift){let dy=PL.ry-L.ry-FPC.inDy,dp=PL.pt-L.pt-FPC.inDp;while(dy>Math.PI)dy-=2*Math.PI;while(dy<-Math.PI)dy+=2*Math.PI;
+  if(Math.abs(dy)>.12||Math.abs(dp)>.12){FPC.off.ry+=dy;FPC.off.pt+=dp}}
+ FPC.last={ry:PL.ry,pt:PL.pt};FPC.inDy=FPC.inDp=0;const k=Math.exp(-dt/.085);FPC.off.ry*=k;FPC.off.pt*=k;if(Math.abs(FPC.off.ry)<1e-4)FPC.off.ry=0;if(Math.abs(FPC.off.pt)<1e-4)FPC.off.pt=0;
+ if(FPC.calm){FPC.off.ry=FPC.off.pt=0}
+ return {ry:PL.ry-FPC.off.ry,pt:clamp(PL.pt-FPC.off.pt,-1.3,1.3)}}
+function fpcCanLock(){const a=$('#app');return VIEW==='fp'&&typeof GM!=='undefined'&&GM.started&&!GM.over&&!gmBlocked()&&!a.classList.contains('tab-on')&&!a.classList.contains('dcs-on')&&!PL.sg}
+function fpcRelease(){if(document.pointerLockElement)try{document.exitPointerLock()}catch(e){}}
+function fpcInit(){const cv=$('#c');if(!cv||!cv.requestPointerLock)return;
+ const dot=document.createElement('div');dot.id='fpdot';dot.hidden=true;dot.setAttribute('aria-hidden','true');dot.style.cssText='position:fixed;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 0 0 1.5px rgba(10,14,18,.55);pointer-events:none;z-index:6';document.body.appendChild(dot);
+ const tip=document.createElement('div');tip.id='fplock';tip.hidden=true;tip.style.cssText='position:fixed;left:50%;top:58%;transform:translateX(-50%);padding:6px 12px;border-radius:8px;background:rgba(14,18,22,.72);color:#eef2f4;font:600 13px/1.3 system-ui,-apple-system,sans-serif;pointer-events:none;z-index:6;white-space:nowrap';tip.textContent=acL('Clicca nella vista per guardarti intorno col mouse · Esc libera il mouse','Klicke in die Ansicht, um dich mit der Maus umzusehen · Esc gibt die Maus frei');document.body.appendChild(tip);
+ /* a click (not a drag) on the 3D view captures the mouse */
+ let dn=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)dn={x:e.clientX,y:e.clientY,t:performance.now()}},true);
+ cv.addEventListener('click',e=>{const d=dn;dn=null;if(FPC.lock||!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6||!fpcCanLock())return;FPC.want=true;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(x){}});
+ document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement===cv;if(FPC.lock&&!on){for(const k in KEYS)delete KEYS[k];if(typeof hxKeyUp==='function')try{hxKeyUp({code:'KeyE'})}catch(x){}}FPC.lock=on;FPC.lockT=performance.now();dot.hidden=!on});
+ document.addEventListener('pointerlockerror',()=>{FPC.lock=false;FPC.want=false;dot.hidden=true});
+ document.addEventListener('mousemove',e=>{if(!FPC.lock||VIEW!=='fp'||(typeof HX!=='undefined'&&HX.mode!=='idle'))return;let mx=e.movementX||0,my=e.movementY||0;if(performance.now()-FPC.lockT<80||Math.abs(mx)>400||Math.abs(my)>400)return;
+  const k=.0022*FPC.sens;fpLook(-mx*k,-(FPC.inv?-my:my)*k)});
+ /* while the mouse is captured the left button does what E does (use / hold to operate) */
+ document.addEventListener('mousedown',e=>{if(!FPC.lock||e.button!==0)return;e.preventDefault();if(gmBlocked())return;const ev={code:'KeyE',key:'e',repeat:false,shiftKey:false,ctrlKey:false,altKey:false,metaKey:false,target:document.body,preventDefault(){},stopPropagation(){}};
+  if(typeof hxKey==='function'&&hxKey(ev))return;hsUse()});
+ document.addEventListener('mouseup',e=>{if(!FPC.lock||e.button!==0)return;if(typeof hxKeyUp==='function')hxKeyUp({code:'KeyE'})});
+ addEventListener('blur',()=>{for(const k in KEYS)delete KEYS[k]});document.addEventListener('visibilitychange',()=>{if(document.hidden)for(const k in KEYS)delete KEYS[k]})}
+/* every frame: release the mouse when a card, the tablet, a panel or the menu needs it; show the hint when it is free */
+function fpcTick(){const dot=$('#fpdot'),tip=$('#fplock');if(!dot)return;const can=fpcCanLock();if(FPC.lock&&!can)fpcRelease();
+ if(tip)tip.hidden=!(FPC.want&&!FPC.lock&&can&&matchMedia('(pointer:fine)').matches);if(dot)dot.hidden=!(FPC.lock&&can)}
+function setView(v){VIEW=v;$('#app').dataset.view=v;if(!cam)return;if(v==='orbit'){ctl.enabled=true;cam.fov=38;cam.updateProjectionMatrix();const o=W3.orb||{p:V3(9,16,42),t:V3(-.5,7,0)};cam.position.copy(o.p);ctl.target.copy(o.t);cam.rotation.order='XYZ'}else{W3.orb={p:cam.position.clone(),t:ctl.target.clone()};ctl.enabled=false;cam.fov=FPC.fov;cam.updateProjectionMatrix();if(SECT)setSection(false)}
  $('#mapbtn').textContent=t(v==='fp'?'Vista impianto':'Torna in reparto');if(W3.me)W3.me.g.visible=v==='orbit'}
 /* vetro spia: la telecamera entra nel recipiente */
 function sightIn(id){const s=VIS[id],v=E[id];if(!s)return;PL.sg={id,ry:0,pt:0};$('#vig').hidden=false;if(typeof sfx==='function')sfx('click')}
@@ -286,10 +339,16 @@ function miniDraw(){const cv=$('#mini');if(!cv||cv.offsetParent===null)return;co
 
 /* ---------- ciclo ---------- */
 function worldInit(){buildNav();buildProps();buildHS();worldInput();npcAdd('op2',{suit:0x2f5d8a,helm:0xf2c200},{x:-9.2,z:7.2,fl:0,ry:-.8});npcAdd('isp',{suit:0xf4f6f8,helm:0xffffff,vest:0xff6a00,clip:1},{x:16.5,z:6.8,fl:0});NPC.isp.vis=false;NPC.op2.look=true;NPC.isp.look=true;const trainer=npcAdd('trainer',{suit:0x38675c,helm:0xffffff,clip:1},{x:14.1,z:9.4,fl:0,ry:0});trainer.vis=false;trainer.look=true;
- W3.me=mkPerson({suit:0x2f5d8a,helm:0xffffff});W3.me.g.visible=false;W3.ok=true;setView('fp')}
-function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;if(VIEW==='orbit'){ctl.update();W3.me.g.position.set(PL.x,PL.y,PL.z);W3.me.g.rotation.y=PL.ry+Math.PI}
- else{if(!gmBlocked())plMove(dt);else PL.mv=0;
-  if(PL.lift){const L=PL.lift;L.k=Math.min(1,L.k+dt/Math.max(1.6,Math.abs(L.y1-L.y0)/2.4));const e=L.k<.5?2*L.k*L.k:1-(-2*L.k+2)**2/2;PL.y=L.y0+(L.y1-L.y0)*e;W3.props.cab.position.y=PL.y;if(L.k>=1){PL.fl=L.fl;PL.y=FLY[L.fl];PL.lift=null;PL.z=4.05;PL.x=-14.9;PL.ry=0}}
-  if(PL.sg)sightCam();else{if(PL.mv>.2){PL.bob+=dt*Math.min(PL.mv,3.4)*3.1;const st=Math.floor(PL.bob/Math.PI);if(st!==W3.step){W3.step=st;if(typeof sfx==='function')sfx(PL.fl>0||PL.st!=null?'stepm':'step')}}cam.rotation.order='YXZ';cam.position.set(PL.x,PL.y+PL.eye+Math.sin(PL.bob)*.02*Math.min(1,PL.mv/2),PL.z);cam.rotation.set(PL.pt,PL.ry,0)}}
+ W3.me=mkPerson({suit:0x2f5d8a,helm:0xffffff});W3.me.g.visible=false;W3.ok=true;setView('fp');fpcInit()}
+function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;
+ /* the player's own walking and looking use real elapsed time (BIO-03): the game clamps dt to 0.1 s for the simulation, which
+    turned walking into slow motion whenever the frame rate dropped below 10 fps. Capped at 0.25 s (tab switch, hitch) and
+    integrated in sub-steps of at most 1/45 s so collisions stay exact. */
+ const now=performance.now(),rdt=W3.rt0?clamp((now-W3.rt0)/1000,dt,.25):dt;W3.rt0=now;W3.rdt=rdt;
+ if(VIEW==='orbit'){ctl.update();W3.me.g.position.set(PL.x,PL.y,PL.z);W3.me.g.rotation.y=PL.ry+Math.PI}
+ else{if(!gmBlocked()){const n=Math.max(1,Math.ceil(rdt*45));for(let i=0;i<n;i++)plMove(rdt/n)}else PL.mv=0;
+  if(PL.lift){const L=PL.lift;L.k=Math.min(1,L.k+rdt/Math.max(1.6,Math.abs(L.y1-L.y0)/2.4));const e=L.k<.5?2*L.k*L.k:1-(-2*L.k+2)**2/2;PL.y=L.y0+(L.y1-L.y0)*e;W3.props.cab.position.y=PL.y;if(L.k>=1){PL.fl=L.fl;PL.y=FLY[L.fl];PL.lift=null;PL.z=4.05;PL.x=-14.9;PL.ry=0}}
+  if(PL.sg)sightCam();else{if(PL.mv>.2){PL.bob+=rdt*Math.min(PL.mv,3.6)*3.1;const st=Math.floor(PL.bob/Math.PI);if(st!==W3.step){W3.step=st;if(typeof sfx==='function')sfx(PL.fl>0||PL.st!=null?'stepm':'step')}}
+   fpHintTick(rdt);const c=fpCamAim(rdt),bob=FPC.calm?0:Math.sin(PL.bob)*.018*Math.min(1,PL.mv/2);cam.rotation.order='YXZ';cam.position.set(PL.x,PL.y+PL.eye+bob,PL.z);cam.rotation.set(c.pt,c.ry,0)}}
  FLD.pos={x:PL.x,z:PL.z,fl:PL.fl};FLD.loc=roomOf(PL);npcTick(dt);worldSync(dt)}
-function worldPost(dt){if(!W3.ok)return;hsTick();wayTick();if(Math.floor(W3.t*8)!==W3.mt){W3.mt=Math.floor(W3.t*8);miniDraw();const l=FLD.loc,nm=l==='prod'?LOCN.prod[PL.fl]:LOCN[l];const el=$('#loc');if(el.dataset.s!==nm+LANG){el.dataset.s=nm+LANG;el.textContent=t(nm)}}}
+function worldPost(dt){if(!W3.ok)return;fpcTick();hsTick();wayTick();if(Math.floor(W3.t*8)!==W3.mt){W3.mt=Math.floor(W3.t*8);miniDraw();const l=FLD.loc,nm=l==='prod'?LOCN.prod[PL.fl]:LOCN[l];const el=$('#loc');if(el.dataset.s!==nm+LANG){el.dataset.s=nm+LANG;el.textContent=t(nm)}}}
