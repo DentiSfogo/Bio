@@ -203,7 +203,15 @@ function guideOf(s){let L=(GD[s.id]||[]).slice();
    Le voci senza condizione (solo informazione) restano fatte. */
 function guideState(s){const L=guideOf(s);s.gdn=s.gdn||[];let cur=-1;L.forEach((q,i)=>{if(q.ok){if(!s.gdn[i]&&q.ok())s.gdn[i]=true}else s.gdn[i]=true});
  if(!s.done&&!s.op1)L.forEach((q,i)=>{if(q.ok&&s.gdn[i]&&!q.ok())s.gdn[i]=false});
- cur=L.findIndex((q,i)=>!s.gdn[i]);return {L,cur}}
+ cur=L.findIndex((q,i)=>!s.gdn[i]);return {L,cur:guideFloorPick(s,L,cur)}}
+/* Percorso senza scale inutili: tra i controlli sul posto consecutivi e indipendenti di una riga (voci «fld», non quelle
+   reversibili di sicurezza e non le azioni di processo, il cui ordine è quello della procedura) si propone prima quello
+   sul piano più vicino a dove stai. Le altre voci, e tutto ciò che segue un’azione di processo, restano nell’ordine della SOP. */
+function guideFloorPick(s,L,cur){if(cur<0||typeof PL==='undefined'||typeof HSI==='undefined')return cur;
+ const free=q=>q&&q.fld&&!q.live,flOf=q=>{const a=q.a||'';if(!a.startsWith('hs:')||a.startsWith('hs:tab:'))return PL.fl;const h=HSI[a.slice(3)];return h?h.fl:PL.fl};
+ if(!free(L[cur]))return cur;let best=cur,bd=Math.abs(flOf(L[cur])-PL.fl);
+ for(let i=cur+1;i<L.length&&free(L[i]);i++){if(s.gdn[i])continue;const d=Math.abs(flOf(L[i])-PL.fl);if(d<bd){bd=d;best=i}}
+ return best}
 /* concetti chiave: spiegati la prima volta che servono */
 const CONC={
  quar:['Quarantena, rilasciato, respinto','Ogni lotto che arriva in magazzino riceve l’etichetta gialla QUARANTENA. QA lo campiona, il laboratorio lo analizza secondo la specifica e controlla il certificato del fornitore. Solo quando tutto è conforme QA mette lo stato RILASCIATO (etichetta verde) nel sistema. Finché il periodo di quarantena non è chiuso il materiale non si può pesare né usare, anche se sembra identico. RESPINTO (rosso) = non conforme, va reso o distrutto. Dopo la data di ritest il lotto è bloccato finché non viene rianalizzato. Nel simulatore il sistema blocca i lotti non rilasciati: in 3D li vedi nella gabbia gialla del magazzino.',
