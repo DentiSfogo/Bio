@@ -135,9 +135,12 @@ function crewRowStops(tk){const m={A1:['@P'],J4:['@P'],J6:['@P'],B1:['mag'],B3:[
  return (m[tk.step]||[s.eq]).filter(x=>x==='@P'||PLACES[x])}
 function crewUnits(o,tk){
  if(tk.kind==='prep'||tk.kind==='correct'){const v=eqView(tk.eq);return v?v.items.filter(i=>i.st==='open').map(i=>({at:tk.eq,k:i.key,min:CREW_MIN[i.k]||1.5})):[]}
- if(tk.kind==='verify'){const r=crewRec(tk.rec);if(!r||r.status!=='awaiting-v2')return [];const seen=((FLD.plant.insp[r.id]||{})[o.id])||{};return Object.keys(r.values).filter(k=>!seen[k]).map(k=>({at:tk.eq,k,min:1}))}
- if(tk.kind==='verify-row')return crewRowStops(tk).slice(o.unit||0).map(a=>({at:a,min:2}));
+ if(tk.kind==='verify'){const r=crewRec(tk.rec);if(!r||r.status!=='awaiting-v2')return [];const seen=((FLD.plant.insp[r.id]||{})[o.id])||{};return Object.keys(r.values).filter(k=>!seen[k]).map(k=>({at:tk.eq,k,min:CREW_VMIN.item}))}
+ if(tk.kind==='verify-row')return crewRowStops(tk).slice(o.unit||0).map(a=>({at:a,min:CREW_VMIN.row}));
  if(tk.kind==='audit')return o.unit?[]:[{at:tk.eq,min:3}];return []}
+/* second check: minutes of simulated time per inspected item / per batch-record stop (owner 2026-12-03: the colleague who comes to
+   verify took too long; 1 → 0,6 and 2 → 1,2 min, still one look at every item, nothing skipped) */
+const CREW_VMIN={item:.6,row:1.2};
 function crewNext(o,tk){const u=crewUnits(o,tk)[0];if(!u){crewFinish(o,tk);return}
  const p=u.at==='@P'?{x:(typeof PL!=='undefined'?PL.x:0)+.9,z:(typeof PL!=='undefined'?PL.z:0)+.6,fl:typeof PL!=='undefined'?PL.fl:0}:crewPlace(u.at,o.id);
  o.cur=u;o.left=u.min;if(!crewAt(o,p))crewGo(o,p)}

@@ -40,7 +40,7 @@ function toRequests(S,watch){playerPrep(S,'HY1');let v=null;until(S,()=>C(S).msg
  let tArr=null;until(S,()=>S.crewRec(r.recId).status!=='awaiting-v2',3000,()=>{const o=Object.values(C(S).ops).find(o=>o.task===vt.id);if(o&&!o.mv&&o.cur&&tArr==null)tArr=S.SIM.t});
  const rec=S.crewRec(r.recId),ver=P(S).ver.find(v=>v.rec===r.recId);
  ok(rec.status==='verified'&&ver.by!=='OP1'&&S.OPS[ver.by].quals.includes('verify'),'HY1 verificato da '+ver.by+' (qualificato, non è l’esecutore)');
- ok(tArr!=null&&ver.t-tArr>=Object.keys(rec.values).length*1-1e-6,'il verificatore ha guardato ogni punto sul posto prima di firmare ('+(ver.t-tArr).toFixed(1)+' min per '+Object.keys(rec.values).length+' punti)');
+ ok(tArr!=null&&ver.t-tArr>=Object.keys(rec.values).length*.6-1e-6 /* one look per item, 0,6 min each (crew.js CREW_VMIN, owner 2026-12-03) */,'il verificatore ha guardato ogni punto sul posto prima di firmare ('+(ver.t-tArr).toFixed(1)+' min per '+Object.keys(rec.values).length+' punti)');
  ok(Math.abs(op(S,ver.by).x-S.PLACES.HY1.x)<2&&op(S,ver.by).fl===2,'il verificatore è andato a HY1 (piano 2)');
  const as=['R1','R2','R3'].map(id=>tasks(S,'prep',id)[0].assignee);ok(as.every(a=>['OP2','OP3'].includes(a)),'dopo la verifica R1–R3 vanno ai colleghi qualificati: '+as.join(','));
  ok(!S.taskReserve(tasks(S,'prep','R1')[0].id,'OP4').ok,'OP4 non ha la qualifica reattori: non può prendere R1')}
