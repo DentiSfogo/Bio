@@ -87,4 +87,13 @@ for(const [name,R] of Object.entries(rooms)){const door=R.out?{x:R.door[0],z:R.o
  /* parete: a 45° contro il muro del laboratorio (z=7.6) si scivola lungo il muro e non ci si ferma */
  place(1.2,6.9,0);PL.vx=PL.vz=0;PL.ry=Math.PI*1.25;KEYS.KeyW=1;const x0=PL.x;for(let i=0;i<24;i++)plMove(DT);delete KEYS.KeyW;ok(Math.abs(PL.x-x0)>1.0&&PL.z<7.4,'contro un muro in diagonale si scivola (x '+x0.toFixed(1)+' → '+PL.x.toFixed(1)+', z '+PL.z.toFixed(2)+', non entra nel muro)')}
 
+/* ---- 5. scale: correnti e mancorrenti salgono come i gradini (l'estremo basso della trave sta al primo gradino) ---- */
+{const line=rd('scene.js').split('\n').find(l=>l.includes('s.rotation.x=')&&l.includes('BEAM'))||'';
+ const sign=/s\.rotation\.x=(-?)dir\*ang/.exec(line),rail=/r\.rotation\.x=P\/2([+-])dir\*ang/.exec(line);
+ ok(sign&&sign[1]==='-','travi laterali: inclinazione -dir·ang (stessa direzione dei gradini)');
+ ok(rail&&rail[1]==='-','mancorrenti: inclinazione π/2 - dir·ang (stessa direzione dei gradini)');
+ try{global.self=global;const T=require(path.join(D,'..','vendor','three.min.js'));
+  for(const f of[0,1,2]){const dir=f%2?-1:1,za=-3.6*dir,zb=3.0*dir,L=Math.hypot(4.5,zb-za),ang=Math.atan2(4.5,Math.abs(zb-za)),o=new T.Object3D();o.position.set(0,2.25,(za+zb)/2);o.rotation.x=-dir*ang;o.updateMatrixWorld(true);
+   const a=o.localToWorld(new T.Vector3(0,0,-L/2)),b=o.localToWorld(new T.Vector3(0,0,L/2)),lo=a.y<b.y?a:b;ok(Math.abs(lo.z-za)<.01,'rampa '+(f+1)+': l’estremo basso della trave è al primo gradino (z '+lo.z.toFixed(1)+')')}}catch(e){ok(false,'three non caricabile: '+e.message)}}
+
 console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);
