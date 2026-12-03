@@ -22,7 +22,11 @@ Training-simulator prototype: generic process, illustrative data, no site SOPs, 
 - The colleague's second check is quicker (0.6 min per item instead of 1).
 - Visum: the personal code is visible while it is chosen, can be shown or hidden, and «Code vergessen?» resets it (simulated shift-lead reset, audited).
 - Alex is female only: the male synthetic (Piper) voices are no longer in the release.
-- Smaller download: index.html 18.8 MB → 15.7 MB (male voices and unused changing-room models removed; new control-room consoles, QC bench and IBC added).
+- Faster start: index.html 18.8 MB → 14.9 MB (10.8 → 7.6 MB compressed) although 100 voice lines and new 3D props were added. Cast voice clips load when first spoken and are cached afterwards; the 3D data arrives in parts with a real progress bar («Operator Training wird geladen … %»). Measured in Chrome (50 Mbit/s, cold cache): title screen 6.8 s → 6.3 s. For offline use, `node build.js` also writes index-offline.html with everything inside.
+- Voice: 114 recorded lines in total (Alex: why-explanations of the checks and lessons; loudspeaker announcements; radio calls of shift lead, QA and colleagues).
+- Tablet: app dock with icons and a header per app; the order check compares production order and batch record side by side, pair by pair; utilities shown as an HMI panel; every criterion names its source.
+- Dock and objective appear as soon as the mission starts (previously only after the first rendered frame).
+- Graphics: route trail only for the next 8 m and hidden while a card is open; Alex gestures while speaking.
 - Graphics: procedural changing room with the player's locker, spawn walk fix, less washed-out lighting, target marker hidden behind cards.
 - Academy: visual m1 introduction lesson (4 cards).
 - Integration adapter: `sim/bus.js` (module notifications) and `sim/lifecycle.js` (start / end / restart events). No visible change.
