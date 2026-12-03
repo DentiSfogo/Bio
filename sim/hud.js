@@ -41,10 +41,10 @@ function mhWhere(h){const q=hsPos(h),r=roomOf({x:q.x,z:q.z,fl:h.fl}),nm=r==='pro
  return (df?(df>0?'▲ ':'▼ ')+t(FLOORN[h.fl])+' · '+(typeof cartHeavy==='function'&&cartHeavy()?t('montacarichi'):t('scale')):t(nm)+' · '+dist+' m')}
 function mhState(){const s=ST[SIM.stepI],app=$('#app'),touch=mhTouch(),R=mhRows(),o={k:'',obj:'',more:'',dest:'',ctl:'',prog:'',bar:R.d/R.tot,go:false,tab:false};
  if(!s){o.obj=acL('Missione completata','Mission abgeschlossen');o.dest=acL('Rapporto di fine turno','Schichtbericht');o.ctl=acL('Apri il menu','Menü öffnen');o.prog=R.d+' / '+R.tot;return o}
- const rowTx=acL('riga','Zeile')+' '+s.id+' · '+R.d+' / '+R.tot+' '+acL('firmate','visiert');
+ const rowTx=acL('Missione','Mission')+': '+R.d+' '+acL('di','von')+' '+R.tot+' '+acL('righe firmate','Schritten visiert');
  if(!guided()||!FLD.on){/* esame o modalità senza guida: la riga in corso, senza suggerimenti di percorso */
   o.k=acL('Riga del batch record','Zeile des Batch Records')+' '+s.id;o.obj=t(s.op||s.id);o.dest=MODE==='exam'?acL('Esame: la strada la trovi tu','Prüfung: den Weg findest du selbst'):acL('Dettagli sul tablet','Details auf dem Tablet');o.ctl=touch?acL('Tocca Tablet per la riga','Tablet antippen für die Zeile'):acL('Tab · tablet con la riga','Tab · Tablet mit der Zeile');o.prog=rowTx;o.tab=true;return o}
- const g=guideState(s),q=g.cur>=0?g.L[g.cur]:null,n=g.L.length,i=g.cur<0?n:g.cur;o.prog=acL('Passo','Schritt')+' '+Math.min(n,i+1)+' / '+n+' · '+rowTx;
+ const g=guideState(s),q=g.cur>=0?g.L[g.cur]:null,n=g.L.length,i=g.cur<0?n:g.cur;o.prog=s.id+' · '+acL('passo','Teilschritt')+' '+Math.min(n,i+1)+' '+acL('di','von')+' '+n+'   ·   '+rowTx;
  if(!q){o.k=acL('Riga','Zeile')+' '+s.id;o.obj=acL('Riga completa: firma sul tablet','Zeile erfüllt: auf dem Tablet visieren');o.dest='Tablet';o.ctl=touch?acL('Tocca Tablet','Tablet antippen'):acL('Tab · apri il tablet','Tab · Tablet öffnen');o.tab=true;return o}
  const sp=mhSplit(L2(q.it,q.de));o.obj=sp[0];o.more=sp[1];o.k=acL('Adesso','Jetzt');const h=W3.way?HSI[W3.way]:null,a=q.a||'';
  if(h){o.dest=mhWhere(h);const reach=h.fl===PL.fl&&hsReach(h),man=typeof HXM!=='undefined'&&HXM[h.id];

@@ -185,7 +185,7 @@ function uxChrome(){const s=ST[SIM.stepI],on=GM.started&&!GM.over,pk=$('#uxtab')
 function uxSpotTarget(){const o=UX.o;if(!o||!GM.started||GM.over||!guided()||VIEW!=='fp')return null;const tabOn=$('#app').classList.contains('tab-on'),here=acL('Clicca qui','Hier klicken');
  if(!$('#card').hidden){if(o.k==='go'&&o.h&&o.h.id==='ppe'){const b=[...$$('#card .cft button')].find(x=>x.textContent.trim()===t('Indossa i DPI di base'));if(b&&!ppeHas('base'))return {el:b,tx:here};const f=[...$$('#card .cft button')].find(x=>x.textContent.trim()===t('Fatto'));if(f&&ppeHas('base'))return {el:f,tx:here}}return null}
  if(gmBlocked())return null;
- if(o.tab){if(!tabOn)return {el:$('#uxtab').offsetParent?$('#uxtab'):$('#tabbtn'),tx:acL('Apri il tablet','Tablet öffnen')};
+ if(o.tab){if(!tabOn){const d=document.querySelector('[data-dock="tablet"]');return {el:d&&d.offsetParent?d:$('#tabbtn'),tx:acL('Apri il tablet','Tablet öffnen')}}
   const want=o.tt||'br';if(GM.tt!==want)return {el:$('#ttabs [data-tt="'+want+'"]'),tx:acL('Apri questa scheda','Diesen Reiter öffnen')};
   if(want==='ord')return {el:$('#ux-doc'),tx:here};
   if(o.focus){let el=$(o.focus);if(o.focus==='#step .chk'){const c=[...$$('#step .chk input')].find(x=>!x.checked&&!x.disabled);el=c?c.closest('li'):el}return el&&!el.disabled?{el,tx:here}:null}}
@@ -236,3 +236,7 @@ window.UXDBG.UXD=UXD;
 {const m=document.querySelector('meta[name="bio-build"]'),id=m?m.content:'lokal';window.BIO_BUILD=id;
  const put=()=>{const f=document.querySelector('#modal .gt-foot');if(f&&!f.querySelector('.bio-build')){const s=document.createElement('span');s.className='bio-build';s.textContent=' · Entwicklungsvorschau · Trainings-Prototyp, keine betriebliche Qualifikation · Build '+id;f.appendChild(s)}};
  new MutationObserver(put).observe($('#modal'),{childList:true,subtree:true});put()}
+
+/* Eine Stimme zur Zeit: Funksprüche der Kollegen warten, bis Alex ausgeredet hat (keine überlappenden Untertitel) */
+{const ss0=sprShow;sprShow=function(l){if(UX.say){setTimeout(()=>sprShow(l),1200);return}return ss0(l)};
+ const say0=uxSayNext;uxSayNext=function(){const b=document.getElementById('spr');if(b&&b.classList.contains('on')&&UX.q.length&&!UX.say){setTimeout(uxSayNext,1200);return}return say0()}}

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="0949112 2026-12-03 15:24 UTC">
+<meta name="bio-build" content="a26294d 2026-12-03 15:42 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pharma Simulator</title>
@@ -646,6 +646,11 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 
 .pg-act .b{width:auto;min-width:0;flex:0 0 auto;padding:8px 13px;border-radius:9px;border:1px solid #9aa6b0;background:#fff;color:#171b1f;font:700 13px Archivo,system-ui,sans-serif;cursor:pointer}.pg-act .b.pg-pri{background:#1d4f8f;color:#fff;border-color:#1d4f8f}.pg-act .b.pg-ko{border-color:#c4372b;color:#7d1a12}.pg-act .b[disabled]{opacity:.4;cursor:not-allowed}
 .pg-mod{display:block}.pg-mod header{display:flex}
+/* Entrümpelung: das Tablet erscheint nur noch im Dock (rechts), nicht zusätzlich unten links */
+#uxtab{display:none!important}.app:not(.tab-on) #hudbl{left:12px}
+/* Betriebsdurchsage nicht über dem Ziel: oben links unter der Ortsanzeige */
+#pa{left:12px;top:62px;transform:translateY(-10px);max-width:min(330px,calc(100% - 24px))}#pa.on{transform:none}
+@media(max-width:700px){#pa{top:122px}}
 
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
@@ -6311,10 +6316,10 @@ function mhWhere(h){const q=hsPos(h),r=roomOf({x:q.x,z:q.z,fl:h.fl}),nm=r==='pro
  return (df?(df>0?'▲ ':'▼ ')+t(FLOORN[h.fl])+' · '+(typeof cartHeavy==='function'&&cartHeavy()?t('montacarichi'):t('scale')):t(nm)+' · '+dist+' m')}
 function mhState(){const s=ST[SIM.stepI],app=$('#app'),touch=mhTouch(),R=mhRows(),o={k:'',obj:'',more:'',dest:'',ctl:'',prog:'',bar:R.d/R.tot,go:false,tab:false};
  if(!s){o.obj=acL('Missione completata','Mission abgeschlossen');o.dest=acL('Rapporto di fine turno','Schichtbericht');o.ctl=acL('Apri il menu','Menü öffnen');o.prog=R.d+' / '+R.tot;return o}
- const rowTx=acL('riga','Zeile')+' '+s.id+' · '+R.d+' / '+R.tot+' '+acL('firmate','visiert');
+ const rowTx=acL('Missione','Mission')+': '+R.d+' '+acL('di','von')+' '+R.tot+' '+acL('righe firmate','Schritten visiert');
  if(!guided()||!FLD.on){/* esame o modalità senza guida: la riga in corso, senza suggerimenti di percorso */
   o.k=acL('Riga del batch record','Zeile des Batch Records')+' '+s.id;o.obj=t(s.op||s.id);o.dest=MODE==='exam'?acL('Esame: la strada la trovi tu','Prüfung: den Weg findest du selbst'):acL('Dettagli sul tablet','Details auf dem Tablet');o.ctl=touch?acL('Tocca Tablet per la riga','Tablet antippen für die Zeile'):acL('Tab · tablet con la riga','Tab · Tablet mit der Zeile');o.prog=rowTx;o.tab=true;return o}
- const g=guideState(s),q=g.cur>=0?g.L[g.cur]:null,n=g.L.length,i=g.cur<0?n:g.cur;o.prog=acL('Passo','Schritt')+' '+Math.min(n,i+1)+' / '+n+' · '+rowTx;
+ const g=guideState(s),q=g.cur>=0?g.L[g.cur]:null,n=g.L.length,i=g.cur<0?n:g.cur;o.prog=s.id+' · '+acL('passo','Teilschritt')+' '+Math.min(n,i+1)+' '+acL('di','von')+' '+n+'   ·   '+rowTx;
  if(!q){o.k=acL('Riga','Zeile')+' '+s.id;o.obj=acL('Riga completa: firma sul tablet','Zeile erfüllt: auf dem Tablet visieren');o.dest='Tablet';o.ctl=touch?acL('Tocca Tablet','Tablet antippen'):acL('Tab · apri il tablet','Tab · Tablet öffnen');o.tab=true;return o}
  const sp=mhSplit(L2(q.it,q.de));o.obj=sp[0];o.more=sp[1];o.k=acL('Adesso','Jetzt');const h=W3.way?HSI[W3.way]:null,a=q.a||'';
  if(h){o.dest=mhWhere(h);const reach=h.fl===PL.fl&&hsReach(h),man=typeof HXM!=='undefined'&&HXM[h.id];
@@ -6705,7 +6710,7 @@ function uxChrome(){const s=ST[SIM.stepI],on=GM.started&&!GM.over,pk=$('#uxtab')
 function uxSpotTarget(){const o=UX.o;if(!o||!GM.started||GM.over||!guided()||VIEW!=='fp')return null;const tabOn=$('#app').classList.contains('tab-on'),here=acL('Clicca qui','Hier klicken');
  if(!$('#card').hidden){if(o.k==='go'&&o.h&&o.h.id==='ppe'){const b=[...$$('#card .cft button')].find(x=>x.textContent.trim()===t('Indossa i DPI di base'));if(b&&!ppeHas('base'))return {el:b,tx:here};const f=[...$$('#card .cft button')].find(x=>x.textContent.trim()===t('Fatto'));if(f&&ppeHas('base'))return {el:f,tx:here}}return null}
  if(gmBlocked())return null;
- if(o.tab){if(!tabOn)return {el:$('#uxtab').offsetParent?$('#uxtab'):$('#tabbtn'),tx:acL('Apri il tablet','Tablet öffnen')};
+ if(o.tab){if(!tabOn){const d=document.querySelector('[data-dock="tablet"]');return {el:d&&d.offsetParent?d:$('#tabbtn'),tx:acL('Apri il tablet','Tablet öffnen')}}
   const want=o.tt||'br';if(GM.tt!==want)return {el:$('#ttabs [data-tt="'+want+'"]'),tx:acL('Apri questa scheda','Diesen Reiter öffnen')};
   if(want==='ord')return {el:$('#ux-doc'),tx:here};
   if(o.focus){let el=$(o.focus);if(o.focus==='#step .chk'){const c=[...$$('#step .chk input')].find(x=>!x.checked&&!x.disabled);el=c?c.closest('li'):el}return el&&!el.disabled?{el,tx:here}:null}}
@@ -6756,6 +6761,10 @@ window.UXDBG.UXD=UXD;
 {const m=document.querySelector('meta[name="bio-build"]'),id=m?m.content:'lokal';window.BIO_BUILD=id;
  const put=()=>{const f=document.querySelector('#modal .gt-foot');if(f&&!f.querySelector('.bio-build')){const s=document.createElement('span');s.className='bio-build';s.textContent=' · Entwicklungsvorschau · Trainings-Prototyp, keine betriebliche Qualifikation · Build '+id;f.appendChild(s)}};
  new MutationObserver(put).observe($('#modal'),{childList:true,subtree:true});put()}
+
+/* Eine Stimme zur Zeit: Funksprüche der Kollegen warten, bis Alex ausgeredet hat (keine überlappenden Untertitel) */
+{const ss0=sprShow;sprShow=function(l){if(UX.say){setTimeout(()=>sprShow(l),1200);return}return ss0(l)};
+ const say0=uxSayNext;uxSayNext=function(){const b=document.getElementById('spr');if(b&&b.classList.contains('on')&&UX.q.length&&!UX.say){setTimeout(uxSayNext,1200);return}return say0()}}
 
 /* ================= TRAININGSFORTSCHRITT: ROLLEN, VORAUSSETZUNGEN, FREISCHALTUNG =================
    Reines Modell ohne DOM (in Node testbar). Alle Daten sind SIMULIERT: lokale Prototyp-Datensätze im Browser,

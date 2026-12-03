@@ -107,3 +107,8 @@
 
 .pg-act .b{width:auto;min-width:0;flex:0 0 auto;padding:8px 13px;border-radius:9px;border:1px solid #9aa6b0;background:#fff;color:#171b1f;font:700 13px Archivo,system-ui,sans-serif;cursor:pointer}.pg-act .b.pg-pri{background:#1d4f8f;color:#fff;border-color:#1d4f8f}.pg-act .b.pg-ko{border-color:#c4372b;color:#7d1a12}.pg-act .b[disabled]{opacity:.4;cursor:not-allowed}
 .pg-mod{display:block}.pg-mod header{display:flex}
+/* Entrümpelung: das Tablet erscheint nur noch im Dock (rechts), nicht zusätzlich unten links */
+#uxtab{display:none!important}.app:not(.tab-on) #hudbl{left:12px}
+/* Betriebsdurchsage nicht über dem Ziel: oben links unter der Ortsanzeige */
+#pa{left:12px;top:62px;transform:translateY(-10px);max-width:min(330px,calc(100% - 24px))}#pa.on{transform:none}
+@media(max-width:700px){#pa{top:122px}}
