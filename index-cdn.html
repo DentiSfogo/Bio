@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="a7d94f5 2026-12-03 16:39 UTC">
+<meta name="bio-build" content="0137efb 2026-12-03 18:59 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pharma Simulator</title>
@@ -680,6 +680,68 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 .pu-eql td{border-top:1px solid var(--line);padding:5px 4px}.pu-eql tr[data-eqp]{cursor:pointer}.pu-eql tr[data-eqp]:hover td{background:var(--soft)}
 .pu-list h3{margin:4px 0}
 @media (max-width:560px){.pu-sig{grid-template-columns:1fr}.pu-ver th:nth-child(2),.pu-ver td:nth-child(2){display:none}}
+
+/* ---------- Academy V2: result screen, current-task checklist, tablet navigation, communication channels ----------
+   Tokens follow the existing design system (Archivo, --acc yellow, --ok/--ko). Text contrast ≥ 4.5:1 on its background. */
+:root{--db-ink:#14181c;--db-mute:#4a5660;--db-line:#d7dde2;--db-soft:#f3f5f7;--db-ok:#16733f;--db-warn:#9a5b00;--db-bad:#b3261e;--db-na:#4f5b66}
+
+/* ===== Result screen (sim/debrief.js) ===== */
+#modal:has(.mbox.db){background:rgba(8,11,14,.66);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);padding:12px}
+#modal .mbox.db{max-width:min(940px,100%);width:100%;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);padding:0;display:flex;flex-direction:column;overflow:hidden;
+ background:#fff;color:var(--db-ink);border-radius:18px;box-shadow:0 24px 70px rgba(0,0,0,.45);font-family:Archivo,system-ui,sans-serif}
+.db-hero{flex:none;padding:20px 26px 18px;background:#161b20;color:#fff;border-top:6px solid #8a96a0;position:relative}
+.db-hero.db-o-passed,.db-hero.db-o-completed{border-top-color:#3fbf78}
+.db-hero.db-o-needs_work,.db-hero.db-o-incomplete{border-top-color:#f2c200}
+.db-hero.db-o-failed{border-top-color:#ef5a4c}
+.db-kick{font:700 11.5px/1.3 Archivo,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#b9c4cc}
+.db-hero h2{margin:6px 0 4px;font:800 30px/1.1 Archivo,system-ui,sans-serif;color:#fff;outline:none}
+.db-hero .lead{margin:0;font:500 15.5px/1.4 Archivo,system-ui,sans-serif;color:#dbe3e8;max-width:62ch}
+.db-cov{display:flex;align-items:center;gap:12px;margin-top:14px}
+.db-bar{flex:1;max-width:360px;height:8px;border-radius:4px;background:rgba(255,255,255,.16);overflow:hidden}
+.db-bar i{display:block;height:100%;background:#f2c200;border-radius:4px;min-width:0}
+.db-cov span{font:600 13.5px/1.2 Archivo,system-ui,sans-serif;color:#fff}
+.db-body{flex:1;min-height:0;overflow:auto;padding:18px 26px 8px;overscroll-behavior:contain}
+.db-body:focus-visible{outline:3px solid #f2c200;outline-offset:-3px}
+.db-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.db-tile{background:var(--db-soft);border:1px solid var(--db-line);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.db-tile small{font:700 12px/1.2 Archivo,system-ui,sans-serif;color:var(--db-mute);text-transform:uppercase;letter-spacing:.06em}
+.db-tile p{margin:0;font:500 13.5px/1.35 Archivo,system-ui,sans-serif;color:var(--db-ink)}
+.db-chip{align-self:flex-start;font:700 13px/1 Archivo,system-ui,sans-serif;padding:6px 9px;border-radius:999px;border:1.5px solid currentColor;background:#fff}
+.db-chip.db-ok{color:var(--db-ok)}.db-chip.db-warn{color:var(--db-warn)}.db-chip.db-bad{color:var(--db-bad)}.db-chip.db-na{color:var(--db-na);border-style:dashed}
+.db-fb{display:flex;gap:12px;align-items:flex-start;margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:#eef3f8;border:1px solid #d3dee8}
+.db-fb .cp-av{flex:none;width:38px;height:38px;border-radius:50%;background:#1e4fa0;color:#fff;display:grid;place-items:center;font:800 13px Archivo,system-ui,sans-serif}
+.db-fb small{font:700 11.5px Archivo,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#334a63}
+.db-fb p{margin:2px 0 0;font:600 15px/1.4 Archivo,system-ui,sans-serif;color:var(--db-ink)}
+.db-two{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.db-two h3,.db-next h3{margin:0 0 6px;font:800 15px/1.2 Archivo,system-ui,sans-serif;color:var(--db-ink)}
+.db-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.db-list li{padding:8px 10px 8px 12px;border-radius:10px;background:var(--db-soft);border-left:4px solid var(--db-warn);font:500 14px/1.35 Archivo,system-ui,sans-serif}
+.db-list li b{display:block;font-weight:700}.db-list li small{display:block;color:var(--db-mute);font-size:13px;margin-top:2px}
+.db-list li.db-cri{border-left-color:var(--db-bad)}.db-list li.db-info{border-left-color:#8a96a0}
+.db-list.db-good li{border-left-color:var(--db-ok)}
+.db-empty{margin:0;padding:8px 10px;border-radius:10px;border:1px dashed var(--db-line);color:var(--db-mute);font:500 14px/1.35 Archivo,system-ui,sans-serif}
+.db-next{margin-top:14px;padding:12px 14px;border-radius:12px;background:#fff8d6;border:1px solid #ecd36a}
+.db-next p{margin:0;font:600 14.5px/1.4 Archivo,system-ui,sans-serif;color:#3d3000}
+.db-body .note{margin:12px 0 0}
+.db-body .gt-pay.db-pay{display:flex;align-items:center;gap:12px;margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--db-soft);border:1px solid var(--db-line);color:var(--db-ink)}
+.db-body .gt-pay.db-pay b{font:700 14px Archivo,system-ui,sans-serif}.db-body .gt-pay.db-pay small{display:block;color:var(--db-mute);font-size:12.5px}
+.db-pu{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--db-line);font:500 13.5px Archivo,system-ui,sans-serif;color:var(--db-mute)}
+.db-pu button{min-height:36px;padding:4px 12px;border-radius:999px;border:1px solid #9aa6b0;background:#fff;color:var(--db-ink);font:600 13px Archivo,system-ui,sans-serif;cursor:pointer}
+.db-pu .cp-pn{width:100%;font-size:12px}
+.db-audit{margin:14px 0 6px;border:1px solid var(--db-line);border-radius:12px;padding:0 14px}
+.db-audit>summary{cursor:pointer;padding:12px 0;font:700 14px Archivo,system-ui,sans-serif;color:var(--db-ink);list-style-position:inside}
+.db-audit>summary:focus-visible{outline:3px solid #f2c200;outline-offset:2px;border-radius:6px}
+.db-audit[open]{padding-bottom:12px}.db-audit h4{margin:14px 0 6px;font:800 14px Archivo,system-ui,sans-serif}
+.db-rules{background:var(--db-soft);border-radius:10px;padding:10px 12px;font:500 13.5px/1.4 Archivo,system-ui,sans-serif}.db-rules ul{margin:6px 0 0;padding-left:18px}
+.db-act{flex:none;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;padding:12px 26px;border-top:1px solid var(--db-line);background:#fafbfc}
+.db-act .b{min-height:44px;padding:8px 16px;border-radius:10px;font:700 14px Archivo,system-ui,sans-serif;flex:0 0 auto}
+.db-act .b.big.acc,#gt-next{background:var(--acc);color:#171b1f;border:1.5px solid #171b1f}
+.db-act .b:focus-visible{outline:3px solid #1e4fa0;outline-offset:2px}
+@media (max-width:760px){.db-two{grid-template-columns:1fr}.db-hero,.db-body,.db-act{padding-left:16px;padding-right:16px}.db-hero h2{font-size:25px}}
+@media (max-height:760px){.db-hero{padding-top:14px;padding-bottom:12px}.db-hero h2{font-size:26px}.db-cov{margin-top:10px}}
+/* while the result is open nothing else talks over it */
+.app:has(#modal:not([hidden]) .mbox.db) :is(#uxb,#pa,#spr,#toast){visibility:hidden!important}
+@media (prefers-reduced-motion:reduce){.db-bar i{transition:none}}
 
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
@@ -5182,21 +5244,23 @@ function cardHand(){const s=ST[SIM.stepI],used=Object.values(E).filter(v=>tot(v.
  card({title:t('Consegna di turno'),sub:t('Il turno precedente ti lascia il lotto SIM-0001'),wide:1,body:`<p>${tf(_('Righe firmate fino a {0}. Si riparte da {1}: {2}.'),ST[SIM.stepI-1].id,s.id,t(s.op))}</p><div class="qh">${t('Stato dell’impianto')}</div><table class="facts">${used||`<tr><td colspan="2">${t('Tutti i recipienti sono vuoti.')}</td></tr>`}</table><div class="note w">${t('Chi prende il turno controlla di persona: non si firma sulla parola di chi se ne va.')}</div>`,btns:[{l:'Prendo il turno',c:'big acc'}]})}
 
 /* ---------- fine turno: valutazione ---------- */
-function gmReport(){GM.over=true;const q=F.qc,rs=q?QSPEC(q):null,x=rbe(),fk=fakeTicks(),ilkN=Object.values(F.stats.ilk).reduce((a,b)=>a+b,0),vw=FLD.viol.reduce((a,v)=>a+v.w,0);
- const saf=Math.max(0,100-vw*8-ilkN*2),dvs=DV.length?Math.round(DV.reduce((a,d)=>a+(d.pts||0),0)/DV.length):100,miss=Object.keys(FLD.flags).filter(k=>k.startsWith('miss:')),gmp=Math.max(0,Math.round((100-x.exc.length*10-fk.length*12-miss.length*15-x.corr*2)*.6+dvs*.4)),isp=ISP.done||ISP.find.length?ispScore():null;
- const qok=rs?rs.every(r=>r[3]):null,y=q?q.kg/69.26*100:null,qual=rs?(qok?(y>=70&&y<=88?100:80):30):null;const crit=DV.some(d=>DVM[d.key].cls==='cri'&&d.st==='aperta')||FLD.flags['miss:sieve:post'];
+function gmReport(){GM.over=true;const q=F.qc,rs=q?QSPEC(q):null,x=rbe(),fk=fakeTicks(),ilkN=Object.values(F.stats.ilk).reduce((a,b)=>a+b,0);
+ const miss=Object.keys(FLD.flags).filter(k=>k.startsWith('miss:')),isp=ISP.done||ISP.find.length?ispScore():null;
+ const qok=rs?rs.every(r=>r[3]):null,y=q?q.kg/69.26*100:null;const crit=DV.some(d=>DVM[d.key].cls==='cri'&&d.st==='aperta')||FLD.flags['miss:sieve:post'];
  const complete=SIM.stepI>=GM.end&&ST.slice(ST.findIndex(s=>s.id===GM.mis.from),GM.end).every(s=>s.done),evidence={complete,safety:FLD.viol.length,faked:fk.length,missed:miss.length,gdp:x.exc.length,open:dvOpenN(),badDeviation:DV.filter(d=>!d.res||!d.res.imm||!d.res.cls||!d.res.cause||!d.res.capa||!d.res.call).length,criticalInspection:ISP.find.filter(f=>f.c==='cri'||f.c==='maj').length+(GM.lvl===2&&(SHIFT.answers.length===0||SHIFT.answers.some(a=>!a.ok))?1:0),quality:qok};const award=trReport(evidence);const disp=!complete?['maj',acL('Turno incompleto: nessuna decisione di rilascio','Schicht unvollständig: keine Freigabeentscheidung')]:!q?null:crit||!qok?['ko',_('Lotto respinto o in attesa di indagine')]:['maj',acL('In attesa di revisione della funzione qualità autorizzata; nessun rilascio automatico.','Wartet auf Prüfung durch die autorisierte Qualitätseinheit; keine automatische Freigabe.')];
- const sc=(n,v,d)=>v==null?'':`<div class="sc"><small>${t(n)}</small><b>${v}</b><div class="bar"><i style="width:${v}%;background:${v>=80?'#1f8a4c':v>=60?'#e08a00':'#c4372b'}"></i></div><small>${esc(d)}</small></div>`;
+ /* BIO-09: evidence-based assessment (sim/assess.js); no 0-100 score when nothing was observed */
+ const A=GM.assess=asEvaluate(asCollect({complete,exc:x.exc,fk,miss:miss.length,ilkN,badDeviation:evidence.badDeviation,quality:qok,isp}));
  const cl={cri:t('critica'),maj:t('maggiore'),oth:t('altra')};
- $('#modal').innerHTML=`<div class="mbox rep" style="max-width:860px"><h2>${t('Rapporto di fine turno')}</h2><p class="lead">${esc(t(GM.mis.n))} · ${esc(GM.name)} · ${t(LVL[GM.lvl][0])} · ${hhmm(SIM.t-GM.t0)} h ${t('di processo')}</p>${disp?`<div class="note ${disp[0]==='ok'?'g':disp[0]==='ko'?'k':'w'}"><b>${acL('Stato del lotto','Chargenstatus')}:</b> ${t(disp[1])}</div>`:''}
- ${award}<div class="score">${sc('Sicurezza',saf,`${FLD.viol.length} ${t('violazioni')} · ${ilkN} ${t('interblocchi')}`)}${sc('GMP e documentazione',gmp,`${x.exc.length} ${t('eccezioni')} · ${fk.length} ${t('spunte senza controllo')}`)}${sc('Qualità del prodotto',qual,q?`${t('Resa')} ${fx(y,1)} %`:'')}${sc('Ispezione',isp,isp==null?'':`${ISP.find.length} ${t('osservazioni')}`)}</div>
- ${rs?`<h4>${t('Controllo qualità')}</h4><table class="ct"><tbody>${rs.map(r=>`<tr><td>${esc(t(r[0]))}</td><td class="n">${esc(t(r[1]))}</td><td>${esc(t(r[2]))}</td><td class="${r[3]?'okt':'kot'}">${r[3]?t('conforme'):t('non conforme')}</td></tr>`).join('')}</tbody></table>`:''}
- <h4>${t('Deviazioni')} (${DV.length})</h4>${DV.length?'<ul>'+DV.map(d=>`<li><span class="badge ${DVM[d.key].cls}">${t(DVM[d.key].cls==='cri'?'critica':DVM[d.key].cls==='maj'?'maggiore':'minore')}</span> ${esc(t(DVM[d.key].n))} · ${d.st==='aperta'?`<b class="kot">${t('non documentata')}</b>`:d.pts+' / 100'}<br><small>${esc(t(DVM[d.key].why))}</small></li>`).join('')+'</ul>':`<p>${t('Nessuna.')}</p>`}
+ const detail=`${rs?`<h4>${t('Controllo qualità')}</h4><table class="ct"><tbody>${rs.map(r=>`<tr><td>${esc(t(r[0]))}</td><td class="n">${esc(t(r[1]))}</td><td>${esc(t(r[2]))}</td><td class="${r[3]?'okt':'kot'}">${r[3]?t('conforme'):t('non conforme')}</td></tr>`).join('')}</tbody></table>${q?`<p>${t('Resa')} ${fx(y,1)} %</p>`:''}`:''}
+ ${DV.length?`<h4>${t('Deviazioni')} (${DV.length})</h4><ul>`+DV.map(d=>`<li><span class="badge ${DVM[d.key].cls}">${t(DVM[d.key].cls==='cri'?'critica':DVM[d.key].cls==='maj'?'maggiore':'minore')}</span> ${esc(t(DVM[d.key].n))} · ${d.st==='aperta'?`<b class="kot">${t('non documentata')}</b>`:d.pts+' / 100'}<br><small>${esc(t(DVM[d.key].why))}</small></li>`).join('')+'</ul>':''}
  ${miss.length?`<h4>${t('Cose che c’erano e non hai visto')}</h4><ul>${miss.map(k=>`<li>${esc(t((INSP[k.slice(5)]||{n:k.slice(5)}).n))}</li>`).join('')}</ul>`:''}
  ${isp!=null?`<h4>${t('Rapporto d’ispezione')} (${ISP.find.length})</h4>${ISP.find.length?'<ul>'+ISP.find.map(f=>`<li><span class="badge ${f.c==='oth'?'min':f.c}">${cl[f.c]}</span> ${esc(t(f.txt))} <small>· ${esc(t(f.ref))}</small></li>`).join('')+'</ul>':`<p>${t('Nessuna osservazione.')}</p>`}`:''}
  ${FLD.viol.length?`<h4>${t('Sicurezza')}</h4><ul>${FLD.viol.map(v=>`<li>${hhmm(v.t)} · ${esc(t(v.msg))}</li>`).join('')}</ul>`:''}
- ${shiftReport()}<p class="small">${t('Processo, quantità e limiti sono didattici e generici: non sono dati di un’azienda. Fanno fede SOP, istruzioni di lavoro e batch record in vigore.')}</p><div class="mbtn"><button class="b" id="rqa">${acL("Revisione QA","QA-Prüfung")}</button><button class="b" id="rbr">${t('Apri il batch record')}</button><button class="b big" id="rnew">${t('Nuovo turno')}</button></div></div>`;
- $('#modal').hidden=false;$('#rqa').onclick=shiftQuality;$('#rbr').onclick=()=>{brDoc()};gmSave();$('#rnew').onclick=()=>{try{localStorage.removeItem(SK3)}catch(e){}location.reload()}}
+ ${ilkN?`<p>${acL('Interblocchi intervenuti','Ausgelöste Verriegelungen')}: ${ilkN}</p>`:''}
+ ${shiftReport()}<p class="small">${t('Processo, quantità e limiti sono didattici e generici: non sono dati di un’azienda. Fanno fede SOP, istruzioni di lavoro e batch record in vigore.')}</p>`;
+ const notes=`${disp?`<div class="note ${disp[0]==='ok'?'g':disp[0]==='ko'?'k':'w'}"><b>${acL('Stato del lotto','Chargenstatus')}:</b> ${t(disp[1])}</div>`:''}${award}`;
+ $('#modal').innerHTML=dbHTML(A,{kick:`${t(GM.mis.n)} · ${GM.name} · ${t(LVL[GM.lvl][0])} · ${hhmm(SIM.t-GM.t0)} h ${t('di processo')}`,notes,detail});
+ $('#modal').hidden=false;$('#rqa').onclick=shiftQuality;$('#rbr').onclick=()=>{brDoc()};gmSave();$('#rnew').onclick=()=>{try{localStorage.removeItem(SK3)}catch(e){}location.reload()};try{$('#db-t').focus({preventScroll:true})}catch(e){}}
 report=gmReport;
 
 /* ---------- schermata iniziale: il tabellone del turno ---------- */
@@ -5239,6 +5303,172 @@ function gmBoot(){$('#shift-radio').onclick=()=>{if(!gmBlocked())shiftInbox()};$
   recTrend();if(ok3d)render3D(dt);sfxSync();acc+=dt;sacc+=dt;if(acc>.25){acc=0;if(GM.started){updateUI();hudTick();shiftHud();gmGuideWay();if(!$('#brdoc').hidden&&SIM.stepI!==window._bri){window._bri=SIM.stepI;renderDoc()}if(tab==='chem'&&$('#app').classList.contains('dcs-on'))renderChem()}}
   if(sacc>8){sacc=0;gmSave()}requestAnimationFrame(frame)}requestAnimationFrame(frame)}
 function cardCart(){const it=[...FLD.cart.map(c=>`<tr><td>${esc(t(c.k==='crude'?'Grezzo umido':MATS.find(m=>m.k===c.k).n))}</td><td>${c.kind==='lot'?t('da pesare')+' · '+c.lot:fx(c.kg,2)+' kg · '+(c.lab?t('etichettato'):t('SENZA ETICHETTA'))}</td></tr>`),...FLD.smp.filter(x=>x.st==='cart').map(x=>`<tr><td>${t('Campione')} ${x.step}</td><td>${t(x.lab?'etichettato':'SENZA ETICHETTA')}</td></tr>`)].join('');card({title:t('Carrello'),body:it?`<table class="facts">${it}</table>`:`<p>${t('Vuoto.')}</p>`,btns:[{l:'Chiudi',c:'big'}]})}
+
+/* ---------- Evidence-based shift assessment (BIO-09) ----------
+   The debrief rates a dimension only when the simulation recorded enough observed actions for it.
+   - Absence of a recorded violation is NOT a score: with too little evidence a dimension is "not assessed".
+   - No 0–100 scores. Counts are shown with their denominator (e.g. "3 of 9 rows").
+   - Thresholds are illustrative training assumptions of this prototype (docs/ASSESSMENT.md), not validated
+     acceptance criteria and not a workplace qualification.
+   asEvaluate() is pure (no DOM, no game globals) so it is unit-tested in Node (sim/test/regression-assess.js).
+   asCollect() reads the live simulation state and is only called in the browser. */
+const AS_RULES={
+ minSafetySteps:2,   /* observed safety actions (PPE, grounding, valve line-up…) needed before safety behaviour is rated */
+ minRows:2,          /* batch-record rows signed by the player needed before documentation is rated */
+ critWeight:3        /* a single violation of this weight (or more) is critical */
+};
+const asPlural=(n,one,many)=>n===1?one:many;
+function asEvaluate(I){
+ const R=AS_RULES,lvl=I.lvl|0,viol=I.viol||[],total=Math.max(0,I.rowsTotal|0),signed=Math.max(0,I.rowsSigned|0);
+ const pct=total?Math.round(signed/total*100):0;
+ const completion={st:I.complete?'complete':signed>0?'partial':'none',done:signed,total,pct};
+ /* safety behaviour: observed violations always count; "ok" needs enough observed safety actions */
+ const crit=viol.filter(v=>(v.w||1)>=R.critWeight).length,ilk=I.ilk|0;
+ const safety={obs:I.safetySteps|0,viol:viol.length,crit,ilk,items:viol.map(v=>({k:v.k,msg:v.msg,w:v.w||1}))};
+ safety.st=crit?'critical':viol.length?'issues':safety.obs>=R.minSafetySteps?'ok':safety.obs>0?'insufficient':'not_assessed';
+ /* GMP and documentation: rated on signed rows and the checks behind them */
+ const gi={exc:I.gdpExc|0,fake:I.fake|0,missed:I.missed|0,open:I.devOpen|0,bad:I.devBad|0};
+ const gIssues=gi.exc+gi.fake+gi.missed+gi.open+gi.bad;
+ const gmp={rows:signed,clean:Math.max(0,Math.min(signed,I.rowsClean==null?signed:I.rowsClean|0)),checks:I.checks|0,issues:gi,n:gIssues};
+ gmp.st=gIssues&&(gi.fake||gi.open||gi.missed)&&I.devCritOpen?'critical':gIssues?'issues':signed>=R.minRows?'ok':signed>0||gmp.checks>0?'insufficient':'not_assessed';
+ const quality={st:I.quality==null?'not_assessed':I.quality?'ok':'issues'};
+ const inspection={st:!I.inspection?'not_assessed':I.inspection.crit?'issues':'ok',n:I.inspection?I.inspection.n|0:0};
+ const anyEvidence=signed>0||safety.obs>0||viol.length>0||gmp.checks>0||(I.subsDone|0)>0;
+ const issuesN=viol.length+gIssues+(quality.st==='issues'?1:0)+(inspection.st==='issues'?1:0);
+ const critical=crit>0||!!I.devCritOpen||quality.st==='issues';
+ let outcome;
+ if(!anyEvidence)outcome='not_assessed';
+ else if(!I.complete)outcome='incomplete';
+ else if(critical)outcome='failed';
+ else if(issuesN)outcome='needs_work';
+ else if(safety.st!=='ok'||gmp.st!=='ok')outcome='completed';   /* complete, nothing wrong seen, but evidence below rating threshold */
+ else outcome='passed';
+ /* competency: only independent practice or exam can show it; guided mode helps, so it never "demonstrates" */
+ const competency={st:lvl===0?(I.complete?'guided':'not_assessed'):outcome==='passed'?'demonstrated':I.complete?'not_demonstrated':'not_assessed',lvl};
+ /* strengths: only positive, observed evidence, never the absence of a problem */
+ const strengths=[];
+ if(I.ppeBeforeProd)strengths.push({k:'ppe'});
+ if(safety.st==='ok')strengths.push({k:'safetySteps',n:safety.obs});
+ if(gmp.rows>=R.minRows&&gmp.clean===gmp.rows&&!gIssues)strengths.push({k:'rowsClean',n:gmp.rows});
+ if((I.anomFound|0)>0)strengths.push({k:'anomFound',n:I.anomFound|0});
+ if((I.devGood|0)>0)strengths.push({k:'devGood',n:I.devGood|0});
+ const issues=[];
+ viol.forEach(v=>issues.push({k:'viol',sev:(v.w||1)>=R.critWeight?'cri':'maj',msg:v.msg,vk:v.k}));
+ if(gi.fake)issues.push({k:'fake',sev:'maj',n:gi.fake});
+ if(gi.exc)issues.push({k:'gdp',sev:'min',n:gi.exc});
+ if(gi.missed)issues.push({k:'missed',sev:'maj',n:gi.missed});
+ if(gi.open)issues.push({k:'devOpen',sev:I.devCritOpen?'cri':'maj',n:gi.open});
+ if(gi.bad)issues.push({k:'devBad',sev:'min',n:gi.bad});
+ if(quality.st==='issues')issues.push({k:'quality',sev:'cri'});
+ if(inspection.st==='issues')issues.push({k:'inspection',sev:'maj',n:inspection.n});
+ if(!I.complete&&anyEvidence)issues.push({k:'incomplete',sev:'info',n:total-signed});
+ return {outcome,coverage:completion,dims:{completion,safety,gmp,quality,inspection,competency},strengths,issues,
+  next:I.next||null,procMin:I.procMin|0,lvl,rules:R}}
+
+/* reads the live game state (browser only) */
+function asCollect(o){o=o||{};
+ const i0=Math.max(0,ST.findIndex(s=>s.id===GM.mis.from)),end=GM.end,rows=ST.slice(i0,end);
+ const signedRows=rows.filter(s=>s.done||s.op1),excIds=new Set((o.exc||[]).map(e=>e.id||e.step||e[0]));
+ let safetySteps=0,subsDone=0,subsTotal=0,checks=0;
+ rows.forEach((s,k)=>{if(i0+k>SIM.stepI)return;let L=[];try{L=guideOf(s)}catch(e){}
+  L.forEach((q,i)=>{if(!q.ok)return;subsTotal++;if(s.gdn&&s.gdn[i]){subsDone++;if(q.live)safetySteps++}});
+  if(Array.isArray(s.ck))checks+=s.ck.filter(Boolean).length});
+ const devCritOpen=DV.some(d=>DVM[d.key]&&DVM[d.key].cls==='cri'&&d.st==='aperta');
+ const devGood=DV.filter(d=>d.st!=='aperta'&&(d.pts||0)>=80).length;
+ const anomFound=Object.keys(FLD.anom||{}).filter(k=>FLD.fix&&FLD.fix[k]).length;
+ let next=null;try{const s=ST[SIM.stepI];if(s&&!o.complete){const g=guideState(s),q=g.cur>=0?g.L[g.cur]:null;next={row:s.id,op:t(s.op),sub:q?(LANG==='de'?q.de:q.it):null}}}catch(e){}
+ return {lvl:GM.lvl,complete:!!o.complete,rowsTotal:rows.length,rowsSigned:signedRows.length,
+  rowsClean:signedRows.filter(s=>!excIds.has(s.id)&&!(s.fk&&s.fk.length)).length,checks,subsDone,subsTotal,safetySteps,
+  viol:FLD.viol.slice(),ilk:o.ilkN|0,gdpExc:(o.exc||[]).length,fake:(o.fk||[]).length,missed:o.miss|0,
+  devOpen:typeof dvOpenN==='function'?dvOpenN():0,devBad:o.badDeviation|0,devCritOpen,devGood,anomFound,
+  quality:o.quality==null?null:!!o.quality,inspection:o.isp==null?null:{n:ISP.find.length,crit:ISP.find.filter(f=>f.c==='cri'||f.c==='maj').length},
+  ppeBeforeProd:FLD.flags.enteredProd==='ppe'&&!FLD.flags.noPpeV,procMin:Math.round(SIM.t-GM.t0),next}}
+/* first entry into the production area: was the basic PPE already on? (positive evidence for the debrief) */
+if(typeof fieldTick==='function'){const ft0=fieldTick;fieldTick=function(a,dt){const r=ft0(a,dt);try{if(FLD.on&&!FLD.flags.enteredProd&&FLD.pos&&inProd(FLD.pos))FLD.flags.enteredProd=ppeHas('base')?'ppe':'noppe'}catch(e){}return r}}
+if(typeof module!=='undefined')module.exports={AS_RULES,asEvaluate,asPlural};
+
+/* ---------- Debrief / result screen (BIO-09, BIO-10) ----------
+   Renders the assessment from sim/assess.js as a compact game result: outcome, evidence coverage, only the dimensions
+   that were actually assessed, concrete strengths and errors, one next step, replay/review/return.
+   The complete audit detail of the old report stays available in a collapsed "Full record" section. */
+/* outcome title + one-line meaning; status chip text + colour class (texts resolved at render time) */
+const DB_OUT={
+ not_assessed:()=>[acL('Non valutato','Nicht bewertet'),acL('Troppo poche azioni osservate per una valutazione.','Zu wenig beobachtete Handlungen für eine Bewertung.')],
+ incomplete:()=>[acL('Turno incompleto','Schicht unvollständig'),acL('Valutato solo ciò che hai fatto davvero; il resto è aperto.','Bewertet wird nur, was du wirklich gemacht hast; der Rest ist offen.')],
+ failed:()=>[acL('Non superato','Nicht bestanden'),acL('C’è almeno un errore critico: va rivisto prima del prossimo turno.','Mindestens ein kritischer Fehler: vor der nächsten Schicht besprechen.')],
+ needs_work:()=>[acL('Completato con errori','Abgeschlossen mit Mängeln'),acL('Il lavoro è fatto, ma alcune azioni vanno corrette.','Die Arbeit ist erledigt, aber einige Handlungen müssen besser werden.')],
+ completed:()=>[acL('Completato','Abgeschlossen'),acL('Nessun errore osservato, ma troppe poche prove per giudicare tutte le aree.','Kein Fehler beobachtet, aber zu wenig Nachweise für alle Bereiche.')],
+ passed:()=>[acL('Superato (simulatore)','Bestanden (Simulator)'),acL('Criteri illustrativi del simulatore soddisfatti con prove osservate.','Illustrative Simulator-Kriterien mit beobachteten Nachweisen erfüllt.')]};
+const DB_ST={
+ not_assessed:['na',()=>acL('Non valutato','Nicht bewertet')],insufficient:['na',()=>acL('Troppo poche prove','Zu wenig Nachweise')],
+ ok:['ok',()=>acL('In ordine','In Ordnung')],issues:['warn',()=>acL('Errori osservati','Fehler beobachtet')],critical:['bad',()=>acL('Critico','Kritisch')],
+ complete:['ok',()=>acL('Completo','Vollständig')],partial:['warn',()=>acL('Parziale','Teilweise')],none:['na',()=>acL('Non iniziato','Nicht begonnen')],
+ guided:['na',()=>acL('Guidato: non misurata','Geführt: nicht gemessen')],demonstrated:['ok',()=>acL('Dimostrata nel simulatore','Im Simulator gezeigt')],
+ not_demonstrated:['warn',()=>acL('Non ancora dimostrata','Noch nicht gezeigt')]};
+const dbPl=(n,a,b)=>n+' '+(n===1?a:b);
+/* one evidence line per dimension, always with its denominator or the reason it is not rated */
+function dbDimLine(k,d,A){const R=A.rules,de=LANG==='de';
+ if(k==='completion')return de?`${d.done} von ${dbPl(d.total,'Zeile','Zeilen')} visiert (${d.pct} %)`:`${d.done} di ${d.total} righe firmate (${d.pct} %)`;
+ if(k==='safety'){if(d.st==='critical'||d.st==='issues')return de?`${dbPl(d.viol,'Verstoss','Verstösse')} beobachtet${d.crit?', davon '+d.crit+' kritisch':''}`:`${d.viol} ${d.viol===1?'violazione':'violazioni'} osservate${d.crit?', '+d.crit+' critiche':''}`;
+  if(!d.obs)return de?`Noch kein Sicherheitsschritt beobachtet · Bewertung ab ${R.minSafetySteps}`:`Nessun passo di sicurezza osservato · valutazione da ${R.minSafetySteps}`;
+  return de?`${dbPl(d.obs,'Sicherheitsschritt','Sicherheitsschritte')} beobachtet, kein Verstoss${d.st==='insufficient'?' · Bewertung ab '+R.minSafetySteps:''}`:`${d.obs} passi di sicurezza osservati, nessuna violazione`}
+ if(k==='gmp'){if(d.n){const p=[];if(d.issues.fake)p.push(de?dbPl(d.issues.fake,'Häkchen ohne Kontrolle','Häkchen ohne Kontrolle'):d.issues.fake+' spunte senza controllo');if(d.issues.exc)p.push(de?dbPl(d.issues.exc,'Eintrag ausserhalb Toleranz','Einträge ausserhalb Toleranz'):d.issues.exc+' registrazioni fuori tolleranza');if(d.issues.missed)p.push(de?dbPl(d.issues.missed,'übersehener Befund','übersehene Befunde'):d.issues.missed+' anomalie non viste');if(d.issues.open)p.push(de?dbPl(d.issues.open,'offene Abweichung','offene Abweichungen'):d.issues.open+' deviazioni aperte');if(d.issues.bad)p.push(de?dbPl(d.issues.bad,'unvollständige Abweichung','unvollständige Abweichungen'):d.issues.bad+' deviazioni incomplete');return p.join(' · ')}
+  if(!d.rows)return de?`Noch keine Zeile selbst visiert · Bewertung ab ${R.minRows} Zeilen`:`Nessuna riga firmata · valutazione da ${R.minRows} righe`;
+  return de?`${d.clean} von ${dbPl(d.rows,'visierten Zeile','visierten Zeilen')} fehlerfrei${d.st==='insufficient'?' · Bewertung ab '+R.minRows+' Zeilen':''}`:`${d.clean} di ${d.rows} righe firmate senza errori · valutazione da ${R.minRows} righe`}
+ if(k==='competency')return d.lvl===0?(de?'Geführte Übung: Hilfen waren aktiv, Kompetenz wird erst selbständig gemessen':'Esercizio guidato: aiuti attivi, la competenza si misura in autonomia'):(de?'Selbständig, gemessen an beobachteten Handlungen':'In autonomia, misurata sulle azioni osservate');
+ if(k==='quality')return d.st==='ok'?(de?'QC-Resultat konform':'Risultato QC conforme'):(de?'QC-Resultat nicht konform':'Risultato QC non conforme');
+ if(k==='inspection')return de?dbPl(d.n,'Beobachtung','Beobachtungen'):d.n+' osservazioni';return ''}
+function dbStrength(s){const de=LANG==='de';return {
+ ppe:de?'Basis-PSA angezogen, bevor du die Produktion betreten hast':'DPI di base indossati prima di entrare in reparto',
+ safetySteps:de?`${s.n} Sicherheitsschritte korrekt ausgeführt (PSA, Erdung, Ventilstellung)`:`${s.n} passi di sicurezza eseguiti correttamente`,
+ rowsClean:de?`${s.n} Zeilen nach echter Kontrolle fehlerfrei visiert`:`${s.n} righe firmate senza errori dopo un controllo reale`,
+ anomFound:de?dbPl(s.n,'Befund erkannt und gemeldet','Befunde erkannt und gemeldet'):`${s.n} anomalie trovate e segnalate`,
+ devGood:de?dbPl(s.n,'Abweichung vollständig dokumentiert','Abweichungen vollständig dokumentiert'):`${s.n} deviazioni documentate per intero`}[s.k]||''}
+function dbIssue(i){const de=LANG==='de';switch(i.k){
+ case 'viol':return [t(i.msg),i.vk==='ppe'?(de?'Ohne PSA bist du Staub, Lösemitteln und Funken (Ex-Zone) ungeschützt ausgesetzt, und das Produkt ist nicht vor dir geschützt.':'Senza DPI sei esposto a polveri, solventi e scintille (zona Ex), e il prodotto non è protetto da te.'):(de?'Sicherheitsregeln schützen dich und die Kollegen: zuerst sichern, dann arbeiten.':'Le regole di sicurezza proteggono te e i colleghi.')];
+ case 'fake':return [de?dbPl(i.n,'Häkchen gesetzt, ohne vor Ort zu prüfen','Häkchen gesetzt, ohne vor Ort zu prüfen'):i.n+' spunte senza controllo sul posto',de?'Ein Häkchen bestätigt eine Beobachtung. Ohne Beobachtung ist der Eintrag falsch (Datenintegrität).':'Una spunta conferma un’osservazione: senza osservazione il dato è falso.'];
+ case 'gdp':return [de?dbPl(i.n,'Eintrag ausserhalb der Toleranz','Einträge ausserhalb der Toleranz'):i.n+' registrazioni fuori tolleranza',de?'Abweichende Werte nicht übergehen: melden und korrekt korrigieren.':'Valori fuori tolleranza: segnalare e correggere correttamente.'];
+ case 'missed':return [de?dbPl(i.n,'vorhandener Befund nicht erkannt','vorhandene Befunde nicht erkannt'):i.n+' anomalie presenti non viste',de?'Etiketten, Status und Zustand vor Ort ansehen, bevor du visierst.':'Guarda etichette e stato sul posto prima di firmare.'];
+ case 'devOpen':return [de?dbPl(i.n,'Abweichung offen gelassen','Abweichungen offen gelassen'):i.n+' deviazioni lasciate aperte',de?'Eine erkannte Abweichung wird erfasst und an die Schichtleitung/QA gemeldet.':'Una deviazione va registrata e segnalata.'];
+ case 'devBad':return [de?dbPl(i.n,'Abweichung unvollständig erfasst','Abweichungen unvollständig erfasst'):i.n+' deviazioni incomplete',de?'Sofortmassnahme, Klassifizierung, Ursache, CAPA und Meldung gehören dazu.':'Servono misura immediata, classificazione, causa, CAPA e segnalazione.'];
+ case 'quality':return [de?'QC-Resultat nicht konform':'Risultato QC non conforme',de?'Die Qualitätseinheit entscheidet; die Ursache liegt meist in einem Prozessschritt.':'Decide la funzione qualità; la causa è in un passo di processo.'];
+ case 'inspection':return [de?'Kritische Beobachtung bei der Inspektion':'Osservazione critica in ispezione',de?'Nur sagen, was du weisst, und den Nachweis zeigen.':'Rispondi solo con ciò che sai e mostra il documento.'];
+ case 'incomplete':return [de?`${dbPl(i.n,'Zeile','Zeilen')} der Mission nicht erledigt`:`${i.n} righe della missione non fatte`,de?'Offene Arbeit geht mit einer Übergabe an die nächste Schicht.':'Il lavoro aperto passa al turno successivo con una consegna.'];}
+ return ['','']}
+function dbNext(A){const de=LANG==='de',n=A.next,iss=A.issues.find(i=>i.sev==='cri')||A.issues.find(i=>i.k!=='incomplete');
+ if(A.outcome==='not_assessed')return n&&n.sub?(de?`Starte neu und erledige den ersten Schritt: ${n.sub}`:`Ricomincia e fai il primo passo: ${n.sub}`):(de?'Starte die Mission neu und spiele mindestens den ersten Arbeitsschritt.':'Ricomincia e gioca almeno il primo passo.');
+ if(iss){const x=dbIssue(iss);return (de?'Zuerst verbessern: ':'Prima correggi: ')+x[0]+'. '+x[1]}
+ if(A.outcome==='incomplete'&&n)return n.sub?(de?`Weiter bei ${n.row}: ${n.sub}`:`Continua da ${n.row}: ${n.sub}`):(de?`Weiter bei ${n.row}: ${n.op}`:`Continua da ${n.row}: ${n.op}`);
+ if(A.lvl===0)return de?'Nächste Stufe: dieselbe Mission selbständig, mit Hilfe nur auf Anfrage.':'Prossimo livello: la stessa missione in autonomia.';
+ return de?'Nächste Mission oder dieselbe Mission als Prüfung ohne Hilfen.':'Prossima missione o la stessa come esame.'}
+function dbHTML(A,o){const de=LANG==='de',O=DB_OUT[A.outcome](),D=A.dims;
+ const chip=st=>{const s=DB_ST[st]||DB_ST.not_assessed;return `<span class="db-chip db-${s[0]}">${esc(s[1]())}</span>`};
+ const tile=(k,name,d)=>`<div class="db-tile"><small>${esc(name)}</small>${chip(d.st)}<p>${esc(dbDimLine(k,d,A))}</p></div>`;
+ const tiles=[tile('completion',de?'Abschluss':'Completamento',D.completion),tile('safety',de?'Sicherheitsverhalten':'Sicurezza',D.safety),tile('gmp',de?'GMP und Dokumentation':'GMP e documentazione',D.gmp)];
+ if(D.quality.st!=='not_assessed')tiles.push(tile('quality',de?'Produktqualität':'Qualità del prodotto',D.quality));
+ if(D.inspection.st!=='not_assessed')tiles.push(tile('inspection',de?'Inspektion':'Ispezione',D.inspection));
+ tiles.push(tile('competency',de?'Kompetenz':'Competenza',D.competency));
+ const S=A.strengths.map(s=>`<li>${esc(dbStrength(s))}</li>`).join('');
+ const I=A.issues.filter(i=>i.k!=='incomplete'||A.outcome!=='not_assessed').map(i=>{const x=dbIssue(i);return `<li class="db-${i.sev}"><b>${esc(x[0])}</b><small>${esc(x[1])}</small></li>`}).join('');
+ const cov=A.coverage;
+ return `<div class="mbox rep db" role="dialog" aria-modal="true" aria-labelledby="db-t">
+ <header class="db-hero db-o-${A.outcome}"><div class="db-kick">${esc(o.kick)}</div><h2 id="db-t" tabindex="-1">${esc(O[0])}</h2><p class="lead">${esc(O[1])}</p>
+  <div class="db-cov" role="img" aria-label="${esc(dbDimLine('completion',cov,A))}"><div class="db-bar"><i style="width:${cov.pct}%"></i></div><span>${esc(dbDimLine('completion',cov,A))}</span></div></header>
+ <div class="db-body"><section class="db-tiles">${tiles.join('')}</section>
+ <section class="db-two"><div><h3>${de?'Das hast du gezeigt':'Cosa hai dimostrato'}</h3>${S?`<ul class="db-list db-good">${S}</ul>`:`<p class="db-empty">${de?'Noch nichts Bewertbares: es wurde keine Handlung beobachtet, die als Stärke zählt.':'Ancora nulla di valutabile.'}</p>`}</div>
+  <div><h3>${de?'Das musst du verbessern':'Cosa migliorare'}</h3>${I?`<ul class="db-list">${I}</ul>`:`<p class="db-empty">${A.outcome==='not_assessed'?(de?'Kein Fehler beobachtet, aber auch keine bewertbare Arbeit.':'Nessun errore osservato, ma nemmeno lavoro valutabile.'):(de?'Kein Fehler beobachtet.':'Nessun errore osservato.')}</p>`}</div></section>
+ <section class="db-next"><h3>${de?'Nächster Schritt':'Prossimo passo'}</h3><p>${esc(dbNext(A))}</p></section>
+ ${o.notes||''}
+ <details class="db-audit"><summary>${de?'Vollständiges Protokoll und Bewertungsregeln':'Registro completo e regole di valutazione'}</summary>
+  <div class="db-rules"><b>${de?'So wird bewertet':'Come si valuta'}</b><ul>
+   <li>${de?`Abschluss = visierte Zeilen ÷ Zeilen der Mission (${cov.total}).`:`Completamento = righe firmate ÷ righe della missione (${cov.total}).`}</li>
+   <li>${de?`Sicherheit wird erst ab ${A.rules.minSafetySteps} beobachteten Sicherheitsschritten bewertet; jeder Verstoss zählt immer.`:`Sicurezza valutata da ${A.rules.minSafetySteps} passi osservati; ogni violazione conta sempre.`}</li>
+   <li>${de?`GMP/Dokumentation wird erst ab ${A.rules.minRows} selbst visierten Zeilen bewertet.`:`GMP valutata da ${A.rules.minRows} righe firmate.`}</li>
+   <li>${de?'Fehlen von Fehlern ist keine Stärke. Kompetenz zeigt sich nur in selbständiger Übung oder Prüfung.':'L’assenza di errori non è un punto di forza.'}</li>
+   <li>${de?'Illustrative Kriterien eines Trainingsprototyps; keine betriebliche Qualifikation, keine validierte Bewertung.':'Criteri illustrativi di un prototipo; nessuna qualifica.'}</li></ul></div>
+  ${o.detail}</details></div>
+ <footer class="mbtn db-act"><button class="b" id="rqa">${de?'QA-Prüfung':'Revisione QA'}</button><button class="b" id="rbr">${esc(t('Apri il batch record'))}</button><button class="b big" id="rnew">${esc(t('Nuovo turno'))}</button></footer></div>`}
+if(typeof module!=='undefined')module.exports={DB_OUT,DB_ST};
 
 /* ================= IMPIANTO 3D REALISTICO ================= */
 const FLY=[0,4.5,9,13.5];
@@ -6981,14 +7211,15 @@ function gtaHint(){let h=$('#gt-hint');if(!h){h=document.createElement('div');h.
  $('#way').addEventListener('click',()=>{if($('#way').classList.contains('tab'))gmTablet(true)})}
 
 /* ---------- fine missione: si va avanti con un tocco ---------- */
-{const rep0=gmReport;gmReport=function(){rep0();try{const done=SIM.stepI>=GM.end,s=gtaStore(),i=GTA.order.indexOf(GM.mis.id),nid=done?GTA.order[i+1]:GM.mis.id,box=$('#modal .mbtn');
-   const sc=$$('#modal .sc b').map(b=>+b.textContent).filter(v=>!isNaN(v)),avg=sc.length?sc.reduce((a,b)=>a+b,0)/sc.length:0,mult=[1,1.5,2][GM.lvl]||1,base=(GT_MIN[GM.mis.id]||20)*10,pay=done?Math.round(base*mult*avg/100):0,stars=!done?0:avg>=90&&!FLD.viol.length?3:avg>=75?2:1;
+{const rep0=gmReport;gmReport=function(){rep0();try{const A=GM.assess,done=!!A&&A.dims.completion.st==='complete',s=gtaStore(),i=GTA.order.indexOf(GM.mis.id),nid=done?GTA.order[i+1]:GM.mis.id,box=$('#modal .mbtn');
+   /* BIO-09: pay and stars only from an assessed, completed shift (sim/assess.js), never from unobserved "perfect" scores */
+   const mult=[1,1.5,2][GM.lvl]||1,base=(GT_MIN[GM.mis.id]||20)*10,stars=!done?0:A.outcome==='passed'?3:A.outcome==='completed'?2:A.outcome==='needs_work'?1:0,pay=done?Math.round(base*mult*stars/3):0;
    const key=GM.mis.id+'|'+GM.lvl+'|'+Math.round(GM.t0||0)+'|'+Math.round(SIM.t),r0=gtaRank(s.xp||0);let first=s.lastKey!==key;
    if(first){s.lastKey=key;if(done){(s.done||(s.done={}))[GM.mis.id]=1;s.xp=(s.xp||0)+pay;s.cash=(s.cash||0)+pay;s.shifts=(s.shifts||0)+1;if(!FLD.viol.length)s.clean=(s.clean||0)+1;s.best=s.best||{};s.best[GM.mis.id]=Math.max(s.best[GM.mis.id]||0,stars);
      try{if(F.qc&&F.qc.kg&&QSPEC(F.qc).every(r=>r[3]))s.kg=(s.kg||0)+F.qc.kg}catch(e){}}gtaSave(s)}
-   const r1=gtaRank(s.xp||0),lead=$('#modal .lead');if(lead){const d=document.createElement('div');d.className='gt-pay';d.innerHTML=`<div class="gt-st">${gtaStars(stars)}</div><div><b>${done?acL('Paga del turno','Schichtlohn')+' +'+gtaF(pay):acL('Turno non completato: nessuna paga','Schicht unvollständig: kein Lohn')}</b><small>${done?acL('base','Basis')+' '+gtaF(base)+' × '+esc(t(LVL[GM.lvl][0]))+' ×'+mult+' × '+acL('punteggio','Punkte')+' '+Math.round(avg)+' %':''}${first&&r1>r0?' · <em>'+acL('Nuovo grado','Neue Stufe')+': '+esc(acL(GT_RANK[r1][1],GT_RANK[r1][2]))+'</em>':''}</small><small>${esc(acL(GT_RANK[r1][1],GT_RANK[r1][2]))} · ${acL('in cassa','Kasse')} ${gtaF(s.cash||0)} · ${acL('₣ = franchi di gioco','₣ = Spielfranken')}</small></div>`;lead.after(d)}
-   if(box&&$('#rnew')){$('#rnew').textContent='Menu';$('#rnew').classList.remove('big');if(nid){const nm=MIS.find(m=>m.id===nid),b=document.createElement('button');b.className='b big acc';b.id='gt-next';b.textContent=(done?acL('Prossima missione','Nächste Mission')+' · '+t(nm.n):acL('Riprova la missione','Mission wiederholen'))+' →';
-     b.onclick=()=>{try{localStorage.removeItem(SK3);localStorage.setItem(GTA.nk,JSON.stringify({mid:nid,lvl:GM.lvl}))}catch(e){}location.reload()};box.appendChild(b)}}}catch(e){}};report=gmReport}
+   const r1=gtaRank(s.xp||0),anchor=$('#modal .db-next');if(anchor&&done){const d=document.createElement('div');d.className='gt-pay db-pay';d.innerHTML=`<div class="gt-st" aria-label="${stars} / 3">${gtaStars(stars)}</div><div><b>${acL('Paga del turno','Schichtlohn')} +${gtaF(pay)}</b><small>${esc(acL(GT_RANK[r1][1],GT_RANK[r1][2]))} · ${acL('in cassa','Kasse')} ${gtaF(s.cash||0)} · ${acL('₣ = franchi di gioco','₣ = Spielfranken')}${first&&r1>r0?' · <em>'+acL('Nuovo grado','Neue Stufe')+': '+esc(acL(GT_RANK[r1][1],GT_RANK[r1][2]))+'</em>':''}</small></div>`;anchor.after(d)}
+   if(box&&$('#rnew')){$('#rnew').textContent=acL('Menu','Menü');$('#rnew').classList.remove('big');if(nid){const nm=MIS.find(m=>m.id===nid),b=document.createElement('button');b.className='b big acc';b.id='gt-next';b.textContent=(done?acL('Prossima missione','Nächste Mission')+' · '+t(nm.n):acL('Riprova la missione','Mission wiederholen'))+' →';
+     b.onclick=()=>{try{localStorage.removeItem(SK3);localStorage.setItem(GTA.nk,JSON.stringify({mid:nid,lvl:GM.lvl}))}catch(e){}location.reload()};box.appendChild(b)}}}catch(e){console.error('gta report',e)}};report=gmReport}
 
 /* ---------- telefono: la velocità è un solo tasto che cicla ---------- */
 $('#spd').addEventListener('click',e=>{if(!gtaNarrow())return;const b=e.target.closest('button');if(!b)return;e.stopPropagation();const L=[.1667,1,5,20,60,0],cur=SIM.paused?0:SIM.speed,i=L.findIndex(v=>Math.abs(v-cur)<.01);setSpeed(L[(i+1)%L.length])},true);
@@ -7508,28 +7739,22 @@ function cpTick(){if(!GM.started||GM.over||gmBlocked())return;const now=performa
  let i;do{i=Math.floor(Math.random()*PA_POOL.length)}while(i===CP.paLast);CP.paLast=i;cpPA(PA_POOL[i][0],PA_POOL[i][1])}
 {const p0=worldPost;worldPost=function(dt){p0(dt);try{cpTick()}catch(e){}}}
 
-/* ---- feedback del capoturno, costruito sui punteggi del rapporto ---- */
-const FB_TIP={
- saf:['DPI e messa a terra prima di toccare l’impianto, non dopo.','PSA und Erdung, bevor du die Anlage anfasst, nicht danach.'],
- gmp:['Spunta una riga solo dopo aver guardato davvero, e scrivi subito: non a memoria.','Hake erst ab, wenn du wirklich geschaut hast, und schreib sofort: nicht aus dem Gedächtnis.'],
- qua:['Temperature e rampe dentro i limiti del batch record: la resa si decide lì.','Temperaturen und Rampen in den Grenzen des Batch Records: dort entscheidet sich die Ausbeute.'],
- isp:['All’ispettore rispondi solo con ciò che sai, e mostra il documento.','Dem Inspektor nur sagen, was du weisst, und das Dokument zeigen.']};
-function cpFeedback(rk0){const box=$('#modal .mbox.rep'),sco=box&&box.querySelector('.score');if(!sco)return;
- const key=n=>n===t('Sicurezza')?'saf':n===t('GMP e documentazione')?'gmp':n===t('Qualità del prodotto')?'qua':'isp';
- const S=[...sco.querySelectorAll('.sc')].map(e=>{const sm=e.querySelectorAll('small');return {n:sm[0].textContent,v:+e.querySelector('b').textContent,d:sm[1]?sm[1].textContent:''}}).filter(x=>isFinite(x.v));if(!S.length)return;
- const avg=S.reduce((a,x)=>a+x.v,0)/S.length,best=S.slice().sort((a,b)=>b.v-a.v)[0],worst=S.slice().sort((a,b)=>a.v-b.v)[0],done=SIM.stepI>=GM.end;
- const open=!done?acL('Turno chiuso prima della fine: il lavoro resta a metà e passa al prossimo turno.','Schicht vor dem Ende beendet: die Arbeit bleibt liegen und geht an die nächste Schicht.')
-  :avg>=90?acL('Turno pulito. Così si lavora.','Saubere Schicht. So wird gearbeitet.'):avg>=75?acL('Buon turno, con un paio di cose da sistemare.','Gute Schicht, mit ein paar Punkten zum Nachbessern.')
-  :avg>=50?acL('Turno portato a casa, ma non ci siamo ancora.','Schicht geschafft, aber wir sind noch nicht dort.'):acL('Così non va: ne parliamo con calma prima del prossimo turno.','So geht es nicht: wir besprechen das in Ruhe vor der nächsten Schicht.');
- const L=[`<li class="g"><b>${acL('Punto forte','Stärke')}</b> ${esc(best.n)} · ${best.v}/100</li>`];
- if(worst.v<90&&worst!==best){L.push(`<li class="w"><b>${acL('Da sistemare','Nachbessern')}</b> ${esc(worst.n)} · ${worst.v}/100${worst.d?' · '+esc(worst.d):''}${key(worst.n)==='saf'&&FLD.viol.length?'<br><small>'+esc(t(FLD.viol[0].msg))+'</small>':''}</li>`);
-  const tp=FB_TIP[key(worst.n)];L.push(`<li class="n"><b>${acL('Prossimo turno','Nächste Schicht')}</b> ${esc(acL(tp[0],tp[1]))}</li>`)}
+/* ---- feedback del capoturno, costruito sulla valutazione basata sulle prove (sim/assess.js) ---- */
+function cpFeedback(rk0){const box=$('#modal .mbox.rep'),A=GM.assess,hero=box&&box.querySelector('.db-two');if(!hero||!A)return;
+ /* BIO-09: the supervisor's words follow the evidence-based assessment (sim/assess.js), never the absence of errors */
+ const O={not_assessed:['Hai chiuso prima che potessi valutare qualcosa. Ricominciamo insieme dal primo passo.','Du hast beendet, bevor ich etwas beurteilen konnte. Wir fangen nochmals mit dem ersten Schritt an.'],
+  incomplete:['Turno chiuso prima della fine: il lavoro aperto passa al prossimo turno con una consegna.','Schicht vor dem Ende beendet: die offene Arbeit geht mit einer Übergabe an die nächste Schicht.'],
+  failed:['Così non va: il punto critico lo vediamo con calma prima del prossimo turno.','So geht es nicht: den kritischen Punkt besprechen wir in Ruhe vor der nächsten Schicht.'],
+  needs_work:['Lavoro fatto, ma un paio di cose vanno sistemate.','Arbeit erledigt, aber ein paar Punkte müssen besser werden.'],
+  completed:['Lavoro fatto e nessun errore visto. Per una valutazione completa mi servono più prove.','Arbeit erledigt, ich habe keinen Fehler gesehen. Für eine volle Bewertung brauche ich mehr Nachweise.'],
+  passed:['Turno pulito. Così si lavora.','Saubere Schicht. So wird gearbeitet.']}[A.outcome],open=acL(O[0],O[1]);
  let up='';try{const rk1=gtaRank(gtaStore().xp||0);if(rk0!=null&&rk1>rk0)up=`<div class="cp-up">${acL('Promozione','Beförderung')} · <b>${esc(acL(GT_RANK[rk1][1],GT_RANK[rk1][2]))}</b></div>`}catch(e){}
- sco.insertAdjacentHTML('afterend',`${up}<div class="cp-fb"><div class="cp-av">${acL('CT','SF')}</div><div class="cp-tx"><small>${acL('Feedback del capoturno','Feedback der Schichtführung')}</small><p>${esc(open)}</p><ul>${L.join('')}</ul>
-  <div class="cp-pu"><span>${acL('E per te com’è andata?','Und wie war es für dich?')}</span><button data-pu="2">${acL('Bene','Gut')}</button><button data-pu="1">${acL('Così così','Geht so')}</button><button data-pu="0">${acL('Male','Schlecht')}</button></div><small class="cp-pn">${acL('La risposta resta su questo dispositivo.','Die Antwort bleibt auf diesem Gerät.')}</small></div></div>`);
+ hero.insertAdjacentHTML('beforebegin',`${up}<div class="cp-fb db-fb"><div class="cp-av" aria-hidden="true">${acL('CT','SL')}</div><div class="cp-tx"><small>${acL('Capoturno','Schichtleitung')}</small><p>${esc(open)}</p></div></div>`);
+ /* subjective satisfaction: separate from the assessment and clearly labelled as such */
+ const det=box.querySelector('.db-audit');if(det)det.insertAdjacentHTML('beforebegin',`<div class="cp-pu db-pu"><span>${acL('La tua impressione (non fa parte della valutazione)','Deine Einschätzung (nicht Teil der Bewertung)')}</span><button data-pu="2">${acL('Bene','Gut')}</button><button data-pu="1">${acL('Così così','Geht so')}</button><button data-pu="0">${acL('Male','Schlecht')}</button><small class="cp-pn">${acL('Resta su questo dispositivo.','Bleibt auf diesem Gerät.')}</small></div>`);
  $$('#modal .cp-pu button').forEach(b=>b.onclick=()=>{const v=+b.dataset.pu;try{const st=gtaStore();st.pulse=(st.pulse||[]).concat([[GM.mis.id,v]]).slice(-20);gtaSave(st)}catch(e){}sfx('click');
   $('#modal .cp-pu').innerHTML=`<em>${esc(v===2?acL('Bene. Andiamo avanti così.','Gut. Weiter so.'):v===1?acL('Va bene. Il punto meno sicuro lo ripassiamo in Accademia.','In Ordnung. Den unsicheren Punkt üben wir in der Akademie.'):acL('Grazie della franchezza. Il prossimo turno lo facciamo insieme, un passo alla volta.','Danke für die Offenheit. Die nächste Schicht machen wir zusammen, Schritt für Schritt.'))}</em>`});
- if(up)sfx('rank');else sfx(done&&avg>=75?'win':'fail');if(done&&$('#modal .gt-pay'))setTimeout(()=>sfx('cash'),950);setTimeout(()=>cpSpeak(open,.95),1300)}
+ const done=A.dims.completion.st==='complete';if(up)sfx('rank');else if(A.outcome==='passed'||A.outcome==='completed')sfx('win');else if(A.outcome==='failed')sfx('fail');if(done&&$('#modal .gt-pay'))setTimeout(()=>sfx('cash'),950);setTimeout(()=>cpSpeak(open,.95),1300)}
 {const r0=gmReport;gmReport=function(){let rk0=null;try{rk0=gtaRank(gtaStore().xp||0)}catch(e){}r0();try{cpFeedback(rk0)}catch(e){console.error('corp',e)}};report=gmReport}
 
 /* ---- prova audio dalla schermata iniziale ---- */

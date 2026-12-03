@@ -90,28 +90,22 @@ function cpTick(){if(!GM.started||GM.over||gmBlocked())return;const now=performa
  let i;do{i=Math.floor(Math.random()*PA_POOL.length)}while(i===CP.paLast);CP.paLast=i;cpPA(PA_POOL[i][0],PA_POOL[i][1])}
 {const p0=worldPost;worldPost=function(dt){p0(dt);try{cpTick()}catch(e){}}}
 
-/* ---- feedback del capoturno, costruito sui punteggi del rapporto ---- */
-const FB_TIP={
- saf:['DPI e messa a terra prima di toccare l’impianto, non dopo.','PSA und Erdung, bevor du die Anlage anfasst, nicht danach.'],
- gmp:['Spunta una riga solo dopo aver guardato davvero, e scrivi subito: non a memoria.','Hake erst ab, wenn du wirklich geschaut hast, und schreib sofort: nicht aus dem Gedächtnis.'],
- qua:['Temperature e rampe dentro i limiti del batch record: la resa si decide lì.','Temperaturen und Rampen in den Grenzen des Batch Records: dort entscheidet sich die Ausbeute.'],
- isp:['All’ispettore rispondi solo con ciò che sai, e mostra il documento.','Dem Inspektor nur sagen, was du weisst, und das Dokument zeigen.']};
-function cpFeedback(rk0){const box=$('#modal .mbox.rep'),sco=box&&box.querySelector('.score');if(!sco)return;
- const key=n=>n===t('Sicurezza')?'saf':n===t('GMP e documentazione')?'gmp':n===t('Qualità del prodotto')?'qua':'isp';
- const S=[...sco.querySelectorAll('.sc')].map(e=>{const sm=e.querySelectorAll('small');return {n:sm[0].textContent,v:+e.querySelector('b').textContent,d:sm[1]?sm[1].textContent:''}}).filter(x=>isFinite(x.v));if(!S.length)return;
- const avg=S.reduce((a,x)=>a+x.v,0)/S.length,best=S.slice().sort((a,b)=>b.v-a.v)[0],worst=S.slice().sort((a,b)=>a.v-b.v)[0],done=SIM.stepI>=GM.end;
- const open=!done?acL('Turno chiuso prima della fine: il lavoro resta a metà e passa al prossimo turno.','Schicht vor dem Ende beendet: die Arbeit bleibt liegen und geht an die nächste Schicht.')
-  :avg>=90?acL('Turno pulito. Così si lavora.','Saubere Schicht. So wird gearbeitet.'):avg>=75?acL('Buon turno, con un paio di cose da sistemare.','Gute Schicht, mit ein paar Punkten zum Nachbessern.')
-  :avg>=50?acL('Turno portato a casa, ma non ci siamo ancora.','Schicht geschafft, aber wir sind noch nicht dort.'):acL('Così non va: ne parliamo con calma prima del prossimo turno.','So geht es nicht: wir besprechen das in Ruhe vor der nächsten Schicht.');
- const L=[`<li class="g"><b>${acL('Punto forte','Stärke')}</b> ${esc(best.n)} · ${best.v}/100</li>`];
- if(worst.v<90&&worst!==best){L.push(`<li class="w"><b>${acL('Da sistemare','Nachbessern')}</b> ${esc(worst.n)} · ${worst.v}/100${worst.d?' · '+esc(worst.d):''}${key(worst.n)==='saf'&&FLD.viol.length?'<br><small>'+esc(t(FLD.viol[0].msg))+'</small>':''}</li>`);
-  const tp=FB_TIP[key(worst.n)];L.push(`<li class="n"><b>${acL('Prossimo turno','Nächste Schicht')}</b> ${esc(acL(tp[0],tp[1]))}</li>`)}
+/* ---- feedback del capoturno, costruito sulla valutazione basata sulle prove (sim/assess.js) ---- */
+function cpFeedback(rk0){const box=$('#modal .mbox.rep'),A=GM.assess,hero=box&&box.querySelector('.db-two');if(!hero||!A)return;
+ /* BIO-09: the supervisor's words follow the evidence-based assessment (sim/assess.js), never the absence of errors */
+ const O={not_assessed:['Hai chiuso prima che potessi valutare qualcosa. Ricominciamo insieme dal primo passo.','Du hast beendet, bevor ich etwas beurteilen konnte. Wir fangen nochmals mit dem ersten Schritt an.'],
+  incomplete:['Turno chiuso prima della fine: il lavoro aperto passa al prossimo turno con una consegna.','Schicht vor dem Ende beendet: die offene Arbeit geht mit einer Übergabe an die nächste Schicht.'],
+  failed:['Così non va: il punto critico lo vediamo con calma prima del prossimo turno.','So geht es nicht: den kritischen Punkt besprechen wir in Ruhe vor der nächsten Schicht.'],
+  needs_work:['Lavoro fatto, ma un paio di cose vanno sistemate.','Arbeit erledigt, aber ein paar Punkte müssen besser werden.'],
+  completed:['Lavoro fatto e nessun errore visto. Per una valutazione completa mi servono più prove.','Arbeit erledigt, ich habe keinen Fehler gesehen. Für eine volle Bewertung brauche ich mehr Nachweise.'],
+  passed:['Turno pulito. Così si lavora.','Saubere Schicht. So wird gearbeitet.']}[A.outcome],open=acL(O[0],O[1]);
  let up='';try{const rk1=gtaRank(gtaStore().xp||0);if(rk0!=null&&rk1>rk0)up=`<div class="cp-up">${acL('Promozione','Beförderung')} · <b>${esc(acL(GT_RANK[rk1][1],GT_RANK[rk1][2]))}</b></div>`}catch(e){}
- sco.insertAdjacentHTML('afterend',`${up}<div class="cp-fb"><div class="cp-av">${acL('CT','SF')}</div><div class="cp-tx"><small>${acL('Feedback del capoturno','Feedback der Schichtführung')}</small><p>${esc(open)}</p><ul>${L.join('')}</ul>
-  <div class="cp-pu"><span>${acL('E per te com’è andata?','Und wie war es für dich?')}</span><button data-pu="2">${acL('Bene','Gut')}</button><button data-pu="1">${acL('Così così','Geht so')}</button><button data-pu="0">${acL('Male','Schlecht')}</button></div><small class="cp-pn">${acL('La risposta resta su questo dispositivo.','Die Antwort bleibt auf diesem Gerät.')}</small></div></div>`);
+ hero.insertAdjacentHTML('beforebegin',`${up}<div class="cp-fb db-fb"><div class="cp-av" aria-hidden="true">${acL('CT','SL')}</div><div class="cp-tx"><small>${acL('Capoturno','Schichtleitung')}</small><p>${esc(open)}</p></div></div>`);
+ /* subjective satisfaction: separate from the assessment and clearly labelled as such */
+ const det=box.querySelector('.db-audit');if(det)det.insertAdjacentHTML('beforebegin',`<div class="cp-pu db-pu"><span>${acL('La tua impressione (non fa parte della valutazione)','Deine Einschätzung (nicht Teil der Bewertung)')}</span><button data-pu="2">${acL('Bene','Gut')}</button><button data-pu="1">${acL('Così così','Geht so')}</button><button data-pu="0">${acL('Male','Schlecht')}</button><small class="cp-pn">${acL('Resta su questo dispositivo.','Bleibt auf diesem Gerät.')}</small></div>`);
  $$('#modal .cp-pu button').forEach(b=>b.onclick=()=>{const v=+b.dataset.pu;try{const st=gtaStore();st.pulse=(st.pulse||[]).concat([[GM.mis.id,v]]).slice(-20);gtaSave(st)}catch(e){}sfx('click');
   $('#modal .cp-pu').innerHTML=`<em>${esc(v===2?acL('Bene. Andiamo avanti così.','Gut. Weiter so.'):v===1?acL('Va bene. Il punto meno sicuro lo ripassiamo in Accademia.','In Ordnung. Den unsicheren Punkt üben wir in der Akademie.'):acL('Grazie della franchezza. Il prossimo turno lo facciamo insieme, un passo alla volta.','Danke für die Offenheit. Die nächste Schicht machen wir zusammen, Schritt für Schritt.'))}</em>`});
- if(up)sfx('rank');else sfx(done&&avg>=75?'win':'fail');if(done&&$('#modal .gt-pay'))setTimeout(()=>sfx('cash'),950);setTimeout(()=>cpSpeak(open,.95),1300)}
+ const done=A.dims.completion.st==='complete';if(up)sfx('rank');else if(A.outcome==='passed'||A.outcome==='completed')sfx('win');else if(A.outcome==='failed')sfx('fail');if(done&&$('#modal .gt-pay'))setTimeout(()=>sfx('cash'),950);setTimeout(()=>cpSpeak(open,.95),1300)}
 {const r0=gmReport;gmReport=function(){let rk0=null;try{rk0=gtaRank(gtaStore().xp||0)}catch(e){}r0();try{cpFeedback(rk0)}catch(e){console.error('corp',e)}};report=gmReport}
 
 /* ---- prova audio dalla schermata iniziale ---- */
