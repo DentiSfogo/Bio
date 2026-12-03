@@ -40,13 +40,16 @@ function asEvaluate(I){
  /* competency: only independent practice or exam can show it; guided mode helps, so it never "demonstrates" */
  const competency={st:lvl===0?(I.complete?'guided':'not_assessed'):outcome==='passed'?'demonstrated':I.complete?'not_demonstrated':'not_assessed',lvl};
  /* strengths: only positive, observed evidence, never the absence of a problem */
- const strengths=[];
+ const strengths=[],issues0=[];
  if(I.ppeBeforeProd)strengths.push({k:'ppe'});
  if(safety.st==='ok')strengths.push({k:'safetySteps',n:safety.obs});
  if(gmp.rows>=R.minRows&&gmp.clean===gmp.rows&&!gIssues)strengths.push({k:'rowsClean',n:gmp.rows});
  if((I.anomFound|0)>0)strengths.push({k:'anomFound',n:I.anomFound|0});
  if((I.devGood|0)>0)strengths.push({k:'devGood',n:I.devGood|0});
- const issues=[];
+ /* line-by-line conformity reasoning (sim/teach.js): strength only with enough lines and ≥ 80 % right */
+ const tqN=I.tqN|0,tqR=I.tqRight|0;if(tqN>=R.minSafetySteps&&tqR/tqN>=.8)strengths.push({k:'lines',n:tqR,tot:tqN});
+ if(tqN&&tqR<tqN&&lvl>0)issues0.push({k:'lines',sev:'min',n:tqN-tqR,tot:tqN});
+ const issues=issues0;
  viol.forEach(v=>issues.push({k:'viol',sev:(v.w||1)>=R.critWeight?'cri':'maj',msg:v.msg,vk:v.k}));
  if(gi.fake)issues.push({k:'fake',sev:'maj',n:gi.fake});
  if(gi.exc)issues.push({k:'gdp',sev:'min',n:gi.exc});
@@ -76,6 +79,7 @@ function asCollect(o){o=o||{};
   viol:FLD.viol.slice(),ilk:o.ilkN|0,gdpExc:(o.exc||[]).length,fake:(o.fk||[]).length,missed:o.miss|0,
   devOpen:typeof dvOpenN==='function'?dvOpenN():0,devBad:o.badDeviation|0,devCritOpen,devGood,anomFound,
   quality:o.quality==null?null:!!o.quality,inspection:o.isp==null?null:{n:ISP.find.length,crit:ISP.find.filter(f=>f.c==='cri'||f.c==='maj').length},
+  tqN:Object.values(FLD.tq||{}).reduce((a,x)=>a+x.n,0),tqRight:Object.values(FLD.tq||{}).reduce((a,x)=>a+x.right,0),
   ppeBeforeProd:FLD.flags.enteredProd==='ppe'&&!FLD.flags.noPpeV,procMin:Math.round(SIM.t-GM.t0),next}}
 /* first entry into the production area: was the basic PPE already on? (positive evidence for the debrief) */
 if(typeof fieldTick==='function'){const ft0=fieldTick;fieldTick=function(a,dt){const r=ft0(a,dt);try{if(FLD.on&&!FLD.flags.enteredProd&&FLD.pos&&inProd(FLD.pos))FLD.flags.enteredProd=ppeHas('base')?'ppe':'noppe'}catch(e){}return r}}
