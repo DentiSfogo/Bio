@@ -16,19 +16,7 @@ Blockers: no GitHub auth (push/publish), AI Game Developer enroll rejected, Trip
 (or `sudo apt-get install libwoff1 libharfbuzz-icu0 libgstreamer-plugins-bad1.0-0 libenchant-2-2 libsecret-1-0 libhyphen0 libmanette-0.2-0 libgles2` first). Then run the e2e tests with a WebKit launcher; native MacBook Safari still required.
 
 ## Agent task register
-| Agent | Model (as dispatched) | Task | Status | Result | Integration commit |
-|---|---|---|---|---|---|
-| Explorer a047… | Opus 5.5 (self-reported) | architecture map | done | report used | n/a |
-| Researcher a10e… | Haiku 5.5 (self-reported) | AI Game Developer feasibility | done | not feasible headless; enroll rejected | n/a |
-| Researcher a204… | Haiku 5.5 (self-reported) | free/paid asset shortlist | done | Poly Haven CC0 picks; paid unapproved | n/a |
-| Reviewer aad5… | Opus 5.5 (self-reported) | science/GMP/OT review | done | critical items fixed by a4eb | n/a |
-| Impl a4eb… | Sonnet 5.5 (self-reported) | science/GMP/OT corrections | done | 16 items, tests added | 2066fde |
-| Impl afdb… | Sonnet (dispatched) | softlocks | stopped at 5/9 | items 1-5 merged | af181f5 |
-| Impl ac0d… | Sonnet (dispatched) | performance governor | stopped (part 1 only) | governor merged | 3e17311 |
-| Gameplay ae26… | Sonnet (dispatched) | softlocks 6-9, stairs, lab, routing | running | – | – |
-| Training a6d9… | Sonnet (dispatched) | bot, exam flows, trainer/admin E2E, Alex stages | running | – | – |
-| Localization ae27… | Sonnet (dispatched) | German sweep, i18n audit tool + test | running (static, no browser) | – | – |
-Pending after implementation: Opus independent QA, Opus scientific re-review, Haiku German terminology, Sonnet technical artist (assets/audio).
+Moved to docs/TEAM.md (rules + live register). Earlier agents: Explorer a047, Researcher a10e/a204, Reviewer aad5, Impl a4eb (2066fde), afdb (af181f5), ac0d (3e17311), Localization ae27 (merged ea683f8).
 
 ### Model routing rule (owner, enforced from here on)
 Explicit `model` + `effort` on every Agent call: Sonnet high = implementation/gameplay/Academy/technical art; Haiku medium = research/inventories/terminology; Opus high = architecture, integration review, science, independent gameplay QA, adversarial testing; Fable high = exceptional engineering problems (usage permitting). Verify each agent's self-reported model ID against the assignment before integration. Agents ae26…, a6d9…, ae27… were dispatched before this rule (model set, effort not).
