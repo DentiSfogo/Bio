@@ -37,6 +37,13 @@
       ]
     },
     {
+      "name": "softlocks",
+      "command": [
+        "node",
+        "sim/test/regression-softlocks.js"
+      ]
+    },
+    {
       "name": "build",
       "command": [
         "node",

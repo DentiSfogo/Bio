@@ -3,6 +3,7 @@
    FLD è lo stato fisico: DPI indossati, carrello, valvole manuali, pinze di terra,
    cartellini di stato, campioni, controlli fatti sul posto. Il motore di processo
    (engine.js) resta invariato: qui si decide solo se un'azione è fisicamente possibile. */
+const xL=(i,d)=>typeof acL==='function'?acL(i,d):i;   // testo IT/DE per le stringhe nuove
 const _=s=>s;                                   // segna le stringhe da tradurre (vedi i18n.js)
 const tf=(s,...a)=>t(s).replace(/\{(\d)\}/g,(m,i)=>a[+i]);
 const FLD={on:false,ppe:{},cart:[],gnd:{},mv:{},tag:{},tagInfo:{},logb:{},seen:{},judged:{},at:{},lots:{},wc:{},smp:[],mess:[],calls:[],viol:[],anom:{},fix:{},flags:{},obs:{},csOpen:{},lost:0,
@@ -75,7 +76,9 @@ function lotPick(code){const r=lotScan(code);if(!r.ok){log('ilk',t('Interblocco:
 function weighDone(k,kg){const code=FLD.lots[k];if(!code)return t(_('porta prima il materiale alla bilancia'));const [m,l]=lotStr(code);const r=ACT.weigh(k,kg,l);if(r)return r;
  if(anomOn('cal:WB1')&&k!=='Ac2O')FLD.flags.badBal=(FLD.flags.badBal||0)+1;
  if(k!=='Ac2O'){FLD.wc[k]={lab:false,kg:W[k].kg,lot:code};FLD.cart=FLD.cart.filter(c=>!(c.kind==='lot'&&c.k===k));FLD.cart.push({kind:'pes',k,lot:code,kg:W[k].kg,lab:false})}return null}
-function labelDone(k,bad){const c=FLD.cart.find(x=>x.kind==='pes'&&x.k===k);if(c){c.lab=true;c.bad=!!bad}if(FLD.wc[k]){FLD.wc[k].lab=true;FLD.wc[k].bad=!!bad}for(const st in FLD.at)if(FLD.at[st][k]){FLD.at[st][k].lab=true;FLD.at[st][k].bad=!!bad}if(bad)FLD.flags.badLabel=(FLD.flags.badLabel||0)+1;log('info',tf(_('WB1: etichetta applicata al contenitore di {0}'),t(MATS.find(m=>m.k===k).n)))}
+/* etichetta applicata ma sbagliata: alla bilancia si può rifare (la correzione resta nell'audit, l'errore resta contato) */
+function labelFixable(k){const c=FLD.cart.find(x=>x.kind==='pes'&&x.k===k);if(c&&c.bad)return true;if(FLD.wc[k]&&FLD.wc[k].bad)return true;for(const st in FLD.at)if(FLD.at[st][k]&&FLD.at[st][k].bad)return true;return false}
+function labelDone(k,bad){const fix=!bad&&labelFixable(k);if(fix&&typeof audit==='function')audit(F.sig.op,xL('Correzione etichetta','Etikettenkorrektur'),k,xL('etichetta errata sostituita con quella corretta','falsches Etikett durch das richtige ersetzt')+' · '+t(MATS.find(m=>m.k===k).n));const c=FLD.cart.find(x=>x.kind==='pes'&&x.k===k);if(c){c.lab=true;c.bad=!!bad}if(FLD.wc[k]){FLD.wc[k].lab=true;FLD.wc[k].bad=!!bad}for(const st in FLD.at)if(FLD.at[st][k]){FLD.at[st][k].lab=true;FLD.at[st][k].bad=!!bad}if(bad)FLD.flags.badLabel=(FLD.flags.badLabel||0)+1;log('info',tf(_('WB1: etichetta applicata al contenitore di {0}'),t(MATS.find(m=>m.k===k).n)))}
 const DEST={pNP:'CS1',cat:'CS1',dit:'CS2',carb:'CS2',crude:'CS2',seed:'R3'};
 const cartHas=(kind,k)=>FLD.cart.find(c=>c.kind===kind&&(k==null||c.k===k));
 const cartHeavy=()=>FLD.cart.some(c=>c.kind==='lot'||c.kind==='pes'||c.kind==='crude'||c.kind==='drumcat');
