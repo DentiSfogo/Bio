@@ -86,6 +86,13 @@
       ]
     },
     {
+      "name": "crew",
+      "command": [
+        "node",
+        "sim/test/regression-crew.js"
+      ]
+    },
+    {
       "name": "build",
       "command": [
         "node",

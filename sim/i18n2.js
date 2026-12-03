@@ -1376,3 +1376,5 @@ Object.assign(DE,{
 /* Ausrüstungsliste (sim/plant.js): Zeile A2 des Batch Records */
 Object.assign(DE,{'IN USO':'IN GEBRAUCH','Controllo degli apparecchi secondo l’elenco dell’attrezzatura':'Anlagenkontrolle gemäss Ausrüstungsliste',
  'Per ogni apparecchio: eseguito (visto) e verificato (visto di un’altra persona), pronto e messo in uso':'Je Anlage: durchgeführt (Visum) und geprüft (Visum einer anderen Person), bereit und in Betrieb genommen'});
+/* Kolleginnen und Kollegen (sim/crew.js) */
+Object.assign(DE,{'Colleghi e capoturno sono persone simulate: giudicano secondo ciò che si vede sull’apparecchio, tranne un errore previsto dallo scenario. Anche il visto di un collega non è una garanzia: per questo c’è la seconda verifica.':'Kolleginnen, Kollegen und Schichtleitung sind simulierte Personen: sie urteilen nach dem, was an der Anlage zu sehen ist, ausser bei einem im Szenario vorgesehenen Fehler. Auch das Visum einer Kollegin, eines Kollegen ist keine Garantie: dafür gibt es die Zweitkontrolle.'});

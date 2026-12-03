@@ -204,3 +204,15 @@ Findings for production-core:
 
 Still to review when available: `sim/crew.js` colleague lines (Swiss Standard German, no ß, reference real record/task ids, no invented regulatory
 claims, no "elektronische Unterschrift"/"Freigabe" for a Visum).
+
+## 8. `sim/crew.js` simulation assumptions (crew engineer, for research review)
+All class **(5)** unless noted; labelled in the header comment of `sim/crew.js`.
+| # | Assumption | Notes |
+|---|---|---|
+| CR-1 | NPC work durations per check item (1–2 sim-min) and 1 sim-min per evidence item on verification; walking at 1.45 m/s | Didactic pacing, not time studies. |
+| CR-2 | NPCs judge truthfully from the evidence shown in `eqView` (flagged facts) | Same as PL-10; manual line added: a colleague's Visum is not a guarantee. |
+| CR-3 | **One deliberate, documented colleague error** per shift (`CREW_ERR`): R3 cleaning validity set to 30.11.2026 and overlooked (recorded «konform») by the colleague who prepares R3 | Scenario device for the Vier-Augen exercise (G-5/G-6). Missed by the player → shift-lead spot check blocks R3, correction and re-verification (G-7). |
+| CR-4 | Shift-lead spot check of a record the player confirmed; commissioning withdrawn if wrong | Pedagogical consequence, not a GMP requirement. |
+| CR-5 | Availability events: OP2 called away after 3 check items (20 sim-min), OP3 break at 09:00 (15 sim-min); unstarted tasks re-assigned, started ones stay with the performer (Visum only for own checks, plant.js) | Deterministic for testing. |
+| CR-6 | Batch-record row verification (ver:1) by a colleague on site, checking VCHK evidence and (A1) the document version | Replaces the former instant OP2 signature; principle Q7 6.52 (2), mechanic (5). |
+| CR-7 | Radio lines: Swiss Standard German (no ß), each referencing a task, record or row id; never «Freigabe» or «elektronische Unterschrift» for a Visum | Per research guidance 2026-12-03. |
