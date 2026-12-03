@@ -4,19 +4,20 @@
    3 order vs batch record check teaches line by line (teach.js) before the decision;
    4 first Visum: the personal code is visible while it is chosen, can be hidden/shown, and signing works.
    flock /home/bio-dev/bio-release/browser.lock node sim/test/e2e/route-v3.js [WxH] */
+/* (the silent audio unlock, a volume-0 blank utterance on the first gesture, is not speech and is not counted) */
 const {open}=require('./harness');
 const [W,H]=(process.argv.find(a=>/^\d+x\d+$/.test(a))||'1280x800').split('x').map(Number);
 (async()=>{const h=await open(),{cdp,js,wait,sleep,tap,key,check,shot}=h;
 try{await h.viewport(W,H);
  await cdp('Page.enable');await cdp('Page.addScriptToEvaluateOnNewDocument',{source:`window.__spy={tts:[],src:[]};
-  try{const s0=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{__spy.tts.push(u.text);return s0(u)}}catch(e){}
-  addEventListener('bio:talk',e=>{const d=e.detail;if(d.phase!=='start')return;let k='?';try{const s=vxSrc(d.code);k=!s?'none':s===ASSET['voice_el_'+d.code]?'el':s===ASSET['voice_'+d.code]?'PIPER':'upload'}catch(_){}__spy.src.push({code:d.code,chan:d.chan,speaker:d.speaker,k})});`});
+  try{const s0=speechSynthesis.speak.bind(speechSynthesis);speechSynthesis.speak=u=>{if(String(u.text||'').trim()&&u.volume!==0)__spy.tts.push(u.text);return s0(u)}}catch(e){}
+  addEventListener('bio:talk',e=>{const d=e.detail;if(d.phase!=='start')return;let k='?';try{const s=vxSrc(d.code);const A=window.__BA||{};k=!s?'none':s===A['voice_el_'+d.code]?'el':s===A['voice_'+d.code]?'PIPER':'upload'}catch(_){}__spy.src.push({code:d.code,chan:d.chan,speaker:d.speaker,k})});`});
  await h.load(true);
- await check('build carries no Piper clips',"!Object.keys(ASSET).some(k=>/^voice_(?!el_|meta|el$)/.test(k))");
+ await check('build carries no Piper clips',"!!window.__BA&&Object.keys(window.__BA).length>50&&!Object.keys(window.__BA).some(k=>/^voice_(?!el_|meta|el$)/.test(k))");
  await tap('#gt-go');await wait(()=>js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'mission started',300000);
  await check('Alex speaks with the female cast clip (ElevenLabs, Lea Brandt), no device TTS',async()=>{await wait(()=>js('__spy.src.some(x=>x.chan==="alex"||x.speaker==="alex"||x.speaker==="trainer")'),'Alex voice',90000);
   const s=await js('JSON.stringify(__spy)');console.log('   voice',s.slice(0,300));const o=JSON.parse(s),a=o.src.filter(x=>x.chan==="alex"||x.speaker==="alex"||x.speaker==="trainer");
-  const meta=await js('JSON.parse(ASSET.voice_el_meta)');return a.length&&a.every(x=>x.k==='el'&&meta[x.code]&&meta[x.code][2]==='alex')&&o.tts.length===0&&!o.src.some(x=>x.k==='PIPER')});
+  const meta=await js('JSON.parse(window.__BA.voice_el_meta)');return a.length&&a.every(x=>x.k==='el'&&meta[x.code]&&meta[x.code][2]==='alex')&&o.tts.length===0&&!o.src.some(x=>x.k==='PIPER')});
  await check('colleagues certified the plant before the shift; learner keeps WB1, R1, HY1 (R2/R3 colleagues live)',async()=>{const r=await js('JSON.stringify(plantRow().map(x=>[x.id,x.status,x.done&&x.done.by,x.ver&&x.ver.by]))');console.log('   plant',r);
   const R=JSON.parse(r),pre=R.filter(x=>x[1]==='in-use'&&x[2]&&x[2]!=='OP1');return ['WB1','R1','HY1','R2','R3'].every(id=>!pre.some(x=>x[0]===id))&&pre.length>=5&&pre.every(x=>x[3]&&x[3]!==x[2])});
  await shot('v3-01-start');
