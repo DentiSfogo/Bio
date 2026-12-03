@@ -1,7 +1,7 @@
 name: Prepare rebuilt public BIO preview
 on:
   push:
-    branches: [fix/wb1-focused-interactions-20261203]
+    branches: [fix/demo-fast-pacing-20261203]
     paths: ['.github/workflows/prepare-public-preview.yml']
 permissions:
   contents: read
@@ -24,8 +24,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git rev-parse HEAD > BUILD-COMMIT.txt
           printf '%s\n' 'Development preview only. Full browser QA not yet passed. No real SOPs or personnel data.' > PREVIEW-STATUS.txt
-          git switch -c release/preview-20261203-wb1-focused
+          git switch -c release/preview-20261203-fast-pacing
           git add -- index.html index-cdn.html BUILD-COMMIT.txt PREVIEW-STATUS.txt
           git commit -m "Build public development preview from integrated source"
-          git push origin HEAD:refs/heads/release/preview-20261203-wb1-focused
+          git push origin HEAD:refs/heads/release/preview-20261203-fast-pacing
           git rev-parse HEAD

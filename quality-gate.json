@@ -211,6 +211,20 @@
         "node",
         "sim/test/e2e/demo-visual.js"
       ]
+    },
+    {
+      "name": "demo-pacing-regression",
+      "command": [
+        "node",
+        "sim/test/regression-demo-pacing.js"
+      ]
+    },
+    {
+      "name": "character-clearance-regression",
+      "command": [
+        "node",
+        "sim/test/regression-character-clearance.js"
+      ]
     }
   ]
 }

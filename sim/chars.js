@@ -16,8 +16,11 @@ function chrMeasure(K){const D={hd:{top:-9,chin:9,front:-9,back:9,hw:0},ch:{y0:9
   if(nm==='Skin')chrDom(n,(i,b)=>{if(b!=='head')return;v.fromBufferAttribute(p,i).applyMatrix4(n.matrixWorld);D.hd.top=Math.max(D.hd.top,v.y);D.hd.chin=Math.min(D.hd.chin,v.y);acc(D.hd,v)});
   if(nm==='Suit')chrDom(n,(i,b)=>{const o=b==='spine_03'?D.ch:b==='pelvis'?D.pv:null;if(!o)return;v.fromBufferAttribute(p,i).applyMatrix4(n.matrixWorld);o.y0=Math.min(o.y0,v.y);o.y1=Math.max(o.y1,v.y);acc(o,v)})});
  K.D=D}
+/* The supplied MakeHuman clips place forearms inside the torso. Correct their authored
+   local upper-arm rotations once, before blending, rather than adding frame-wise gestures. */
+function chrClearanceClip(clip){const c=clip.clone(),q=new THREE.Quaternion(),off=new THREE.Quaternion(),axis=new THREE.Vector3(0,0,1);for(const tr of c.tracks){const m=tr.name.match(/^upperarm_([lr])\.quaternion$/);if(!m)continue;off.setFromAxisAngle(axis,m[1]==='l'?.32:-.32);for(let i=0;i<tr.values.length;i+=4){q.fromArray(tr.values,i).multiply(off).normalize().toArray(tr.values,i)}}return c}
 function chrLoad(){if(typeof ASSET==='undefined'||!ASSET.char_operator||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
- for(const k of['operator','labcoat']){if(!ASSET['char_'+k])continue;try{new THREE.GLTFLoader().parse(chrBytes(ASSET['char_'+k]),'',g=>{try{const K={k,src:g.scene};if(k==='operator')g.animations.forEach(a=>{CHR.clips[a.name.toLowerCase()]=a});
+ for(const k of['operator','labcoat']){if(!ASSET['char_'+k])continue;try{new THREE.GLTFLoader().parse(chrBytes(ASSET['char_'+k]),'',g=>{try{const K={k,src:g.scene,clips:{}};g.animations.forEach(a=>{K.clips[a.name.toLowerCase()]=chrClearanceClip(a)});if(k==='operator')CHR.clips=K.clips;
    const bb=new THREE.Box3().setFromObject(g.scene),h=bb.max.y-bb.min.y;K.scale=h>0?1.77/h:1;K.y0=bb.min.y;chrMeasure(K);if(K.D.hd.top>0){CHR.S[k]=K;if(k==='operator')CHR.ok=true;if(CHR.ok)chrApply(k==='labcoat')}}catch(e){console.warn('chars',e)}},e=>{})}catch(e){}}}
 /* colore per vertice: A ovunque, B dove comanda un osso che rispetta la regola (pantaloni, guanti) */
 function chrTint(mesh,cA,cB,re,div,K){const key=K.k+mesh.material.name+'|'+cA+'|'+cB+'|'+re.source;if(CHR.gc[key])return CHR.gc[key];const g=mesh.geometry.clone(),n=g.attributes.position.count,a=new Float32Array(n*3),A=new THREE.Color(cA),B=new THREE.Color(cB);
@@ -84,7 +87,7 @@ function chrMake(o){const K=(o.coat&&CHR.S.labcoat)||CHR.S.operator,hs=o.h||1,s=
   const a=mk(new THREE.CylinderGeometry(1,1.16,y1-y0,16,1,true,-1.15,2.3),am,0,(y1+y0)/2,zc,ag);a.scale.set(rx,1,rz);
   for(const sd of[-1,1])mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(sd*.085,y1,zc+rz*.93),new THREE.Vector3(sd*.075,cy1+.085,zc+.03),new THREE.Vector3(sd*.03,cy1+.07,zc-rz*.8)]),10,.006,5,false),am,0,0,0,ag)}
  if(o.clip&&B.hand_r){const k=new THREE.Group(),ws=new THREE.Vector3();B.hand_r.getWorldScale(ws);k.scale.setScalar(1/ws.x);B.hand_r.add(k);const c=new THREE.Group();c.position.set(0,.13,.02);c.rotation.set(0,0,0);k.add(c);bx(.215,.31,.008,chm('clipb',()=>sm(0x6b4a2a,{roughness:.7})),0,0,0,c);bx(.19,.27,.003,chm('wh',()=>sm(0xfbfbfa,{roughness:.5})),0,-.008,.006,c);bx(.09,.022,.012,chm('alu',()=>sm(0xc9ced3,{metalness:.9,roughness:.35})),0,.14,.008,c)}
- const mixer=new THREE.AnimationMixer(root),A={};for(const k of['walk','idle'])if(CHR.clips[k]){A[k]=mixer.clipAction(CHR.clips[k]);A[k].play();A[k].setEffectiveWeight(k==='idle'?1:0)}
+ const mixer=new THREE.AnimationMixer(root),A={};for(const k of['walk','idle'])if(K.clips[k]){A[k]=mixer.clipAction(K.clips[k]);A[k].play();A[k].setEffectiveWeight(k==='idle'?1:0)}
  if(A.idle)A.idle.time=Math.random()*2.5;mixer.update(0);
  /* head and neck for the gaze/speech layer (chrHead): rest pose kept to reset bones the clips do not animate, so nothing accumulates */
  const hb=B.head||null,nb=B.neck_01||B.neck||null;return {root,mixer,A,w:0,hd:hb,nk:nb,hq0:hb?hb.quaternion.clone():null,nq0:nb?nb.quaternion.clone():null,hy:0,hp:0,sp:0,ph:Math.random()*6}}

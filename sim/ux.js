@@ -97,7 +97,7 @@ function uxJump(h,sp,use){uxSkip(false);UX.walk=null;$('#fade').classList.add('o
 function uxSkip(on){const b=uxEl('button','uxskip');b.hidden=!on;if(on){b.textContent=acL('Salta il tragitto','Weg überspringen')+' ➜';b.onclick=()=>{const w=UX.walk;if(w)uxJump(w.h,w.sp,w.use)}}}
 function uxWalkTick(dt){const w=UX.walk;if(!w||gmBlocked())return;
  if(KEYS.KeyW||KEYS.KeyA||KEYS.KeyS||KEYS.KeyD||KEYS.ArrowUp||KEYS.ArrowDown||KEYS.ArrowLeft||KEYS.ArrowRight||Math.hypot(W3.joy.x,W3.joy.y)>.25){uxWalkStop();return}
- const V=3.2;let step=V*dt;
+ const V=typeof crewDemoFast==='function'&&crewDemoFast()?5.2:3.2;let step=V*dt;
  while(step>0&&w.i<w.R.length){const p=w.R[w.i],dx=p.x-PL.x,dz=p.z-PL.z,dy=p.y-PL.y,d=Math.hypot(dx,dz,dy);
   if(d<=step){PL.x=p.x;PL.z=p.z;PL.y=p.y;PL.fl=p.fl;step-=d;w.i++;w.best=1e9;w.stall=0}
   else{PL.x+=dx/d*step;PL.z+=dz/d*step;PL.y+=dy/d*step;if(p.st)PL.fl=dy>0?p.fl-1:p.fl;
@@ -153,7 +153,7 @@ function uxPhases(){const ul=$('#phases');if(!ul||ul.querySelector('.ux-more'))r
  /* (rimosso: la conferma prima di annullare valvola/pinza è gestita dalla manipolazione in sim/hands.js) */
  /* ogni quarto di secondo, dopo il calcolo del gioco; ogni fotogramma per freccia, cammino e sguardo */
  const gw0=gmGuideWay;gmGuideWay=function(){gw0();try{uxTick()}catch(e){console.error('ux',e)}};
- const pre0=worldPre;worldPre=function(dt){if(W3.ok&&VIEW==='fp'){try{uxWalkTick(dt);uxTurnTick(dt)}catch(e){console.error('ux walk',e);UX.walk=null}}pre0(dt);if(UX.walk&&cam)cam.position.y+=Math.sin(PL.bob)*.02};
+ const pre0=worldPre;worldPre=function(dt){if(W3.ok&&VIEW==='fp'){try{uxWalkTick(Math.max(dt,Math.min(.25,W3.rdt||dt)));uxTurnTick(dt)}catch(e){console.error('ux walk',e);UX.walk=null}}pre0(dt);if(UX.walk&&cam)cam.position.y+=Math.sin(PL.bob)*.02};
  const post0=worldPost;worldPost=function(dt){post0(dt);try{uxRender()}catch(e){}};
  /* ingresso: subito l'obiettivo e lo sguardo giusto, poi il benvenuto */
  const ga0=gtaAfter;gtaAfter=function(fresh){ga0(fresh);UX.step=null;UX.walk=null;UX.turn=null;UX.q.length=0;UX.hinted={};try{UX.o=uxObjective();UX.face=1;uxFace()}catch(e){}UX.face=1;
@@ -229,7 +229,7 @@ function uxDemoStart(mid){const list=(UXD.steps[mid]||[]).filter(s=>HSI[s[0]]);i
   else if(r.phase==='say'){const q=hsPos(r.h);if(PL.fl===r.h.fl){if(typeof fpLookHint==='function')fpLookHint(n.x,n.z);else{const dx=n.x-PL.x,dz=n.z-PL.z;PL.ry+=uxWrap(Math.atan2(-dx,-dz)-PL.ry)*.12}}if(r.t>7.2)next()}},200);
  next();return true}
 {const cs0=uxTick;uxTick=function(){cs0();if(UXD.run&&guided())wayTo(UXD.run.phase==='say'&&UXD.run.h?UXD.run.h.id:null)}}
-{const ga1=gtaAfter;gtaAfter=function(fresh){ga1(fresh);uxDemoStop();if(fresh&&guided()&&GM.pg&&GM.pg.demo)setTimeout(()=>uxDemoStart(GM.mis.id),2500)}}
+{const ga1=gtaAfter;gtaAfter=function(fresh){ga1(fresh);uxDemoStop();if(fresh&&guided()&&GM.pg&&GM.pg.demo)setTimeout(()=>uxDemoStart(GM.mis.id),typeof crewDemoFast==='function'&&crewDemoFast()?350:2500)}}
 window.UXDBG.UXD=UXD;
 
 /* ================= KENNZEICHNUNG: ENTWICKLUNGSVORSCHAU, BUILD ================= */

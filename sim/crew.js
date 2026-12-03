@@ -27,6 +27,10 @@ const crewIni=id=>{const o=typeof OPS==='object'&&OPS[id];return o?o.initials:id
 const crewFirst=id=>{const o=typeof OPS==='object'&&OPS[id];return o?o.name.split(' ')[0]:id};
 const crewQ=(id,q)=>{const o=typeof OPS==='object'&&OPS[id];return !!o&&o.quals.includes(q)};
 const crewRole=r=>r==='shift-lead'?xL('Capoturno','Schichtleiterin'):r==='qa'?'QA':xL('Operatore','Operator/in');
+/* Accelerate only guided development previews. Normal practice/exams retain process time. */
+function crewDemoFast(){return typeof GM!=='undefined'&&GM.started&&!GM.over&&typeof MODE!=='undefined'&&MODE==='guided'&&GM.demoFast!==false}
+function crewWorkDelta(dt,rdt){return crewDemoFast()?(SIM.paused?0:Math.min(.25,Math.max(0,rdt||0))*3):dt}
+function crewAbsenceSeconds(minutes){return crewDemoFast()?3:minutes*60}
 /* Arbeitszeit je Prüfpunkt (Simulationsminuten; Annahme für das Training) */
 const CREW_MIN={ident:1,clean:1.5,area:1.5,tcal:1.5,psv:2,gnd:1,seal:1.5,h2det:2,ancal:1.5,n2:1,balcal:1.5,pcal:1.5,lccal:1.5};
 /* das eine geplante Versehen (Szenario): Anlage, Prüfpunkt, Weltzustand, der den Mangel erzeugt */
@@ -94,7 +98,7 @@ function crewNpc(o){const id=CREW_LOOK[o.id].npc;return typeof NPC!=='undefined'
 function crewPlace(eq,op){const p=PLACES[eq]||PLACES.sala,off=(CREW_LOOK[op]||{}).off||0;return {x:p.x+off,z:p.z,fl:p.fl}}
 function crewGo(o,to){o.dest={x:to.x,z:to.z,fl:to.fl};o.mv=1;o.arr=0;const n=crewNpc(o);
  if(n&&typeof npcGo==='function'){n.look=false;npcGo(n.id,o.dest,0,()=>{o.arr=1});o.eta=null}
- else o.eta=(Math.abs(to.x-o.x)+Math.abs(to.z-o.z)+Math.abs(to.fl-o.fl)*22)/1.9}
+ else o.eta=(Math.abs(to.x-o.x)+Math.abs(to.z-o.z)+Math.abs(to.fl-o.fl)*22)/1.9;if(crewDemoFast()&&o.eta!=null)o.eta=Math.min(o.eta,3.2)}
 function crewMoveTick(o,rdt){if(!o.mv)return;const n=crewNpc(o);
  if(n&&o.eta==null){o.x=n.x;o.z=n.z;o.fl=n.fl;if(o.arr||!n.path.length){o.mv=0;o.arr=0;o.ja=1}return}
  if(o.eta==null)o.eta=0;o.eta-=rdt;if(o.eta<=0){o.mv=0;o.ja=1;o.x=o.dest.x;o.z=o.dest.z;o.fl=o.dest.fl}}
@@ -192,7 +196,7 @@ function crewBlock(eq,r,by,bad,why){if(typeof eqReopen==='function'){eqReopen(r.
 const crewClock=()=>360+crewNow()-crewS().t0;
 const crewFree=id=>{const o=crewS().ops[id];return !!o&&o.st!=='away'&&o.st!=='pause'};
 function crewAvailCheck(o){for(const a of crewS().av)if(!a.done&&a.op===o.id&&a.on.items&&o.n>=a.on.items){a.done=true;crewAway(o,a)}}
-function crewAway(o,a){const tk=crewTask(o.task);if(tk)crewRelease(tk,o.id);o.task=null;o.cur=null;o.st=a.why==='pause'?'pause':'away';o.until=crewNow()+a.dur;o.why=a.why;
+function crewAway(o,a){const tk=crewTask(o.task);if(tk)crewRelease(tk,o.id);o.task=null;o.cur=null;o.st=a.why==='pause'?'pause':'away';o.until=crewNow()+a.dur;o.fastAway=crewAbsenceSeconds(a.dur);o.why=a.why;
  /* was noch nicht begonnen ist, übernimmt eine andere qualifizierte Person; Begonnenes bleibt (Visum nur für eigene Prüfungen) */
  const moved=[];for(const x of crewTasks())if(x.kind==='prep'&&x.assignee===o.id&&x.state==='open'&&!(eqView(x.eq)||{items:[]}).items.some(i=>i.by===o.id)){
   const to=crewIds().filter(id=>id!==o.id&&id!=='SL1'&&crewFree(id)&&crewCan(id,x)).sort((p,q)=>crewLoad(p)-crewLoad(q))[0];if(to&&crewReassign(x,to)){x.from=o.id;moved.push(x)}}
@@ -232,7 +236,7 @@ function crewRowObjective(s){if(!crewOn()||!s||!s.ver||!s.op1||s.done)return nul
  const o=tk.reservedBy?S.ops[tk.reservedBy]:null;
  if(!o)return {k:'wait',ic:'npc',title:xL('Seconda verifica richiesta','Zweitkontrolle angefragt'),sub:xL('Tutti occupati: la prossima persona libera la prende','Alle beschäftigt: die nächste freie Person übernimmt')};
  const nm=crewName(o.id);if(o.mv){const n=crewNpc(o),d=n&&o.dest?Math.round(Math.hypot(n.x-o.dest.x,n.z-o.dest.z)+Math.abs(n.fl-o.dest.fl)*12):null;return {k:'wait',ic:'npc',title:xL(nm+' viene per la verifica di '+s.id,nm+' kommt zur Zweitkontrolle von '+s.id),sub:(d!=null?d+' m · ':'')+xL('controlla sul posto, poi mette il visto o ti dice cosa non va','prüft vor Ort, dann Visum oder Hinweis, was nicht stimmt')}}
- return {k:'wait',ic:'npc',title:xL(nm+' sta verificando '+s.id,nm+' prüft '+s.id),sub:xL('ancora circa ','noch etwa ')+Math.max(1,Math.ceil(o.left))+' min'}}
+ return {k:'wait',ic:'npc',title:xL(nm+' sta verificando '+s.id,nm+' prüft '+s.id),sub:crewDemoFast()?xL('Verifica in corso · tempo compresso','Prüfung läuft · Zeitraffer'):xL('ancora circa ','noch etwa ')+Math.max(1,Math.ceil(o.left))+' min'}}
 
 /* ---------- Funk: eine Meldung zur Zeit, Anfragen mit «Jetzt» / «Später» ---------- */
 function crewSay(from,it,de,kind,ref,level){const S=crewS();const m={id:'M-'+(++S.n),t:crewNow(),from,it,de,kind:kind||'info',ref:ref||{},st:'new',n:0};S.msgs.push(m);if(S.msgs.length>80)S.msgs.splice(0,S.msgs.length-80);
@@ -264,7 +268,10 @@ function crewMsgTick(){const S=crewS(),now=crewNow();
 function crewTick(dt,rdt){if(!FLD.on)return;if(!FLD.crew){if(typeof GM!=='undefined'&&GM.started)crewStart();else return}
  const S=crewS();if(CREW_RT.bound!==S)crewBind();if(typeof window!=='undefined'&&!CREW_RT.hooked)crewHook();
  for(const id of crewIds())crewMoveTick(S.ops[id],rdt||0);
- if(dt>0){for(const id of crewIds()){const o=S.ops[id];if(o.st==='task')crewTaskTick(o,dt)}
+ const work=crewWorkDelta(dt,rdt);
+ if(work>0){for(const id of crewIds()){const o=S.ops[id];if(o.st==='task')crewTaskTick(o,work)}}
+ if(crewDemoFast()&&rdt>0&&!SIM.paused){for(const id of crewIds()){const o=S.ops[id];if(o.st==='away'||o.st==='pause'){o.fastAway=Math.max(0,(o.fastAway??3)-Math.min(.25,rdt));if(!o.fastAway)o.until=Math.min(o.until,crewNow())}}}
+ if(dt>0||work>0){
   for(const eq in S.score.blockAt)if(crewPlant()&&FLD.tag[eq]==='U'&&FLD.plant.eqs[eq]&&FLD.plant.eqs[eq].com){S.score.blockMin+=crewNow()-S.score.blockAt[eq];delete S.score.blockAt[eq]}
   crewAvailTick();crewSchedule();crewMsgTick()}
  if(rdt>0&&typeof document!=='undefined')try{crewUi(rdt)}catch(e){console.error('crew ui',e)}}
@@ -310,7 +317,8 @@ function crewPose(){if(!crewOn())return;const S=crewS(),T=performance.now()/1000
 function crewLabel(id){const o=crewS().ops[id],tk=o.task?crewTask(o.task):null;
  const what=o.st==='away'?xL('chiamato altrove','weggerufen'):o.st==='pause'?xL('in pausa','in Pause'):!tk?xL('libero','frei'):tk.kind==='prep'?xL('prepara ','bereitet vor: ')+tk.eq:tk.kind==='correct'?xL('corregge ','korrigiert ')+tk.eq:tk.kind==='verify'?xL('seconda verifica ','Zweitkontrolle ')+tk.eq:tk.kind==='verify-row'?xL('seconda verifica ','Zweitkontrolle ')+tk.step:xL('verifica a campione ','Stichprobe ')+tk.eq;
  return crewName(id)+' · '+what}
-function crewUi(rdt){const el=$('#crewr');if(!el)return;const S=crewS(),cur=CREW_RT.ui,busy=typeof GM!=='undefined'&&(GM.over||!GM.started);
+function crewPaceUI(){const bar=$('#clkw');if(!bar)return;let b=$('#demo-pace');if(!b){b=document.createElement('button');b.id='demo-pace';b.type='button';b.onclick=()=>{if(MODE!=='guided')return;GM.demoFast=!crewDemoFast();crewPaceUI()};bar.appendChild(b)}b.hidden=MODE!=='guided'||!GM.started||GM.over;const fast=crewDemoFast();b.textContent=acL(fast?'Demo rapida':'Tempo normale',fast?'Demo schnell':'Normaltempo');b.title=acL('Comprime le attese simulate dei colleghi, non i controlli.','Komprimiert die Wartezeit der Kollegen, nicht die Prüfschritte.');b.setAttribute('aria-pressed',String(fast))}
+function crewUi(rdt){crewPaceUI();const el=$('#crewr');if(!el)return;const S=crewS(),cur=CREW_RT.ui,busy=typeof GM!=='undefined'&&(GM.over||!GM.started);
  crewQueue();
  if(cur){cur.left-=rdt;const m=S.msgs.find(x=>x.id===cur.id);if(!m||cur.left<=0||['done','accepted','later'].includes(m.st)){el.classList.remove('on');CREW_RT.ui=null;if(m&&m.st==='shown')m.st='done';crewQueue(true)}return}
  if(busy)return;const m=S.msgs.find(x=>x.st==='new');if(!m)return;

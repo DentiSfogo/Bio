@@ -61,7 +61,7 @@ function route(a,b){const R=[];const P=(x,z,fl,st)=>R.push({x,z,fl,y:FLY[fl],st}
   else{P(s.sx,s.zb+s.dir*.55,f+1);P(s.sx,s.zb,f+1);P(s.sx,s.za,f,1);P(s.sx,s.za-s.dir*.5,f);if(f!==1){P(f===0?-16:-14.6,-4.1,f)}c={x:f!==1?(f===0?-16:-14.6):s.sx,z:f!==1?-4.1:4.15,fl:f}}}
  flat(c,b);return R}
 const routeLen=R=>{let L=0;for(let i=1;i<R.length;i++)L+=Math.hypot(R[i].x-R[i-1].x,R[i].z-R[i-1].z,R[i].y-R[i-1].y);return L};
-function npcGo(id,to,eta,cb){const n=NPC[id];if(!n)return 0;const R=[{x:n.x,z:n.z,fl:n.fl,y:n.y},...route(n,to)];const L=routeLen(R);n.path=R.slice(1);n.v=eta?Math.max(.6,L/eta):(id==='trainer'?2.05:1.9);n.cb=cb;n.to=to;return L/Math.max(.6,n.v)}
+function npcGo(id,to,eta,cb){const n=NPC[id];if(!n)return 0;const R=[{x:n.x,z:n.z,fl:n.fl,y:n.y},...route(n,to)];const L=routeLen(R);n.path=R.slice(1);n.v=eta?Math.max(.6,L/eta):(id==='trainer'?2.05:1.9);if(typeof crewDemoFast==='function'&&crewDemoFast()&&!eta)n.v=Math.max(n.v,L/3.2);n.cb=cb;n.to=to;return L/Math.max(.6,n.v)}
 function npcTick(dt){for(const id in NPC){const n=NPC[id],m=n.m;if(n.path.length){let step=n.v*dt;while(step>0&&n.path.length){const q=n.path[0],dx=q.x-n.x,dy=q.y-n.y,dz=q.z-n.z,d=Math.hypot(dx,dy,dz);
     if(d<=step){n.x=q.x;n.y=q.y;n.z=q.z;n.fl=q.fl;step-=d;n.path.shift()}else{n.x+=dx/d*step;n.y+=dy/d*step;n.z+=dz/d*step;step=0;if(Math.hypot(dx,dz)>.01){let tr=Math.atan2(dx,dz),dr=tr-n.ry;while(dr>Math.PI)dr-=6.283;while(dr<-Math.PI)dr+=6.283;n.ry+=dr*Math.min(1,dt*8)}if(q.st)n.fl=dy>0?q.fl-1:q.fl}}
    n.ph+=dt*n.v*4.2;const s=Math.sin(n.ph)*.55;m.LL.rotation.x=s;m.LR.rotation.x=-s;m.AR.rotation.x=s*.7;if(!n.clip)m.AL.rotation.x=-s*.7;
@@ -352,7 +352,7 @@ function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;
   if(PL.lift){const L=PL.lift;L.k=Math.min(1,L.k+rdt/Math.max(1.6,Math.abs(L.y1-L.y0)/2.4));const e=L.k<.5?2*L.k*L.k:1-(-2*L.k+2)**2/2;PL.y=L.y0+(L.y1-L.y0)*e;W3.props.cab.position.y=PL.y;if(L.k>=1){PL.fl=L.fl;PL.y=FLY[L.fl];PL.lift=null;PL.z=4.05;PL.x=-14.9;PL.ry=0}}
   if(PL.sg)sightCam();else{if(PL.mv>.2){PL.bob+=rdt*Math.min(PL.mv,3.6)*3.1;const st=Math.floor(PL.bob/Math.PI);if(st!==W3.step){W3.step=st;if(typeof sfx==='function')sfx(PL.fl>0||PL.st!=null?'stepm':'step')}}
    fpHintTick(rdt);const c=fpCamAim(rdt),bob=FPC.calm?0:Math.sin(PL.bob)*.018*Math.min(1,PL.mv/2);cam.rotation.order='YXZ';cam.position.set(PL.x,PL.y+PL.eye+bob,PL.z);cam.rotation.set(c.pt,c.ry,0)}}
- FLD.pos={x:PL.x,z:PL.z,fl:PL.fl};FLD.loc=roomOf(PL);npcTick(dt);worldSync(dt)}
+ FLD.pos={x:PL.x,z:PL.z,fl:PL.fl};FLD.loc=roomOf(PL);npcTick(rdt);worldSync(dt)}
 function worldPost(dt){if(!W3.ok)return;fpcTick();hsTick();wayTick();if(Math.floor(W3.t*8)!==W3.mt){W3.mt=Math.floor(W3.t*8);miniDraw();const l=FLD.loc,nm=l==='prod'?LOCN.prod[PL.fl]:LOCN[l];const el=$('#loc');if(el.dataset.s!==nm+LANG){el.dataset.s=nm+LANG;el.textContent=t(nm)}}}
 /* Audio contract (bio-audio): NPC footsteps 'anim:npcStep' {id,foot,x,y,z,surf} — stride-based contact (~0.65 m per step),
    only within 12 m of the camera, at most one event per NPC per 250 ms; surf 'metal' on upper floors/platforms and stairs. */
