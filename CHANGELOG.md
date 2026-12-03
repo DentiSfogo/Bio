@@ -16,7 +16,8 @@ Training-simulator prototype: generic process, illustrative data, no site SOPs, 
 - Safety: acetic anhydride transfer blocked until the drum is earthed; quarantine-pallet hint only in guided mode.
 - Browser gate before release: see integration-evidence/rc-bdb4599 (run on this tree).
 
-## Release 7e3e6f2 (2026-12-03) — build "7e3e6f2"
+## Release 4d60bee (2026-12-03) — build "4d60bee"
+- Voice: 186 recorded lines; every batch-record step (A1–J6) is introduced by Alex.
 - Known open items: CI browser-p0 valve/clamp/touch checks (sim/hands.js) still red, as on the previous release.
 - Graphics: interaction markers only where relevant (1–2 visible), thermosiphon level glass, nitrogen and seal-pressure dials.
 - Teaching before deciding: every Konform / Nicht konform on the check cards (incl. Betriebsmedien), the plant panel and the status tag first explains what is checked, why, the acceptance criterion with its source (labelled «Simulator-Annahme» or a named public reference; the site SOP governs), how to read the value (gauges) and what to do if it fails. Guided: lesson, line-by-line rating and worked examples before the decision; practice: less help; exam: task only.
@@ -25,7 +26,7 @@ Training-simulator prototype: generic process, illustrative data, no site SOPs, 
 - Visum: the personal code is visible while it is chosen, can be shown or hidden, and «Code vergessen?» resets it (simulated shift-lead reset, audited).
 - Alex is female only: the male synthetic (Piper) voices are no longer in the release.
 - Faster start: index.html 18.8 MB → 14.9 MB (10.8 → 7.6 MB compressed) although 100 voice lines and new 3D props were added. Cast voice clips load when first spoken and are cached afterwards; the 3D data arrives in parts with a real progress bar («Operator Training wird geladen … %»). Measured in Chrome (50 Mbit/s, cold cache): title screen 6.8 s → 6.3 s. For offline use, `node build.js` also writes index-offline.html with everything inside.
-- Voice: 114 recorded lines in total (Alex: why-explanations of the checks and lessons; loudspeaker announcements; radio calls of shift lead, QA and colleagues).
+- Voice: recorded lines (Alex: why-explanations of the checks and lessons; loudspeaker announcements; radio calls of shift lead, QA and colleagues).
 - Tablet: app dock with icons and a header per app; the order check compares production order and batch record side by side, pair by pair; utilities shown as an HMI panel; every criterion names its source.
 - Dock and objective appear as soon as the mission starts (previously only after the first rendered frame).
 - Graphics: route trail only for the next 8 m and hidden while a card is open; Alex gestures while speaking.
