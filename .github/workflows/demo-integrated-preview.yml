@@ -1,7 +1,7 @@
 name: BIO integrated demo build
 on:
   push:
-    branches: [fix/demo-integrated-ux-20261203, fix/wb1-focused-interactions-20261203, fix/demo-fast-pacing-20261203]
+    branches: [fix/demo-integrated-ux-20261203, fix/wb1-focused-interactions-20261203, fix/demo-fast-pacing-20261203, fix/stable-console-ux-20261204]
   workflow_dispatch:
 permissions:
   contents: read

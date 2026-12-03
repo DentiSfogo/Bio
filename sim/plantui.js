@@ -4,7 +4,7 @@
    mit «prüfen» (Evidenz der Welt, Urteil konform / nicht konform), Visum «durchgeführt», Zweitkontrolle (erfasst vs. beobachtet,
    je Punkt «angesehen», Bestätigen / Ablehnen mit Begründung, Visum) und die Inbetriebnahme (frei oder gesperrt mit Grund).
    Geprüft und visiert wird nur vor Ort; vom Tablet aus ist das Panel eine Übersicht. Visum = simulierte Signatur. */
-const PUI={id:null,from:'world',sel:null,disc:{},note:'',evn:-1,sig:'',drawing:false,feedback:null};
+const PUI={id:null,from:'world',sel:null,disc:{},note:'',evn:-1,sig:'',drawing:false,busy:false,feedback:null};
 function puReset(){if(PUI.drawing)return;PUI.id=null;PUI.sel=null;PUI.disc={};PUI.note='';PUI.feedback=null;PUI.sig=''}
 const PUST={unknown:['APERTO','OFFEN'],'in-check':['IN CONTROLLO','IN PRÜFUNG'],checked:['ATTENDE LA SECONDA VERIFICA','WARTET AUF ZWEITKONTROLLE'],verified:['VERIFICATO','GEPRÜFT'],
  rejected:['RESPINTO · BLOCCATO','ABGELEHNT · GESPERRT'],blocked:['BLOCCATO','GESPERRT'],ready:['PRONTO','BEREIT'],'in-use':['IN USO','IN GEBRAUCH'],'to-clean':['DA PULIRE','ZU REINIGEN']};
@@ -21,6 +21,10 @@ function puWaitState(id,n,r,v){if(n.act!=='wait'||!r||!['v2','v2-other'].include
  const who=tk&&(tk.reservedBy||tk.assignee)||n.who,o=who&&typeof crewS==='function'&&crewS()?.ops[who];
  const count=who?Object.keys((v.inspected||{})[who]||{}).length:0,total=Object.keys(r.values||{}).length;
  return {who:who?opInfo(who).name:xL('Collega qualificato','Qualifizierte Person'),stage:!o||!tk?.reservedBy?'queue':o.mv?'travel':'inspect',count,total,fast:typeof crewDemoFast==='function'&&crewDemoFast()}}
+function puEvidence(facts){return '<div class="pu-evidence">'+facts.map(f=>`<div><small>${esc(f[0])}</small><strong>${esc(f[1])}</strong></div>`).join('')+'</div>'}
+function puPhases(v,act){const r=v.record,verified=!!(v.verification&&v.verification.result==='confirmed'&&r&&r.status==='verified'),done=v.status==='in-use',n=v.items.filter(i=>i.st==='ok').length;
+ const stages=[[xL('Controlli','Prüfpunkte'),n===v.items.length],[xL('Visto','Visum'),!!r],[xL('Seconda verifica','Zweitkontrolle'),verified||(!v.v2&&!!r)],[xL('In uso','In Gebrauch'),done]];
+ const active=stages.findIndex(s=>!s[1]);return '<div class="pu-phase-rail">'+stages.map((s,i)=>`<div class="${s[1]?'done':i===active?'active':''}"><i>${s[1]?'✓':i+1}</i><span>${s[0]}</span></div>`).join('')+'</div>'}
 function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI.from||'world';if(PUI.id!==id){PUI.id=id;PUI.sel=null;PUI.disc={};PUI.note='';PUI.feedback=null}
  const v=eqView(id),me=plantMe(),n=plantNext(id,me)||{},here=puNear(id),exam=MODE==='exam',sc=$('#card .cbd')?$('#card .cbd').scrollTop:0;
  const ok=v.items.filter(i=>i.st==='ok').length,act=n.act,can=here&&!gmBlockedExceptCard();
@@ -28,6 +32,7 @@ function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI
  const selected=v.items.find(i=>i.key===PUI.sel),active=!!selected;
  const nextText=active?xL('Leggi i dati, poi valuta il punto.','Lies die beobachteten Werte und beurteile den Prüfpunkt.'):act==='prep'||act==='correct'?xL('Seleziona un punto aperto.','Wähle einen offenen Prüfpunkt.'):act==='sign'?xL('Controlli conclusi: firma l’esecuzione.','Prüfungen abgeschlossen: Durchführung visieren.'):act==='verify'?xL('Confronta registrazione e osservazione.','Aufzeichnung mit der Beobachtung vergleichen.'):act==='commission'?xL('Tutti i requisiti soddisfatti.','Alle Voraussetzungen erfüllt: Inbetriebnahme.'):act==='blocked'?xL('Non usare l’apparecchio. Segui la deviazione.','Anlage nicht benutzen. Abweichung bearbeiten.'):act==='impact'?xL('Valuta l’impatto con QA.','Auswirkungen mit QA bewerten.'):act==='done'?xL('Apparecchio in uso.','Anlage in Gebrauch.'):xL('Attendi il controllo del collega.','Auf die Prüfung des Kollegen warten.');
  let b=`<div class="pu-hd" data-pu-eq="${esc(id)}" data-pu-key="${esc(PUI.sel||'')}"><span class="pu-badge s-${v.status}">${puSt(v.status)}</span><span class="pu-why"><b>${xL('Per PO-4471','Für PO-4471')}:</b> ${esc(v.why[0])}</span><span class="pu-fl">${esc(t(FLOORN[v.eq.fl]))}</span></div>`;
+ b+=puPhases(v,act);
  b+=`<div class="pu-prog"><i style="width:${Math.round(ok/v.items.length*100)}%"></i></div><p class="qs">${ok} / ${v.items.length} ${xL('punti conformi','Prüfpunkte konform')} · ${v.v2?xL('quattro occhi: serve il visto di un’altra persona','Vier-Augen: Visum einer anderen Person nötig'):''}</p>`;
  b+=`<section class="pu-next" aria-label="${xL('Prossimo passo','Nächster Schritt')}"><div><small>${xL('PROSSIMO PASSO','NÄCHSTER SCHRITT')}</small><strong>${nextText}</strong></div>${active?`<button type="button" class="b" id="pu-back">${xL('← Elenco','← Übersicht')}</button>`:''}</section>`;
  if(PUI.feedback&&PUI.feedback.msg)b+=`<div class="note ${PUI.feedback.ok?'g':'w'} pu-feedback" role="status">${esc(PUI.feedback.msg)}</div>`;
@@ -50,7 +55,7 @@ function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI
  if(act!=='verify'){b+=`<div class="qh pu-check-title">${active?xL('Controllo','Prüfpunkt')+' '+(v.items.indexOf(selected)+1)+' / '+v.items.length:xL('Punti di controllo','Prüfpunkte')}</div><ul class="pu-items ${active?'pu-focused':''}">`+(active?[selected]:v.items).map(i=>{const sel=PUI.sel===i.key&&i.st==='open',mineOpen=i.st==='open'&&['prep','correct','sign'].includes(act);
    return `<li class="st-${i.st} ${sel?'sel':''}"><div class="pu-row"><i></i><span class="pu-nm"><small class="pu-index">${String(v.items.indexOf(i)+1).padStart(2,'0')} · ${i.st==='ok'?xL('Registrato','Erfasst'):i.st==='ko'?xL('Bloccato','Gesperrt'):xL('Aperto','Offen')}</small>${esc(i.name)}${i.cal?` <small class="pu-cal">${xL('stato di taratura, non taratura','Status prüfen, nicht kalibrieren')}</small>`:''}${i.st==='open'&&i.why?`<small class="pu-re">${xL('da ricontrollare','neu zu prüfen')}: ${esc(i.why)}</small>`:''}</span>
     <span class="pu-by">${i.st==='open'?'':(i.st==='ok'?'✓ ':'✗ ')+esc(opInfo(i.by).initials)+' · '+puT(i.t)}</span>${mineOpen&&!sel?`<button class="b" data-pk="${i.key}" ${can?'':'disabled'}>${xL('Controlla','Prüfen')}</button>`:''}</div>
-    ${sel?`<div class="pu-ev"><div class="pu-section">${xL('Dati osservati','Beobachtete Werte')}</div>${puFacts(i.facts)}<div class="pu-decision"><div class="pu-section">${xL('Decisione sull’apparecchio','Anlage beurteilen')}</div><div class="pu-act"><button type="button" class="b ko" id="pu-ko" ${can?'':'disabled'}>${xL('Registra non conforme','Nicht konform erfassen')}</button><button type="button" class="b ok" id="pu-ok" ${can?'':'disabled'}>${xL('Registra conforme','Konform erfassen')}</button></div></div></div>`:''}</li>`}).join('')+'</ul>'}
+    ${sel?`<div class="pu-ev"><div class="pu-section">${xL('Dati osservati','Beobachtete Werte')}</div>${puEvidence(i.facts)}<div class="pu-decision"><div class="pu-section">${xL('Decisione sull’apparecchio','Anlage beurteilen')}</div><div class="pu-act"><button type="button" class="b ko" id="pu-ko" ${can?'':'disabled'}>${xL('Registra non conforme','Nicht konform erfassen')}</button><button type="button" class="b ok" id="pu-ok" ${can?'':'disabled'}>${xL('Registra conforme','Konform erfassen')}</button></div></div></div>`:''}</li>`}).join('')+'</ul>'}
  if(act==='impact')b+=`<div class="note w"><b>${esc(n.why||'')}</b><br>${xL('Lo strumento era fuori taratura: cosa si fa oltre alla nuova taratura?','Das Instrument war ausserhalb der Kalibrierung: was ist ausser der neuen Kalibrierung zu tun?')}</div><div class="opts">${[1,0,2].map(i=>`<button class="opt" data-im="${i}" ${can?'':'disabled'}><u></u><span>${esc(xL(...PL_IMPACT[i]))}</span></button>`).join('')}</div>`;
  if(act==='sign')b+=`<div class="pu-act"><button class="b big acc" id="pu-sign" ${can?'':'disabled'}>${xL('Visto (simulato): eseguito','Visum (simuliert): durchgeführt')}</button></div>`;
  /* --- Inbetriebnahme --- */
@@ -60,7 +65,7 @@ function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI
  const lb=(FLD.logb[id]||[]).slice(-3);if(!active&&lb.length)b+=`<details class="pu-log"><summary>${xL('Logbook dell’apparecchio','Logbuch der Anlage')}</summary><table class="facts">${lb.map(l=>`<tr><td>${typeof dts==='function'?dts(l.t):''}</td><td>${esc(t(l.txt))} · ${esc(l.by)}</td></tr>`).join('')}</table></details>`;
  if(!active)b+=`<p class="qs pu-sim">${xL('Visto = firma simulata (sigla e ora), non una firma elettronica qualificata.','Visum = simulierte Signatur (Kürzel und Zeit), keine qualifizierte elektronische Unterschrift.')}</p>`;
  /* card() runs the previous onClose even on a redraw. Do not clear this panel's live state. */
- PUI.drawing=true;try{card({title:id+' · '+t(v.eq.name),sub:xL('Pannello dell’apparecchio','Anlagen-Panel')+(PUI.from==='tab'?' · Tablet':''),wide:true,body:b,btns:[...(!here&&MODE!=='exam'&&act!=='done'?[{l:xL('Mostrami la strada','Zeig mir den Weg'),fn:()=>{wayTo('tag:'+id)}}]:[]),{l:xL('Chiudi','Schliessen'),c:'big'}],onClose:puReset,after:()=>puBind(id)});}finally{PUI.drawing=false}
+ PUI.drawing=true;try{card({refreshKey:'plant:'+id,title:id+' · '+t(v.eq.name),sub:xL('Pannello dell’apparecchio','Anlagen-Panel')+(PUI.from==='tab'?' · Tablet':''),wide:true,body:b,btns:[...(!here&&MODE!=='exam'&&act!=='done'?[{l:xL('Mostrami la strada','Zeig mir den Weg'),fn:()=>{wayTo('tag:'+id)}}]:[]),{l:xL('Chiudi','Schliessen'),c:'big'}],onClose:puReset,after:()=>puBind(id)});}finally{PUI.drawing=false}
  const bd=$('#card .cbd');if(bd)bd.scrollTop=sc;$('#card .cbox').classList.add('pu');PUI.evn=(FLD.plant&&FLD.plant.evn)||0;PUI.sig=puSig(id);return true}
 const gmBlockedExceptCard=()=>!$('#dlg').hidden||!$('#modal').hidden||!$('#brdoc').hidden;
 const puSig=id=>{const v=eqView(id);return v?[v.status,v.items.map(i=>i.st+i.by).join(),v.record&&v.record.status,JSON.stringify(v.inspected),puNear(id),gmBlockedExceptCard(),plantNext(id)?.act,JSON.stringify(puWaitState(id,plantNext(id)||{},v.record,v)),MODE,LANG].join('|'):''};
@@ -68,7 +73,7 @@ function puMsg(r){if(!r)return;if(r.msg)toast(r.msg);if(r.ok&&typeof gmSave==='f
 /* Use the identity and item key of the rendered card, not a global selection that another
    close/redraw callback may have cleared. Never act on a stale or covered card. */
 function puDecision(id,me,value,key){
- if(!puOwn(id))return;
+ if(PUI.busy||!puOwn(id))return;PUI.busy=true;try{
  const marker=$('#card [data-pu-eq]'),rendered=marker.dataset.puKey||'';
  key=key||rendered;if(!key||key!==rendered)return;
  const v=eqView(id),n=plantNext(id,me),it=v&&v.items.find(i=>i.key===key&&i.st==='open');
@@ -84,6 +89,7 @@ function puDecision(id,me,value,key){
   if(value==='ok'&&MODE==='guided'){const a=plantNext(id,me),next=eqView(id).items.find(i=>i.st==='open');if(a&&['prep','correct'].includes(a.act)&&next)PUI.sel=next.key}}
  if(typeof gmSave==='function')gmSave();if(typeof sfx==='function')sfx(r.ok?'click':'fail');
  plantPanel(id);const bd=$('#card .cbd');if(bd)bd.scrollTop=0;
+ }finally{PUI.busy=false}
 }
 function puBind(id){const me=plantMe(),key=PUI.sel,re=()=>plantPanel(id);
  $$('#card [data-pk]').forEach(b=>b.onclick=()=>{if(!puOwn(id)||b.disabled)return;PUI.id=id;PUI.sel=b.dataset.pk;PUI.feedback=null;re()});
@@ -102,21 +108,18 @@ function puBind(id){const me=plantMe(),key=PUI.sel,re=()=>plantPanel(id);
  if($('#pu-conf'))$('#pu-conf').onclick=()=>vr('confirmed');if($('#pu-rej'))$('#pu-rej').onclick=()=>vr('rejected')}
 /* offenes Panel folgt der Welt (Kollege bestätigt, Punkt läuft ab, man geht weg) */
 /* Never replace the pressed button between pointerdown and click. */
-let puPointer=null,puRelease=0;
-if(typeof document!=='undefined'&&document.addEventListener){document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#card .cbox.pu')){clearTimeout(puRelease);puPointer=e.pointerId}},true);document.addEventListener('pointerup',e=>{if(puPointer===e.pointerId)puRelease=setTimeout(()=>{puPointer=null},80)},true);document.addEventListener('pointercancel',()=>{puPointer=null},true);window.addEventListener('blur',()=>{puPointer=null})}
-function puTick(){if(PUI.drawing)return;const marker=$('#card [data-pu-eq]');if($('#card').hidden||!marker){puReset();return}if(puPointer!==null||document.activeElement&&document.activeElement.id==='pu-note')return;const id=marker.dataset.puEq;if(!plOn()||!EQ[id])return;if(PUI.id!==id){PUI.id=id;PUI.sel=marker.dataset.puKey||null;PUI.sig=''}const s=puSig(id);if(s!==PUI.sig)plantPanel(id)}
+let puPointer=null,puRelease=0,puWatch=0;
+if(typeof document!=='undefined'&&document.addEventListener){document.addEventListener('pointerdown',e=>{if(e.target.closest&&e.target.closest('#card .cbox.pu')){clearTimeout(puRelease);clearTimeout(puWatch);puPointer=e.pointerId;puWatch=setTimeout(()=>{puPointer=null},5000)}},true);document.addEventListener('pointerup',e=>{if(puPointer===e.pointerId){clearTimeout(puWatch);puRelease=setTimeout(()=>{puPointer=null},80)}},true);document.addEventListener('pointercancel',()=>{puPointer=null},true);window.addEventListener('blur',()=>{puPointer=null})}
+function puTick(){if(PUI.drawing||PUI.busy)return;const marker=$('#card [data-pu-eq]');if($('#card').hidden||!marker){puReset();return}if(puPointer!==null||document.activeElement&&document.activeElement.id==='pu-note')return;const id=marker.dataset.puEq;if(!plOn()||!EQ[id])return;if(PUI.id!==id){PUI.id=id;PUI.sel=marker.dataset.puKey||null;PUI.sig=''}const s=puSig(id);if(s!==PUI.sig)plantPanel(id)}
 
 /* ---------- Tablet: Reiter «Anlagen» (Ausrüstungsliste) ---------- */
-function puList(){const el=$('#tt-eqp');if(!el)return;if(!plOn()){el.innerHTML='';return}const me=plantMe();
- el.innerHTML=`<div class="pu-list"><h3>${xL('Elenco dell’attrezzatura · PO-4471','Ausrüstungsliste · PO-4471')}</h3><p class="qs">${xL('Un apparecchio alla volta: tutti i controlli in una visita, visto, seconda verifica, messa in uso.','Eine Anlage nach der anderen: alle Prüfpunkte in einem Besuch, Visum, Zweitkontrolle, Inbetriebnahme.')}</p><table class="pu-eql"><thead><tr><th>${xL('Apparecchio','Anlage')}</th><th>${xL('Eseguito','Durchgeführt')}</th><th>${xL('Verificato','Geprüft')}</th><th>${xL('Stato','Status')}</th></tr></thead><tbody>`+
-  plantRow().map(r=>`<tr data-eqp="${r.id}"><td><b>${r.id}</b> <small>${esc(t(FLOORN[r.fl]))}</small></td><td>${r.done?esc(opInfo(r.done.by).initials)+' · '+puT(r.done.t):'–'}</td><td>${r.ver?(r.ver.res==='rejected'?'✗ ':'')+esc(opInfo(r.ver.by).initials)+' · '+puT(r.ver.t):'–'}</td><td><span class="pu-badge s-${r.status}">${puSt(r.status)}</span></td></tr>`).join('')+'</tbody></table></div>';
- $$('#tt-eqp [data-eqp]').forEach(tr=>tr.onclick=()=>plantPanel(tr.dataset.eqp,'tab'))}
-
-/* ---------- Batch Record Zeile A2: Durchgeführt / Geprüft je Anlage ---------- */
+function puEquipmentHTML(rows){return '<div class="pu-equip-grid">'+rows.map(r=>{const v=eqView(r.id),total=v?.items?.length||0,count=v?.items?.filter(i=>i.st==='ok').length||0;return `<button type="button" class="pu-equip-card" data-eqp="${esc(r.id)}"><span class="pu-equip-top"><b>${esc(r.id)}</b><span class="pu-badge s-${r.status}">${puSt(r.status)}</span></span><small>${esc(t(FLOORN[r.fl]))} · ${count}/${total} ${xL('punti','Prüfpunkte')}</small><span class="pu-equip-track"><i style="width:${total?100*count/total:0}%"></i></span><span class="pu-equip-sign"><span>${xL('Eseguito','Durchgeführt')}: ${r.done?esc(opInfo(r.done.by).initials)+' '+puT(r.done.t):'–'}</span><span>${xL('Verificato','Geprüft')}: ${r.ver?(r.ver.res==='rejected'?'✗ ':'')+esc(opInfo(r.ver.by).initials)+' '+puT(r.ver.t):'–'}</span></span></button>`}).join('')+'</div>'}
+function puEquipmentUpdate(el,html){if(el.dataset.h===html)return;el.dataset.h=html;el.innerHTML=html;el.querySelectorAll('[data-eqp]').forEach(b=>b.onclick=()=>plantPanel(b.dataset.eqp,'tab'))}
+function puList(){const el=$('#tt-eqp');if(!el)return;if(!plOn()){el.innerHTML='';delete el.dataset.h;return}const rows=plantRow();puEquipmentUpdate(el,`<div class="pu-list"><h3>${xL('Elenco dell’attrezzatura','Ausrüstungsliste')} · PO-4471</h3><p class="qs">${rows.filter(r=>r.status==='in-use').length} / ${rows.length} ${xL('in uso','in Gebrauch')}</p>${puEquipmentHTML(rows)}</div>`)}
+/* Batch Record: same live equipment tiles, no squeezed four-column table. */
 function puRow(){const s=ST[SIM.stepI],box=$('#step');if(!s||s.id!=='A2'||!box||!plOn())return;let tb=$('#pu-a2');
- const html=`<thead><tr><th>${xL('Apparecchio','Anlage')}</th><th>${xL('Eseguito (visto)','Durchgeführt (Visum)')}</th><th>${xL('Verificato (visto)','Geprüft (Visum)')}</th><th>${xL('Stato','Status')}</th></tr></thead><tbody>`+plantRow().map(r=>`<tr data-eqp="${r.id}"><td><b>${r.id}</b></td><td>${r.done?esc(opInfo(r.done.by).initials)+' '+puT(r.done.t):''}</td><td>${r.ver?(r.ver.res==='rejected'?'✗ ':'')+esc(opInfo(r.ver.by).initials)+' '+puT(r.ver.t):''}</td><td><span class="pu-badge s-${r.status}">${puSt(r.status)}</span></td></tr>`).join('')+'</tbody>';
- if(!tb){const ul=box.querySelector('ul.req');tb=document.createElement('table');tb.id='pu-a2';tb.className='pu-eql';if(ul)ul.replaceWith(tb);else{const p=box.querySelector('.par');(p||box.firstChild).after(tb)}}
- if(tb.dataset.h!==html){tb.dataset.h=html;tb.innerHTML=html;tb.querySelectorAll('[data-eqp]').forEach(tr=>tr.onclick=()=>plantPanel(tr.dataset.eqp,'tab'))}}
+ if(!tb){const ul=box.querySelector('ul.req');tb=document.createElement('div');tb.id='pu-a2';if(ul)ul.replaceWith(tb);else{const p=box.querySelector('.par');(p||box.firstChild).after(tb)}}
+ puEquipmentUpdate(tb,puEquipmentHTML(plantRow()))}
 
 /* ---------- Anschlüsse an das Spiel ---------- */
 {/* Statusschild, Kalibrierplakette und Sicherheitseinrichtungen einer Anlage öffnen ihr Panel (am Ende des Lotto: altes Schild für «ZU REINIGEN») */

@@ -82,18 +82,19 @@ function tqRender(id){const I=INSP[id];if(!I||MODE==='exam'||FLD.judged[id])retu
    <div class="tq-ch" role="group" aria-label="${esc(t(f[0]))}"><button class="b tq-y" data-tq="1">${acL('Va bene','Passt')}</button><button class="b tq-n" data-tq="0">${acL('Non va','Passt nicht')}</button></div><p class="tq-fb" aria-live="polite"></p></li>`}).join('');
  const lesson=X?`<div class="tq-les"><div><small>${acL('Cosa controllo','Was prüfe ich?')}</small><p>${esc(X.what)}</p></div><div><small>${acL('Dove','Wo ist der Nachweis?')}</small><p>${esc(X.where)}</p></div>
    ${guided?`<div><small>${acL('Perché','Warum?')}</small><p>${esc(X.why)}</p></div>`:''}<div class="tq-rule"><small>${acL('Criterio','Kriterium')}</small><p>${esc(X.rule)}</p><em>${acL('Fonte: specifica del simulatore (valori sulla scheda). Non è una SOP di sito.','Quelle: Simulator-Vorgabe (Werte auf der Karte). Keine Standort-SOP.')}</em></div></div>`:'';
- tbl.outerHTML=`${lesson}<ol class="tq-rows">${rows}</ol>
+ tbl.outerHTML=`<div class="tq-live"><div><b>${acL('Valori osservati','Beobachtete Werte')}</b><span id="tq-progress-label">0 / ${F.length}</span></div><div class="tq-track"><i id="tq-progress-bar" style="width:0%"></i></div></div>${lesson?`<details class="tq-context"${guided?' open':''}><summary>${acL('Criteri e contesto','Prüfkriterien und Kontext')}</summary>${lesson}</details>`:''}<ol class="tq-rows">${rows}</ol>
   <p class="tq-step">${guided?acL('1 Valuta ogni riga · 2 Decidi per l’insieme','1 Jede Zeile beurteilen · 2 Gesamtentscheid treffen'):acL('Valuta ogni riga, poi decidi.','Jede Zeile beurteilen, dann entscheiden.')}</p>
   <details class="tq-nc"${guided?' open':''}><summary>${acL('Se qualcosa non va','Wenn etwas nicht passt')}</summary><p>${acL('Non usare e non riparare da solo. Scegli «Non conforme»: si apre la deviazione. Avvisa via radio (T) chi è indicato.','Nicht verwenden und nicht selbst beheben. «Nicht konform» wählen: die Abweichung wird eröffnet. Über Funk (T) die angegebene Stelle informieren.')}</p></details>
   ${guided&&X&&typeof uxSay==='function'?`<button class="b tq-alex">${acL('Alex spiega','Alex erklärt')}</button>`:''}`;
  const fin=[...box.querySelectorAll('.cft button[data-cb]')];fin.forEach(b=>{b.disabled=true;b.title=acL('Prima valuta ogni riga','Zuerst jede Zeile beurteilen')});
  const st={ans:{},right:0};
+ const showProgress=()=>{const n=Object.keys(st.ans).length;box.querySelector('#tq-progress-label').textContent=n+' / '+F.length;box.querySelector('#tq-progress-bar').style.width=(F.length?100*n/F.length:0)+'%'};
  box.querySelectorAll('.tq-r').forEach(li=>{const i=+li.dataset.i,truth=!F[i][2];li.querySelectorAll('.tq-ch button').forEach(b=>b.onclick=()=>{const v=b.dataset.tq==='1';st.ans[i]=v;
    li.querySelectorAll('.tq-ch button').forEach(x=>x.classList.toggle('on',x===b));li.classList.remove('tq-good','tq-bad');
    const fb=li.querySelector('.tq-fb');if(guided){const ok=v===truth;li.classList.add(ok?'tq-good':'tq-bad');
     const p=tqParse(F[i][1]);fb.textContent=ok?acL('Giusto.','Richtig.')+(p?' '+p.vs+(p.kind==='min'?(truth?' ≥ ':' < '):(truth?' ≤ ':' > '))+p.ls:''):acL('Guarda di nuovo: ','Schau nochmals: ')+(p?p.vs+' '+acL('è','ist')+' '+(p.v>=p.lim?acL('maggiore o uguale a','grösser oder gleich'):acL('minore di','kleiner als'))+' '+p.ls+' ('+p.kind+').':acL('confronta con il criterio qui sopra.','mit dem Kriterium oben vergleichen.'))}
    else fb.textContent='';
-   if(Object.keys(st.ans).length===F.length)fin.forEach(x=>{x.disabled=false;x.title=''})})});
+   showProgress();if(Object.keys(st.ans).length===F.length)fin.forEach(x=>{x.disabled=false;x.title=''})})});
  /* after the decision: record line-level evidence and, in practice, reveal the line feedback */
  fin.forEach(b=>b.addEventListener('click',()=>{let r=0;F.forEach((f,i)=>{if(st.ans[i]===!f[2])r++});TQ.log[id]={right:r,n:F.length,mode:MODE,t:SIM.t};FLD.tq=TQ.log},true));
  const al=box.querySelector('.tq-alex');if(al)al.onclick=()=>{uxSay(X.why,X.why,{ms:7000})}}

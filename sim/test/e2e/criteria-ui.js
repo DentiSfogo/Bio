@@ -15,7 +15,9 @@ const {open}=require('./harness');
   await wait(()=>js('puNear("WB1")'),'WB1 fixture location',20000);
   await js('PLANTDBG.plantPanel("WB1","world");true');
   await wait(()=>js('!!document.querySelector("#card .pu [data-pk]:not(:disabled)")'),'WB1 open checks',30000);
+  await js('window.__wbShell=document.querySelector("#card .cbox");window.__wbClose=document.querySelector("#cx");true');
   await visible('#card .pu [data-pk]:not(:disabled)');
+  assert.equal(await js('window.__wbShell===document.querySelector("#card .cbox")&&window.__wbClose===document.querySelector("#cx")'),true,'selection preserves card and close target');
   await wait(()=>js('!!document.querySelector('+JSON.stringify('[data-crx="ident|0|1"]')+')'),'identity examples',20000);
   const blocked=()=>js('document.querySelector("#pu-ok").disabled&&document.querySelector("#pu-ko").disabled');
   assert.equal(await blocked(),true,'real decisions natively disabled');
@@ -51,16 +53,34 @@ const {open}=require('./harness');
   await visible('#pu-ok');
   await wait(()=>js('PLANTDBG.eqView("WB1").items.filter(i=>i.st==="ok").length==='+ (initial+2)),'second actual check',20000);
   assert.equal(await js('document.querySelector("#card").hidden'),false);
+  assert.equal(await js('window.__wbShell===document.querySelector("#card .cbox")&&window.__wbClose===document.querySelector("#cx")'),true,'all refreshes keep stable shell');
   await shot('wb1-two-checks');
   await visible('#pu-back');
   await wait(()=>js('!!document.querySelector("#card .pu [data-pk]:not(:disabled)")'),'overview after two checks',20000);
   await shot('wb1-overview');
   await visible('#card #cx');
-  assert.equal(await js('document.querySelector("#card").hidden'),true,'close control works');
+  await wait(()=>js('document.querySelector("#card").hidden'),'close control works',5000);
   await js('PLANTDBG.plantPanel("WB1","world");true');
   assert.equal(await js('PLANTDBG.eqView("WB1").items.filter(i=>i.st==="ok").length'),initial+2,'reopen preserves recorded checks');
+  /* Continue through all remaining checks in the same panel, no closing between checks. */
+  await visible('#card .pu [data-pk]:not(:disabled)');
+  while(await js('!!document.querySelector("#pu-ok")')){
+   const kind=await js('CRDBG.crKind(PLANTDBG.eqView("WB1").items.find(i=>i.key===PLANTDBG.PUI.sel).k)');
+   const examples=await js('CRDBG.CR['+JSON.stringify(kind)+'].ex.map(e=>Number(!!e[2]))');
+   for(let i=0;i<examples.length;i++){const s='[data-crx="'+kind+'|'+i+'|'+examples[i]+'"]';if(await js('!!document.querySelector('+JSON.stringify(s)+')'))await visible(s)}
+   await visible('#pu-ok');
+   assert.equal(await js('document.querySelector("#card").hidden'),false);
+  }
+  assert.equal(await js('PLANTDBG.eqView("WB1").items.filter(i=>i.st==="ok").length'),4,'all four checks completed');
+  await shot('wb1-all-checks');
+  await visible('#pu-sign');
+  await wait(()=>js('PLANTDBG.eqView("WB1").canCommission'),'independent second verification',90000);
+  assert.equal(await js('document.querySelector("#card").hidden'),false,'commission becomes available without reopening');
+  assert.equal(await js('PLANTDBG.eqView("WB1").record.by!==PLANTDBG.eqView("WB1").verification.by'),true,'distinct verifier');
+  await visible('#pu-com');await wait(()=>js('PLANTDBG.eqView("WB1").status==="in-use"'),'commissioned',20000);
+  await shot('wb1-in-use');
   assert.deepEqual(h.errors,[],'no uncaught browser exceptions');
-  console.log('PASS WB1 wrong example -> retry -> two successive actual checks without reopening');
+  console.log('PASS WB1 wrong answer, four checks, independent verification and commission without reopening');
  }catch(e){error=e;console.error(e);try{await shot('wb1-regression-failure')}catch(_){}}
  finally{await h.close()}if(error)process.exitCode=1;
 })().catch(e=>{console.error(e);process.exitCode=1});

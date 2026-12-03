@@ -138,7 +138,7 @@ function cartStairsHint(){return xL('Con il carrello non si usano le scale: pren
 {const ge0=gmEsc;gmEsc=function(){const was=ixOverlayN();ge0();if(was===0&&GM.started&&!GM.over&&IX.stack[0].st==='pushing'&&ixOverlayN()===0)ixRelease('esc')}}
 /* le schede chiuse con Esc o dal tasto ora eseguono sempre il loro onClose (prima una scheda di pesata chiusa con Esc lasciava correre il dosaggio) */
 {let pend=null;const c0=card,cc0=closeCard;const run=()=>{const f=pend;pend=null;if(typeof f==='function')try{f()}catch(e){}};
- card=function(o){run();pend=o&&o.onClose||null;return c0(o)};closeCard=function(){cc0();run()}}
+ card=function(o){if(typeof cardSame!=='function'||!cardSame(o))run();pend=o&&o.onClose||null;return c0(o)};closeCard=function(){cc0();run()}}
 /* testi e simboli del carrello nel resto dell'interfaccia */
 {const gv0=gmVerb;gmVerb=function(id){if(id==='cart')return cartHeld()?xL('Lascia il carrello','Wagen abstellen'):xL('Prendi il carrello','Wagen greifen');if(id==='cartcall')return xL('Richiama il carrello','Wagen zurückholen');return gv0(id)}}
 ICON.cart=IXICON.cart;
