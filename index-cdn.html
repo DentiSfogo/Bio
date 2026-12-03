@@ -2651,11 +2651,11 @@ function guideOf(s){let L=(GD[s.id]||[]).slice();
  L.push(Q('Quando tutti i pallini sono verdi premi “Firma operatore”','Wenn alle Punkte grün sind, „Visum Operator“ drücken',()=>!!s.op1||s.done,'sgO'));
  if(s.ver)L.push(Q('La seconda persona controlla e firma con “Verifica 2ª persona”','Die zweite Person kontrolliert und visiert mit „Kontrolle 2. Person“',()=>s.done,'sgV'));
  return L}
-/* Un passo fatto resta fatto, tranne i prerequisiti di sicurezza reversibili (DPI, pinza di terra, posizione di una
-   valvola manuale): finché sulla riga resta un lavoro sul campo ancora da fare, se li togli la guida torna lì.
-   A lavoro finito (per esempio dopo il travaso) scollegare la pinza o cambiare DPI non riapre il passo. */
+/* Un passo con una condizione viva si riapre se la condizione torna falsa (pinza tolta, DPI tolti, giudizio cancellato dalla
+   riparazione...) finché la riga non è firmata: l'obiettivo punta sempre a ciò che blocca davvero la firma.
+   Le voci senza condizione (solo informazione) restano fatte. */
 function guideState(s){const L=guideOf(s);s.gdn=s.gdn||[];let cur=-1;L.forEach((q,i)=>{if(q.ok){if(!s.gdn[i]&&q.ok())s.gdn[i]=true}else s.gdn[i]=true});
- if(!s.done&&!s.op1)L.forEach((q,i)=>{if(q.live&&s.gdn[i]&&!q.ok()&&L.some((r,j)=>j>i&&r.fld&&!r.live&&!s.gdn[j]))s.gdn[i]=false});
+ if(!s.done&&!s.op1)L.forEach((q,i)=>{if(q.ok&&s.gdn[i]&&!q.ok())s.gdn[i]=false});
  cur=L.findIndex((q,i)=>!s.gdn[i]);return {L,cur}}
 /* concetti chiave: spiegati la prima volta che servono */
 const CONC={

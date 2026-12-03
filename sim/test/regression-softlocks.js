@@ -45,4 +45,15 @@ let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('
  /* un’operazione sul posto mancante blocca l’offerta anche con un hold in corso */
  s=go('B3');ok(!S.ffwWait(s),'B3: la pesata è un’azione, niente avanzamento rapido');}
 
+/* 4. guida: un punto già fatto si riapre se la sua condizione torna falsa */
+{const S=load(),{ST,SIM,FLD}=S;S.fieldStart();SIM.stepI=ST.findIndex(x=>x.id==='A1');const s=ST[SIM.stepI];S.PPE.forEach(p=>{if(['base'].includes(p.set))FLD.ppe[p.k]=true});FLD.judged.doc='ok';
+ let g=S.guideState(s);const nm=()=>g.L[g.cur]&&g.L[g.cur].a;
+ ok(g.L.filter(q=>q.fld).every((q,i)=>s.gdn[g.L.indexOf(q)]),'A1: DPI e confronto ordine fatti, la guida passa oltre');
+ FLD.ppe.tuta=false;g=S.guideState(s);ok(g.cur>=0&&g.L[g.cur].a==='hs:ppe','DPI tolti: la guida torna alla vestizione, non alla firma');
+ FLD.ppe.tuta=true;delete FLD.judged.doc;g=S.guideState(s);ok(g.cur>=0&&g.L[g.cur].a==='hs:tab:doc','giudizio cancellato: la guida torna al confronto dell’ordine');
+ ok(!!S.fieldBlock(s),'e il blocco sul posto è lo stesso punto indicato');
+ FLD.judged.doc='ok';g=S.guideState(s);ok(g.cur<0||!g.L[g.cur].fld,'ripristinato: la guida va avanti');
+ /* informazione senza condizione: resta fatta */
+ const info=g.L.findIndex(q=>!q.ok);if(info>=0){s.gdn[info]=true;FLD.judged.doc=undefined;g=S.guideState(s);ok(s.gdn[info]===true,'voce informativa senza condizione: resta fatta')}}
+
 console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);
