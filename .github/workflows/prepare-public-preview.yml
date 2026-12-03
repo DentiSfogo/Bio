@@ -25,7 +25,7 @@ jobs:
           git rev-parse HEAD > BUILD-COMMIT.txt
           printf '%s\n' 'Development preview only. Full browser QA not yet passed. No real SOPs or personnel data.' > PREVIEW-STATUS.txt
           git switch -c release/preview-20261203-7ad9b4b
-          git add -- index.html index-cdn.html index-offline.html BUILD-COMMIT.txt PREVIEW-STATUS.txt
+          git add -- index.html index-cdn.html BUILD-COMMIT.txt PREVIEW-STATUS.txt
           git commit -m "Build public development preview from integrated source"
           git push origin HEAD:refs/heads/release/preview-20261203-7ad9b4b
           git rev-parse HEAD
