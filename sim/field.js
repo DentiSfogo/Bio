@@ -22,7 +22,7 @@ const FLOORN=[_('Piano terra'),_('Piano 1'),_('Piano 2'),_('Piano 3')];
 /* ---------- DPI ---------- */
 const PPE=[{k:'tuta',n:_('Tuta da lavoro antistatica'),s:'EN 1149-5',set:'base',ic:'suit'},{k:'scarpe',n:_('Scarpe di sicurezza antistatiche'),s:'EN ISO 20345',set:'base',ic:'shoe'},
  {k:'casco',n:_('Casco'),s:'EN 397',set:'base',ic:'helm'},{k:'occhiali',n:_('Occhiali di protezione'),s:'EN 166',set:'base',ic:'gogg'},
- {k:'guanti',n:_('Guanti di protezione'),s:'EN ISO 374',set:'mani',ic:'glov'},{k:'gasdet',n:_('Rilevatore portatile O₂ / H₂'),s:'EN 60079-29-1',set:'det',ic:'det'},
+ {k:'guanti',n:_('Guanti di protezione'),s:'EN ISO 374',set:'mani',ic:'glov'},{k:'gasdet',n:_('Rilevatore portatile O₂ / H₂'),s:'EN 60079-29-1 · EN 50104',set:'det',ic:'det'},
  {k:'mono',n:_('Tuta monouso'),s:'EN 13982-1 · tipo 5',set:'polveri',ic:'suit'},{k:'resp',n:_('Semimaschera filtrante FFP3'),s:'EN 149',set:'polveri',ic:'mask'},{k:'papr',n:_('Elettroventilatore con cappuccio'),s:'EN 12941',set:'polveri',ic:'mask'},{k:'guanti2',n:_('Doppi guanti'),s:'EN ISO 374',set:'polveri',ic:'glov'},
  {k:'visiera',n:_('Visiera'),s:'EN 166',set:'corrosivi',ic:'visor'},{k:'gchim',n:_('Guanti chimici a manichetta'),s:'EN ISO 374',set:'corrosivi',ic:'glov2'},{k:'grembiule',n:_('Grembiule antiacido'),s:'EN 14605',set:'corrosivi',ic:'apron'}];
 /* cosa serve per ogni tipo di attività: una voce tra parentesi quadre = basta uno dei due */
