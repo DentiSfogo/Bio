@@ -10,3 +10,7 @@ Branches integrated; lab door/flush floor; German signage + verbs; progression e
 4. Remaining German: spoken audio check, textures.
 5. Perf numbers, offline release folder, recording.
 Blockers: no GitHub auth (push/publish), AI Game Developer enroll rejected, Tripo credits not approved.
+
+## WebKit (owner action, needs root)
+    sudo npx playwright-core install-deps webkit && npx playwright-core install webkit
+(or `sudo apt-get install libwoff1 libharfbuzz-icu0 libgstreamer-plugins-bad1.0-0 libenchant-2-2 libsecret-1-0 libhyphen0 libmanette-0.2-0 libgles2` first). Then run the e2e tests with a WebKit launcher; native MacBook Safari still required.
