@@ -9606,7 +9606,7 @@ function saveNow(){try{localStorage.setItem(SK,snap())}catch(e){}}
 function saveSoon(){saveT=1}
 function restore(js){const d=JSON.parse(js);Object.assign(SIM,d.SIM,{ffw:false});Object.assign(W,d.W);Object.assign(CHD,d.CHD);Object.assign(F,d.F);LOG.length=0;LOG.push(...d.LOG);
  for(const id in d.eq)Object.assign(E[id],d.eq[id]);feeds.length=0;d.feeds.forEach(f=>{f.c=f.c?CH.find(c=>c.id===f.c):null;feeds.push(f)});d.st.forEach((x,i)=>Object.assign(ST[i],x));
- if(d.ap)d.ap.forEach((x,i)=>{if(AP[i]){AP[i].st=x[0];AP[i].tOn=x[1];AP[i].acc=x[2]}});ALM.length=0;ALM.push(...d.ALM);almN=d.almN;for(const k in d.TR)TR[k]=d.TR[k];Object.assign(FAULT,d.FAULT);MODE=d.MODE;Object.assign(HINT,d.HINT);setLang(d.LANG||'it');$('#mode').value=MODE;lastStep=-1;logDirty=true}
+ if(d.ap)d.ap.forEach((x,i)=>{if(AP[i]){AP[i].st=x[0];AP[i].tOn=x[1];AP[i].acc=x[2]}});ALM.length=0;ALM.push(...d.ALM);almN=d.almN;for(const k in d.TR)TR[k]=d.TR[k];Object.assign(FAULT,d.FAULT);MODE=d.MODE;Object.assign(HINT,d.HINT);setLang(d.LANG||'de');$('#mode').value=MODE;lastStep=-1;logDirty=true}
 function newBatch(){try{localStorage.removeItem(SK)}catch(e){}location.reload()}
 
 /* ---- batch record completo (documento) ---- */
