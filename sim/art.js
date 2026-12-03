@@ -5,7 +5,7 @@
    load through the same GLTFLoader path as the extinguisher and fall back to the procedural geometry when they fail.
    Static decor that the player can walk into is registered as collision through the existing NAV rectangles (artBlock).
    Shell (ceilings, front walls, windows, interior lights) is first-person only: orbit view keeps the open dollhouse look. */
-const ART={tex:{},M:{},lights:{},glb:{},stats:{},fp:null,shell:null,ia:.95,ib:1,kExp:1.25,kHemi:2.2,_c:{}};
+const ART={tex:{},M:{},lights:{},glb:{},stats:{},fp:null,shell:null,ia:.95,ib:1,kExp:1.02,kHemi:1.35,_c:{}};
 ART.has=k=>typeof ASSET!=='undefined'&&!!ASSET[k];ART.col=h=>ART._c[h]||(ART._c[h]=new THREE.Color(h));
 const _aM=new THREE.Matrix4(),_aE=new THREE.Euler(),_aQ=new THREE.Quaternion(),_aV=new THREE.Vector3(),_aS=new THREE.Vector3(),_aU=new THREE.Vector3(0,1,0),_aD=new THREE.Vector3();
 const AG={};const ag=(k,f)=>AG[k]||(AG[k]=f());
