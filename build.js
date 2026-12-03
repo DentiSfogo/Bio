@@ -29,7 +29,19 @@ for(const c of['operator','labcoat','alex']){const GLB=path.join(AD,'characters'
  if(fs.existsSync(path.join(VD,'manifest.json'))){const vm={};for(const e of JSON.parse(fs.readFileSync(path.join(VD,'manifest.json'),'utf8')).lines)if(assets['voice_'+e.code])vm[e.code]=[e.kind,e.seconds];assets.voice_meta=JSON.stringify(vm)}}
 /* suoni registrati CC0 (assets/audio/manifest.json, LICENSES.md): solo quelli che il gioco usa davvero */
 {const SD=path.join(AD,'audio'),SKIP={button:1};if(fs.existsSync(path.join(SD,'manifest.json'))){const meta={};for(const e of JSON.parse(fs.readFileSync(path.join(SD,'manifest.json'),'utf8'))){const f=path.join(SD,e.file);if(SKIP[e.name]||!fs.existsSync(f))continue;assets['snd_'+e.name]='data:audio/mpeg;base64,'+fs.readFileSync(f).toString('base64');meta[e.name]=[e.kind,e.seconds]}assets.snd_meta=JSON.stringify(meta)}}
-h=h.split('/*ASSETS*/').join('const ASSET='+JSON.stringify(assets)+';');
+/* Assets as separate ~1.5 MB <script> chunks before the game code: each chunk runs as soon as it has arrived (parsing overlaps the
+   download instead of waiting for one 15 MB script) and moves a real progress bar in #load (share of bytes already parsed).
+   The game still reads one global ASSET object. */
+{const CH=1.5*1048576,keys=Object.keys(assets),chunks=[];let cur={},n=0;
+ for(const k of keys){cur[k]=assets[k];n+=assets[k].length;if(n>=CH){chunks.push(cur);cur={};n=0}}if(Object.keys(cur).length)chunks.push(cur);
+ const tot=chunks.reduce((a,c)=>a+JSON.stringify(c).length,0);let done=0;
+ const lp=`<script>window.__BA={};window.__lp=function(p,tx){var e=document.getElementById('load');if(!e)return;e.innerHTML='<div class="lp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><b>'+tx+'</b><i><u style="width:'+p+'%"></u></i><small>'+p+' %</small></div>'};__lp(3,'Operator Training wird geladen');</script>\n`;
+ const parts=chunks.map(c=>{const j=JSON.stringify(c);done+=j.length;const p=Math.round(5+85*done/tot);return `<script>Object.assign(__BA,${j});__lp(${p},'Operator Training wird geladen');</script>`});
+ const tail=`<script>__lp(93,'3D-Szene wird aufgebaut');</script>\n`;
+ const at=h.indexOf('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js');if(at<0)throw new Error('three.js tag not found');
+ const main=h.indexOf('<script>',at+1);if(main<0)throw new Error('main script not found');
+ h=h.slice(0,at)+lp+h.slice(at,main)+parts.join('\n')+'\n'+tail+h.slice(main);
+ h=h.split('/*ASSETS*/').join('const ASSET=window.__BA;')}
 for(const [k,f] of MODS){const p=path.join(D,f);const src=fs.readFileSync(p,'utf8');
  if(!h.includes('/*'+k+'*/'))throw new Error('segnaposto mancante: '+k);h=h.split('/*'+k+'*/').join(src)}
 fs.writeFileSync(path.join(__dirname,'index-cdn.html'),h);
