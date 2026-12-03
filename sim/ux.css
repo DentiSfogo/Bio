@@ -1,1 +1,91 @@
 /* ---------- guida del giocatore e lezioni (sim/ux.js, sim/lesson.js) ---------- */
+/* riquadro dell'obiettivo: sostituisce la pillola (che resta nel DOM per compatibilità, ma non si vede) */
+#way{display:none!important}
+#uxo{position:absolute;left:50%;top:60px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:11px;min-width:280px;max-width:min(620px,calc(100% - 560px));text-align:left;
+ background:rgba(14,18,22,.9);color:#fff;border:1px solid rgba(255,255,255,.16);border-left:5px solid var(--acc);border-radius:13px;padding:9px 12px 9px 10px;font:600 14.5px/1.28 Archivo,system-ui,sans-serif;
+ box-shadow:0 10px 28px rgba(0,0,0,.4);backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);cursor:pointer;transition:left .22s ease}
+#uxo[hidden]{display:none}#uxo:hover{border-color:rgba(255,255,255,.34)}#uxo:focus-visible{outline:3px solid #f6d563;outline-offset:2px}
+#uxo .ic{flex:none;width:36px;height:36px;border-radius:50%;background:var(--acc);color:#171b1f;display:grid;place-items:center}
+#uxo .ic svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .12s linear}
+#uxo.k-go .ic svg{fill:currentColor;stroke:none}
+#uxo .tx{display:flex;flex-direction:column;gap:2px;min-width:0}
+#uxo .tx b{font-weight:700;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+#uxo .tx small{font:500 12.5px/1.25 Archivo,system-ui,sans-serif;color:#c3ced6}
+#uxo .tx u{display:block;height:4px;border-radius:2px;background:rgba(255,255,255,.18);margin-top:4px;text-decoration:none;overflow:hidden}#uxo .tx u s{display:block;height:100%;background:var(--acc);text-decoration:none}
+#uxo .do{flex:none;display:flex;align-items:center;gap:6px;margin-left:4px;padding-left:10px;border-left:1px solid rgba(255,255,255,.16)}
+#uxo .do kbd{font:800 12.5px/1 Archivo,system-ui,sans-serif;background:var(--acc);color:#171b1f;border-radius:6px;min-width:26px;height:26px;display:grid;place-items:center;padding:0 6px}
+#uxo .do em{font:700 12.5px/1.1 Archivo,system-ui,sans-serif;font-style:normal;color:#fff;max-width:120px}
+#uxo.k-wait{border-left-color:#63b3ff}#uxo.k-wait .ic{background:#63b3ff}#uxo.k-wait .ic svg{animation:uxsp 2.4s linear infinite}@keyframes uxsp{to{transform:rotate(360deg)}}
+#uxo.k-ok{border-left-color:#52c583}#uxo.k-ok .ic{background:#52c583}
+.app.tab-on #uxo{left:468px;transform:none;max-width:min(560px,calc(100% - 468px - 276px))}
+.app.dcs-on #uxo{max-width:min(560px,calc(100% - 468px - 450px))}.app.dcs-on:not(.tab-on) #uxo{left:14px;transform:none;max-width:min(560px,calc(100% - 464px))}
+#uxskip{position:absolute;left:50%;top:132px;transform:translateX(-50%);z-index:5;background:rgba(14,18,22,.86);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:10px;padding:7px 12px;font:600 12.5px Archivo,system-ui,sans-serif;cursor:pointer}
+#uxskip[hidden]{display:none}#uxskip:hover{background:#171b1f;border-color:var(--acc)}
+/* il collega che affianca */
+#uxb{position:absolute;left:50%;bottom:92px;transform:translate(-50%,8px);z-index:6;display:flex;gap:11px;align-items:flex-start;width:max-content;max-width:min(640px,calc(100% - 28px));background:rgba(14,18,22,.93);color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 14px 11px 10px;box-shadow:0 10px 30px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
+#uxb.on{opacity:1;transform:translate(-50%,0)}
+#uxb i{flex:none;width:38px;height:38px;border-radius:50%;background:#2f8f6b;color:#fff;font:800 17px/38px Archivo,system-ui,sans-serif;font-style:normal;text-align:center;box-shadow:inset 0 0 0 2px rgba(255,255,255,.35)}
+#uxb small{display:block;font:700 10.5px/1 Archivo,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#8fd3b5;margin-bottom:4px}
+#uxb span{font:500 14.5px/1.38 Archivo,system-ui,sans-serif}
+/* «clicca qui»: evidenzia il comando esatto */
+#uxcm{position:fixed;z-index:95;pointer-events:none;border:3px solid var(--acc);border-radius:11px;box-shadow:0 0 0 4px rgba(242,194,0,.38),0 0 26px rgba(242,194,0,.55);animation:uxcm 1.15s ease-in-out infinite}
+#uxcm[hidden],#uxcl[hidden]{display:none}
+@keyframes uxcm{50%{box-shadow:0 0 0 10px rgba(242,194,0,.1),0 0 34px rgba(242,194,0,.28)}}
+#uxcl{position:fixed;z-index:96;pointer-events:none;background:var(--acc);color:#171b1f;font:800 13px/1 Archivo,system-ui,sans-serif;padding:7px 11px;border-radius:9px;box-shadow:0 6px 18px rgba(0,0,0,.35);white-space:nowrap;animation:uxcl 1.15s ease-in-out infinite}
+#uxcl::before{content:'';position:absolute;left:18px;top:-6px;border:7px solid transparent;border-top:0;border-bottom-color:var(--acc)}
+#uxcl.up::before{top:auto;bottom:-6px;border:7px solid transparent;border-bottom:0;border-top-color:var(--acc)}
+@keyframes uxcl{50%{transform:translateY(3px)}}
+/* segnaposto: in modalità guidata solo l'obiettivo e quello che stai guardando hanno l'etichetta */
+.app.ux-g .hsm:not(.todo):not(.foc):not(.npc) span{display:none}
+.app.ux-g .hsm:not(.todo):not(.foc):not(.npc) i{width:20px;height:20px;opacity:.82}.app.ux-g .hsm:not(.todo):not(.foc):not(.npc) svg{width:11px;height:11px}
+.app.ux-g .hsm.todo i{width:34px;height:34px;border-width:3px;animation:uxhs 1.3s ease-in-out infinite}.app.ux-g .hsm.todo svg{width:19px;height:19px}
+.app.ux-g .hsm.todo span{background:var(--acc);color:#171b1f;font-weight:700}
+@keyframes uxhs{50%{box-shadow:0 0 0 9px rgba(242,194,0,.16)}}
+
+/* ---------- tablet: un vero tablet industriale ---------- */
+#brw{width:440px;background:linear-gradient(150deg,#333b43 0%,#1c2126 34%,#101417 100%);border-radius:30px;padding:26px 15px 46px;box-shadow:0 34px 90px rgba(0,0,0,.6),0 4px 0 #0a0c0e,inset 0 0 0 1.5px #49535d,inset 0 2px 1px rgba(255,255,255,.14),inset 0 -3px 6px rgba(0,0,0,.5)}
+#brw::before,#brw::after{left:-7px;width:20px;height:96px;border-radius:10px 3px 3px 10px;background:linear-gradient(90deg,#c79f00,#f2c200 55%,#b89300);box-shadow:inset 0 0 0 1px rgba(0,0,0,.28),0 3px 8px rgba(0,0,0,.4)}
+#brw::before{top:22px}#brw::after{bottom:22px}
+#brw .ux-bump{position:absolute;right:-7px;width:20px;height:96px;border-radius:3px 10px 10px 3px;background:linear-gradient(270deg,#c79f00,#f2c200 55%,#b89300);box-shadow:inset 0 0 0 1px rgba(0,0,0,.28),0 3px 8px rgba(0,0,0,.4);z-index:-1}
+#brw .ux-bump.t{top:22px}#brw .ux-bump.b{bottom:22px}
+#brw .ux-cam{position:absolute;left:50%;top:9px;width:9px;height:9px;margin-left:-4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#4d6a86,#0b1016 62%);box-shadow:0 0 0 2px #0d1114,0 0 0 3px #39424b}
+#brw .ux-mark{position:absolute;right:26px;top:8px;font:700 8.5px/1 Archivo,system-ui,sans-serif;letter-spacing:.1em;color:#7f8b95}
+#brw .ux-led{position:absolute;left:26px;top:11px;width:5px;height:5px;border-radius:50%;background:#3ddc84;box-shadow:0 0 6px #3ddc84}
+#brw .scr{border-radius:10px;box-shadow:0 0 0 2px #06080a,0 0 0 3px #2b333a;position:relative}
+#brw .scr::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:10px;background:linear-gradient(125deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 26%)}
+#ux-sb{flex:none;display:flex;align-items:center;gap:9px;padding:5px 12px;background:#12171c;color:#dfe6eb;font:600 11.5px/1 Archivo,system-ui,sans-serif;letter-spacing:.02em}
+#ux-sb b{font-weight:700;font-variant-numeric:tabular-nums}#ux-sb .sp{flex:1}#ux-sb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#ux-sb .bat{display:flex;align-items:center;gap:3px}
+#ux-ab{flex:none;display:flex;align-items:center;gap:10px;padding:9px 12px;background:#1d4f8f;color:#fff}
+#ux-ab i{flex:none;width:30px;height:30px;border-radius:8px;background:#fff;color:#1d4f8f;font:900 12px/30px Archivo,system-ui,sans-serif;font-style:normal;text-align:center}
+#ux-ab b{display:block;font:700 13.5px/1.15 Archivo,system-ui,sans-serif}#ux-ab small{display:block;font:500 11px/1.2 Archivo,system-ui,sans-serif;color:#cfe0f4}
+#ux-nav{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:10px}
+#ux-nav button{display:flex;align-items:center;gap:7px;border:1px solid #47515a;background:#1b2126;color:#cdd6dc;border-radius:999px;padding:5px 13px;font:600 11.5px/1 Archivo,system-ui,sans-serif;cursor:pointer}
+#ux-nav button:hover{border-color:var(--acc);color:#fff}#ux-nav kbd{font:800 10px/1 Archivo,system-ui,sans-serif;background:#39424b;color:#fff;border-radius:4px;padding:3px 5px}
+#ttabs{background:#e7ecf0}#ttabs button{padding:11px 2px 9px;font-size:12px}
+.tpan{padding:12px 12px 16px;scroll-behavior:smooth}
+.app.tab-on #hudbl{left:466px}
+.app:not(.tab-on) #brw{transform:translate(-18px,calc(100% + 40px)) rotate(-5deg);transform-origin:0 100%}
+.sheet{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
+/* nel tablet la prima cosa è «cosa fare adesso»; il resto della riga sotto */
+#step{display:flex;flex-direction:column}#step>.phn{order:-4}#step>h2{order:-3}#step>.guide{order:-2;margin-top:6px}
+#step>.guide{border-color:#1d4f8f;box-shadow:0 3px 12px rgba(29,79,143,.16)}
+#phases:not(.all) li:not(.cur):not(.ux-more){display:none}
+#phases li.ux-more{display:block;padding:2px 0 0}#phases li.ux-more button{border:0;background:none;color:#1d5fb0;font:600 12px Archivo,system-ui,sans-serif;cursor:pointer;padding:3px 4px}
+.ux-ord{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fffdf6}.ux-ord h3{margin:0 0 6px;font-size:17px}.ux-ord p{margin:0 0 12px;font-size:13.5px;line-height:1.5}.ux-ord .okt{margin:12px 0 0;color:var(--ok);font-weight:600}
+/* il tablet riposto si vede: spunta dal bordo in basso a sinistra */
+#uxtab{position:absolute;left:14px;bottom:-8px;z-index:4;width:176px;height:70px;border:0;padding:9px 9px 0;border-radius:18px 18px 0 0;background:linear-gradient(160deg,#333b43,#14181c);box-shadow:0 -6px 22px rgba(0,0,0,.4),inset 0 0 0 1.5px #49535d,inset 0 2px 1px rgba(255,255,255,.14);cursor:pointer;text-align:left;transition:transform .2s ease}
+#uxtab[hidden]{display:none}#uxtab:hover{transform:translateY(-6px)}
+#uxtab::before{content:'';position:absolute;left:-6px;top:14px;width:14px;height:46px;border-radius:8px 3px 3px 8px;background:linear-gradient(90deg,#c79f00,#f2c200)}
+#uxtab span{display:flex;align-items:center;gap:8px;height:100%;border-radius:8px 8px 0 0;background:#1d4f8f;color:#fff;padding:0 9px 6px;font:700 12.5px/1.15 Archivo,system-ui,sans-serif;box-shadow:0 0 0 2px #06080a}
+#uxtab small{display:block;font:500 10.5px/1.1 Archivo,system-ui,sans-serif;color:#cfe0f4}#uxtab kbd{margin-left:auto;font:800 10.5px/1 Archivo,system-ui,sans-serif;background:var(--acc);color:#171b1f;border-radius:5px;padding:4px 6px}
+#uxtab.pulse{animation:uxtb 1.2s ease-in-out infinite}@keyframes uxtb{50%{transform:translateY(-7px)}}
+.app:not(.tab-on) #hudbl{left:204px}
+.app.gt-title #uxtab,.app[data-view=orbit] #uxtab,.app.tab-on #uxtab{display:none}
+.app[data-view=orbit] #uxo,.app[data-view=orbit] #uxb,.app[data-view=orbit] #uxskip{display:none}
+
+/* ---------- barra in alto: su finestre strette restano raggiungibili tutti i tasti ---------- */
+@media(max-width:1240px){#day{display:none}#spd button[data-sp="5"],#spd button[data-sp="20"]{display:none}#top{gap:6px;padding:10px 8px}.hc{padding:0 9px}}
+@media(max-width:1000px){#loc{display:none}#uxo{left:12px;transform:none;max-width:calc(100% - 290px)}#spd button[data-sp="1"]{display:none}}
+@media(max-width:860px){#uxo{top:58px;max-width:calc(100% - 24px)}#fieldprogress{display:none}#uxtab{display:none}.app:not(.tab-on) #hudbl{left:12px}#brw{padding:20px 9px 40px;border-radius:22px 22px 0 0}#brw::before,#brw::after,#brw .ux-bump{display:none}.app.tab-on #uxo,.app.dcs-on #uxo{display:none}#uxb{bottom:120px}}
+@media(max-height:620px){#uxb{bottom:84px}#uxb span{font-size:13.5px}}
+@media(prefers-reduced-motion:reduce){#uxcm,#uxcl,#uxtab.pulse,.app.ux-g .hsm.todo i,#uxo.k-wait .ic svg{animation:none}.sheet{transition:none}}
