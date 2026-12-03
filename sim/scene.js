@@ -120,7 +120,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
   const ps=noz(.62*R,P*.55,.07*k,.12);add(g,cyl(.12*k,.12*k,.05,YEL,20),ps.x-x,ps.y+.03,ps.z-z);tubeM(scene,[V(ps.x,ps.y+.06,ps.z),V(ps.x,b+3.9,ps.z),V(ps.x,b+3.9,Z0+.3)],.07*k,SS);
   const dos=noz(.5*R,P*.2,.045,.12);add(g,cyl(.022,.022,H+h*.5,gl?ENAMEL:SS,10),dos.x-x,(yt+yb)/2+.1,dos.z-z);
   const bf=noz(.72*R,P*.33,.06,.12);add(g,cyl(.04*k,.04*k,H+.1,gl?ENAMEL:SS,14),bf.x-x,(yt+yb)/2-.05,bf.z-z);add(g,box(.04,.5*k,.16*k,gl?ENAMEL:SS),bf.x-x,yb+.1,bf.z-z-.08);add(g,cyl(.05,.05,.08,BLUEW,14),bf.x-x,bf.y+.06,bf.z-z);
-  const n2=noz(.72*R,P*1.38,.035,.12);tubeM(scene,[n2,V(n2.x,b+3.55,n2.z),V(n2.x,b+3.55,Z0+.85)],.025,N2C);add(g,valve(.035,false),n2.x-x,n2.y+.35,n2.z-z);{const ng=add(g,gauge(.055),n2.x-x+.07,n2.y+.62,n2.z-z);const nd=plane(dialTex('bar',0,6,1.5,4,'N₂'),.094,.094,0,0,0,0);ng.add(nd);nd.position.set(0,0,.0195)}
+  const n2=noz(.72*R,P*1.38,.035,.12);tubeM(scene,[n2,V(n2.x,b+3.55,n2.z),V(n2.x,b+3.55,Z0+.85)],.025,N2C);add(g,valve(.035,false),n2.x-x,n2.y+.35,n2.z-z);{const ng=add(g,gauge(.055),n2.x-x+.07,n2.y+.62,n2.z-z);const nd=plane(dialTex('bar',0,6,1.5,4,'N₂'),.094,.094,0,0,0,0);ng.add(nd);nd.position.set(0,0,.0195);(window.ARTP=window.ARTP||{}).n2g=ARTP.n2g||{};ARTP.n2g[v.id]={g:ng,fl:v.fl}}
   const pt=noz(.38*R,P*1.55,.035,.1);const pg=add(g,gauge(.06),pt.x-x,pt.y+.12,pt.z-z);pg.rotation.y=-P*.25;
   const chg=noz(.45*R,P*.05,.06*k,.15),sol=noz(.42*R,P*1.35,.09*k,.14),wat=noz(.42*R,P*.68,.045,.12);
   // azionamento

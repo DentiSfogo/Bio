@@ -129,8 +129,9 @@ function artSigns(){const G=new THREE.Group();G.name='art-signs';(W3.props.fpOnl
 /* ---------- GLB props (Tripo Studio, CC0-compatible terms recorded in assets/LICENSE.md); graceful fallback ---------- */
 /* V3 load time (Integration): GLB props are queued and built only after the first playable first-person frames, one every ~120 ms,
    so they never delay the click -> first-person step. Shared geometry/materials between clones (artPlace clones). */
-const ARTQ={q:[],fr:0,t:0,first:['prop_sink','prop_floorscale','prop_eyewash','prop_hosereel']};
-function artGlb(key,cb){if(typeof ASSET==='undefined'||!ASSET[key]||!THREE.GLTFLoader||typeof chrBytes!=='function'){ART.glb[key]='absent';return}ART.glb[key]='queued';ARTQ.q.push({key,cb})}
+/* off by default for the release: prop appearance after the queue is not yet browser-verified; set ARTQ.off=false to enable */
+const ARTQ={off:true,q:[],fr:0,t:0,first:['prop_sink','prop_floorscale','prop_eyewash','prop_hosereel']};
+function artGlb(key,cb){if(typeof ASSET==='undefined'||!ASSET[key]||!THREE.GLTFLoader||typeof chrBytes!=='function'){ART.glb[key]='absent';return}if(ARTQ.off){artGlbNow(key,cb);return}ART.glb[key]='queued';ARTQ.q.push({key,cb})}
 function artGlbPump(){if(!ARTQ.q.length)return;const fp=typeof GM!=='undefined'&&GM.started&&typeof VIEW!=='undefined'&&VIEW==='fp';if(!fp){ARTQ.fr=0;return}if(++ARTQ.fr<3)return;
  const now=performance.now();if(now-ARTQ.t<120)return;ARTQ.t=now;let i=ARTQ.q.findIndex(e=>ARTQ.first.includes(e.key));if(i<0)i=0;const e=ARTQ.q.splice(i,1)[0];artGlbNow(e.key,e.cb)}
 {const p0=worldPost;worldPost=function(dt){p0(dt);try{artGlbPump()}catch(e){}}}

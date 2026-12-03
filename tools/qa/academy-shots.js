@@ -34,6 +34,10 @@ try{await h.viewport(1920,1080);await h.load(true);await tap('#gt-go');await wai
   const o=opt||{},a=o.a!=null?o.a:0,dist=o.d||1.0,cx=p.x+Math.sin(a)*dist,cz=p.z+Math.cos(a)*dist,ry=Math.atan2(cx-p.x,cz-p.z);
   await js(`(SIMDBG.teleport({x:${cx},z:${cz},fl:${p.fl}},${ry}),1)`);await sleep(2500);
   const pt=await js(`(()=>{const P=SIMDBG.PL;const ey=P.y+P.eye;return Math.atan2(${p.y}-ey,${dist})})()`);await js(`(SIMDBG.PL.ry=${ry},SIMDBG.PL.pt=${'$'}{0},1)`.replace('${0}',String(pt)));await sleep(4000);await shot(name);R[name]={hs:hsId,at:p}};
+ if(want('n2-manometer')){const id=await js("(()=>{const K=Object.keys((window.ARTP||{}).n2g||{});return K.includes('HY1')?'HY1':K[0]||null})()");R.n2id=id;
+  if(id){const q=await js("(()=>{const n=ARTP.n2g["+JSON.stringify(id)+"];const v=new THREE.Vector3();n.g.getWorldPosition(v);return {x:v.x,y:v.y,z:v.z,fl:n.fl}})()");
+   await js("(SIMDBG.teleport({x:"+q.x+",z:"+(q.z+.95)+",fl:"+q.fl+"},0),1)");await sleep(2500);
+   const pt=await js("Math.atan2("+q.y+"-(SIMDBG.PL.y+SIMDBG.PL.eye),.95)");await js("(SIMDBG.PL.ry=0,SIMDBG.PL.pt="+pt+",1)");await sleep(4000);await shot('n2-manometer');R['n2-manometer']={at:q}}}
  R.closeIds=await js('HS.map(h=>h.id).filter(i=>/^(tag:WB1|cal:HY1|gnd:)/.test(i))');
  await close('status-tag-wb1','tag:WB1');
  await close('cal-sticker-hy1','cal:HY1');
