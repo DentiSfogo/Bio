@@ -371,6 +371,8 @@ FTASK.A2={pre:PLROUTE.map(id=>({get it(){return plOn()?plGuideText(id):id},ok:()
   for(const id of PLROUTE){const n=plantNext(id,me);if(n&&n.act==='wait'&&n.why==='v2'&&idx(id)>=0)return idx(id)}
   L.forEach((q,i)=>{if(s.gdn[i]||!q.a||!q.a.startsWith('hs:tag:'))return;const id=q.a.slice(7);if(!EQ[id]||!plActionable(id))return;const d=Math.abs(EQ[id].fl-fl);if(d<bd){bd=d;best=i}});
   return best>=0?best:cur}}
+/* Batch-Record-Dokument: Zeile A2 zeigt je Anlage Durchgeführt / Geprüft (Kürzel), nicht Messwerte von R1 */
+{const rv0=recVals;recVals=function(s){if(s&&s.id==='A2'&&plOn())return plantRow().map(r=>[r.id,(r.done?opInfo(r.done.by).initials:'–')+' / '+(r.ver?(r.ver.res==='rejected'?'✗':'')+opInfo(r.ver.by).initials:'–')]);return rv0(s)}}
 /* Anschluss an das Feld: Start, Takt */
 {const fs0=fieldStart;fieldStart=function(){fs0();plantInit({mode:typeof MODE!=='undefined'?MODE:'guided',qualified:typeof plantQualified==='function'&&!!plantQualified()})}}
 {const ft0=fieldTick;fieldTick=function(dt,rdt){ft0(dt,rdt);if(FLD.on)plantTick(dt)}}
