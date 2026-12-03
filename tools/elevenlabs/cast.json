@@ -1,0 +1,97 @@
+{
+  "_note": "Casting for Operator Training. Voices are ElevenLabs Voice Library voices (no voice slot consumed when used through the creative MCP). Chosen from library metadata (language, accent, age, gender, description) against the character briefs; intelligibility is verified with speech-to-text on generated lines, not by human listening. Recast = change voice_id here and regenerate that character's lines (ledger keeps the old takes). Owner V2 (2026-12-03): Alex is female; one trainer character. Radio colleague lines (sim/voices.js SPR) are spoken by Reto Ammann (OP2).",
+  "default_model": "eleven_v4",
+  "characters": {
+    "alex": {
+      "name": "Alex",
+      "role": "Ausbilderin (trainer)",
+      "brief": "female 30-45, friendly and likeable, very clear Standard German (the owner is not a native German speaker: intelligibility first), calm and practical; a colleague who shows and explains, not a narrator",
+      "voice_id": "pMrwpTuGOma7Nubxs5jo",
+      "voice_name": "Lea Brandt – Explainer",
+      "why": "owner listened and chose it (2026-12-03) out of 3 candidates (Lea Brandt, Carla Blum, ENNIAH) after rejecting 'Heidi factual' (kMdYHZK2wkocJnpZxE08): 'fa schifo, non è simpatica e non si capisce bene'. Library: German female 25-45, clear, friendly, grounded, onboarding/e-learning, Hochdeutsch",
+      "kind": "near",
+      "recast": "2026-12-03: owner decision V2 'Alex is female'. Previous male voice IVOxk5cceHtyIS9ovqvK (Simon Sqittorq) retired; its take al_welcome stays in ledger.jsonl and the master folder only; 2026-12-03 19:05 Heidi factual rejected by owner, Lea Brandt approved by owner"
+    },
+    "OP2": {
+      "name": "Reto Ammann",
+      "role": "Senior Operator",
+      "brief": "mature, direct, practical, informal professional",
+      "voice_id": "FmACKMYLGND71Mko3lVz",
+      "voice_name": "Maks",
+      "why": "deep, calm, slightly raspy, mature, confident yet relaxed",
+      "kind": "radio"
+    },
+    "OP3": {
+      "name": "Sandra Keller",
+      "role": "Operatorin",
+      "brief": "approachable, competent, conversational",
+      "voice_id": "X3pPkRqi74RbpbXMpacI",
+      "voice_name": "Sabine - Warm and Relaxed",
+      "why": "warm, relaxed middle-aged female, natural conversational tone",
+      "kind": "radio"
+    },
+    "OP4": {
+      "name": "Luca Brunner",
+      "role": "Junior Operator",
+      "brief": "younger, energetic, spontaneous; reacts to uncertainty",
+      "voice_id": "KJGvwDt0zADAAvDmMQEN",
+      "voice_name": "Leon - Friendly German Creator",
+      "why": "young, friendly, upbeat, natural and full of energy",
+      "kind": "radio"
+    },
+    "SL1": {
+      "name": "Monika Frei",
+      "role": "Schichtleiterin",
+      "brief": "authoritative, composed, concise; urgency when required",
+      "voice_id": "zLd785CYtzW2Wndqs0Wx",
+      "voice_name": "Nina Berg",
+      "why": "mature, intelligent, calm, confident, clear articulation",
+      "kind": "radio"
+    },
+    "QA1": {
+      "name": "Daniel Huber",
+      "role": "QA-Spezialist",
+      "brief": "precise, analytical, professional; explains discrepancies and corrections",
+      "voice_id": "A2eYGaZmwykOiEVBlQ7h",
+      "voice_name": "Michael - Calm and Clear Explainer",
+      "why": "calm, clearly articulated, factual step-by-step delivery",
+      "kind": "near"
+    },
+    "OP5": {
+      "name": "Nadia Steiner",
+      "role": "Operatorin Vorschicht (Übergabe)",
+      "brief": "friendly, a bit tired at end of night shift, clear",
+      "voice_id": "QXHnki3JKYlV5gTqZISB",
+      "voice_name": "Merle - Fresh and Natural",
+      "why": "young, natural, casual female; distinct from Sandra",
+      "kind": "radio"
+    },
+    "QC": {
+      "name": "QC-Labor",
+      "role": "Qualitätskontrolle Labor",
+      "brief": "calm, technical, focused",
+      "voice_id": "BWfLElHIfDtE09FrC6tz",
+      "voice_name": "Lea Voss - Science & Technology",
+      "why": "precise, calm, focused delivery for science content",
+      "kind": "radio"
+    },
+    "INSP": {
+      "name": "Inspektor",
+      "role": "Behördeninspektor (simuliert)",
+      "brief": "mature, formal, observant",
+      "voice_id": "rJIgIJL5ybH4E8Bi0o6v",
+      "voice_name": "Oscar Wolf",
+      "why": "deep, sonorous, mature, calm authoritative timbre",
+      "kind": "near"
+    },
+    "PA": {
+      "name": "Lautsprecher",
+      "role": "Werksdurchsage",
+      "brief": "neutral, clear system voice (loudspeaker acoustics added locally)",
+      "voice_id": "VwrOyjuYiIhDmERAlgrS",
+      "voice_name": "Bettina - Warm Customer Care Agent",
+      "why": "composed, clear, 'every answer sounds final'; distinct from every character voice",
+      "kind": "pa"
+    }
+  }
+}

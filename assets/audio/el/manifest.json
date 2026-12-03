@@ -1,0 +1,17 @@
+{
+ "about": "ElevenLabs Sound Effects for Operator Training (generated offline, synthetic; not recordings of real equipment). See LICENSES.md.",
+ "sfx": {
+  "valve_turn": {
+   "prompt": "Heavy stainless steel valve handwheel turning, metallic ratchet clicks, close-mic, industrial hall",
+   "loop": false,
+   "where": "manual valves on reactors and lines",
+   "trigger": "player turns a valve handwheel",
+   "seconds": 6.03,
+   "bytes": 48527,
+   "sha256": "b1efafd82d0f17174bd14d84ace93b73ec724756b2b577fb8b6928322fb33efd",
+   "model": "eleven_text_to_sound_v3",
+   "credits": 16.67,
+   "created": "2026-12-03"
+  }
+ }
+}
