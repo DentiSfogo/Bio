@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="20b71f1 2026-12-03 20:28 UTC">
+<meta name="bio-build" content="6ce2685 2026-12-03 20:29 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Operator Training</title>
@@ -786,6 +786,75 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 .ck-blocked i{border-style:dashed}.ck-blocked em{color:#9a5b00}
 .flash{animation:ckflash 1.2s ease 2}@keyframes ckflash{50%{box-shadow:0 0 0 4px #f2c200}}
 @media (prefers-reduced-motion:reduce){.flash{animation:none}}
+
+/* ===== Conformity check as a reasoning exercise (sim/teach.js) ===== */
+#card .cbox.tq{max-width:min(720px,calc(100vw - 24px));max-height:calc(100dvh - 24px);display:flex;flex-direction:column}
+#card .cbox.tq .cbd{overflow:auto;min-height:0;font-family:Archivo,system-ui,sans-serif}
+.tq-les{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.tq-les>div{padding:9px 11px;border-radius:10px;background:#f3f5f7;border-left:4px solid #8a96a0}
+.tq-les small{display:block;font:800 11.5px Archivo,system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;color:#4a5660;margin-bottom:2px}
+.tq-les p{margin:0;font:500 14.5px/1.35 Archivo,system-ui,sans-serif;color:#1d2530}
+.tq-les .tq-rule{grid-column:1/-1;background:#fff8d6;border-left-color:#f2c200}
+.tq-rows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.tq-r{padding:10px 12px;border-radius:12px;border:1.5px solid #d7dde2;background:#fff;transition:border-color .2s,background .2s}
+.tq-r.tq-good{border-color:#1f8a4c;background:#f0faf4}.tq-r.tq-bad{border-color:#e08a00;background:#fff7ea}
+.tq-rh{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
+.tq-rh span{font:600 14px/1.3 Archivo,system-ui,sans-serif;color:#4a5660}
+.tq-rh strong{font:800 18px/1.2 Archivo,system-ui,sans-serif;color:#1d2530;text-align:right}
+.tq-g{margin:8px 0 2px}
+.tq-gt{position:relative;height:12px;border-radius:6px;background:#e3e8ec;margin:18px 4px 4px}
+.tq-zone{position:absolute;top:0;bottom:0;background:#9fd8b5;border-radius:6px}
+.tq-lim{position:absolute;top:-6px;bottom:-6px;width:2px;background:#1d2530}
+.tq-lim b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 11.5px Archivo,system-ui,sans-serif;color:#1d2530}
+.tq-val{position:absolute;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#1e4fa0;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.tq-cmp{margin:6px 0 0;font:500 14px/1.3 Archivo,system-ui,sans-serif;color:#1d2530}
+.tq-tip{margin:6px 0 0;font:500 13.5px/1.35 Archivo,system-ui,sans-serif;color:#4a5660}
+.tq-ch{display:flex;gap:8px;margin-top:8px}
+.tq-ch .b{min-height:38px;padding:6px 14px;border-radius:999px;font:700 13.5px Archivo,system-ui,sans-serif;background:#fff;border:1.5px solid #9aa6b0;color:#1d2530}
+.tq-ch .b.on.tq-y{background:#1f8a4c;border-color:#1f8a4c;color:#fff}.tq-ch .b.on.tq-n{background:#c4372b;border-color:#c4372b;color:#fff}
+.tq-ch .b:focus-visible{outline:3px solid #f2c200;outline-offset:2px}
+.tq-fb{margin:6px 0 0;font:600 13.5px/1.35 Archivo,system-ui,sans-serif;color:#1d2530;min-height:0}
+.tq-fb:empty{display:none}
+.tq-step{margin:12px 0 6px;font:800 13px Archivo,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;color:#4a5660}
+.tq-nc{margin-top:6px;padding:8px 12px;border-radius:10px;background:#fdf0ee;border-left:4px solid #c4372b}
+.tq-nc summary{cursor:pointer;font:700 14px Archivo,system-ui,sans-serif}.tq-nc p{margin:6px 0 0;font:500 14px/1.4 Archivo,system-ui,sans-serif}
+.tq-alex{margin-top:10px}
+#card .cbox.tq .cft button:disabled{opacity:.45;cursor:not-allowed}
+@media (max-width:640px){.tq-les{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){.tq-r{transition:none}}
+
+/* ===== m1 intro lesson (sim/teach.js l1Open) ===== */
+.l1{display:flex;flex-direction:column;gap:10px;font-family:Archivo,system-ui,sans-serif;color:#1d2530}
+.l1-pic{padding:16px;border-radius:14px;background:#1d2530;color:#f4f6f8;min-height:150px;display:flex;flex-direction:column;justify-content:center}
+.l1-h{margin:4px 0 0;font:800 22px/1.2 Archivo,system-ui,sans-serif}
+.l1-t{margin:0;font:500 16px/1.45 Archivo,system-ui,sans-serif;max-width:60ch}
+.l1-flow{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+.l1-st{flex:1 1 120px;padding:10px;border-radius:10px;background:rgba(255,255,255,.08);border:1.5px solid rgba(255,255,255,.18);display:flex;flex-direction:column;gap:3px}
+.l1-st b{font:800 15px Archivo,system-ui,sans-serif;color:#f2c200}.l1-st span{font:700 13.5px/1.2 Archivo,system-ui,sans-serif}.l1-st small{font:500 12px/1.25 Archivo,system-ui,sans-serif;color:#b9c4cc}
+.l1-st.l1-here{border-color:#f2c200;background:rgba(242,194,0,.14)}
+.l1-ar{align-self:center;font-style:normal;font-weight:800;color:#f2c200}
+.l1-you{margin:10px 0 0;font:700 13.5px Archivo,system-ui,sans-serif;color:#f2c200}
+.l1-ppe{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.l1-ppe div{padding:10px 8px;border-radius:10px;background:rgba(255,255,255,.08);text-align:center;display:flex;flex-direction:column;gap:4px}
+.l1-ppe i{font-style:normal;font-size:26px;color:#f2c200}.l1-ppe b{font:700 13.5px/1.2 Archivo,system-ui,sans-serif}.l1-ppe small{font:500 11.5px Archivo,system-ui,sans-serif;color:#b9c4cc}
+.l1-ex{align-self:flex-end;margin:8px 0 0;width:38px;height:34px;display:grid;place-items:center;clip-path:polygon(50% 0,100% 100%,0 100%);background:#f2c200;color:#171b1f;font:900 13px Archivo,system-ui,sans-serif;padding-top:8px}
+.l1-tags{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.l1-tag{padding:12px;border-radius:8px;display:flex;flex-direction:column;gap:4px;color:#171b1f}
+.l1-tag.ok{background:#3fbf78}.l1-tag.q{background:#f2c200}
+.l1-tag b{font:900 17px Archivo,system-ui,sans-serif;letter-spacing:.06em}.l1-tag span{font:600 13px Archivo,system-ui,sans-serif}.l1-tag em{font:800 13.5px Archivo,system-ui,sans-serif;font-style:normal}
+.l1-pic .tq-gt{background:rgba(255,255,255,.2)}.l1-pic .tq-lim{background:#fff}.l1-pic .tq-lim b,.l1-pic .tq-cmp{color:#f4f6f8}
+.l1-opts{display:flex;flex-direction:column;gap:6px}
+.l1-opts .opt{text-align:left;min-height:44px;font:600 15px/1.3 Archivo,system-ui,sans-serif}
+.l1-opts .opt.l1-ok{border-color:#1f8a4c;background:#f0faf4}.l1-opts .opt.l1-ko{border-color:#c4372b;background:#fdf0ee}
+.l1-fb{margin:0;font:600 15px/1.4 Archivo,system-ui,sans-serif}.l1-fb.ok{color:#16733f}.l1-fb.ko{color:#b3261e}.l1-fb:empty{display:none}
+.l1-dots{display:flex;gap:6px;justify-content:center}.l1-dots i{width:9px;height:9px;border-radius:50%;background:#d7dde2}.l1-dots i.on{background:#1d2530;width:22px;border-radius:5px}.l1-dots i.done{background:#8a96a0}
+.l1-alex{align-self:flex-start}
+.l1-entry{width:100%;min-height:44px;font:700 14.5px Archivo,system-ui,sans-serif}
+.l1-entry.acc{background:#f2c200;color:#171b1f;border:1.5px solid #171b1f}
+#card .cft button:disabled{opacity:.45;cursor:not-allowed}
+@media (max-width:640px){.l1-ppe{grid-template-columns:1fr 1fr}.l1-tags{grid-template-columns:1fr}}
+.tq-r{padding:8px 12px}.tq-rh strong{font-size:16px}.tq-ch{margin-top:6px}.tq-ch .b{min-height:34px;padding:4px 12px}
+.tq-r:has(.tq-fb:not(:empty)) .tq-ch{display:inline-flex}.tq-r .tq-fb{display:inline-block;margin-left:10px;vertical-align:middle}
 
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
@@ -11206,13 +11275,16 @@ function asEvaluate(I){
  /* competency: only independent practice or exam can show it; guided mode helps, so it never "demonstrates" */
  const competency={st:lvl===0?(I.complete?'guided':'not_assessed'):outcome==='passed'?'demonstrated':I.complete?'not_demonstrated':'not_assessed',lvl};
  /* strengths: only positive, observed evidence, never the absence of a problem */
- const strengths=[];
+ const strengths=[],issues0=[];
  if(I.ppeBeforeProd)strengths.push({k:'ppe'});
  if(safety.st==='ok')strengths.push({k:'safetySteps',n:safety.obs});
  if(gmp.rows>=R.minRows&&gmp.clean===gmp.rows&&!gIssues)strengths.push({k:'rowsClean',n:gmp.rows});
  if((I.anomFound|0)>0)strengths.push({k:'anomFound',n:I.anomFound|0});
  if((I.devGood|0)>0)strengths.push({k:'devGood',n:I.devGood|0});
- const issues=[];
+ /* line-by-line conformity reasoning (sim/teach.js): strength only with enough lines and ≥ 80 % right */
+ const tqN=I.tqN|0,tqR=I.tqRight|0;if(tqN>=R.minSafetySteps&&tqR/tqN>=.8)strengths.push({k:'lines',n:tqR,tot:tqN});
+ if(tqN&&tqR<tqN&&lvl>0)issues0.push({k:'lines',sev:'min',n:tqN-tqR,tot:tqN});
+ const issues=issues0;
  viol.forEach(v=>issues.push({k:'viol',sev:(v.w||1)>=R.critWeight?'cri':'maj',msg:v.msg,vk:v.k}));
  if(gi.fake)issues.push({k:'fake',sev:'maj',n:gi.fake});
  if(gi.exc)issues.push({k:'gdp',sev:'min',n:gi.exc});
@@ -11242,6 +11314,7 @@ function asCollect(o){o=o||{};
   viol:FLD.viol.slice(),ilk:o.ilkN|0,gdpExc:(o.exc||[]).length,fake:(o.fk||[]).length,missed:o.miss|0,
   devOpen:typeof dvOpenN==='function'?dvOpenN():0,devBad:o.badDeviation|0,devCritOpen,devGood,anomFound,
   quality:o.quality==null?null:!!o.quality,inspection:o.isp==null?null:{n:ISP.find.length,crit:ISP.find.filter(f=>f.c==='cri'||f.c==='maj').length},
+  tqN:Object.values(FLD.tq||{}).reduce((a,x)=>a+x.n,0),tqRight:Object.values(FLD.tq||{}).reduce((a,x)=>a+x.right,0),
   ppeBeforeProd:FLD.flags.enteredProd==='ppe'&&!FLD.flags.noPpeV,procMin:Math.round(SIM.t-GM.t0),next}}
 /* first entry into the production area: was the basic PPE already on? (positive evidence for the debrief) */
 if(typeof fieldTick==='function'){const ft0=fieldTick;fieldTick=function(a,dt){const r=ft0(a,dt);try{if(FLD.on&&!FLD.flags.enteredProd&&FLD.pos&&inProd(FLD.pos))FLD.flags.enteredProd=ppeHas('base')?'ppe':'noppe'}catch(e){}return r}}
@@ -11283,9 +11356,11 @@ function dbStrength(s){const de=LANG==='de';return {
  safetySteps:de?`${s.n} Sicherheitsschritte korrekt ausgeführt (PSA, Erdung, Ventilstellung)`:`${s.n} passi di sicurezza eseguiti correttamente`,
  rowsClean:de?`${s.n} Zeilen nach echter Kontrolle fehlerfrei visiert`:`${s.n} righe firmate senza errori dopo un controllo reale`,
  anomFound:de?dbPl(s.n,'Befund erkannt und gemeldet','Befunde erkannt und gemeldet'):`${s.n} anomalie trovate e segnalate`,
- devGood:de?dbPl(s.n,'Abweichung vollständig dokumentiert','Abweichungen vollständig dokumentiert'):`${s.n} deviazioni documentate per intero`}[s.k]||''}
+ devGood:de?dbPl(s.n,'Abweichung vollständig dokumentiert','Abweichungen vollständig dokumentiert'):`${s.n} deviazioni documentate per intero`,
+ lines:de?`${s.n} von ${s.tot} Prüfpunkten vor Ort richtig beurteilt (Ist mit Kriterium verglichen)`:`${s.n} di ${s.tot} punti di controllo valutati correttamente`}[s.k]||''}
 function dbIssue(i){const de=LANG==='de';switch(i.k){
  case 'viol':return [t(i.msg),i.vk==='ppe'?(de?'Ohne PSA bist du Staub, Lösemitteln und Funken (Ex-Zone) ungeschützt ausgesetzt, und das Produkt ist nicht vor dir geschützt.':'Senza DPI sei esposto a polveri, solventi e scintille (zona Ex), e il prodotto non è protetto da te.'):(de?'Sicherheitsregeln schützen dich und die Kollegen: zuerst sichern, dann arbeiten.':'Le regole di sicurezza proteggono te e i colleghi.')];
+ case 'lines':return [de?`${i.n} von ${i.tot} Prüfpunkten falsch beurteilt`:`${i.n} di ${i.tot} punti valutati in modo errato`,de?'Vergleiche jeden Ist-Wert mit dem Kriterium (min = gleich oder höher, max = gleich oder tiefer), bevor du entscheidest.':'Confronta ogni valore con il criterio prima di decidere.'];
  case 'fake':return [de?dbPl(i.n,'Häkchen gesetzt, ohne vor Ort zu prüfen','Häkchen gesetzt, ohne vor Ort zu prüfen'):i.n+' spunte senza controllo sul posto',de?'Ein Häkchen bestätigt eine Beobachtung. Ohne Beobachtung ist der Eintrag falsch (Datenintegrität).':'Una spunta conferma un’osservazione: senza osservazione il dato è falso.'];
  case 'gdp':return [de?dbPl(i.n,'Eintrag ausserhalb der Toleranz','Einträge ausserhalb der Toleranz'):i.n+' registrazioni fuori tolleranza',de?'Abweichende Werte nicht übergehen: melden und korrekt korrigieren.':'Valori fuori tolleranza: segnalare e correggere correttamente.'];
  case 'missed':return [de?dbPl(i.n,'vorhandener Befund nicht erkannt','vorhandene Befunde nicht erkannt'):i.n+' anomalie presenti non viste',de?'Etiketten, Status und Zustand vor Ort ansehen, bevor du visierst.':'Guarda etichette e stato sul posto prima di firmare.'];
@@ -15179,6 +15254,124 @@ function ckBind(el,c){el.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>
 {const ht0=hudTick;hudTick=function(...a){const r=ht0(...a);try{ckRender()}catch(e){console.error('coach',e)}return r}}
 window.CKDBG={ckCur,ckKind,CK};
 if(typeof module!=='undefined')module.exports={CK,ckKind,ckPpeSet};
+
+/* ---------- Teaching layer for on-site conformity checks (V3) ----------
+   Every "Konform / Nicht konform" card (cardInsp) becomes a short reasoning exercise instead of a guess:
+   1 what am I checking, 2 where is the evidence, 3 why it matters, 4 the documented simulation criterion,
+   5 compare actual with expected line by line, 6 what to do when something does not conform.
+   Guided (level 0): full explanation, gauges, per-line feedback. Practice (level 1): criterion and gauges,
+   feedback only after the decision. Exam (level 2): original card, no hints.
+   Limits are the simulation's own values printed on the card (field.js INSP), not site SOP values. */
+const TQ={log:{}};
+const tqL=(it,de)=>acL(it,de);
+/* per-check lesson: what / where / why / if-not-ok; rows: tip per fact label (Italian source key) */
+const TQX={
+ doc:{what:tqL('Che ordine e batch record siano gli stessi documenti validi.','Ob Auftrag und Batch Record dieselben gültigen Dokumente sind.'),
+  where:tqL('Ordine di produzione · frontespizio del batch record','Produktionsauftrag · Deckblatt des Batch Records'),
+  why:tqL('Una versione vecchia può avere altre quantità o limiti. Lotto sbagliato = scambio.','Eine alte Version kann andere Mengen oder Grenzen haben. Falsche Charge = Verwechslung.'),
+  rule:tqL('Ogni dato deve essere identico su ordine e batch record.','Jede Angabe muss auf Auftrag und Batch Record identisch sein.')},
+ util:{what:tqL('Che i servizi di reparto siano disponibili e dentro i limiti prima di iniziare.','Ob die Betriebsmedien vor dem Start verfügbar und innerhalb der Grenzen sind.'),
+  where:tqL('DCS in sala controllo · pagina «Servizi»','DCS in der Leitwarte · Seite «Medien»'),
+  why:tqL('Senza azoto niente inertizzazione, senza freddo o vuoto il processo non è controllabile.','Ohne Stickstoff keine Inertisierung, ohne Kühlung oder Vakuum ist der Prozess nicht beherrschbar.'),
+  rule:tqL('«min» = il valore deve essere uguale o superiore. «max» = uguale o inferiore. Un solo valore fuori = non conforme.','«min» = der Wert muss gleich oder höher sein. «max» = gleich oder tiefer. Ein einziger Wert ausserhalb = nicht konform.')},
+ 'saf:HY1':{what:tqL('Che i dispositivi di sicurezza dell’idrogenazione siano integri e attivi.','Ob die Sicherheitseinrichtungen der Hydrierung intakt und aktiv sind.'),
+  where:tqL('Zona HY1 · disco di rottura, valvola di sicurezza, rilevatori H₂','Zone HY1 · Berstscheibe, Sicherheitsventil, H₂-Melder'),
+  why:tqL('L’idrogeno è estremamente infiammabile: questi dispositivi evitano esplosioni e sovrapressione.','Wasserstoff ist hochentzündlich: diese Einrichtungen verhindern Explosion und Überdruck.'),
+  rule:tqL('Ogni dispositivo deve essere integro, piombato e senza guasti.','Jede Einrichtung muss intakt, plombiert und ohne Störung sein.')},
+ cloth:{what:tqL('Che la tela filtrante della centrifuga sia integra.','Ob das Filtertuch der Zentrifuge intakt ist.'),where:tqL('Centrifuga Z1 aperta','Zentrifuge Z1, geöffnet'),
+  why:tqL('Un foro fa passare cristalli e catalizzatore nel filtrato: perdita di resa o contaminazione.','Ein Loch lässt Kristalle und Katalysator ins Filtrat: Ausbeuteverlust oder Kontamination.'),
+  rule:tqL('Nessun foro, strappo o piega; fissaggio in sede.','Kein Loch, Riss oder Falte; Befestigung sitzt.')},
+ cart:{what:tqL('Che le cartucce filtranti siano montate e a tenuta.','Ob die Filterkerzen montiert und dicht sind.'),where:tqL('Filtro F1 aperto','Filter F1, geöffnet'),
+  why:tqL('Una guarnizione fuori sede crea un by-pass: il catalizzatore passa nel prodotto.','Eine verrutschte Dichtung erzeugt einen Bypass: Katalysator gelangt ins Produkt.'),
+  rule:tqL('Tutte le guarnizioni in sede, corpo chiuso.','Alle Dichtungen sitzen, Gehäuse geschlossen.')},
+ plate:{what:tqL('Che il fondo filtrante della nutsche sia integro e teso.','Ob der Filterboden der Nutsche intakt und gespannt ist.'),where:tqL('Nutsche N1','Nutsche N1'),
+  why:tqL('Un bordo sollevato fa passare prodotto non filtrato.','Ein angehobener Rand lässt ungefiltertes Produkt durch.'),rule:tqL('Tela integra e tesa, porta chiusa.','Tuch intakt und gespannt, Tür geschlossen.')},
+ sieve:{what:tqL('Che la rete del setaccio sia integra.','Ob das Siebgewebe intakt ist.'),where:tqL('Setaccio S1','Sieb S1'),
+  why:tqL('Un filo mancante può essere finito nel prodotto: corpo estraneo.','Ein fehlender Draht kann im Produkt gelandet sein: Fremdkörper.'),rule:tqL('Nessun filo rotto o mancante.','Kein gebrochener oder fehlender Draht.')},
+ cal:{what:tqL('Che lo strumento sia tarato e la taratura sia ancora valida oggi.','Ob das Messgerät kalibriert und die Kalibrierung heute noch gültig ist.'),where:tqL('Bollino di taratura sullo strumento','Kalibrierkleber am Messgerät'),
+  why:tqL('Uno strumento scaduto può misurare sbagliato senza che nessuno se ne accorga.','Ein abgelaufenes Gerät kann falsch messen, ohne dass es jemand merkt.'),
+  rule:tqL('«Valido fino» deve essere uguale o dopo la data di oggi.','«Gültig bis» muss gleich oder nach dem heutigen Datum sein.')}};
+const TQ_ROW={
+ 'Azoto di rete':tqL('Inertizza reattori e centrifuga: niente ossigeno con i solventi.','Inertisiert Reaktoren und Zentrifuge: kein Sauerstoff zusammen mit Lösemitteln.'),
+ 'Idrogeno, pacco bombole':tqL('Gas di reazione dell’idrogenazione.','Reaktionsgas der Hydrierung.'),
+ 'Acqua purificata, conducibilità a 25 °C':tqL('Conducibilità alta = troppi sali disciolti nell’acqua.','Hohe Leitfähigkeit = zu viele gelöste Salze im Wasser.'),
+ 'Acqua purificata, TOC':tqL('Carbonio organico totale: misura le impurezze organiche.','Gesamter organischer Kohlenstoff: misst organische Verunreinigungen.'),
+ 'Bollino di taratura':tqL('Confronta «valido fino» con la data di oggi.','«Gültig bis» mit dem heutigen Datum vergleichen.'),
+ 'Batch record master richiesto dall’ordine':tqL('Confronta con la versione stampata qui sotto.','Mit der gedruckten Version darunter vergleichen.'),
+ 'Batch record stampato':tqL('Deve avere la stessa versione richiesta dall’ordine.','Muss dieselbe Version haben wie vom Auftrag verlangt.')};
+function tqKey(id){return TQX[id]?id:id.startsWith('cal:')?'cal':id.startsWith('cloth')?'cloth':id.startsWith('cart')?'cart':id.startsWith('plate')?'plate':id.startsWith('sieve')?'sieve':null}
+const tqNum=s=>parseFloat(String(s).replace('−','-').replace(',','.'));
+/* "6,2 barg · min 5,0" → {v,u,kind,lim} */
+function tqParse(s){const m=String(s).match(/^([−-]?\d+(?:,\d+)?)\s*([^·]*?)\s*·\s*(min|max)\s*([\d,]+)/);return m?{v:tqNum(m[1]),vs:m[1],u:m[2].trim(),kind:m[3],lim:tqNum(m[4]),ls:m[4]}:null}
+function tqGauge(p,guided){const top=Math.max(p.kind==='min'?p.lim*2:p.lim*1.6,p.v*1.15,1),pc=x=>Math.max(0,Math.min(100,x/top*100));
+ const okFrom=p.kind==='min'?pc(p.lim):0,okTo=p.kind==='min'?100:pc(p.lim);
+ return `<div class="tq-g" role="img" aria-label="${esc(p.vs+' '+p.u+' · '+p.kind+' '+p.ls)}"><div class="tq-gt"><i class="tq-zone" style="left:${okFrom}%;width:${okTo-okFrom}%"></i><i class="tq-lim" style="left:${pc(p.lim)}%"><b>${p.kind} ${esc(p.ls)}</b></i><i class="tq-val" style="left:${pc(p.v)}%"></i></div>
+  ${guided?`<p class="tq-cmp">${acL('Ist','Ist')} <b>${esc(p.vs)}</b> ${esc(p.u)} · ${acL('deve essere','muss')} ${p.kind==='min'?'≥':'≤'} <b>${esc(p.ls)}</b> ${acL('','sein')}</p>`:''}</div>`}
+function tqRender(id){const I=INSP[id];if(!I||MODE==='exam'||FLD.judged[id])return;const box=$('#card .cbox');if(!box)return;
+ const guided=MODE==='guided',k=tqKey(id),X=k?TQX[k]:null,F=I.facts();box.classList.add('wide','tq');
+ const tbl=box.querySelector('.cbd table.facts');if(!tbl)return;
+ const rows=F.map((f,i)=>{const p=tqParse(f[1]),tip=TQ_ROW[f[0]];return `<li class="tq-r" data-i="${i}"><div class="tq-rh"><span>${esc(t(f[0]))}</span><strong>${esc(f[1])}</strong></div>
+   ${p?tqGauge(p,guided):''}${guided&&tip?`<p class="tq-tip">${esc(tip)}</p>`:''}
+   <div class="tq-ch" role="group" aria-label="${esc(t(f[0]))}"><button class="b tq-y" data-tq="1">${acL('Va bene','Passt')}</button><button class="b tq-n" data-tq="0">${acL('Non va','Passt nicht')}</button></div><p class="tq-fb" aria-live="polite"></p></li>`}).join('');
+ const lesson=X?`<div class="tq-les"><div><small>${acL('Cosa controllo','Was prüfe ich?')}</small><p>${esc(X.what)}</p></div><div><small>${acL('Dove','Wo ist der Nachweis?')}</small><p>${esc(X.where)}</p></div>
+   ${guided?`<div><small>${acL('Perché','Warum?')}</small><p>${esc(X.why)}</p></div>`:''}<div class="tq-rule"><small>${acL('Criterio','Kriterium')}</small><p>${esc(X.rule)}</p></div></div>`:'';
+ tbl.outerHTML=`${lesson}<ol class="tq-rows">${rows}</ol>
+  <p class="tq-step">${guided?acL('1 Valuta ogni riga · 2 Decidi per l’insieme','1 Jede Zeile beurteilen · 2 Gesamtentscheid treffen'):acL('Valuta ogni riga, poi decidi.','Jede Zeile beurteilen, dann entscheiden.')}</p>
+  <details class="tq-nc"${guided?' open':''}><summary>${acL('Se qualcosa non va','Wenn etwas nicht passt')}</summary><p>${acL('Non usare e non riparare da solo. Scegli «Non conforme»: si apre la deviazione. Avvisa via radio (T) chi è indicato.','Nicht verwenden und nicht selbst beheben. «Nicht konform» wählen: die Abweichung wird eröffnet. Über Funk (T) die angegebene Stelle informieren.')}</p></details>
+  ${guided&&X&&typeof uxSay==='function'?`<button class="b tq-alex">${acL('Alex spiega','Alex erklärt')}</button>`:''}`;
+ const fin=[...box.querySelectorAll('.cft button[data-cb]')];fin.forEach(b=>{b.disabled=true;b.title=acL('Prima valuta ogni riga','Zuerst jede Zeile beurteilen')});
+ const st={ans:{},right:0};
+ box.querySelectorAll('.tq-r').forEach(li=>{const i=+li.dataset.i,truth=!F[i][2];li.querySelectorAll('.tq-ch button').forEach(b=>b.onclick=()=>{const v=b.dataset.tq==='1';st.ans[i]=v;
+   li.querySelectorAll('.tq-ch button').forEach(x=>x.classList.toggle('on',x===b));li.classList.remove('tq-good','tq-bad');
+   const fb=li.querySelector('.tq-fb');if(guided){const ok=v===truth;li.classList.add(ok?'tq-good':'tq-bad');
+    const p=tqParse(F[i][1]);fb.textContent=ok?acL('Giusto.','Richtig.')+(p?' '+p.vs+(p.kind==='min'?(truth?' ≥ ':' < '):(truth?' ≤ ':' > '))+p.ls:''):acL('Guarda di nuovo: ','Schau nochmals: ')+(p?p.vs+' '+acL('è','ist')+' '+(p.v>=p.lim?acL('maggiore o uguale a','grösser oder gleich'):acL('minore di','kleiner als'))+' '+p.ls+' ('+p.kind+').':acL('confronta con il criterio qui sopra.','mit dem Kriterium oben vergleichen.'))}
+   else fb.textContent='';
+   if(Object.keys(st.ans).length===F.length)fin.forEach(x=>{x.disabled=false;x.title=''})})});
+ /* after the decision: record line-level evidence and, in practice, reveal the line feedback */
+ fin.forEach(b=>b.addEventListener('click',()=>{let r=0;F.forEach((f,i)=>{if(st.ans[i]===!f[2])r++});TQ.log[id]={right:r,n:F.length,mode:MODE,t:SIM.t};FLD.tq=TQ.log},true));
+ const al=box.querySelector('.tq-alex');if(al)al.onclick=()=>{uxSay(X.why,X.why,{ms:7000})}}
+if(typeof cardInsp==='function'){const ci0=cardInsp;cardInsp=function(id){const r=ci0(id);try{tqRender(id)}catch(e){console.error('teach',e)}return r}}
+if(typeof window!=='undefined')window.TQDBG={TQ,tqParse,tqKey};
+if(typeof module!=='undefined')module.exports={tqParse,tqKey,TQX};
+
+/* ---------- BIO-08: visual intro lesson for mission m1 "Erster Tag" ----------
+   4 cards, picture first, ≤ ~25 words each, last card = decision check with feedback.
+   Process stages and equipment tags are the simulator's own plant; tolerance as in batch record row B3 (63,7 ± 0,3 kg). */
+const L1={done:false};try{L1.done=localStorage.getItem('bio-l1')==='1'}catch(e){}
+const L1C=[
+ {k:acL('Il processo','Der Prozess'),h:acL('Dove va ciò che pesi oggi','Wohin geht, was du heute einwägst'),
+  pic:()=>`<div class="l1-flow">${[['HY1',acL('Idrogenazione','Hydrierung'),'p-Nitrophenol → p-Aminophenol'],['R1 · Z1',acL('Acetilazione','Acetylierung'),acL('+ anidride acetica','+ Essigsäureanhydrid')],['R2 · F1 · R3',acL('Ricristallizzazione','Umkristallisation'),acL('purificare','reinigen')],['N1 · T1 · S1',acL('Filtrare, essiccare, setacciare','Filtrieren, trocknen, sieben'),'Paracetamol']].map((s,i)=>`<div class="l1-st${i===0?' l1-here':''}"><b>${s[0]}</b><span>${esc(s[1])}</span><small>${esc(s[2])}</small></div>`).join('<i class="l1-ar" aria-hidden="true">→</i>')}</div><p class="l1-you">${acL('Tu oggi: pesata in WB1 per HY1','Du heute: Einwaage in WB1 für HY1')}</p>`,
+  txt:acL('La tua pesata entra nel primo passo. Un errore qui si porta fino al prodotto finito.','Deine Einwaage geht in den ersten Schritt. Ein Fehler hier zieht sich bis zum fertigen Produkt durch.')},
+ {k:'PSA',h:acL('Prima di entrare: DPI di base','Vor dem Betreten: Basis-PSA'),
+  pic:()=>`<div class="l1-ppe">${[['◼',acL('Tuta antistatica','Antistatischer Overall'),'EN 1149-5'],['▲',acL('Scarpe di sicurezza','Sicherheitsschuhe'),'EN ISO 20345'],['●',acL('Casco','Helm'),'EN 397'],['◆',acL('Occhiali','Schutzbrille'),'EN 166']].map(p=>`<div><i aria-hidden="true">${p[0]}</i><b>${esc(p[1])}</b><small>${p[2]}</small></div>`).join('')}</div><p class="l1-ex">Ex</p>`,
+  txt:acL('Il reparto è zona Ex: abiti antistatici evitano scintille. Senza DPI non si entra.','Der Betrieb ist Ex-Zone: antistatische Kleidung verhindert Funken. Ohne PSA kein Zutritt.')},
+ {k:acL('Stato','Status'),h:acL('Leggi il cartellino prima di usare','Etikette lesen, bevor du verwendest'),
+  pic:()=>`<div class="l1-tags"><div class="l1-tag ok"><b>${acL('PULITO','GEREINIGT')}</b><span>WB1 · ${acL('valido fino','gültig bis')} 05.12.2026</span><em>✓ ${acL('usare','verwenden')}</em></div><div class="l1-tag q"><b>${acL('QUARANTENA','QUARANTÄNE')}</b><span>PNP-2312</span><em>✕ ${acL('non usare','nicht verwenden')}</em></div></div>`,
+  txt:acL('Verde e valido: si usa. Giallo, scaduto o mancante: fermati e segnala.','Grün und gültig: verwenden. Gelb, abgelaufen oder fehlend: stoppen und melden.')},
+ {k:acL('Verifica','Check'),h:acL('La bilancia mostra 64,1 kg','Die Waage zeigt 64,1 kg'),
+  pic:()=>`<div class="tq-g"><div class="tq-gt"><i class="tq-zone" style="left:40%;width:20%"></i><i class="tq-lim" style="left:40%"><b>63,4</b></i><i class="tq-lim" style="left:60%"><b>64,0</b></i><i class="tq-val" style="left:67%"></i></div><p class="tq-cmp">${acL('Target','Soll')} <b>63,7 ± 0,3 kg</b> · Ist <b>64,1 kg</b></p></div>`,
+  txt:acL('Cosa fai?','Was tust du?'),
+  opts:[[acL('Firmo: è quasi giusto.','Visieren: ist fast richtig.'),0,acL('No: 64,1 è sopra il limite di 64,0. «Quasi» non è conforme.','Nein: 64,1 liegt über der Grenze 64,0. «Fast» ist nicht konform.')],
+   [acL('Tolgo materiale fino a 63,4–64,0 kg, poi confermo.','Material entnehmen bis 63,4–64,0 kg, dann bestätigen.'),1,acL('Giusto: correggi prima di confermare. Si firma solo un valore nella tolleranza.','Richtig: vor dem Bestätigen korrigieren. Visiert wird nur ein Wert innerhalb der Toleranz.')],
+   [acL('Cambio il target nel batch record.','Sollwert im Batch Record ändern.'),0,acL('No: il target è un dato approvato. Non si modifica per far tornare il conto.','Nein: der Sollwert ist eine genehmigte Vorgabe. Er wird nie angepasst, damit es aufgeht.')]]}];
+function l1Open(i){i=i|0;const c=L1C[i],last=i===L1C.length-1;
+ card({title:acL('Lezione · Primo giorno','Lektion · Erster Tag'),sub:(i+1)+' / '+L1C.length+' · '+c.k,wide:true,
+  body:`<div class="l1"><div class="l1-pic">${c.pic()}</div><h3 class="l1-h">${esc(c.h)}</h3><p class="l1-t">${esc(c.txt)}</p>
+   ${c.opts?`<div class="l1-opts">${c.opts.map((o,j)=>`<button class="opt" data-l1="${j}">${esc(o[0])}</button>`).join('')}</div><p class="l1-fb" role="status"></p>`:''}
+   <div class="l1-dots" aria-hidden="true">${L1C.map((_x,j)=>`<i class="${j===i?'on':j<i?'done':''}"></i>`).join('')}</div>
+   ${typeof uxSay==='function'?`<button class="b l1-alex">${acL('Alex lo dice','Alex sagt es dir')}</button>`:''}</div>`,
+  after:()=>{const a=$('#card .l1-alex');if(a)a.onclick=()=>uxSay(c.h+'. '+c.txt,c.h+'. '+c.txt,{ms:6500});
+   const nb=$('#card .cft [data-cb="1"]');if(last&&!L1.done&&nb)nb.disabled=true;
+   $$('#card [data-l1]').forEach(b=>b.onclick=()=>{const o=c.opts[+b.dataset.l1],f=$('#card .l1-fb');$$('#card [data-l1]').forEach(x=>x.classList.remove('sel','l1-ok','l1-ko'));
+    b.classList.add('sel',o[1]?'l1-ok':'l1-ko');f.className='l1-fb '+(o[1]?'ok':'ko');f.textContent=o[2];
+    if(o[1]){L1.done=true;try{localStorage.setItem('bio-l1','1')}catch(e){}if(nb)nb.disabled=false}})},
+  btns:[{l:i?acL('Indietro','Zurück'):acL('Chiudi','Schliessen'),fn:()=>{if(i)setTimeout(()=>l1Open(i-1),0)}},
+   {l:last?acL('Fatto','Fertig'):acL('Avanti','Weiter'),c:'big acc',fn:()=>{if(!last)setTimeout(()=>l1Open(i+1),0)}}]})}
+/* entry point: the task tab while the first row (A1) is current, in guided and practice mode */
+if(typeof ckRender==='function'){const r0=ckRender;ckRender=function(){r0();try{const el=$('#tt-task');if(!el||el.hidden||el.querySelector('.l1-entry'))return;const c=ckCur();if(!c||c.s.id!=='A1'||MODE==='exam')return;
+  const b=document.createElement('button');b.className='b l1-entry'+(L1.done?'':' acc');b.textContent=(L1.done?'✓ ':'')+acL('Lezione breve: primo giorno (2 min)','Kurzlektion: Erster Tag (2 Min.)');b.onclick=()=>l1Open(0);
+  const ck=el.querySelector('.ck');if(ck)ck.prepend(b)}catch(e){}}}
+if(typeof window!=='undefined')window.l1Open=l1Open;
 
 /* ================= SPEECH DIRECTOR (sim/speech.js, Audio team) =================
    One person speaks at a time and one communication card is on screen at a time, below the action, never over the objective.

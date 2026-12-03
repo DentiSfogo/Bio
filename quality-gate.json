@@ -30,6 +30,13 @@
       ]
     },
     {
+      "name": "teach",
+      "command": [
+        "node",
+        "sim/test/regression-teach.js"
+      ]
+    },
+    {
       "name": "criteria",
       "command": [
         "node",
