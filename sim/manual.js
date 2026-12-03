@@ -77,8 +77,9 @@ const MAN=[
 {n:_('Elettricità statica e messa a terra'),s:_('La scintilla che non si vede'),b:[
  ['p',_('Polveri che scorrono, liquidi che passano in un tubo e contenitori isolati accumulano carica. Una scarica può innescare vapori infiammabili o una nube di polvere: all’idrogeno bastano circa 0,02 mJ.')],
  ['p',_('Prima di versare o travasare si collegano a terra fusti, contenitori e linee. La pinza si mette prima di aprire e si toglie dopo aver chiuso.')]],src:['IEC TS 60079-32-1, Explosive atmospheres – Electrostatic hazards, guidance','Direttiva 1999/92/CE (ATEX, luoghi di lavoro)']},
-{n:_('Crediti'),s:_('Risorse grafiche di terzi'),b:[
+{n:_('Crediti'),s:_('Grafica e suoni di terzi'),b:[
  ['p',_('Persone: corpo, scheletro, vestiti e texture di MakeHuman Community (CC0), assemblati con MPFB2 in Blender.')],
  ['p',_('Camice: derivato da «Winter coat» di punkduck (MakeHuman Community), licenza CC BY 3.0, modificato (ricolorato in bianco, semplificato).')],
  ['p',_('Ambiente luminoso ed estintore: Poly Haven (CC0). Calcestruzzo, grigliato e acciaio: ambientCG (CC0).')],
- ['p',_('Motore grafico: three.js (licenza MIT).')]],src:['makehumancommunity.org','polyhaven.com','ambientcg.com','creativecommons.org/licenses/by/3.0/']}];
+ ['p',_('Suoni: registrazioni CC0 da freesound.org e dai pacchetti di Kenney (opengameart.org), tagliate e livellate. Alcune sono controfigure dichiarate: per esempio l’agitatore è un’impastatrice da cucina e la centrifuga un ventilatore industriale. Autori, pagine di origine e licenze sono nel file assets/audio/LICENSES.md del progetto.')],
+ ['p',_('Motore grafico: three.js (licenza MIT).')]],src:['makehumancommunity.org','polyhaven.com','ambientcg.com','freesound.org','opengameart.org','creativecommons.org/licenses/by/3.0/']}];

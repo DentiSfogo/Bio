@@ -1,0 +1,42 @@
+PASS boot: title screen, no script errors
+PASS dock: tablet visible and not covered
+PASS dock: map visible and not covered
+PASS dock: radio visible and not covered
+PASS dock: help visible and not covered
+PASS dock: labels are text, not icons only
+PASS tablet opens with the Tablet button
+PASS Escape closes the tablet
+PASS Tab opens the tablet while a button has focus
+PASS M switches to the plant view and back
+PASS T opens the plant phone
+PASS H opens help with the controls
+PASS help still reachable after the entry hints are gone
+PASS HUD: exactly one objective element
+PASS HUD: destination, control and progress are shown
+PASS guide returns to PPE when PPE is taken off again
+PASS valve: a plain tap does not switch it (it only walks you up to it)
+PASS valve: dragging the lever switches it and the camera stays still
+PASS valve: Escape during a drag puts the lever back
+PASS valve: losing focus during a drag puts the lever back
+PASS valve: releasing half way puts the lever back
+PASS valve: holding E operates it, a short press does not
+PASS camera look still works after manipulations
+PASS clamp: a plain tap does not connect it
+PASS clamp: dropped in mid-air it goes back to the hook
+PASS clamp: dropped on the lug it connects
+PASS clamp: carried back to the hook it disconnects
+   nav audit {"paths":10727,"blocked":0,"far":0,"ex":[],"starts":343}
+PASS navigation: no trail segment crosses a wall (ground floor sample)
+PASS touch dock: tablet visible and not covered
+PASS touch dock: map visible and not covered
+PASS touch dock: radio visible and not covered
+PASS touch dock: help visible and not covered
+PASS touch: Tablet button opens and closes the tablet
+PASS touch: a tap walks up to the valve and does not switch it
+PASS touch: dragging the lever switches the valve
+PASS touch: a cancelled touch puts the lever back
+   full: Apri l’HMI di HY1: dal pannello locale accanto all’apparecchio oppure dalla stazione DCS i | hud: Apri l’HMI di HY1: dal pannello locale accanto all’apparecchio oppure dalla stazione DCS i
+PASS objective text is not truncated
+PASS no browser errors, no external requests
+
+P0 gate: 38 passed, 0 failed

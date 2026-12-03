@@ -1,0 +1,14 @@
+PASS no audio context is created before a user gesture
+PASS audio context runs after the first real click
+   decoded {"n":27,"tot":27,"err":0}
+PASS recorded sounds decoded (all files in the build)
+   idle {"peak":0.04399167746305466,"rms":0.01882207108087497}
+PASS ventilation loop is audible in the graph while standing still
+   steps 3 peak 0.0314
+PASS walking with the keyboard plays recorded footsteps
+   off 0.00000 on 0.00747
+PASS sound toggle silences the master bus and brings it back
+PASS recovery: a suspended context resumes on the next gesture
+PASS no browser errors, no external requests
+
+Audio gate: 8 passed, 0 failed

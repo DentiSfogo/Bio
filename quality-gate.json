@@ -1,4 +1,5 @@
 {
+  "note": "Every check must pass before a release. Run them all with: node tools/quality-gate.js. Checks marked browser drive the built index.html in headless Chrome with real mouse, keyboard and touch events (sim/test/e2e/harness.js).",
   "checks": [
     {
       "name": "process-model",
@@ -29,10 +30,35 @@
       ]
     },
     {
+      "name": "shift",
+      "command": [
+        "node",
+        "sim/test/regression-shift.js"
+      ]
+    },
+    {
       "name": "build",
       "command": [
         "node",
         "build.js"
+      ]
+    },
+    {
+      "name": "browser-p0",
+      "browser": true,
+      "timeoutMinutes": 15,
+      "command": [
+        "node",
+        "sim/test/e2e/p0.js"
+      ]
+    },
+    {
+      "name": "browser-audio",
+      "browser": true,
+      "timeoutMinutes": 10,
+      "command": [
+        "node",
+        "sim/test/e2e/audio.js"
       ]
     }
   ]

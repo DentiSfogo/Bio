@@ -12,14 +12,48 @@ function navBuild(){const s=new THREE.Shape();s.moveTo(0,.2);s.lineTo(.2,-.04);s
  const tx=new THREE.CanvasTexture(cv);NV.beam=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,3.2,28,1,true),new THREE.MeshBasicMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false}));NV.beam.renderOrder=6;NV.beam.visible=false;scene.add(NV.beam);
  NV.ring=new THREE.Mesh(new THREE.RingGeometry(.4,.52,40),new THREE.MeshBasicMaterial({color:0xffd21a,transparent:true,opacity:.9,depthWrite:false,toneMapped:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));NV.ring.rotation.x=-Math.PI/2;NV.ring.renderOrder=5;NV.ring.visible=false;scene.add(NV.ring);
  NV.m=new THREE.Matrix4();NV.q=new THREE.Quaternion();NV.e=new THREE.Euler(0,0,0,'YXZ');NV.v=new THREE.Vector3();NV.s=new THREE.Vector3(1,1,1)}
-/* dove porta la scia: l'obiettivo, oppure il montacarichi del piano se il carrello è pesante e c'è da cambiare piano */
-function navGoal(){const h=W3.way?HSI[W3.way]:null;if(!h)return null;const q=hsPos(h);if(h.fl!==PL.fl&&typeof cartHeavy==='function'&&cartHeavy()){const l=HSI['lift:'+PL.fl];if(l){const p=hsPos(l);return {x:p.x,z:p.z,fl:PL.fl,bx:p.x,bz:p.z}}}
- /* ci si ferma un passo prima dell'oggetto, dalla parte calpestabile */
- const c=collide(q.x,q.z,h.fl);return {x:c[0],z:c[1],fl:h.fl,bx:q.x,bz:q.z}}
-function navPath(){const g=navGoal();if(!g){NV.pts=[];NV.len=0;return}let R;const me={x:PL.x,z:PL.z,fl:PL.fl,y:FLY[PL.fl]},near=g.fl===PL.fl&&(Math.hypot(g.x-PL.x,g.z-PL.z)<4.5||(PL.fl===0&&typeof roomOf==='function'&&roomOf(me)===roomOf(g)&&roomOf(me)!=='prod'));
- if(near)R=[me,{x:g.x,z:g.z,fl:g.fl,y:FLY[g.fl]}];else try{R=[{x:PL.x,z:PL.z,fl:PL.fl,y:FLY[PL.fl]},...route({x:PL.x,z:PL.z,fl:PL.fl},g)]}catch(e){R=[{x:PL.x,z:PL.z,fl:PL.fl,y:FLY[PL.fl]},{x:g.x,z:g.z,fl:g.fl,y:FLY[g.fl]}]}
+/* ---------- percorsi validi: griglia di calpestabilità presa dalle stesse collisioni del giocatore ----------
+   Niente più linee rette «a occhio»: ogni tratto della scia è controllato contro collide(); dove la retta è
+   sbarrata si cerca la strada sulla griglia (A*) e poi la si raddrizza solo dove c'è visuale libera. */
+const NG={s:.25,g:[]};
+function navFree(x,z,fl){const c=collide(x,z,fl);return Math.abs(c[0]-x)<.02&&Math.abs(c[1]-z)<.02}
+function navClear(a,b,fl){const d=Math.hypot(b.x-a.x,b.z-a.z),n=Math.max(1,Math.ceil(d/.12));for(let k=0;k<=n;k++){const x=a.x+(b.x-a.x)*k/n,z=a.z+(b.z-a.z)*k/n,c=collide(x,z,fl);if(Math.hypot(c[0]-x,c[1]-z)>.05)return false}return true}
+function navGrid(fl){if(NG.g[fl])return NG.g[fl];const b=NAV[fl].b,s=NG.s,x0=b[0]+.3,z0=b[2]+.3,w=Math.floor((b[1]-b[0]-.6)/s)+1,h=Math.floor((b[3]-b[2]-.6)/s)+1,f=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)f[j*w+i]=navFree(x0+i*s,z0+j*s,fl)?1:0;return NG.g[fl]={x0,z0,w,h,f}}
+function navCell(G,x,z){const s=NG.s,ci=clamp(Math.round((x-G.x0)/s),0,G.w-1),cj=clamp(Math.round((z-G.z0)/s),0,G.h-1);if(G.f[cj*G.w+ci])return cj*G.w+ci;let best=-1,bd=1e9;for(let r=1;r<=6&&best<0;r++)for(let dj=-r;dj<=r;dj++)for(let di=-r;di<=r;di++){const i=ci+di,j=cj+dj;if(i<0||j<0||i>=G.w||j>=G.h||!G.f[j*G.w+i])continue;const d=Math.hypot(G.x0+i*s-x,G.z0+j*s-z);if(d<bd){bd=d;best=j*G.w+i}}return best}
+function navAstar(a,b,fl){const G=navGrid(fl),s=NG.s,S=navCell(G,a.x,a.z),T=navCell(G,b.x,b.z);if(S<0||T<0)return null;const W=G.w,N=W*G.h,gs=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),open=[S],inO=new Uint8Array(N),done=new Uint8Array(N),ti=T%W,tj=(T-ti)/W,hh=k=>{const i=k%W,j=(k-i)/W,dx=Math.abs(i-ti),dz=Math.abs(j-tj);return (Math.max(dx,dz)+.414*Math.min(dx,dz))};gs[S]=0;inO[S]=1;
+ let guard=0;while(open.length&&guard++<60000){let bi=0,bf=1e9;for(let q=0;q<open.length;q++){const f=gs[open[q]]+hh(open[q]);if(f<bf){bf=f;bi=q}}const k=open.splice(bi,1)[0];inO[k]=0;if(k===T)break;done[k]=1;const i=k%W,j=(k-i)/W;
+  for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){if(!di&&!dj)continue;const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=W||nj>=G.h)continue;const nk=nj*W+ni;if(!G.f[nk]||done[nk])continue;if(di&&dj&&(!G.f[j*W+ni]||!G.f[nj*W+i]))continue;const c=gs[k]+(di&&dj?1.414:1);if(c<gs[nk]){gs[nk]=c;from[nk]=k;if(!inO[nk]){inO[nk]=1;open.push(nk)}}}}
+ if(from[T]<0&&S!==T)return null;const P=[];for(let k=T;k>=0;k=from[k]){P.push({x:G.x0+(k%W)*s,z:G.z0+Math.floor(k/W)*s});if(k===S)break}P.reverse();
+ /* raddrizza: salta i punti intermedi finché la visuale è libera */
+ const pts=[{x:a.x,z:a.z},...P,{x:b.x,z:b.z}],out=[pts[0]];let i=0;while(i<pts.length-1){let j=pts.length-1;while(j>i+1&&!navClear(pts[i],pts[j],fl))j--;out.push(pts[j]);i=j}return out}
+/* un tratto sullo stesso piano, sempre percorribile: retta se libera, altrimenti griglia */
+function navLeg(a,b,fl){if(navClear(a,b,fl))return [{x:a.x,z:a.z},{x:b.x,z:b.z}];return navAstar(a,b,fl)}
+/* dove porta la scia: il punto libero da cui l'oggetto si usa, oppure il montacarichi del piano se il carrello è pesante */
+function navGoal(){const h=W3.way?HSI[W3.way]:null;if(!h)return null;const q=hsPos(h);if(h.fl!==PL.fl&&typeof cartHeavy==='function'&&cartHeavy()){const l=HSI['lift:'+PL.fl];if(l){const p=hsPos(l),sp=hsSpot(l);return {x:sp.x,z:sp.z,fl:PL.fl,bx:p.x,bz:p.z}}}
+ const sp=hsSpot(h);return {x:sp.x,z:sp.z,fl:h.fl,bx:q.x,bz:q.z}}
+/* percorso completo da un punto a una meta: ogni tratto in piano è validato, le scale restano quelle di route() */
+function navCompute(from,g){const Y=f=>FLY[f],R=[{x:from.x,z:from.z,fl:from.fl,y:Y(from.fl)}];let ok=true;
+ const leg=(a,b,fl)=>{const L=navLeg(a,b,fl);if(!L){ok=false;R.push({x:b.x,z:b.z,fl,y:Y(fl)});return}for(const p of L.slice(1))R.push({x:p.x,z:p.z,fl,y:Y(fl)})};
+ if(g.fl===from.fl){leg(from,g,g.fl);return {R,ok}}
+ let W;try{W=route({x:from.x,z:from.z,fl:from.fl},g)}catch(e){W=null}if(!W||!W.length){R.push({x:g.x,z:g.z,fl:g.fl,y:Y(g.fl)});return {R,ok:false}}
+ /* di route() si tengono solo le rampe (tratti che cambiano piano); in mezzo si cammina sulla griglia */
+ let cur={x:from.x,z:from.z,fl:from.fl};for(let i=0;i<W.length;i++){const p=W[i];if(p.fl!==cur.fl){const prev=i?W[i-1]:cur;if(prev.fl===cur.fl&&(Math.abs(prev.x-cur.x)>.05||Math.abs(prev.z-cur.z)>.05)){const c=collide(prev.x,prev.z,cur.fl),near={x:c[0],z:c[1]};leg(cur,near,cur.fl);if(Math.hypot(near.x-prev.x,near.z-prev.z)>.05)R.push({x:prev.x,z:prev.z,fl:cur.fl,y:Y(cur.fl),st:1})/* imbocco della rampa: non è pavimento */}R.push({x:p.x,z:p.z,fl:p.fl,y:Y(p.fl),st:1});cur={x:p.x,z:p.z,fl:p.fl};const c2=collide(cur.x,cur.z,cur.fl);if(Math.hypot(c2[0]-cur.x,c2[1]-cur.z)>.05){/* in cima alla rampa: primo punto calpestabile */const nx=W[i+1];if(nx&&nx.fl===cur.fl){R.push({x:nx.x,z:nx.z,fl:nx.fl,y:Y(nx.fl),st:1});cur={x:nx.x,z:nx.z,fl:nx.fl};i++}}}}
+ leg(cur,g,g.fl);return {R,ok}}
+function navPath(){const g=navGoal();if(!g){NV.pts=[];NV.len=0;return}const R=navCompute({x:PL.x,z:PL.z,fl:PL.fl},g).R;
  /* punti cumulati lungo il percorso */
  const P=[];let L=0;for(let i=0;i<R.length;i++){if(i){const d=Math.hypot(R[i].x-R[i-1].x,R[i].z-R[i-1].z,R[i].y-R[i-1].y);if(d<.02)continue;L+=d}P.push({x:R[i].x,y:R[i].y,z:R[i].z,l:L})}NV.pts=P;NV.len=L;NV.goal=g}
+/* verifica di tutte le mete: da una griglia di punti di partenza, ogni tratto in piano deve essere libero e la
+   meta deve finire a portata dell'oggetto. Usata dal banco prova (nessun tratto sbarrato ammesso). */
+function navAudit(){const keep={x:PL.x,z:PL.z,fl:PL.fl,y:PL.y,ry:PL.ry,pt:PL.pt,st:PL.st},out={paths:0,blocked:0,far:0,ex:[]};
+ try{for(let fl=0;fl<4;fl++){const G=navGrid(fl),seen=new Uint8Array(G.w*G.h),A=fl?{x:HUBS[fl][0],z:HUBS[fl][1]}:{x:15.4,z:10.4},q=[navCell(G,A.x,A.z)],starts=[];if(q[0]>=0)seen[q[0]]=1;
+   /* punti di partenza: solo dove si può stare davvero, cioè raggiungibili a piedi dall'ingresso o dalla testa della scala */
+   while(q.length){const k=q.pop(),i=k%G.w,j=(k-i)/G.w;for(const [di,dj] of[[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=G.w||nj>=G.h)continue;const nk=nj*G.w+ni;if(G.f[nk]&&!seen[nk]){seen[nk]=1;q.push(nk)}}}
+   const st=fl?8:7;for(let j=1;j<G.h;j+=st)for(let i=1;i<G.w;i+=st)if(seen[j*G.w+i])starts.push({x:G.x0+i*NG.s,z:G.z0+j*NG.s,fl});out.starts=(out.starts||0)+starts.length;
+   for(const h of HS){if(h.dyn||h.npc)continue;for(const st of starts){if(st.fl!==h.fl&&(out.paths%7))continue;PL.x=st.x;PL.z=st.z;PL.fl=st.fl;PL.y=FLY[st.fl];PL.st=null;const sp=hsSpot(h),q=hsPos(h),g={x:sp.x,z:sp.z,fl:h.fl},r=navCompute(st,g);out.paths++;let bad=!r.ok;
+     for(let i=1;i<r.R.length&&!bad;i++){const a=r.R[i-1],c=r.R[i];if(a.fl!==c.fl||c.st||a.st&&!navFree(a.x,a.z,a.fl))continue;if(!navClear(a,c,c.fl))bad=true}
+     if(bad){out.blocked++;if(out.ex.length<8)out.ex.push(h.id+' ← '+st.x.toFixed(1)+','+st.z.toFixed(1)+' p'+st.fl)}
+     if(Math.hypot(g.x-q.x,g.z-q.z)>2.5){out.far++;if(out.ex.length<8)out.ex.push('lontano '+h.id)}}}}}
+ finally{Object.assign(PL,keep)}return out}
 function navTick(dt){if(!NV.mesh)return;NV.t+=dt;const on=GM.started&&!GM.over&&VIEW==='fp'&&!PL.sg&&W3.way&&HSI[W3.way];
  if(!on){NV.mesh.count=0;NV.beam.visible=NV.ring.visible=false;NV.sig='';return}
  const sig=W3.way+'|'+Math.round(PL.x*1.6)+'|'+Math.round(PL.z*1.6)+'|'+PL.fl+'|'+(typeof cartHeavy==='function'&&cartHeavy()?1:0);if(sig!==NV.sig){NV.sig=sig;navPath()}
@@ -32,4 +66,4 @@ function navTick(dt){if(!NV.mesh)return;NV.t+=dt;const on=GM.started&&!GM.over&&
  NV.beam.visible=same&&d>3.6;NV.beam.position.set(g.bx,y+1.6,g.bz);NV.beam.material.opacity=.55+.35*pu;
  NV.ring.visible=same&&d>2.6;NV.ring.position.set(g.x,y+.04,g.z);NV.ring.scale.setScalar(.85+.3*pu);NV.ring.material.opacity=.95-.45*pu}
 {const init0=worldInit,post0=worldPost;worldInit=function(){init0();try{navBuild()}catch(e){console.error('nav',e)}};worldPost=function(dt){post0(dt);try{navTick(dt||0)}catch(e){}}}
-window.NAVDBG={NV};
+window.NAVDBG={NV,audit:navAudit,navCompute,navClear,navFree};
