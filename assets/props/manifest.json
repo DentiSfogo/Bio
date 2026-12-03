@@ -56,5 +56,35 @@
   "licence": "Tripo Terms of User Agreement (v. 2026-11-13) s.5.2: Paid Content - commercial use permitted; Free Outputs - CC0 public waiver. Either way usable commercially, no attribution. See assets/LICENSE.md",
   "description": "Flanged ball valve, red lever; axis along z, unit length 1: scale to 0.42 m",
   "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/drive.glb",
+  "bytes": 245572,
+  "sha256": "6b669139e2cd8e26ee0d19bc107ae6d1b481e82d5d2de711052a1e48f30a4b5b",
+  "source": "Tripo Studio (studio.tripo3d.ai), text-to-model HD v3.1, 20k faces, 2K texture, no PBR; decimated (meshoptimizer, gltf-transform), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23ca7-d451-7a9b-9124-78b8909b3fe0",
+  "licence": "Tripo Terms of User Agreement (v. 2026-11-13) s.5.2: Paid Content - commercial use permitted; Free Outputs - CC0 public waiver. Either way usable commercially, no attribution. See assets/LICENSE.md",
+  "description": "Agitator drive unit (motor, gearbox, lantern)",
+  "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/hood.glb",
+  "bytes": 217904,
+  "sha256": "7a41d8b9f2619103930a0e9de74765eb456e59a8aef3e3c6583c3fe856eb33ab",
+  "source": "Tripo Studio (studio.tripo3d.ai), text-to-model HD v3.1, 20k faces, 2K texture, no PBR; decimated (meshoptimizer, gltf-transform), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23cab-02df-7125-97f7-4e84c7523580",
+  "licence": "Tripo Terms of User Agreement (v. 2026-11-13) s.5.2: Paid Content - commercial use permitted; Free Outputs - CC0 public waiver. Either way usable commercially, no attribution. See assets/LICENSE.md",
+  "description": "Laboratory fume hood; unit height 1: scale to 2.35 m",
+  "processing": "text prompt only, no uploaded or third-party input"
+ },
+ {
+  "file": "props/cabinet.glb",
+  "bytes": 165996,
+  "sha256": "086631433acf599857f250e4b0792b07ce0da65b8943bba05ff4aac77a947565",
+  "source": "Tripo Studio (studio.tripo3d.ai), text-to-model HD v3.1, 20k faces, 2K texture, no PBR; decimated (meshoptimizer, gltf-transform), textures WebP, pivot bottom-centre",
+  "tripo_task_id": "01a23cad-3c63-7469-b710-9a74657d57fc",
+  "licence": "Tripo Terms of User Agreement (v. 2026-11-13) s.5.2: Paid Content - commercial use permitted; Free Outputs - CC0 public waiver. Either way usable commercially, no attribution. See assets/LICENSE.md",
+  "description": "Electrical control cabinet with E-stop and indicator lights; unit height 1: scale to 1.9 m",
+  "processing": "text prompt only, no uploaded or third-party input"
  }
 ]

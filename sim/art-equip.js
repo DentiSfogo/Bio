@@ -53,6 +53,46 @@ function artReactors(){const G=new THREE.Group();G.name='art-reactors';scene.add
   }
  B.build(G);Bd.build(Gd)}
 
+/* ---------- filters, centrifuge, nutsche, dryer, sieve: load cells, drip trays, hazard skirt, interlock and vibration sensors ---------- */
+function artEquipExtra(){const G=new THREE.Group();G.name='art-equip';scene.add(G);const B=artBatch(),M=ART.M,P=Math.PI,b1=FLY[1];
+ const haz=artCv(128,32,(x,w,h)=>{x.fillStyle='#e8b400';x.fillRect(0,0,w,h);x.fillStyle='#1b1b1b';for(let i=-32;i<w+32;i+=32){x.beginPath();x.moveTo(i,h);x.lineTo(i+16,h);x.lineTo(i+32,0);x.lineTo(i+16,0);x.fill()}},[6,1]);M.haz=artStd(0xffffff,{map:haz,roughness:.5});
+ const cell=(x,y,z,r)=>{B.cyl(M.blu,x,y,z,r,.1,0,0,0,18);B.cyl(M.ss,x,y+.06,z,r*.45,.03,0,0,0,12);B.cyl(M.blk,x+r*1.05,y,z,.012,.1,0,0,P/2)};
+ /* filters F0/F1: stainless drip tray with lip, differential pressure gauge on the lid line */
+ for(const id of['F0','F1']){const v=E[id];if(!v)continue;B.box(M.ss,v.x,b1+.03,0,1.05,.05,1.05);for(const [dx,dz,w,d] of[[0,.5,1.05,.04],[0,-.5,1.05,.04],[.5,0,.04,1.05],[-.5,0,.04,1.05]])B.box(M.ssd,v.x+dx,b1+.07,dz,w,.06,d);artGauge(B,v.x+.3,b1+2.2,.1,0,.05)}
+ /* Z1 centrifuge: hazard skirt along the frame, interlock switch on the cover, vibration sensor on the housing */
+ {const v=E.Z1;if(v){const x=v.x;const hz=new THREE.Mesh(gPl(),M.haz);hz.scale.set(2.0,.1,1);hz.position.set(x,b1+.28,.862);G.add(hz);B.box(M.yel,x+.78,b1+1.7,.16,.1,.12,.1);B.box(M.red,x+.78,b1+1.7,.23,.04,.04,.03);B.cyl(M.blu,x-.74,b1+1.1,.5,.04,.1,P/2,0,0,14);B.cyl(M.ss,x-.74,b1+1.1,.58,.025,.03,P/2,0,0,10)}}
+ /* N1 nutsche and T1 dryer: load cells under the four legs */
+ {const v=E.N1;if(v)for(let q=0;q<4;q++){const a=P/4+q*P/2;cell(v.x+Math.cos(a)*1.1,b1+.07,Math.sin(a)*1.1,.1)}}
+ {const v=E.T1;if(v)for(let q=0;q<4;q++){const a=P/4+q*P/2;cell(v.x+Math.cos(a)*1.15,.07,Math.sin(a)*1.15,.1)}}
+ /* goods lift: tread-plate floor on the car (moves with it) */
+ {const cab=W3.props.cab;if(cab&&ART.has('tread_c')){const m=artPbr('tread',2,2,{metalness:.75,roughness:1,ns:.8});m.color.setHex(0xd2d6d9);const p=new THREE.Mesh(gPl(),m);p.scale.set(1.46,1.46,1);p.rotation.x=-P/2;p.position.y=.086;p.receiveShadow=true;p.userData.art=1;cab.add(p)}}
+ B.build(G)}
+
+/* ---------- stairs: risers, yellow nosings, posts and mid-rails on the flights; guard rails with toe boards round the stair openings on the
+   upper floors (open only where the flight arrives); floor level signs on the west wall. Purely visual: the flights and the NAV
+   stair rectangles are unchanged (geometry in scene.js, movement in world.js). ---------- */
+function artStairs(){const G=new THREE.Group();G.name='art-stairs';scene.add(G);const B=artBatch(),M=ART.M,n=24;
+ M.riser=artPbr('tread',1,1,{metalness:.7,roughness:1,ns:.8});M.riser.color.setHex(0xb9bec2);
+ const rg=new THREE.Group();rg.name='art-risers';G.add(rg);const R=artBatch();
+ for(const S of STAIRS){const y0=FLY[S.f],y1=FLY[S.f+1],{sx,za,zb,dir}=S;
+  for(let i=0;i<n;i++){const t=i/n,zc=za+(zb-za)*t,yc=y0+(y1-y0)*t,yt=yc+.04,zf=zc-dir*.13;
+   R.box(M.riser,sx,yt-.0935,zf,1.0,.1875,.012);          /* closed riser (tread plate) */
+   B.box(M.yel,sx,yt+.007,zf+dir*.025,.96,.014,.05);      /* yellow nosing */
+   if(i%4===1)for(const dx of[-.52,.52]){B.box(M.yel,sx+dx,yc+.5,zc,.035,1.0,.035)}}   /* posts */
+  /* mid-rails along the slope */
+  for(const dx of[-.52,.52]){B.seg(M.yel,{x:sx+dx,y:y0+.58,z:za},{x:sx+dx,y:y1+.58,z:zb-dir*.28},.016,8)}
+  /* guard rails round the opening on the upper floor: both long sides and the closed end (za side) */
+  const yu=y1,zlo=Math.min(za,zb),zhi=Math.max(za,zb),x0=sx-.66,x1=sx+.66,zEnd=za+(za<zb?-.04:.04);
+  const post=(x,z)=>B.box(M.yel,x,yu+.52,z,.045,1.04,.045),rail=(a,b,y,r)=>B.seg(M.yel,{x:a[0],y,z:a[1]},{x:b[0],y,z:b[1]},r,8);
+  for(const x of[x0,x1]){for(let z=zlo;z<=zhi+.01;z+=1.65)post(x,z);rail([x,zlo],[x,zhi],yu+1.04,.02);rail([x,zlo],[x,zhi],yu+.55,.015);B.box(M.yel,x,yu+.06,(zlo+zhi)/2,.012,.12,zhi-zlo)}
+  post(x0,za);post(x1,za);post(sx,za);rail([x0,za],[x1,za],yu+1.04,.02);rail([x0,za],[x1,za],yu+.55,.015);B.box(M.yel,sx,yu+.06,za,x1-x0,.12,.012);
+  /* level sign at the arrival (west wall) */
+  }
+ B.build(G);R.build(rg);
+ /* floor level signs on the west wall of the plant */
+ const wl=['EG · EBENE 0','1. OG · EBENE 1','2. OG · EBENE 2','3. OG · EBENE 3'],cols=['#46515a','#2f5d8a','#2f7a4a','#8a5a2b'];
+ for(let f=0;f<4;f++){const p=plane(signTex(wl[f],cols[f],'#ffffff',512,128),1.3,.325,-18.34,FLY[f]+2.55,-3.1,Math.PI/2,G);p.castShadow=false}}
+
 /* ---------- cladding texture on insulated surfaces (jacket cladding of reactors, dryer, nutsche) ---------- */
 function artClad(){let n=0;if(!ART.has('clad_c'))return;const t=(k,rx,ry,s)=>artTex(k,rx,ry,s);
  const cache={};const get=(rx,ry)=>{const key=rx+'x'+ry;return cache[key]||(cache[key]={c:t('clad_c',rx,ry,1),n:t('clad_n',rx,ry),r:t('clad_r',rx,ry)})};
@@ -91,7 +131,15 @@ function artGlb(key,cb){if(typeof ASSET==='undefined'||!ASSET[key]||!THREE.GLTFL
  try{new THREE.GLTFLoader().parse(chrBytes(ASSET[key]),'',g=>{try{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;const m=n.material;if(m){m.envMapIntensity=.85;if(m.map)m.map.anisotropy=8}}});const bb=new THREE.Box3().setFromObject(g.scene);cb(g.scene,bb);ART.glb[key]='ok'}catch(e){ART.glb[key]='err';console.warn('art glb',key,e)}},e=>{ART.glb[key]='err';console.warn('art glb',key,e)})}catch(e){ART.glb[key]='err';console.warn('art glb',key,e)}}
 /* put a clone of a loaded GLB at (x,y,z): height h (m), yaw ry, base on y */
 function artPlace(src,bb,h,x,y,z,ry,parent){const s=h/(bb.max.y-bb.min.y),w=new THREE.Group(),o=src.clone();o.scale.setScalar(s);o.position.set(-(bb.min.x+bb.max.x)/2*s,-bb.min.y*s,-(bb.min.z+bb.max.z)/2*s);w.add(o);w.position.set(x,y,z);w.rotation.y=ry||0;(parent||scene).add(w);return w}
+/* furniture-like props: the front is guessed from the footprint (the wide side is the width, the narrow side points to the front) and turned
+   to face (dx,dz); returns {w,d} (footprint after scaling) so the caller can register collision */
+function artPlaceFacing(src,bb,h,x,z,dx,dz,parent){const sx=bb.max.x-bb.min.x,sz=bb.max.z-bb.min.z,wideZ=sz>sx,s=h/(bb.max.y-bb.min.y),a0=wideZ?Math.PI/2:0,a1=Math.atan2(dx,dz);
+ const w=artPlace(src,bb,h,x,0,z,a1-a0,parent);w.userData.art=1;return {g:w,w:(wideZ?sz:sx)*s,d:(wideZ?sx:sz)*s}}
 function artProps(){
+ /* electrical / instrument cabinets along the back wall of every plant floor (facing the aisle); collision through NAV */
+ artGlb('prop_cabinet',(src,bb)=>{for(let f=0;f<4;f++)for(const x of f?[-9.2]:[-9.2,-7.9]){const r=artPlaceFacing(src,bb,1.9,x,-4.2,0,1,scene);r.g.position.y=FLY[f];r.g.position.z=-4.62+r.d/2;artBlock(f,x-r.w/2,-4.7,x+r.w/2,-4.62+r.d)}});
+ /* laboratory fume hood against the east wall of the lab (facing the room); collision through NAV */
+ artGlb('prop_hood',(src,bb)=>{const r=artPlaceFacing(src,bb,2.35,2.4,9.4,-1,0,scene);r.g.position.x=2.77-r.d/2;artBlock(0,2.8-r.d-.05,9.4-r.w/2,2.8,9.4+r.w/2)});
  /* steel drums: the static procedural ones (storage) are swapped for the GLB drum; if loading fails they stay */
  artGlb('prop_drum',(src,bb)=>{const L=(window.ARTP&&ARTP.drums)||[];L.forEach(m=>{const p=m.position,w=artPlace(src,bb,.88,p.x,p.y-.44,p.z,(L.indexOf(m)*2.399)%6.28,m.parent||scene);m.visible=false;m.castShadow=false;w.userData.art=1})});
  /* emergency shower + eye wash station replaces the primitive pole at the aisle end */
@@ -114,6 +162,6 @@ function artProps(){
 /* ---------- entry point and hook into the world chain ---------- */
 function artBuild(){
  const step=(n,f)=>{try{f()}catch(e){console.warn('art:'+n,e&&e.stack||e)}};
- step('mat',artMaterials);step('shell',artShell);step('lights',artLights);step('floors',artFloors);step('rack',artRack);step('pipes',artPipes);step('instr',artInstruments);step('reac',artReactors);step('clad',artClad);step('signs',artSigns);step('props',artProps);
+ step('mat',artMaterials);step('shell',artShell);step('lights',artLights);step('floors',artFloors);step('rack',artRack);step('pipes',artPipes);step('instr',artInstruments);step('reac',artReactors);step('extra',artEquipExtra);step('stairs',artStairs);step('clad',artClad);step('signs',artSigns);step('props',artProps);
  ART.ok=true;window.ARTDBG=ART}
 {const wi=worldInit;worldInit=function(){wi();artBuild()};const wp=worldPre;worldPre=function(dt){wp(dt);if(ART.ok)try{artTick(dt)}catch(e){if(!ART.err){ART.err=1;console.warn('art tick',e)}}}}

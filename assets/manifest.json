@@ -189,33 +189,6 @@
    "url": "https://ambientcg.com/view?id=MetalWalkway004",
    "licence": "CC0 1.0",
    "processing": "resized to 512 px, JPEG q82"
-  },
-  {
-   "file": "wall_c.jpg",
-   "bytes": 6961,
-   "sha256": "476dcfdc868b69dd4d54ce777c445cb00c55cfdd90522a07ae2cb093dc7874bc",
-   "source": "ambientCG · Plaster001",
-   "url": "https://ambientcg.com/view?id=Plaster001",
-   "licence": "CC0 1.0",
-   "processing": "1K JPG Color → 512 px, JPEG q5 (ffmpeg)"
-  },
-  {
-   "file": "wall_n.jpg",
-   "bytes": 48607,
-   "sha256": "e572305f468834c3937258854275483506fc2bbd9c18348a64a916bd2b6832aa",
-   "source": "ambientCG · Plaster001",
-   "url": "https://ambientcg.com/view?id=Plaster001",
-   "licence": "CC0 1.0",
-   "processing": "1K JPG NormalGL → 512 px, JPEG q5 (ffmpeg)"
-  },
-  {
-   "file": "wall_r.jpg",
-   "bytes": 8421,
-   "sha256": "446846011432810297414ca26c4d358b36bc2664a7143a88b2693f6b6954f0d9",
-   "source": "ambientCG · Plaster001",
-   "url": "https://ambientcg.com/view?id=Plaster001",
-   "licence": "CC0 1.0",
-   "processing": "1K JPG Roughness → 512 px, JPEG q5 (ffmpeg)"
   }
  ]
 }

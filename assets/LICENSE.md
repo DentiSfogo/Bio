@@ -13,8 +13,7 @@ Le texture sono ridimensionate a 512 px.
 | clad_*.jpg | ambientCG, "Metal051A" (alluminio spazzolato, rivestimento isolante) — https://ambientcg.com/view?id=Metal051A (CC0) |
 | tile_*.jpg | ambientCG, "Tiles107" (piastrelle bianche igieniche) — https://ambientcg.com/view?id=Tiles107 (CC0) |
 | tread_*.jpg | ambientCG, "DiamondPlate008A" (lamiera mandorlata) — https://ambientcg.com/view?id=DiamondPlate008A (CC0) |
-| wall_*.jpg | ambientCG, "Plaster001" (intonaco pulito) — https://ambientcg.com/view?id=Plaster001 (CC0) |
-| props/cart.glb, drum.glb, shower.glb, pallet.glb, valve.glb, drive.glb | generati con Tripo Studio (vedi sezione «Modelli generati con Tripo»), non CC0 per origine ma d'uso commerciale |
+| props/cart.glb, drum.glb, shower.glb, pallet.glb, valve.glb, drive.glb, hood.glb, cabinet.glb | generati con Tripo Studio (vedi sezione «Modelli generati con Tripo»), non CC0 per origine ma d'uso commerciale |
 | characters/operator.glb | MakeHuman Community (pacchetto makehuman_system_assets, CC0), assemblato con MPFB2 in Blender — dettagli in `characters/SOURCE.md` |
 | characters/labcoat.glb | come sopra (CC0) **più il camice, CC BY 3.0** — dettagli in `characters/SOURCE.md` |
 
