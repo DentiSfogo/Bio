@@ -1,0 +1,81 @@
+/* Regressione del movimento a piedi: il vero codice di world.js (collide, scale, plMove) con tasti W/A/S/D tenuti premuti
+   e sguardo girato come con il mouse, passo a passo come un fotogramma di gioco. Nessuna scorciatoia: si prova che
+   ogni scala si sale e si scende nei due versi, che ogni porta e ogni angolo del piano terra si attraversa e si lascia,
+   e che nessuno stato lascia fermo il giocatore più di 5 secondi con un tasto premuto mentre c'è spazio per muoversi.
+   node sim/test/regression-walk.js */
+const fs=require('fs'),path=require('path'),os=require('os'),D=path.join(__dirname,'..');
+const rd=f=>fs.readFileSync(path.join(D,f),'utf8');
+/* estrae «function nome(...){...}» o «const nome=...;» dal sorgente di world.js */
+function fn(src,name){const i=src.indexOf('function '+name+'(');if(i<0)throw new Error('manca '+name);let j=src.indexOf('{',i),d=0,k=j;for(;k<src.length;k++){if(src[k]==='{')d++;else if(src[k]==='}'){d--;if(!d)break}}return src.slice(i,k+1)}
+const W=rd('world.js');
+const stub=`const $=()=>({classList:{contains:()=>true}});let selEq='HY1',MODE='guided';const HINT={};function audit(){}function contDescr(){return ''}
+const FLY=[0,4.5,9,13.5],VIS={},toast=()=>{},V3=(x,y,z)=>({x,y,z});`;
+const world=`const PL={x:15.4,z:10.4,fl:0,y:0,ry:0,pt:0,st:null,ss:0,eye:1.68,bob:0,mv:0,sg:null,lift:null,lock:0};
+const KEYS={},NAV={},STAIRS=[],W3={joy:{x:0,y:0},t:0,stw:0};const AISLE=3.85,HUBS=[[-16,3.85],[-14.4,3.95],[-14.6,3.85],[-16,3.85]];
+`+['buildNav','collide','roomOf','plMove'].map(n=>fn(W,n)).join('\n');
+const code=rd('i18n.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+world+
+ ';buildNav();module.exports={PL,KEYS,NAV,STAIRS,FLD,E,plMove,collide,roomOf,AISLE,HUBS,FLY}';
+const tmp=path.join(os.tmpdir(),'pharmasim-walk-'+process.pid+'.js');fs.writeFileSync(tmp,code);const S=require(tmp);fs.unlinkSync(tmp);
+const {PL,KEYS,NAV,STAIRS,FLD,plMove,collide,roomOf,FLY}=S;
+let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('ok  ',m)};
+S.FLD.on=false;FLD.cart=[];
+const DT=1/30,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
+const place=(x,z,fl)=>{PL.x=x;PL.z=z;PL.fl=fl;PL.y=FLY[fl];PL.st=null;PL.ss=0;PL.lift=null;PL.lock=0;for(const k in KEYS)delete KEYS[k]};
+const face=(x,z)=>{PL.ry=Math.atan2(-(x-PL.x),-(z-PL.z))};
+/* tiene premuto W guardando verso (x,z) (come chi gira la testa col mouse e cammina) finché pred() o scade il tempo;
+   restituisce i secondi di immobilità più lunghi con W premuto */
+function walk(x,z,pred,maxS,o){o=o||{};let still=0,worst=0,t=0,px=PL.x,pz=PL.z,py=PL.y,pst=PL.st,pfl=PL.fl;KEYS.KeyW=1;if(o.shift)KEYS.ShiftLeft=1;
+ while(t<maxS&&!pred()){if(!o.fixed)face(x,z);plMove(DT);t+=DT;
+  if(Math.hypot(PL.x-px,PL.z-pz)<.002&&Math.abs(PL.y-py)<.002&&PL.st===pst&&PL.fl===pfl)still+=DT;else{still=0;px=PL.x;pz=PL.z;py=PL.y;pst=PL.st;pfl=PL.fl}worst=Math.max(worst,still)}
+ delete KEYS.KeyW;delete KEYS.ShiftLeft;return {t,worst}}
+const near=(x,z,r)=>()=>Math.hypot(PL.x-x,PL.z-z)<(r||.35);
+
+/* ---- 1. scale: ogni rampa, salita e discesa, guardando lungo la scala, partendo dal pianerottolo davanti ---- */
+for(const S0 of STAIRS){
+ const up=(()=>{place(S0.sx,S0.za-S0.dir*.5,S0.f);const w=walk(S0.sx,S0.zb+S0.dir*1.2,()=>PL.fl===S0.f+1&&PL.st==null,40,{fixed:false});return {fl:PL.fl,worst:w.worst,t:w.t}})();
+ ok(up.fl===S0.f+1&&up.worst<5,'scala '+(S0.f+1)+' salita: piano '+S0.f+' → '+up.fl+' in '+up.t.toFixed(1)+' s, fermo al massimo '+up.worst.toFixed(1)+' s');
+ const dn=(()=>{place(S0.sx,S0.zb+S0.dir*.5,S0.f+1);const w=walk(S0.sx,S0.za-S0.dir*1.2,()=>PL.fl===S0.f&&PL.st==null,40);return {fl:PL.fl,worst:w.worst,t:w.t}})();
+ ok(dn.fl===S0.f&&dn.worst<5,'scala '+(S0.f+1)+' discesa: piano '+(S0.f+1)+' → '+dn.fl+' in '+dn.t.toFixed(1)+' s, fermo al massimo '+dn.worst.toFixed(1)+' s');
+ /* da dove si può imboccare: tutta la larghezza utile del pianerottolo, anche arrivando di sbieco da lato */
+ let miss=[];for(const dx of[-.5,-.25,0,.25,.5]){place(S0.sx+dx,S0.za-S0.dir*.6,S0.f);PL.ry=Math.atan2(0,-S0.dir);const w=walk(S0.sx+dx,S0.zb+S0.dir*1.2,()=>PL.fl===S0.f+1&&PL.st==null,40,{fixed:true});if(PL.fl!==S0.f+1)miss.push(dx)}
+ ok(!miss.length,'scala '+(S0.f+1)+': si imbocca con sguardo dritto anche decentrati ('+(miss.length?'non da '+miss.join(','):'tutti')+')')}
+
+/* ---- 2. piano terra: porte e angoli di ogni locale ---- */
+const rooms={lab:{x0:-2.2,x1:2.8,z0:7.7,z1:12.2,door:[0,7.6],out:[0,6.2]},sala:{x0:4.2,x1:11.2,z0:7.7,z1:12.2,door:null},mag:{x0:-14,x1:-2.6,z0:7.7,z1:13.9,door:null},spog:{x0:13.2,x1:17.2,z0:8.3,z1:12.4,door:[14.6,8.2],out:[14.6,6.9]}};
+/* punti dentro ogni locale raggiungibili dal corridoio: si cerca il vero ingresso sulla griglia di calpestabilità */
+const free=(x,z,fl)=>{const c=collide(x,z,fl);return Math.hypot(c[0]-x,c[1]-z)<.02};
+function reach(fl,sx,sz){const s=.2,b=NAV[fl].b,x0=b[0]+.3,z0=b[2]+.3,w=Math.floor((b[1]-b[0]-.6)/s)+1,h=Math.floor((b[3]-b[2]-.6)/s)+1,seen=new Uint8Array(w*h),q=[],ci=Math.round((sx-x0)/s),cj=Math.round((sz-z0)/s);
+ q.push(cj*w+ci);seen[cj*w+ci]=1;const F=new Uint8Array(w*h);for(let j=0;j<h;j++)for(let i=0;i<w;i++)F[j*w+i]=free(x0+i*s,z0+j*s,fl)?1:0;
+ while(q.length){const k=q.pop(),i=k%w,j=(k-i)/w;for(const [di,dj] of[[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=w||nj>=h)continue;const nk=nj*w+ni;if(F[nk]&&!seen[nk]){seen[nk]=1;q.push(nk)}}}
+ return {inside:(x,z)=>{const i=Math.round((x-x0)/s),j=Math.round((z-z0)/s);return i>=0&&j>=0&&i<w&&j<h&&!!seen[j*w+i]},w,h,x0,z0,s,F,seen}}
+const G0=reach(0,15.4,6.5);
+for(const [name,R] of Object.entries(rooms)){
+ /* punti liberi del locale; quelli che il corridoio non raggiunge sono un locale chiuso (difetto) */
+ let n=0,un=0;for(let z=R.z0;z<=R.z1;z+=.4)for(let x=R.x0;x<=R.x1;x+=.4){if(!free(x,z,0)||![[.12,0],[-.12,0],[0,.12],[0,-.12]].every(d=>free(x+d[0],z+d[1],0)))continue;n++;if(!G0.inside(x,z))un++}
+ ok(n>0&&un===0,'locale «'+name+'»: tutti i '+n+' punti liberi sono raggiungibili dal corridoio'+(un?' ('+un+' isolati)':''))}
+/* porte: si attraversano a passo normale e di corsa, al centro e decentrati, entrando e uscendo */
+for(const [name,R] of Object.entries(rooms)){if(!R.door)continue;const [dx,dz]=R.door,[ox,oz]=R.out,cz=(R.z0+R.z1)/2;
+ for(const off of[0,-.25,.25]){for(const run of[false,true]){
+  place(ox+off,oz,0);const a=walk(dx+off,cz,()=>PL.z>R.z0+.6,40,{shift:run,fixed:false});const inOk=PL.z>R.z0+.6&&a.worst<5;
+  const b=walk(ox+off,oz,()=>PL.z<oz+.2,40,{shift:run});const outOk=PL.z<oz+.2&&b.worst<5;
+  ok(inOk&&outOk,'porta «'+name+'» ('+(run?'di corsa':'a passo')+', scarto '+off+'): dentro e fuori'+(inOk&&outOk?'':' · fermo '+Math.max(a.worst,b.worst).toFixed(1)+' s a '+PL.x.toFixed(2)+','+PL.z.toFixed(2)))}}}
+/* angoli: nel peggior punto del locale si tiene W verso l’angolo, poi ci si volta e si esce verso la porta senza restare bloccati */
+for(const [name,R] of Object.entries(rooms)){const door=R.out?{x:R.door[0],z:R.out[1]}:{x:(R.x0+R.x1)/2,z:6.5};
+ for(const [cx,cz] of[[R.x0,R.z0],[R.x1,R.z0],[R.x0,R.z1],[R.x1,R.z1]]){
+  /* punto di partenza libero più vicino al centro del locale */
+  let sx=(R.x0+R.x1)/2,sz=(R.z0+R.z1)/2,found=false;for(let r=0;r<6&&!found;r+=.3)for(let a=0;a<16;a++){const x=(R.x0+R.x1)/2+Math.cos(a*Math.PI/8)*r,z=(R.z0+R.z1)/2+Math.sin(a*Math.PI/8)*r;if(free(x,z,0)&&G0.inside(x,z)&&x>R.x0&&x<R.x1&&z>R.z0&&z<R.z1){sx=x;sz=z;found=true;break}}
+  if(!found)continue;
+  place(sx,sz,0);walk(cx,cz,()=>false,10,{fixed:false});const px=PL.x,pz=PL.z;
+  /* esce: sguardo verso la porta/centro e W premuto, la posizione deve cambiare entro 5 s e allontanarsi dall’angolo */
+  const w=walk(door.x,door.z,()=>Math.hypot(PL.x-px,PL.z-pz)>1.5,8,{fixed:false});
+  ok(Math.hypot(PL.x-px,PL.z-pz)>1.5&&w.worst<5,'angolo ('+cx.toFixed(1)+','+cz.toFixed(1)+') di «'+name+'»: ci si cammina contro e se ne esce in '+w.t.toFixed(1)+' s'+(w.worst>=5?' · fermo '+w.worst.toFixed(1)+' s':''))}}
+
+/* ---- 3. accettazione campioni: il punto «lab» (0,3 · 12,05, dietro il bancone) si raggiunge e si usa da dentro il laboratorio ---- */
+{const hx=.3,hz=12.05,reachOK=(x,z)=>Math.hypot(hx-x,hz-z)<2.5;let cells=[],front=false;
+ for(let z=7.7;z<=12.2;z+=.2)for(let x=-2.2;x<=2.8;x+=.2)if(free(x,z,0)&&G0.inside(x,z)&&reachOK(x,z)){cells.push([x,z]);if(Math.abs(x-hx)<.8&&z<11)front=true}
+ ok(cells.length>8,'accettazione campioni: '+cells.length+' punti calpestabili a portata del punto «lab»');
+ ok(front,'accettazione campioni: ci si può mettere di fronte al bancone, nel laboratorio');
+ /* dalla porta del laboratorio al bancone, a piedi, con W */
+ place(0,6.3,0);const a=walk(hx,10.6,()=>Math.hypot(PL.x-hx,PL.z-10.6)<.4,40);ok(Math.hypot(PL.x-hx,PL.z-10.6)<.5&&a.worst<5,'dalla porta al bancone dell’accettazione in '+a.t.toFixed(1)+' s')}
+
+console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);
