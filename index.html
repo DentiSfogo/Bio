@@ -464,6 +464,8 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 .gt-aum{margin:8px 0 0;min-height:0;color:#fff;font:500 12.5px/1.4 Archivo,system-ui,sans-serif;text-shadow:0 1px 6px rgba(0,0,0,.7);text-align:center}
 .au-k{font:500 11px/1.4 ui-monospace,Menlo,monospace;color:#7a848d;word-break:break-word}
 
+/* ---------- guida del giocatore e lezioni (sim/ux.js, sim/lesson.js) ---------- */
+
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
 .lock{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
@@ -11419,6 +11421,14 @@ function cpAudio(){const C=window.AudioContext||window.webkitAudioContext,st=()=
    $$('#card [data-au]').forEach(b=>b.onclick=()=>{const k=b.dataset.au;if(k==='pa')cpPA('Prova dell’altoparlante: questo è un annuncio di prova.','Lautsprechertest: dies ist eine Testdurchsage.',6000);else if(k==='vox'){if(!cpSpeak(acL('Prova voce. Uno, due, tre.','Stimmtest. Eins, zwei, drei.')))toast(acL('Voce non disponibile o spenta','Stimme nicht verfügbar oder aus'))}else{SFX.last[k]=0;sfx(k)}})}})}
 {const m0=gmMenuBtn;gmMenuBtn=function(){m0();const b=$('#m5');if(b)b.onclick=()=>{closeCard();cpAudio()}}}
 window.CORPDBG={cpRoute,cpTech,cpTitleAudio,CP,cpPA,cpLmra,cpAudio,cpUnlock,cpSpeak,CPS,PA_POOL};
+
+/* ================= PRESTAZIONI: QUALITÀ ADATTIVA E OMBRE =================
+   Modulo riservato alle ottimizzazioni di resa (regolatore di qualità, ombre, unione delle geometrie statiche). */
+
+/* ================= GUIDA DEL GIOCATORE: OBIETTIVO, COLLEGA, TABLET =================
+   Strato di usabilità sopra il gioco esistente: cosa fare, dove, come e perché, in ogni momento. */
+
+/* ================= ACCADEMIA: LEZIONI IN SEI FASI CON DIMOSTRAZIONE DEL FORMATORE ================= */
 
 gmBoot();
 }
