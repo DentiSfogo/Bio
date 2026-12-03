@@ -107,10 +107,10 @@ const solA=v=>v.nuc?Math.max(0,(v.m.APAP||0)-lerpT(S_APAP,v.Ti)*solvOf(v.m)/1000
 const wOK=(k,t,tol)=>W[k]&&Math.abs(W[k].kg-t)<=tol;
 const ST=[
  {id:'A1',ph:'A',eq:'WB1',op:'Controllare batch record, numero di lotto e versione delle istruzioni',par:'Documenti in vigore',ver:1,chk:['Batch record del lotto SIM-0001 completo','Istruzioni di lavoro nella versione in vigore','Numero di lotto uguale all’ordine di produzione']},
- {id:'A2',ph:'A',eq:'R1',op:'Line clearance di HY1, F0, R1, Z1, R2, F1, R3, N1, T1, S1',par:'Nessun residuo, materiale o documento del lotto precedente',ver:1,chk:['Nessun materiale o etichetta del lotto precedente','Etichette di stato “pulito” valide e non scadute','Area sgombra e pulita']},
- {id:'A3',ph:'A',eq:'WB1',op:'Controllare lo stato di taratura degli strumenti',par:'Etichette di taratura valide',chk:['Bilance WB1 e celle di carico D1','Sonde di temperatura dei reattori','Analizzatori di O₂ e di H₂','Manometri e trasmettitori di pressione']},
  {id:'A4',ph:'A',eq:'HY1',op:'Controllare i servizi',par:'Disponibili e nei limiti',chk:['Azoto','Idrogeno (linea dal pacco bombole)','Acqua purificata','Fluido termico e salamoia','Vuoto']},
- {id:'A5',ph:'A',eq:'HY1',op:'Controllare i dispositivi di sicurezza',par:'Tutti in servizio',ver:1,chk:['Dischi di rottura e valvole di sicurezza in servizio','Rilevatori di idrogeno della zona HY1 attivi','Messa a terra di HY1 e F0 collegata','Thermosiphon degli agitatori: livello e pressione ok']},
+ /* Ausrüstungsliste: eine Anlage nach der anderen, alle Prüfpunkte (Line Clearance, Kalibrierstatus, Sicherheitseinrichtungen) in einem Besuch.
+    Pro Anlage «Durchgeführt» (Visum) und «Geprüft» (Vier-Augen, Visum einer anderen Person): sim/plant.js. Ersetzt die früheren Zeilen A3 und A5. */
+ {id:'A2',ph:'A',eq:'R1',op:'Controllo degli apparecchi secondo l’elenco dell’attrezzatura',par:'Per ogni apparecchio: eseguito (visto) e verificato (visto di un’altra persona), pronto e messo in uso',req:[]},
  {id:'B1',ph:'B',eq:'WB1',op:'Controllare stato, lotto e scadenza delle materie prime',par:'Solo lotti “rilasciato”',ver:1,chk:['Etichette, lotti e scadenze controllati','Nessun materiale in quarantena verrà usato']},
  {id:'B2',ph:'B',eq:'WB1',op:'Avviare l’aspirazione della cabina di pesata',par:'Flusso ok',req:[['Aspirazione accesa',()=>E.WB1.hood]],hint:'HMI WB1: accendi l’aspirazione.'},
  {id:'B3',ph:'B',eq:'WB1',op:'Pesare 63,7 kg di p-nitrofenolo in sacchi con valvola split',par:'63,7 ± 0,3 kg · lotto rilasciato',ver:1,req:[['Pesata in tolleranza',()=>wOK('pNP',63.7,0.3)]],hint:'HMI WB1: scegli il lotto rilasciato, scrivi 63,7 e premi Pesa.'},

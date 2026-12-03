@@ -177,7 +177,8 @@ function autoRun(stopId){const was=FLD.on;FLD.on=false;const lg=onLog;onLog=()=>
 /* stato del campo coerente con il punto in cui si prende il turno */
 function fieldAfterAuto(){const i=SIM.stepI,done=id=>ST.findIndex(s=>s.id===id)<i;
  if(done('A2'))LCEQ.forEach(id=>{FLD.tag[id]='U';FLD.logb[id].push({t:0,txt:_('Inizio uso: Paracetamolo, lotto SIM-0001'),by:'OP4'})});
- for(const k of['doc','util','saf:HY1','cal:WB1','cal:R1','cal:HY1','cal:N1'])if(done('A5'))FLD.judged[k]='ok';
+ for(const k of['doc','util','saf:HY1','cal:WB1','cal:R1','cal:HY1','cal:N1'])if(done('A2'))FLD.judged[k]='ok';
+ if(done('A2')&&typeof plantPrevShift==='function')plantPrevShift('OP4','OP5');   /* Ausrüstungsliste: Vorschicht hat geprüft und verifiziert (sim/plant.js) */
  if(done('B6')){MATS.forEach(m=>{const c=m.lots.find(l=>(LOTINFO[l.split(' ·')[0]]||{}).st==='R').split(' ·')[0];FLD.lots[m.k]=c;if(m.k!=='Ac2O'){FLD.wc[m.k]={lab:true,kg:W[m.k].kg,lot:c};const st=DEST[m.k];(FLD.at[st]=FLD.at[st]||{})[m.k]={lab:true,lot:c,kg:W[m.k].kg}}})}
  if(done('IDR4'))FLD.flags.rinseCat=1;if(done('IDR3'))FLD.obs.IDR3={v:'gialloS',truth:'gialloS',ok:true};
  if(done('D7')){FLD.flags.bagZ1=1;if(F.crude)(FLD.at.CS2=FLD.at.CS2||{}).crude={lab:true,kg:F.crudeKg}}
@@ -188,7 +189,7 @@ function fieldAfterAuto(){const i=SIM.stepI,done=id=>ST.findIndex(s=>s.id===id)<
 function gmStart(mid,lvl,name){if(!W3.ok||!MIS.some(m=>m.id===mid)||![0,1,2].includes(lvl))return false;location.hash='';GM.mis=MIS.find(m=>m.id===mid);GM.lvl=lvl;GM.name=name||'OP1';MODE=['guided','auto','exam'][lvl];$('#mode').value=MODE;F.sig.op=GM.name;
  F.date0=new Date(2026,11,2,6,0).getTime();fieldStart();FLD.on=false;if(GM.mis.from!=='A1')autoRun(GM.mis.from);FLD.on=true;fieldAfterAuto();evSetup(lvl);SHIFT=shiftFresh();
  // le anomalie delle fasi già passate non hanno senso: restano solo quelle davanti
- const i0=SIM.stepI,past=id=>ST.findIndex(s=>s.id===id)<i0;if(past('A5')){for(const k of Object.keys(FLD.anom))if(/^(cal:|tagExp|leftover|docVer|util|saf:)/.test(k)){if(k==='leftover')FLD.mess=FLD.mess.filter(m=>!m.left);if(k.startsWith('tagExp@'))FLD.tagInfo[k.split('@')[1]].valid='08.12.2026';delete FLD.anom[k]}}if(past('B1'))delete FLD.anom.lotMis;if(past('D1'))delete FLD.anom.cloth;if(past('F2'))delete FLD.anom.cartridge;if(past('H1'))delete FLD.anom.plate;if(past('IDR5'))delete FLD.anom.gasket;
+ const i0=SIM.stepI,past=id=>ST.findIndex(s=>s.id===id)<i0;if(past('A2')){for(const k of Object.keys(FLD.anom))if(/^(cal:|tagExp|leftover|docVer|util|saf:)/.test(k)){if(k==='leftover')FLD.mess=FLD.mess.filter(m=>!m.left);if(k.startsWith('tagExp@'))FLD.tagInfo[k.split('@')[1]].valid='08.12.2026';delete FLD.anom[k]}}if(past('B1'))delete FLD.anom.lotMis;if(past('D1'))delete FLD.anom.cloth;if(past('F2'))delete FLD.anom.cartridge;if(past('H1'))delete FLD.anom.plate;if(past('IDR5'))delete FLD.anom.gasket;
  GM.end=GM.mis.to?ST.findIndex(s=>s.id===GM.mis.to)+1:ST.length;ispPlan(lvl===0?0:(lvl===2&&mid==='full'?2:1),SIM.stepI,GM.end);GM.started=true;GM.t0=SIM.t;GM.over=false;F.start[ST[SIM.stepI].id]=SIM.t;
  teleport(PLACES.spog,0);if(NPC.trainer)NPC.trainer.vis=lvl<2;$('#modal').hidden=true;lastStep=-1;setSpeed(.1667);log('info',t('Turno iniziato')+' · '+t(GM.mis.n));updateUI(true);renderChem();ttab('br');gmTablet(true);if(typeof sfxInit==='function')sfxInit();
  if(GM.mis.from!=='A1')cardHand();else if(lvl===0)cardIntro()}

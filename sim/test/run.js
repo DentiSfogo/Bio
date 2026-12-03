@@ -10,7 +10,7 @@ function done(maxMin=1500){ // tick check all checklists, sample, sign
  if(s.ent)s.entV=Math.round(s.ent[2]()*10)/10;{const gx=guideState(s);const miss=gx.L.filter((q,i)=>q.ok&&!s.gdn[i]&&!(q.a||'').startsWith('sel:')&&!['sgO','sgV'].includes(q.a));if(miss.length)console.log('GUIDE',s.id,miss.map(q=>q.it.slice(0,60)).join(' | '))}
  sign('op');if(s.ver)sign('ver');console.log(s.id.padEnd(6),'t='+Math.round(SIM.t),'waited',t)}
 const go=id=>{if(cur().id!==id){console.log('expected',id,'got',cur().id);process.exit(1)}};
-go('A1');done();done();done();done();done();
+go('A1');done();done();done();go('B1');
 done();A(ACT.hood(true));done();A(ACT.weigh('pNP',63.7,'PNP-2311 · rilasciato'));done();
 for(const[k,v,l]of[['cat',1.3,'CAT-2309 · rilasciato'],['carb',2.5,'CA-2310 · rilasciato'],['dit',.25,'DIT-2308 · rilasciato'],['seed',.25,'APAP-2310 · rilasciato']])A(ACT.weigh(k,v,l));done();
 A(ACT.weigh('Ac2O',51.5,'AA-2310 · rilasciato'));done();done();

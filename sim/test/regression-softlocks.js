@@ -3,8 +3,8 @@
 const fs=require('fs'),path=require('path'),os=require('os'),D=path.join(__dirname,'..');
 const rd=f=>fs.readFileSync(path.join(D,f),'utf8');
 const stub=`const $=()=>({classList:{contains:()=>true}});let selEq='HY1',MODE='guided';const HINT={};function audit(u,a,r,d){F.audit.push({t:SIM.t,user:u,act:a,ref:r,det:d||''})}function contDescr(){return ''}var PL={fl:0},HSI={};`;
-const code=rd('i18n.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+rd('events.js')+rd('inspector.js')+
- ';const X={};"E,ACT,ST,SIM,F,W,CHD,FLD,ISP,INSP,advance,sign,stepReady,tot,fieldStart,fieldTasks,fieldBlock,judge,lotPick,weighDone,labelDone,labelFixable,deliver,chargeAt,gndSet,guideState,ispTick,ffwWait,ffwRun,takeSample,ispAnswer,VCHK,PPE,ppeHas,LCEQ".split(",").forEach(n=>{try{X[n]=eval(n)}catch(e){}});X.__set=h=>{HSI=h};X.__pl=f=>{PL.fl=f};module.exports=X';
+const code=rd('i18n.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+rd('plant.js')+rd('events.js')+rd('inspector.js')+
+ ';const X={};"E,ACT,ST,SIM,F,W,CHD,FLD,ISP,INSP,advance,sign,stepReady,tot,fieldStart,fieldTasks,fieldBlock,judge,lotPick,weighDone,labelDone,labelFixable,deliver,chargeAt,gndSet,guideState,ispTick,ffwWait,ffwRun,takeSample,ispAnswer,VCHK,PPE,ppeHas,LCEQ,PLROUTE,EQ,eqView,eqCheck,eqSign1,eqInspect,eqVerify,eqCommission,plantNext,plantInUse".split(",").forEach(n=>{try{X[n]=eval(n)}catch(e){}});X.__set=h=>{HSI=h};X.__pl=f=>{PL.fl=f};module.exports=X';
 const tmp=path.join(os.tmpdir(),'pharmasim-softlocks-'+process.pid+'.js');
 function load(){fs.writeFileSync(tmp,code);delete require.cache[tmp];const S=require(tmp);fs.unlinkSync(tmp);return S}
 let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('ok  ',m)};
@@ -64,16 +64,22 @@ let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('
  s.auto=[];s.auto[0]=true;ok(/vor Ort geprüft/.test(brCkTag(s,0)),'spunta automatica dal campo: etichetta «vor Ort geprüft»');
  ok(/brSyncChecks/.test(rd('ui.js')),'updateUI riallinea le caselle mentre si gioca')}
 
-/* 6. guida attenta ai piani: i controlli indipendenti di una riga si propongono dal piano più vicino, senza scale inutili */
-{const S=load(),{ST,SIM,FLD,E}=S;S.fieldStart();const G=S.__g;
- const hsi={};S.LCEQ.forEach(id=>{hsi['tag:'+id]={fl:E[id].fl}});S.__set(hsi);
- const seq=from=>{S.__pl(from);SIM.stepI=ST.findIndex(x=>x.id==='A2');const s=ST[SIM.stepI];s.gdn=[];const out=[];
-  for(let n=0;n<12;n++){const g=S.guideState(s);if(g.cur<0)break;const q=g.L[g.cur];if(!q.a||!q.a.startsWith('hs:tag:'))break;const id=q.a.slice(7);out.push(E[id].fl);FLD.tag[id]='U';S.__pl(E[id].fl)}
-  S.LCEQ.forEach(id=>delete FLD.tag[id]);return out};
- const flips=a=>a.reduce((n,x,i)=>n+(i&&x!==a[i-1]?1:0),0);
- const a0=seq(0),a3=seq(3);
- ok(a0.length===S.LCEQ.length&&flips(a0)<=3,'A2 da piano terra: '+a0.join('')+' (un solo giro, senza andare su e giù)');
- ok(a3.length===S.LCEQ.length&&flips(a3)<=3,'A2 dal piano 3: '+a3.join('')+' (un solo giro, in discesa)');
+/* 6. guida per apparecchio: ogni apparecchio una sola visita (tutti i controlli, visto, quattro occhi, messa in uso), piano per piano */
+for(const from of[0,3]){const S=load(),{ST,SIM,FLD,E}=S;S.fieldStart();
+ const hsi={};S.PLROUTE.forEach(id=>{hsi['tag:'+id]={fl:E[id].fl}});S.__set(hsi);const me=S.F.sig.op;
+ const act=id=>{for(let n=0;n<400;n++){const x=S.plantNext(id,me);if(!x||x.act==='done')return true;const v=S.eqView(id);
+   if(x.act==='prep'||x.act==='correct'){v.items.filter(i=>i.st==='open').forEach(i=>S.eqCheck(id,i.key,me,'ok'));S.eqSign1(id,me)}
+   else if(x.act==='sign')S.eqSign1(id,me);else if(x.act==='verify'){Object.keys(v.record.values).forEach(k=>S.eqInspect(v.record.id,k,me));S.eqVerify(v.record.id,me,'confirmed',[])}
+   else if(x.act==='commission')S.eqCommission(id,me);else if(x.act==='wait'&&x.why==='v2')S.advance(.5);else return false}return false};
+ S.__pl(from);SIM.stepI=ST.findIndex(x=>x.id==='A2');const s=ST[SIM.stepI];s.gdn=[];const seq=[];
+ for(let n=0;n<60;n++){const g=S.guideState(s);if(g.cur<0)break;const q=g.L[g.cur];if(!q.a||!q.a.startsWith('hs:tag:'))break;const id=q.a.slice(7);
+  if(seq[seq.length-1]!==id)seq.push(id);S.__pl(E[id].fl);if(!act(id))S.advance(1)}
+ const fl=seq.map(id=>E[id].fl),flips=fl.reduce((n,x,i)=>n+(i&&x!==fl[i-1]?1:0),0);
+ ok(seq.length===S.PLROUTE.length&&new Set(seq).size===seq.length,'A2 dal piano '+from+': '+seq.join(' ')+' (ogni apparecchio una sola visita)');
+ ok(flips<=4,'A2 dal piano '+from+': cambi di piano '+flips+' ('+fl.join('')+'), mai per categoria di controllo');
+ ok(ST[SIM.stepI].req.every(r=>r[1]()),'A2: tutti gli apparecchi pronti e in uso');
+ ok(S.PLROUTE.every(id=>{const v=S.eqView(id),r=v.records.find(x=>x.status==='verified');return r&&v.verification&&v.verification.by!==r.by}),'A2: ogni registrazione ha il visto di un’altra persona')}
+{const S=load(),{ST,SIM,FLD,E}=S;S.fieldStart();
  /* le azioni reversibili di sicurezza e il processo non si spostano */
  S.__set({});SIM.stepI=ST.findIndex(x=>x.id==='A1');const s1=ST[SIM.stepI];s1.gdn=[];S.__pl(2);FLD.judged.doc=undefined;
  const g1=S.guideState(s1);ok(g1.cur===0&&g1.L[0].a==='hs:ppe','A1: la vestizione resta davanti a tutto, qualunque sia il piano')}

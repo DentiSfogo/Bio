@@ -51,6 +51,20 @@
       ]
     },
     {
+      "name": "plant",
+      "command": [
+        "node",
+        "sim/test/regression-plant.js"
+      ]
+    },
+    {
+      "name": "floors",
+      "command": [
+        "node",
+        "sim/test/regression-floors.js"
+      ]
+    },
+    {
       "name": "i18n",
       "command": [
         "node",
