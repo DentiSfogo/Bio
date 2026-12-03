@@ -12,7 +12,7 @@
  "encoding": "mono, 22.05 kHz, MP3 (LAME) 24 kbps CBR, high-pass 70 Hz, loudness normalised to about -19 LUFS, silence trimmed",
  "totals": {
   "files": 146,
-  "bytes": 2752196,
+  "bytes": 2757682,
   "seconds": 906
  },
  "lines": [
@@ -149,11 +149,11 @@
   {
    "code": "isp_come_2",
    "kind": "radio",
-   "text": "Achtung, Besuch! Kittel zu und freundlich lächeln.",
-   "spoken": "Achtung, Besuch! Kittel zu und freundlich lächeln.",
-   "seconds": 3.056,
-   "bytes": 9396,
-   "sha256": "df75ef32290e3bd4a023e22893f64388bfd2c7e85c43e7f9d2d77f19f40eb68e",
+   "text": "Achtung, die Inspektion kommt. Arbeitsplatz aufgeräumt, Dokumente griffbereit?",
+   "spoken": "Achtung, die Inspektion kommt. Arbeitsplatz aufgeräumt, Dokumente griffbereit?",
+   "seconds": 4.885,
+   "bytes": 14882,
+   "sha256": "115c5065e0221f45144948ba9e42d2ad2c44ba31e9ffff2df2f8b9960610b0d0",
    "source": "sim/voices.js SPR"
   },
   {

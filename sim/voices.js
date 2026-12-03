@@ -28,7 +28,7 @@ const SPR=[
  ['dev_1','dev','Ou nei… das git en Abwiichig. Schriib s grad uf, solang d s no weisch.','Oh no… questa è una deviazione. Scrivila subito, finché te la ricordi.','Oh nein… das gibt eine Abweichung. Schreib sie gleich auf, solange du es noch weisst.'],
  ['dev_2','dev','Nöd verstecke, mälde! Das isch kei Schand.','Non nascondere, segnala! Non è una vergogna.','Nicht verstecken, melden! Das ist keine Schande.'],
  ['isp_come_1','isp_come','Pssst… d Inspektion isch im Huus. Alles suuber?','Pssst… l’ispezione è in casa. Tutto in ordine?','Pssst… die Inspektion ist im Haus. Alles sauber?'],
- ['isp_come_2','isp_come','Achtung, Bsuech! Kittel zue und fründlich lächle.','Attenzione, visita! Camice chiuso e un bel sorriso.','Achtung, Besuch! Kittel zu und freundlich lächeln.'],
+ ['isp_come_2','isp_come','Achtung, Bsuech! Kittel zue und fründlich lächle.','Attenzione, visita! Camice chiuso e un bel sorriso.','Achtung, die Inspektion kommt. Arbeitsplatz aufgeräumt, Dokumente griffbereit?'],
  ['isp_ok_1','isp_ok','Bravo! Kei einzigi Beanstandig. Hüt zahl ich de Kafi.','Bravo! Nemmeno un rilievo. Oggi il caffè lo pago io.','Bravo! Keine einzige Beanstandung. Heute zahle ich den Kaffee.'],
  ['isp_ok_2','isp_ok','Guet gange! D Inspektion het sogar glächlet.','Andata bene! L’ispezione ha perfino sorriso.','Gut gegangen! Die Inspektion hat sogar gelächelt.'],
  ['isp_fail_1','isp_fail','Ui ui ui… das het de Inspektion gar nöd gfalle.','Ahi ahi ahi… all’ispezione non è piaciuto per niente.','Ui ui ui… das hat der Inspektion gar nicht gefallen.'],
@@ -69,6 +69,15 @@ function vxLoad(code,cb){if(VX.buf[code])return cb(VX.buf[code]);const u=vxSrc(c
  const fin=b=>{if(b)VX.buf[code]=b;const q=VX.pend[code]||[];delete VX.pend[code];q.forEach(f=>f(b))},dec=ab=>{try{const p=c.decodeAudioData(ab,fin,()=>fin(null));if(p&&p.catch)p.catch(()=>{})}catch(e){fin(null)}};
  if(/^data:/.test(u)){try{const bin=atob(u.split(',')[1]),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);dec(a.buffer)}catch(e){fin(null)}}
  else{try{fetch(u).then(r=>r.arrayBuffer()).then(dec).catch(()=>fin(null))}catch(e){fin(null)}}}
+/* online build (index.html): clips are files (assets/voice/el/<code>.mp3?v=hash) fetched on first use. Once a mission is playable the
+   remaining clips are fetched one by one at low priority into the HTTP cache only (no decoding, no memory), so later lines start at once.
+   The offline build embeds them (data: URLs) and skips this. */
+const VXPF={on:false,i:0,list:null};
+function vxPrefetch(){if(VXPF.on||typeof ASSET==='undefined'||typeof fetch!=='function')return;VXPF.on=true;
+ VXPF.list=Object.keys(ASSET).filter(k=>k.startsWith('voice_el_')&&k!=='voice_el_meta'&&typeof ASSET[k]==='string'&&!ASSET[k].startsWith('data:')).map(k=>ASSET[k]);
+ const next=()=>{if(VXPF.i>=VXPF.list.length)return;const u=VXPF.list[VXPF.i++];let p;try{p=fetch(u,{priority:'low'})}catch(e){p=fetch(u)}p.then(r=>r.arrayBuffer()).catch(()=>{}).then(()=>setTimeout(next,120))};
+ setTimeout(next,8000)}
+if(typeof gmStart==='function'){const gp0=gmStart;gmStart=function(){const r=gp0.apply(this,arguments);try{vxPrefetch()}catch(e){}return r}}
 function vxCurve(k){const n=256,a=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;a[i]=Math.tanh(x*k)/Math.tanh(k)}return a}
 /* talk events for animation and UI (BIO-04): window 'bio:talk' {phase:'start'|'end', speaker, npc, code, chan, seconds, reason}
    reason on end: 'ended' (clip finished), 'cancel' (interrupted by a higher-priority line), 'reset' (restart/menu), 'pause' (game paused).
