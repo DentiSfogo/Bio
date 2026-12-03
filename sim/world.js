@@ -185,7 +185,7 @@ function worldSync(dt){
   for(const s of[MFX.ST1,MFX.ST2])if(s)s.g.visible=Object.values(s.o).some(o=>o.visible);if(MFX.ST3)MFX.ST3.g.visible=MFX.ST3.o.seed.visible;
   if(MFX.drum)MFX.drum.visible=!!FLD.flags.drumAt;if(VIS.WB1&&VIS.WB1.bins)for(const k in VIS.WB1.bins)VIS.WB1.bins[k].visible=!!cartHas('pes',k)&&roomOf(PL)==='prod'&&Math.hypot(PL.x+13.5,PL.z-.5)<3}
  // faro
- const h=W3.way?HSI[W3.way]:null;P.beacon.visible=false;if(h){const q=hsPos(h);P.beacon.children[0].visible=false;P.beacon.visible=VIEW==='fp'&&Math.hypot(q.x-PL.x,q.z-PL.z)>4&&!(document.getElementById('card')&&!document.getElementById('card').hidden);P.beacon.position.set(q.x,FLY[h.fl],q.z);P.bdia.position.y=q.y-FLY[h.fl]+.42+Math.sin(W3.t*3)*.06;P.bdia.rotation.y=W3.t*2}
+ const h=W3.way?HSI[W3.way]:null;P.beacon.visible=false;if(h){const q=hsPos(h);P.beacon.children[0].visible=false;P.beacon.visible=false;/* V3: spinning diamond retired; goal = floor ring + interaction prompt */P.beacon.position.set(q.x,FLY[h.fl],q.z);P.bdia.position.y=q.y-FLY[h.fl]+.42+Math.sin(W3.t*3)*.06;P.bdia.rotation.y=W3.t*2}
  // lampeggianti quando c'è un allarme non confermato
  const al=typeof pUnack==='function'&&(pUnack()>0||ALM.some(a=>!a.ack));P.beacM.emissive.setHex(al&&Math.floor(W3.t*2.5)%2?0xff3a00:0x000000);
  // montacarichi
