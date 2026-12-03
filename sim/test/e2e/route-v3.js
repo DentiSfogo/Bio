@@ -26,8 +26,12 @@ try{await h.viewport(W,H);
  await tap('#ux-doc');await wait(()=>js('!!document.querySelector("#card .tq-rows")'),'line-by-line card',30000);await sleep(600);
  await check('decision disabled before every line is rated',"[...document.querySelectorAll('#card .cft button[data-cb]')].every(b=>b.disabled)");
  await shot('v3-02-doc-lines');
- const n=await js('document.querySelectorAll("#card .tq-r").length'),bad=await js('JSON.stringify(INSP.doc.facts().map(f=>!!f[2]))'),B=JSON.parse(bad);
- for(let i=0;i<n;i++){await js(`document.querySelectorAll('#card .tq-r')[${i}].scrollIntoView({block:'center'});true`);await sleep(150);await tap(`#card .tq-r[data-i="${i}"] .tq-ch [data-tq="${B[i]?0:1}"]`);await sleep(200)}
+ /* each row pairs a field of the order with the batch record; the player answers «stimmt überein / weicht ab» from what is shown.
+    The test answers «stimmt» first and, where guided feedback marks it wrong, corrects it — as a learner would. */
+ const n=await js('document.querySelectorAll("#card .tq-r").length');let wrong=0;
+ for(let i=0;i<n;i++){await js(`document.querySelectorAll('#card .tq-r')[${i}].scrollIntoView({block:'center'});true`);await sleep(150);await tap(`#card .tq-r[data-i="${i}"] .tq-ch [data-tq="1"]`);await sleep(250);
+  if(await js(`document.querySelector('#card .tq-r[data-i="${i}"]').classList.contains('tq-bad')`)){wrong++;await tap(`#card .tq-r[data-i="${i}"] .tq-ch [data-tq="0"]`);await sleep(250)}}
+ console.log('   doc rows',n,'corrected after feedback',wrong);
  await check('every line rated right in guided mode',"document.querySelectorAll('#card .tq-r.tq-good').length===document.querySelectorAll('#card .tq-r').length");
  const ok=await js('INSP.doc.ok()');await tap(ok?'#card .cft .b.ok':'#card .cft .b.ko');await sleep(1200);
  await check('order check recorded with line evidence',"!!SIMDBG.FLD.judged.doc&&!!(SIMDBG.FLD.tq&&SIMDBG.FLD.tq.doc)");
