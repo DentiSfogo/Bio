@@ -1,7 +1,7 @@
 name: BIO integrated demo build
 on:
   push:
-    branches: [fix/demo-integrated-ux-20261203, fix/wb1-focused-interactions-20261203, fix/demo-fast-pacing-20261203, fix/stable-console-ux-20261204, fix/demo-repair-20261204]
+    branches: [fix/demo-integrated-ux-20261203, fix/wb1-focused-interactions-20261203, fix/demo-fast-pacing-20261203, fix/stable-console-ux-20261204, fix/demo-repair-20261204, fix/live-console-audit-20261204]
   workflow_dispatch:
 permissions:
   contents: read
@@ -45,9 +45,11 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: node build.js
-      - run: node tools/quality-gate.js browser-menu-visual
+      - run: node tools/quality-gate.js browser-menu-visual browser-console-live
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
           name: BIO-demo-visual-evidence
-          path: demo-visual-evidence/
+          path: |
+            demo-visual-evidence/
+            console-live-evidence/

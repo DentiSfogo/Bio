@@ -13,8 +13,11 @@ const {open}=require('./harness');
   assert.ok(await js('document.querySelector(".gt-foot").textContent.includes("Kein KI-Modelltraining")'));
   await click('#gt-path-ac');await wait(()=>shown('#card .pg3-path'),'academy from plant',30000);await shot('04-academy-from-plant');
   await h.viewport(390,844,true);await sleep(700);await shot('05-academy-mobile');
+  assert.ok(await js('(()=>{const s=document.querySelector("#pg-user"),p=document.querySelector("#card .cbd");return s.getBoundingClientRect().right<=p.getBoundingClientRect().right})()'),'Academy user selector fits content');
   assert.ok(await js('(()=>{const r=document.querySelector("#card .cbox").getBoundingClientRect();return r.left>=-1&&r.right<=innerWidth+1&&r.top>=-1&&r.bottom<=innerHeight+1})()'),'Academy inside mobile viewport');
   await click('#card #cx');await wait(()=>js('document.querySelector("#card").hidden'),'mobile close',30000);await shot('06-betrieb-mobile');
+  assert.ok(await js('(()=>{const a=document.querySelector(".gt.plant .gt-panel").getBoundingClientRect(),b=document.querySelector(".gt-path").getBoundingClientRect();return a.bottom<=b.top+1})()'),'mobile career panels do not overlap');
+  await click('#gt-path-ac');await wait(()=>shown('#card .pg3-path'),'mobile Academy reachable',30000);
   assert.deepEqual(h.errors,[]);assert.deepEqual(h.external,[]);console.log('PASS title, Academy, locked modules, Betrieb, mobile bounds and real navigation');
  }catch(e){failed=true;console.error(e);try{await shot('99-failure')}catch(_){}}
  finally{await h.close()}if(failed)process.exitCode=1
