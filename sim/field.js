@@ -67,7 +67,7 @@ function lotScan(code){const [m]=lotStr(code),li=LOTINFO[code]||{st:'R'};FLD.see
  if(!m)return {ok:false,msg:_('codice sconosciuto')};
  if(li.st!=='R')return {ok:false,st:li.st,m,msg:tf(_('{0} · stato {1}: prelievo bloccato dal sistema'),code,t(LOTST[li.st]))};
  return {ok:true,st:'R',m}}
-function lotPick(code){const r=lotScan(code);if(!r.ok){log('ilk',t('Interblocco: ')+r.msg);return r.msg}const k=r.m.k;if(W[k])return t(_('materiale già pesato'));
+function lotPick(code){const r=lotScan(code);if(!r.ok){log('ilk',t('Permissivo non soddisfatto: ')+r.msg);return r.msg}const k=r.m.k;if(W[k])return t(_('materiale già pesato'));
  if(FLD.lots[k]===code)return null;FLD.lots[k]=code;FLD.cart=FLD.cart.filter(c=>!(c.kind==='lot'&&c.k===k));
  if(k==='Ac2O'){FLD.flags.drumAt=true;log('info',tf(_('Magazzino: fusto {0} portato dal carrellista alla stazione fusti'),code))}else{FLD.cart.push({kind:'lot',k,lot:code});log('info',tf(_('Magazzino: {0}, lotto {1} sul carrello'),t(r.m.n),code))}
  if(typeof audit==='function')audit(F.sig.op,'Prelievo materiale',code,r.m.n);return null}
@@ -89,7 +89,7 @@ const atSt=(st,k)=>FLD.at[st]&&FLD.at[st][k];
 function chargeGate(cid){const c=CH.find(x=>x.id===cid);if(!c||c.water)return null;const st=DEST[cid==='crude'?'crude':c.w||cid];const a=atSt(st,cid==='crude'?'crude':c.w);
  if(!a)return tf(_('porta prima il materiale a {0}'),st);if(!a.lab)return t(_('contenitore senza etichetta: identità non verificabile, non si carica'));if(a.bad)return t(_('l’etichetta non corrisponde al materiale pesato: non si carica. Torna alla bilancia, correggi l’etichetta e segnalalo'));
  if(st!=='R3'&&!FLD.gnd[st])return t(_('collega prima la pinza di terra'));const need=cid==='cat'?ppeNeed('mani'):ppeNeed('polveri');if(need)return need;return null}
-function chargeAt(cid){const g=chargeGate(cid);if(g){log('ilk',t('Interblocco: ')+g);return g}const r=ACT.charge(cid);if(r)return r;const st=DEST[cid==='crude'?'crude':(CH.find(x=>x.id===cid).w||cid)];if(st!=='R3')FLD.csOpen[st]=true;return null}
+function chargeAt(cid){const g=chargeGate(cid);if(g){log('ilk',t('Permissivo non soddisfatto: ')+g);return g}const r=ACT.charge(cid);if(r)return r;const st=DEST[cid==='crude'?'crude':(CH.find(x=>x.id===cid).w||cid)];if(st!=='R3')FLD.csOpen[st]=true;return null}
 function csClose(st){FLD.csOpen[st]=false;log('info',tf(_('{0}: valvola di carico chiusa e bloccata'),st))}
 function fldLeak(){return FLD.on&&(FLD.csOpen.CS1||anomOn('gasket'))}
 
@@ -144,7 +144,7 @@ const INSP={
  util:{n:_('Servizi di reparto'),ok:()=>!(anomOn('util')),
   facts:()=>{const a=anomOn('util')?FLD.anom.util:null;return [[_('Azoto di rete'),(a==='n2'?'3,1':'6,2')+' barg · min 5,0',a==='n2'],[_('Idrogeno, pacco bombole'),'182 bar · min 60'],[_('Acqua purificata, conducibilità a 25 °C'),(a==='pw'?'6,4':'0,9')+' µS/cm · max 5,1',a==='pw'],[_('Acqua purificata, TOC'),'82 ppb · max 500'],[_('Fluido termico, mandata'),'disponibile'],[_('Salamoia'),'−12 °C · '+t('disponibile')],[_('Vuoto di rete'),t('disponibile')]]}},
  'saf:HY1':{n:_('Dispositivi di sicurezza della zona HY1'),ok:()=>!(anomOn('saf:h2det'))&&!(anomOn('saf:seal')),
-  facts:()=>[[_('Disco di rottura PSE-1010'),t('integro, indicatore di rottura non intervenuto')],[_('Valvola di sicurezza PSV-1011'),t('piombata, intercetto bloccato aperto')],[_('Rilevatori di idrogeno della zona'),anomOn('saf:h2det')?t('GA-1020 in guasto (LED giallo)'):t('in servizio (LED verde), prova con gas del 24.11.2026'),!!(anomOn('saf:h2det'))],[_('Messa a terra di HY1 e F0'),t('cavi collegati, morsetti serrati')],[_('Thermosiphon dell’agitatore, livello'),(anomOn('saf:seal')?'22':'70')+' % · min 40',!!(anomOn('saf:seal'))],[_('Thermosiphon, pressione'),'7,0 barg · '+t('sopra la pressione di processo')]]},
+  facts:()=>[[_('Disco di rottura PSE-1010'),t('integro, indicatore di rottura non intervenuto')],[_('Valvola di sicurezza PSV-1011'),t('piombata, intercetto bloccato aperto')],[_('Rilevatori di idrogeno della zona'),anomOn('saf:h2det')?t('AT-1020 in guasto (LED giallo)'):t('in servizio (LED verde), prova con gas del 24.11.2026'),!!(anomOn('saf:h2det'))],[_('Messa a terra di HY1 e F0'),t('cavi collegati, morsetti serrati')],[_('Thermosiphon dell’agitatore, livello'),(anomOn('saf:seal')?'22':'70')+' % · min 40',!!(anomOn('saf:seal'))],[_('Thermosiphon, pressione'),'7,0 barg · '+t('sopra la pressione di processo')]]},
  'cloth:Z1':{n:_('Centrifuga Z1: tela e coperchio'),ok:()=>!(anomOn('cloth')),
   facts:()=>[[_('Tela filtrante'),anomOn('cloth')?t('uno strappo di circa 3 cm vicino alla cucitura'):t('integra, senza fori né pieghe'),!!(anomOn('cloth'))],[_('Fissaggio della tela'),t('anelli di tenuta in sede')],[_('Coperchio'),t('chiuso, interblocco attivo')]]},
  'cart:F1':{n:_('Filtro F1: cartucce'),ok:()=>!(anomOn('cartridge')),
@@ -190,7 +190,7 @@ const WHO={capo:_('Capoturno'),qa:_('QA di reparto'),mecc:_('Manutenzione meccan
 const REQ={docVer:{who:'qa',min:20,n:_('Batch record nella versione sbagliata'),done:_('QA ha emesso il batch record nella versione in vigore')},
  'cal:WB1':{who:'ei',min:25,n:_('Bilancia WB1 con taratura scaduta'),done:_('E&I ha ritarato la bilancia e messo il nuovo bollino')},'cal:R1':{who:'ei',min:25,n:_('Sonda TIC-1101 con taratura scaduta'),done:_('E&I ha ritarato la sonda e messo il nuovo bollino')},
  'cal:HY1':{who:'ei',min:25,n:_('Analizzatori di HY1 con taratura scaduta'),done:_('E&I ha ritarato gli analizzatori e messo il nuovo bollino')},'cal:N1':{who:'ei',min:25,n:_('Trasmettitore PIC-2103 con taratura scaduta'),done:_('E&I ha ritarato il trasmettitore e messo il nuovo bollino')},
- util:{who:'serv',min:30,n:_('Servizio fuori limite'),done:_('Il servizio è tornato nei limiti')},'saf:h2det':{who:'ei',min:30,n:_('Rilevatore di idrogeno GA-1020 in guasto'),done:_('E&I ha sostituito il sensore e fatto la prova con gas')},
+ util:{who:'serv',min:30,n:_('Servizio fuori limite'),done:_('Il servizio è tornato nei limiti')},'saf:h2det':{who:'ei',min:30,n:_('Rilevatore di idrogeno AT-1020 in guasto'),done:_('E&I ha sostituito il sensore e fatto la prova con gas')},
  'saf:seal':{who:'mecc',min:30,n:_('Livello del thermosiphon basso'),done:_('La manutenzione ha rabboccato il liquido di sbarramento e controllato la tenuta')},
  tagExp:{who:'capo',min:40,n:_('Pulizia scaduta su un apparecchio'),done:_('Risciacquo e nuovo controllo eseguiti: cartellino PULITO rinnovato')},tagDirty:{who:'capo',min:60,n:_('Apparecchio non pulito'),done:_('Pulizia eseguita e verificata: cartellino PULITO')},
  leftover:{who:'qa',min:5,n:_('Residuo del lotto precedente trovato in line clearance'),done:_('QA ha preso in carico il materiale trovato')},lotMis:{who:'log',min:10,n:_('Pallet in quarantena tra i rilasciati'),done:_('La logistica ha riportato il pallet nella gabbia di quarantena')},

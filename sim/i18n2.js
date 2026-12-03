@@ -373,9 +373,9 @@ Object.assign(DE,{
 "Fusto aperto senza coperchio":"Offenes Fass ohne Deckel",
 "Fusto di anidride acetica e linea verso D1":"Fass mit Essigsäureanhydrid und Leitung nach D1",
 "Fusto di anidride acetica → D1":"Fass mit Essigsäureanhydrid → D1",
-"GA-1020 in guasto (LED giallo)":"GA-1020 gestört (gelbe LED)",
-"GA-1020: idrogeno 20 % LEL nella zona HY1, allarme gas":"GA-1020: Wasserstoff 20 % LEL im Bereich HY1, Gasalarm",
-"GA-1020: idrogeno 40 % LEL, arresto automatico: idrogeno chiuso e reattore sfiatato":"GA-1020: Wasserstoff 40 % LEL, automatische Abschaltung: Wasserstoff geschlossen und Reaktor entspannt",
+"AT-1020 in guasto (LED giallo)":"AT-1020 gestört (gelbe LED)",
+"AT-1020: idrogeno 20 % LEL nella zona HY1, allarme gas":"AT-1020: Wasserstoff 20 % LEL im Bereich HY1, Gasalarm",
+"AT-1020: idrogeno 40 % LEL, arresto automatico: idrogeno chiuso e reattore sfiatato":"AT-1020: Wasserstoff 40 % LEL, automatische Abschaltung: Wasserstoff geschlossen und Reaktor entspannt",
 "GAS INFIAMMABILE":"ENTZÜNDBARES GAS",
 "Gabbia quarantena":"Quarantänekäfig",
 "Giro dell’impianto, controlli prima del lotto, magazzino e pesata delle materie prime.":"Rundgang durch die Anlage, Kontrollen vor der Charge, Lager und Einwaage der Rohstoffe.",
@@ -824,7 +824,7 @@ Object.assign(DE,{
 "Righe firmate fino a {0}. Si riparte da {1}: {2}.":"Zeilen visiert bis {0}. Weiter geht es bei {1}: {2}.",
 "Rilasciabile dopo la chiusura delle deviazioni":"Freigabefähig nach Abschluss der Abweichungen",
 "Rilasciabile: batch record completo, nessuna deviazione":"Freigabefähig: Batch Record vollständig, keine Abweichung",
-"Rilevatore di idrogeno GA-1020 in guasto":"Wasserstoffdetektor GA-1020 gestört",
+"Rilevatore di idrogeno AT-1020 in guasto":"Wasserstoffdetektor AT-1020 gestört",
 "Rilevatore portatile":"Tragbares Gaswarngerät",
 "Rilevatore portatile O₂ / H₂":"Tragbares Gaswarngerät O₂ / H₂",
 "Rilevatore portatile acceso quando c’è idrogeno":"Tragbares Gaswarngerät eingeschaltet, wenn Wasserstoff vorhanden ist",
@@ -1222,3 +1222,35 @@ Object.assign(DE,{
 "Misura l’atmosfera con il rilevatore: ossigeno 19,5–23,5 %, infiammabili sotto il 10 % del limite inferiore, gas tossico pertinente":"Miss die Atmosphäre mit dem Detektor: Sauerstoff 19,5–23,5 %, brennbare Gase unter 10 % der unteren Explosionsgrenze, relevantes toxisches Gas",
 "H₂ e linee di processo: doppio blocco e sfiato o flangia cieca":"H₂ und Prozessleitungen: doppelte Absperrung mit Entlüftung oder Blindflansch"
 });
+/* correzioni della revisione scientifica: gruppo 2 */
+Object.assign(DE,{
+"Tacita":"Hupe stumm",
+"Conferma allarmi":"Alarme quittieren",
+"Messaggi ed eventi":"Meldungen und Ereignisse",
+"Messaggi da confermare":"Zu quittierende Meldungen",
+"Conferma messaggi":"Meldungen quittieren",
+"Nessun messaggio da confermare.":"Keine Meldungen zu quittieren.",
+"Tag, limiti e tempi sono ipotesi didattiche.":"Tags, Grenzwerte und Zeiten sind didaktische Annahmen.",
+"fasi di apparecchio (semplificate)":"Equipment-Phasen (vereinfacht)",
+"Interblocco scattato":"Verriegelung ausgelöst",
+"Reset interblocco":"Verriegelung zurücksetzen",
+"Il reset è possibile solo dopo aver eliminato la causa.":"Zurücksetzen ist erst möglich, wenn die Ursache beseitigt ist.",
+"Sirena tacitata":"Hupe stummgeschaltet",
+"H₂ chiuso (Ti oltre 95 °C)":"H₂ geschlossen (Ti über 95 °C)",
+"dosaggio fermato (Ti oltre 70 °C)":"Dosierung gestoppt (Ti über 70 °C)",
+"dosaggio fermato (agitatore)":"Dosierung gestoppt (Rührwerk)",
+"Permissivo non soddisfatto: ":"Freigabebedingung nicht erfüllt: ",
+"Valore non valido: ":"Ungültiger Wert: ",
+"abortita: serve il reset":"abgebrochen: Reset nötig",
+"Temperatura idrogenatore molto alta con idrogeno aperto":"Hydrierer-Temperatur sehr hoch bei offenem Wasserstoff",
+"Temperatura idrogenatore alta con idrogeno aperto":"Hydrierer-Temperatur hoch bei offenem Wasserstoff",
+"Temperatura molto alta (vicino all’ebollizione)":"Temperatur sehr hoch (nahe am Sieden)",
+"Interblocco: HY1 Ti oltre 95 °C, valvola dell’idrogeno chiusa. Reset dal faceplate dopo aver eliminato la causa":"Verriegelung: HY1 Ti über 95 °C, Wasserstoffventil geschlossen. Reset an der Faceplate, nachdem die Ursache beseitigt ist",
+"Interblocco: R1 Ti oltre 70 °C, dosaggio dell’anidride fermato. Reset dal faceplate dopo aver eliminato la causa":"Verriegelung: R1 Ti über 70 °C, Anhydrid-Dosierung gestoppt. Reset an der Faceplate, nachdem die Ursache beseitigt ist",
+"Interblocco: dosaggio fermato, agitatore di R1 spento o sotto 100 rpm. Reset dal faceplate dopo aver eliminato la causa":"Verriegelung: Dosierung gestoppt, Rührwerk von R1 aus oder unter 100 rpm. Reset an der Faceplate, nachdem die Ursache beseitigt ist"
+});
+/* frammenti dei messaggi di registro delle nuove classi (valore non valido, permissivo, interblocco) */
+FRAG.push(['Permissivo non soddisfatto: ','Freigabebedingung nicht erfüllt: '],['Valore non valido: ','Ungültiger Wert: '],
+ ['interblocco scattato, ripristinarlo dal faceplate dopo aver eliminato la causa','Verriegelung ausgelöst, an der Faceplate zurücksetzen, nachdem die Ursache beseitigt ist'],
+ ['reset non possibile, causa ancora presente','Zurücksetzen nicht möglich, Ursache noch vorhanden'],['ancora sopra il limite di allarme','noch über dem Alarmgrenzwert'],
+ ['interblocco ripristinato dall’operatore, causa eliminata','Verriegelung vom Bediener zurückgesetzt, Ursache beseitigt'],['fase abortita azzerata (Reset), unità di nuovo in IDLE','abgebrochene Phase zurückgesetzt (Reset), Einheit wieder in IDLE']);

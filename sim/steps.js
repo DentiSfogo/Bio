@@ -26,60 +26,61 @@ const CH=[
 const num=x=>{const v=parseFloat(String(x).replace(',','.'));return isNaN(v)?null:v};
 const ACT={
  hood(on){E.WB1.hood=on;log('info',`WB1: aspirazione ${on?'accesa':'spenta'}`)},
- weigh(k,kgIn,lot){const m=MATS.find(x=>x.k===k),kg=num(kgIn);if(!lot)return ilk('scegliere il lotto');if(/quarantena/.test(lot))return ilk(`il lotto ${lot.split(' ·')[0]} è in quarantena: QA non l’ha ancora rilasciato, non si può usare`);if(/scaduto/.test(lot))return ilk(`il lotto ${lot.split(' ·')[0]} ha superato la data di ritest: bloccato fino a nuova analisi`);if(/respinto/.test(lot))return ilk(`il lotto ${lot.split(' ·')[0]} è respinto da QA: non conforme, non si può usare`);
-  if(kg==null||kg<=0)return ilk('inserire la quantità da pesare');if(k!=='Ac2O'&&!E.WB1.hood)return ilk('accendere l’aspirazione della cabina prima di pesare');
-  if(CHD[k]||(k==='Ac2O'&&E.D1.dosing))return ilk('materiale già caricato');
+ tripReset(k){return tripReset(k)},
+ weigh(k,kgIn,lot){const m=MATS.find(x=>x.k===k),kg=num(kgIn);if(!lot)return perm('scegliere il lotto');if(/quarantena/.test(lot))return perm(`il lotto ${lot.split(' ·')[0]} è in quarantena: QA non l’ha ancora rilasciato, non si può usare`);if(/scaduto/.test(lot))return perm(`il lotto ${lot.split(' ·')[0]} ha superato la data di ritest: bloccato fino a nuova analisi`);if(/respinto/.test(lot))return perm(`il lotto ${lot.split(' ·')[0]} è respinto da QA: non conforme, non si può usare`);
+  if(kg==null||kg<=0)return inv('inserire la quantità da pesare');if(k!=='Ac2O'&&!E.WB1.hood)return perm('accendere l’aspirazione della cabina prima di pesare');
+  if(CHD[k]||(k==='Ac2O'&&E.D1.dosing))return perm('materiale già caricato');
   const real=Math.round((kg+(Math.random()-0.5)*m.tol*0.3)*100)/100;W[k]={kg:real,lot};if(k==='Ac2O')E.D1.m={Ac2O:real};
   log('info',`${k==='Ac2O'?'D1':'WB1'}: ${m.n} ${real.toFixed(2).replace('.',',')} kg (lotto ${lot.split(' ·')[0]})`);return null},
- agit(id,on){const v=E[id];if(on&&tot(v.m)<v.min)return ilk(`${id}: livello sotto il minimo per l’agitatore (${Math.round(v.min)} kg)`);v.agit=on;log('info',`${id}: agitatore ${on?'avviato':'fermato'}`)},
- rpm(id,x){const v=E[id],r=num(x),mx=v.hydro?300:150;if(r==null||r<20||r>mx)return ilk(`${id}: velocità ammessa 20–${mx} rpm`);v.rpmSet=r;log('info',`${id}: agitatore a ${r} rpm`)},
- tset(id,x,rp){const v=E[id],t=num(x),r=num(rp)||0;if(t==null||t<-5||t>120)return ilk(`${id}: setpoint ammesso −5…120 °C`);v.TiSet=t;v.ramp=r>0?r:0;v.TiT=v.Ti;v.I=0;v.tmode='AUTO';v.rampHeld=false;log('info',`${id}: Ti setpoint ${t} °C${r>0?`, rampa ${r} K/h`:''}`)},
- tman(id,x){const v=E[id],o=num(x);if(o==null||o<0||o>100)return ilk(`${id}: uscita ammessa 0…100 %`);v.tmode='MAN';v.OPm=o;log('info',`${id}: TIC in manuale, uscita ${o} %`)},
+ agit(id,on){const v=E[id];if(on&&tot(v.m)<v.min)return perm(`${id}: livello sotto il minimo per l’agitatore (${Math.round(v.min)} kg)`);v.agit=on;log('info',`${id}: agitatore ${on?'avviato':'fermato'}`)},
+ rpm(id,x){const v=E[id],r=num(x),mx=v.hydro?300:150;if(r==null||r<20||r>mx)return inv(`${id}: velocità ammessa 20–${mx} rpm`);v.rpmSet=r;log('info',`${id}: agitatore a ${r} rpm`)},
+ tset(id,x,rp){const v=E[id],t=num(x),r=num(rp)||0;const wasMan=v.tmode==='MAN',outM=wasMan?(()=>{let o=-10+1.5*clamp(v.OPm??20,0,100);return v.gl?clamp(o,v.Ti-50,v.Ti+50):o})():0;if(t==null||t<-5||t>120)return inv(`${id}: setpoint ammesso −5…120 °C`);v.TiSet=t;v.ramp=r>0?r:0;v.TiT=v.Ti;v.I=0;v.tmode='AUTO';v.rampHeld=false;if(wasMan){const tt=r>0?v.Ti:t;v.I=clamp(outM-(tt+2.2*(tt-v.Ti)),-60,60)}/* da MAN ad AUTO senza scalino: l'integrale parte dall'uscita manuale */log('info',`${id}: Ti setpoint ${t} °C${r>0?`, rampa ${r} K/h`:''}`)},
+ tman(id,x){const v=E[id],o=num(x);if(o==null||o<0||o>100)return inv(`${id}: uscita ammessa 0…100 %`);v.tmode='MAN';v.OPm=o;log('info',`${id}: TIC in manuale, uscita ${o} %`)},
  toff(id){E[id].TiSet=null;E[id].tmode=null;log('info',`${id}: controllo di temperatura spento`)},
- inert(id){const v=E[id];if(v.busy)return ilk(`${id}: operazione già in corso`);if(v.h2On)return ilk('HY1: idrogeno aperto');if(v.valve||v.door)return ilk(`${id}: chiudere prima le valvole di scarico`);
-  if(v.type==='dry'&&v.vac)return ilk('T1: fermare prima il vuoto');startBusy(v,'inert',v.type==='reac'?15:10);log('info',`${id}: inertizzazione avviata (3 cicli vuoto/azoto)`)},
- pset(id,x){const v=E[id],p=num(x),mx=v.gl?3:6;if(p==null||p<0||p>mx)return ilk(`${id}: pressione di azoto ammessa 0–${mx} barg`);if(v.hydro&&v.h2On)return ilk('HY1: chiudere prima l’idrogeno');v.Pset=p;log('info',`${id}: azoto a ${p} barg`)},
- vent(id){const v=E[id];if(v.hydro&&v.h2On)return ilk('HY1: chiudere prima l’idrogeno');v.Pset=0.2;log('info',`${id}: sfiato verso lo sfiato sicuro, 0,2 barg`)},
- leak(){const v=E.HY1;if(v.busy)return ilk('operazione in corso');if(v.O2>1)return ilk('inertizzare prima HY1');if(!CHD.cat)return ilk('caricare prima il catalizzatore (la prova si fa con il reattore pronto)');startBusy(v,'leak',15);log('info','HY1: prova di tenuta con azoto a 6 barg, 15 min')},
- purge(){const v=E.HY1;if(v.h2On)return ilk('chiudere prima l’idrogeno');if(v.busy)return ilk('operazione in corso');startBusy(v,'purge',15);log('info','HY1: bonifica idrogeno, 3 cicli di azoto')},
+ inert(id){const v=E[id];if(v.busy)return perm(`${id}: operazione già in corso`);if(v.h2On)return perm('HY1: idrogeno aperto');if(v.valve||v.door)return perm(`${id}: chiudere prima le valvole di scarico`);
+  if(v.type==='dry'&&v.vac)return perm('T1: fermare prima il vuoto');startBusy(v,'inert',v.type==='reac'?15:10);log('info',`${id}: inertizzazione avviata (3 cicli vuoto/azoto)`)},
+ pset(id,x){const v=E[id],p=num(x),mx=v.gl?3:6;if(p==null||p<0||p>mx)return inv(`${id}: pressione di azoto ammessa 0–${mx} barg`);if(v.hydro&&v.h2On)return perm('HY1: chiudere prima l’idrogeno');v.Pset=p;log('info',`${id}: azoto a ${p} barg`)},
+ vent(id){const v=E[id];if(v.hydro&&v.h2On)return perm('HY1: chiudere prima l’idrogeno');v.Pset=0.2;log('info',`${id}: sfiato verso lo sfiato sicuro, 0,2 barg`)},
+ leak(){const v=E.HY1;if(v.busy)return perm('operazione in corso');if(v.O2>1)return perm('inertizzare prima HY1');if(!CHD.cat)return perm('caricare prima il catalizzatore (la prova si fa con il reattore pronto)');startBusy(v,'leak',15);log('info','HY1: prova di tenuta con azoto a 6 barg, 15 min')},
+ purge(){const v=E.HY1;if(v.h2On)return perm('chiudere prima l’idrogeno');if(v.busy)return perm('operazione in corso');startBusy(v,'purge',15);log('info','HY1: bonifica idrogeno, 3 cicli di azoto')},
  h2(on,x){const v=E.HY1;if(!on){v.h2On=false;v.Pset=v.P;log('info','HY1: valvola dell’idrogeno chiusa');return}
-  const p=num(x);if(p==null||p<1||p>6)return ilk('pressione H₂ ammessa 1–6 barg');if(v.O2>1)return ilk('O₂ in HY1 oltre 1 %: inertizzare');if(!F.leak)return ilk('eseguire prima la prova di tenuta');if(v.P>0.5)return ilk('sfiatare l’azoto prima di introdurre idrogeno');
-  if(!CHD.cat)return ilk('catalizzatore non caricato');if(!v.agit)return ilk('agitatore spento');if(v.busy)return ilk('operazione in corso');v.h2Set=p;v.h2On=true;log('info',`HY1: idrogeno aperto a ${p} barg`)},
- dose(on,x){const d=E.D1,r=E.R1;if(!on){d.dosing=false;log('info','D1: dosaggio fermato');return}const k=num(x);if(k==null||k<=0||k>10)return ilk('portata di dosaggio ammessa 0,1–10 kg/min');
-  if(!(d.m.Ac2O>0))return ilk('D1 vuoto: pesare prima l’anidride acetica');if(!r.agit||r.rpm<100)return ilk('agitatore di R1 spento o sotto 100 rpm');if(r.Ti>70)return ilk('Ti di R1 oltre 70 °C');if(r.O2>5)return ilk('R1 non inertizzato');if(r.valve)return ilk('valvola di fondo di R1 aperta');
+  const tb=tripBlock('h2');if(tb)return perm(tb);const p=num(x);if(p==null||p<1||p>6)return inv('pressione H₂ ammessa 1–6 barg');if(v.O2>1)return perm('O₂ in HY1 oltre 1 %: inertizzare');if(!F.leak)return perm('eseguire prima la prova di tenuta');if(v.P>0.5)return perm('sfiatare l’azoto prima di introdurre idrogeno');
+  if(!CHD.cat)return perm('catalizzatore non caricato');if(!v.agit)return perm('agitatore spento');if(v.busy)return perm('operazione in corso');v.h2Set=p;v.h2On=true;log('info',`HY1: idrogeno aperto a ${p} barg`)},
+ dose(on,x){const d=E.D1,r=E.R1;if(!on){d.dosing=false;log('info','D1: dosaggio fermato');return}const k=num(x);if(k==null||k<=0||k>10)return inv('portata di dosaggio ammessa 0,1–10 kg/min');const tb=tripBlock('dose')||tripBlock('agit');if(tb)return perm(tb);
+  if(!(d.m.Ac2O>0))return perm('D1 vuoto: pesare prima l’anidride acetica');if(!r.agit||r.rpm<100)return perm('agitatore di R1 spento o sotto 100 rpm');if(r.Ti>LIM.r1Trip)return perm('Ti di R1 oltre 70 °C');if(r.O2>5)return perm('R1 non inertizzato');if(r.valve)return perm('valvola di fondo di R1 aperta');
   d.rate=k;d.dosing=true;log('info',`D1: dosaggio di anidride acetica avviato a ${k} kg/min`)},
- charge(cid,kgIn){const c=CH.find(x=>x.id===cid),v=E[c.to];if(CHD[c.id])return ilk('carico già eseguito');if(feeds.some(f=>f.to===c.to))return ilk(`${c.to}: un altro carico è in corso`);
-  const o2=v.hydro?1:5;if(v.O2>o2)return ilk(`${v.id} non inertizzato (O₂ ${v.O2.toFixed(1)} %, massimo ${o2} %)`);if(v.hydro&&v.h2On)return ilk('idrogeno aperto: nessun carico ammesso');if(v.P>0.5)return ilk(`${v.id} in pressione: sfiatare prima del carico`);
-  if(v.busy)return ilk(`${v.id}: operazione in corso`);if(c.needAgit&&!v.agit)return ilk(`avviare prima l’agitatore di ${v.id}`);if(c.maxT&&v.Ti>c.maxT)return ilk(`Ti ${v.Ti.toFixed(0)} °C: il carbone si carica a ≤ ${c.maxT} °C (rischio di schiuma)`);
-  if(c.empty&&tot(v.m)>5)return ilk(`${v.id} non è vuoto: trasferire prima il contenuto`);
-  let comp;if(c.water){const kg=c.fixed||num(kgIn);if(!kg||kg<=0)return ilk('inserire la quantità del contatore');comp={H2O:kg}}
-  else if(c.crude){if(!F.crude)return ilk('nessun grezzo disponibile (scaricare prima Z1)');comp=F.crude;F.crude=null}
-  else{const w=W[c.w];if(!w)return ilk('materiale non ancora pesato in WB1');comp={[c.comp]:w.kg};if(c.extraWater)comp.H2O=c.extraWater}
+ charge(cid,kgIn){const c=CH.find(x=>x.id===cid),v=E[c.to];if(CHD[c.id])return perm('carico già eseguito');if(feeds.some(f=>f.to===c.to))return perm(`${c.to}: un altro carico è in corso`);
+  const o2=v.hydro?1:5;if(v.O2>o2)return perm(`${v.id} non inertizzato (O₂ ${v.O2.toFixed(1)} %, massimo ${o2} %)`);if(v.hydro&&v.h2On)return perm('idrogeno aperto: nessun carico ammesso');if(v.P>0.5)return perm(`${v.id} in pressione: sfiatare prima del carico`);
+  if(v.busy)return perm(`${v.id}: operazione in corso`);if(c.needAgit&&!v.agit)return perm(`avviare prima l’agitatore di ${v.id}`);if(c.maxT&&v.Ti>c.maxT)return perm(`Ti ${v.Ti.toFixed(0)} °C: il carbone si carica a ≤ ${c.maxT} °C (rischio di schiuma)`);
+  if(c.empty&&tot(v.m)>5)return perm(`${v.id} non è vuoto: trasferire prima il contenuto`);
+  let comp;if(c.water){const kg=c.fixed||num(kgIn);if(!kg||kg<=0)return inv('inserire la quantità del contatore');comp={H2O:kg}}
+  else if(c.crude){if(!F.crude)return perm('nessun grezzo disponibile (scaricare prima Z1)');comp=F.crude;F.crude=null}
+  else{const w=W[c.w];if(!w)return perm('materiale non ancora pesato in WB1');comp={[c.comp]:w.kg};if(c.extraWater)comp.H2O=c.extraWater}
   feeds.push({c,to:c.to,comp,left:tot(comp),total:tot(comp),rate:c.rate,T:c.T??20});log('info',`${v.id}: carico avviato, ${c.label} (${tot(comp).toFixed(1).replace('.',',')} kg)`)},
- valve(id,open){const v=E[id];if(!open){v.valve=false;log('info',`${id}: valvola di fondo chiusa`);return}const b=routeBlock(id);if(b)return ilk(b);if(v.busy)return ilk(`${id}: operazione in corso`);if(id==='R1'&&E.D1.dosing)return ilk('dosaggio in corso');
-  if(feeds.some(f=>f.to===id))return ilk(`${id}: carico in corso`);if(ROUTE[id].push&&v.P<0.4)return ilk(`${id}: pressione di azoto insufficiente per il trasferimento (impostare 0,5–1 barg)`);v.valve=true;log('info',`${id}: valvola di fondo aperta, ${ROUTE[id].lbl}`)},
+ valve(id,open){const v=E[id];if(!open){v.valve=false;log('info',`${id}: valvola di fondo chiusa`);return}const b=routeBlock(id);if(b)return perm(b);if(v.busy)return perm(`${id}: operazione in corso`);if(id==='R1'&&E.D1.dosing)return perm('dosaggio in corso');
+  if(feeds.some(f=>f.to===id))return perm(`${id}: carico in corso`);if(ROUTE[id].push&&v.P<0.4)return perm(`${id}: pressione di azoto insufficiente per il trasferimento (impostare 0,5–1 barg)`);v.valve=true;log('info',`${id}: valvola di fondo aperta, ${ROUTE[id].lbl}`)},
  fheat(id,on){E[id].heat=on;log('info',`${id}: preriscaldamento ${on?'acceso':'spento'}`)},
- zrpm(x){const r=num(x);if(r==null||r<0||r>1300)return ilk('Z1: velocità ammessa 0–1’300 rpm');if(r>0&&E.Z1.O2>5)return ilk('Z1 non inertizzata');E.Z1.rpmSet=r;log('info',`Z1: velocità ${r} rpm`)},
- zwash(x){const kg=num(x),z=E.Z1;if(!kg||kg<=0)return ilk('inserire i kg di acqua di lavaggio');if(z.rpm<300)return ilk('Z1: lavare con il cesto in rotazione (≥ 300 rpm)');if(feeds.some(f=>f.to==='Z1'))return ilk('lavaggio già in corso');
+ zrpm(x){const r=num(x);if(r==null||r<0||r>1300)return inv('Z1: velocità ammessa 0–1’300 rpm');if(r>0&&E.Z1.O2>5)return perm('Z1 non inertizzata');E.Z1.rpmSet=r;log('info',`Z1: velocità ${r} rpm`)},
+ zwash(x){const kg=num(x),z=E.Z1;if(!kg||kg<=0)return inv('inserire i kg di acqua di lavaggio');if(z.rpm<300)return perm('Z1: lavare con il cesto in rotazione (≥ 300 rpm)');if(feeds.some(f=>f.to==='Z1'))return perm('lavaggio già in corso');
   feeds.push({wash:1,to:'Z1',comp:{H2O:kg},left:kg,total:kg,rate:10,T:5});F.wZ1.push(kg);log('info',`Z1: lavaggio con ${kg} kg di acqua a 5 °C`)},
- peel(){const z=E.Z1;if(z.rpm>80)return ilk('Z1: scarico con il raschiatore solo sotto 80 rpm');if(tot(z.m)<2)return ilk('Z1 vuota');if(z.busy)return ilk('scarico già in corso');startBusy(z,'peel',10);log('info','Z1: raschiatore in avanzamento')},
- npset(x){const p=num(x);if(p==null||p<0||p>2)return ilk('N1: pressione di azoto ammessa 0–2 barg');E.N1.Pset=p;log('info',`N1: azoto a ${p} barg`)},
+ peel(){const z=E.Z1;if(z.rpm>80)return perm('Z1: scarico con il raschiatore solo sotto 80 rpm');if(tot(z.m)<2)return perm('Z1 vuota');if(z.busy)return perm('scarico già in corso');startBusy(z,'peel',10);log('info','Z1: raschiatore in avanzamento')},
+ npset(x){const p=num(x);if(p==null||p<0||p>2)return inv('N1: pressione di azoto ammessa 0–2 barg');E.N1.Pset=p;log('info',`N1: azoto a ${p} barg`)},
  fv(on){E.N1.fv=on;log('info',`N1: valvola del filtrato ${on?'aperta verso ML1':'chiusa'}`)},
- pos(p){const n=E.N1;if(p==='basso'&&!n.rot)return ilk('N1: abbassare l’agitatore solo in rotazione');n.pos=p;log('info',`N1: agitatore in posizione ${p}`)},
+ pos(p){const n=E.N1;if(p==='basso'&&!n.rot)return perm('N1: abbassare l’agitatore solo in rotazione');n.pos=p;log('info',`N1: agitatore in posizione ${p}`)},
  rot(on){E.N1.rot=on;log('info',`N1: rotazione agitatore ${on?'avviata':'fermata'}`)},
- nwash(x){const kg=num(x),n=E.N1;if(!kg||kg<=0)return ilk('inserire i kg di acqua di lavaggio');if(feeds.some(f=>f.to==='N1'))return ilk('lavaggio già in corso');
+ nwash(x){const kg=num(x),n=E.N1;if(!kg||kg<=0)return inv('inserire i kg di acqua di lavaggio');if(feeds.some(f=>f.to==='N1'))return perm('lavaggio già in corso');
   if(!F.smooth){feeds.push({wash:1,to:'N1',comp:{H2O:kg/2},left:kg/2,total:kg/2,rate:10,T:5});add(E.ML1.m,'H2O',kg/2);log('dev','N1: lavaggio con cake non lisciato: metà dell’acqua passa nelle crepe senza lavare')}
   else feeds.push({wash:1,to:'N1',comp:{H2O:kg},left:kg,total:kg,rate:10,T:5});F.wN1.push(kg);log('info',`N1: lavaggio con ${kg} kg di acqua a 5 °C`)},
  blow(on){E.N1.blow=on;log('info',`N1: soffiaggio con azoto ${on?'avviato':'fermato'}`)},
  door(on){E.N1.door=on;log('info',`N1: porta di scarico ${on?'aperta':'chiusa'}`)},
  vready(on){E.T1.vacReady=on;log('info',`T1: pompa per vuoto e condensatore ${on?'pronti (azoto di flussaggio, salamoia)':'fermi'}`)},
- vac(on,x){const t=E.T1;if(!on){t.vac=false;log('info','T1: vuoto fermato');return}const p=num(x);if(p==null||p<5||p>1000)return ilk('T1: vuoto ammesso 5–1’000 mbar');if(!t.vacReady)return ilk('T1: pompa per vuoto e condensatore non pronti');if(t.O2>5)return ilk('T1 non inertizzato');if(t.valve)return ilk('T1: valvola di scarico aperta');
+ vac(on,x){const t=E.T1;if(!on){t.vac=false;log('info','T1: vuoto fermato');return}const p=num(x);if(p==null||p<5||p>1000)return inv('T1: vuoto ammesso 5–1’000 mbar');if(!t.vacReady)return perm('T1: pompa per vuoto e condensatore non pronti');if(t.O2>5)return perm('T1 non inertizzato');if(t.valve)return perm('T1: valvola di scarico aperta');
   t.Pset=p;t.vac=true;t.n2=false;log('info',`T1: vuoto a ${p} mbar`)},
- tj(x){const v=num(x);if(v==null||v<5||v>90)return ilk('T1: Tj ammessa 5–90 °C');E.T1.TjSet=v;log('info',`T1: Tj ${v} °C`)},
+ tj(x){const v=num(x);if(v==null||v<5||v>90)return inv('T1: Tj ammessa 5–90 °C');E.T1.TjSet=v;log('info',`T1: Tj ${v} °C`)},
  screw(on){E.T1.screw=on;log('info',`T1: vite ${on?'avviata':'fermata'}`)},
  brk(){const t=E.T1;t.vac=false;t.n2=true;log('info','T1: rottura del vuoto con azoto')},
- drums(){const s=E.S1,kg=tot(s.m);if(kg<1)return ilk('S1: nessun prodotto');if(tot(E.T1.m)>0.5)return ilk('T1 non ancora vuoto');const n=Math.ceil(kg/25),d=[];let r=kg;for(let i=0;i<n;i++){const x=Math.min(25,r);d.push(x);r-=x}F.drums=d;log('info',`S1: ${n} fusti pesati ed etichettati (quarantena)`)},
- qc(){if(!F.drums)return ilk('pesare ed etichettare prima i fusti');F.qc=quality(E.S1.m);log('info','S1: campione QC prelevato e analizzato')}
+ drums(){const s=E.S1,kg=tot(s.m);if(kg<1)return perm('S1: nessun prodotto');if(tot(E.T1.m)>0.5)return perm('T1 non ancora vuoto');const n=Math.ceil(kg/25),d=[];let r=kg;for(let i=0;i<n;i++){const x=Math.min(25,r);d.push(x);r-=x}F.drums=d;log('info',`S1: ${n} fusti pesati ed etichettati (quarantena)`)},
+ qc(){if(!F.drums)return perm('pesare ed etichettare prima i fusti');F.qc=quality(E.S1.m);log('info','S1: campione QC prelevato e analizzato')}
 };
 function quality(m){const A=m.APAP||0,M=tot(m),dry=M-(m.H2O||0)-(m.AcOH||0);return {kg:M,assay:dry>0?A/dry*100:0,pap:A>0?(m.pAP||0)/A*1e6:0,diac:A>0?(m.diac||0)/A*100:0,lod:M>0?((m.H2O||0)+(m.AcOH||0))/M*100:0,ash:dry>0?((m.dit||0)+(m.carb||0)+(m.cat||0))/dry*100:0,col:A>0?(m.col||0)/A*1e4:0}}
 const QSPEC=q=>[['Aspetto',q.col<1.5?'Polvere cristallina bianca':q.col<4?'Polvere bianco sporco':'Polvere colorata','Polvere cristallina bianca',q.col<1.5],
@@ -180,8 +181,8 @@ function reqOK(s){return (s.req||[]).every(r=>r[1]())}
 function stepReady(s){return reqOK(s)&&s.ck.every(Boolean)&&(!s.hold||s.ht>=s.hold.min)&&(!s.ipc||(s.ipcS&&s.ipcS.res&&s.ipcS.res.ok))&&(typeof fieldBlock!=='function'||!fieldBlock(s))}
 function stepsTick(dt){const s=ST[SIM.stepI];if(!s||SIM.ended)return;if(typeof fieldChecks==='function')fieldChecks(s);{const e=E[s.eq];if(e&&e.type==='reac'&&tot(e.m)>1){const r=F.rng[s.id]||(F.rng[s.id]={a:e.Ti,b:e.Ti});r.a=Math.min(r.a,e.Ti);r.b=Math.max(r.b,e.Ti)}}if(s.hold&&s.hold.c()&&reqOK(s))s.ht=Math.min(s.hold.min,s.ht+dt);
  if(s.ipc&&s.ipcS&&!s.ipcS.res){s.ipcS.left-=dt;if(s.ipcS.left<=0){s.ipcS.res=s.ipcS.snap;log(s.ipcS.res.ok?'info':'warn',`${s.id} ${s.ipc.n}: ${s.ipcS.res.txt} → ${s.ipcS.res.ok?'conforme':'NON conforme'}`)}}}
-function takeSample(){const s=ST[SIM.stepI];if(!s.ipc)return;if(s.ipcS&&!s.ipcS.res)return ilk('campione già in laboratorio');s.ipcS={left:s.ipc.d,res:null,snap:s.ipc.f()};log('info',`${s.id}: campione prelevato (${s.ipc.n}), risultato tra ${s.ipc.d} min`)}
-function sign(role){const s=ST[SIM.stepI];if(!s||!['op','ver'].includes(role))return ilk('firma non valida');if(role==='ver'&&(!s.ver||!s.op1||String(s.opBy||F.sig.op).toUpperCase()===String(s.verBy||F.sig.ver).toUpperCase()))return ilk('verifica indipendente richiesta');if(typeof fieldBlock==='function'){const fb=fieldBlock(s);if(fb)return ilk(fb)}if(!stepReady(s))return ilk('la riga non è completa');if(s.ent&&s.entV==null)return ilk('registrare prima il valore richiesto nel batch record');if(role==='op'){s.op1=true;if(!s.ver)finishStep(s)}else if(s.op1)finishStep(s)}
+function takeSample(){const s=ST[SIM.stepI];if(!s.ipc)return;if(s.ipcS&&!s.ipcS.res)return perm('campione già in laboratorio');s.ipcS={left:s.ipc.d,res:null,snap:s.ipc.f()};log('info',`${s.id}: campione prelevato (${s.ipc.n}), risultato tra ${s.ipc.d} min`)}
+function sign(role){const s=ST[SIM.stepI];if(!s||!['op','ver'].includes(role))return inv('firma non valida');if(role==='ver'&&(!s.ver||!s.op1||String(s.opBy||F.sig.op).toUpperCase()===String(s.verBy||F.sig.ver).toUpperCase()))return perm('verifica indipendente richiesta');if(typeof fieldBlock==='function'){const fb=fieldBlock(s);if(fb)return perm(fb)}if(!stepReady(s))return perm('la riga non è completa');if(s.ent&&s.entV==null)return perm('registrare prima il valore richiesto nel batch record');if(role==='op'){s.op1=true;if(!s.ver)finishStep(s)}else if(s.op1)finishStep(s)}
 function finishStep(s){if(typeof fieldSeal==='function')fieldSeal(s);s.done=true;F.signed[s.id]=SIM.t;recStep(s);log('ok',`${s.id} firmato`);if(s.id==='J4'){const y=F.qc?F.qc.kg/69.26*100:0;F.yield=y;if(y<70||y>88)log('dev',`Resa ${y.toFixed(1)} % fuori range: indagine da aprire`)}
  SIM.stepI++;if(ST[SIM.stepI])F.start[ST[SIM.stepI].id]=SIM.t;if(SIM.stepI>=ST.length){SIM.ended=true;log('ok','Lotto completato e consegnato a QA')}}
 /* pulsanti da evidenziare in modalità guidata */
