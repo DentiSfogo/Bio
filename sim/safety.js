@@ -99,6 +99,9 @@ function cardLoto(eq){FLD.lock=FLD.lock||{};const key=lotoPending(eq);
    if(i===done){done++;if(typeof sfx==='function')sfx(i===2?'valve':'click');$('#card .cbd').innerHTML=body();bind();if(done===LOTOS.length){FLD.lock[eq]=true;FLD.fix[key].st='wait';if(err)viol('loto',_('Sequenza LOTO sbagliata'),err);log('info',tf(_('{0}: LOTO applicato e permesso di lavoro firmato, la manutenzione inizia'),eq));audit(F.sig.op,'LOTO e permesso di lavoro',eq,err?err+' errori di sequenza':'sequenza corretta');$('#lotom').innerHTML=`<div class="note g">${t('Apparecchio in sicurezza. La manutenzione inizia: il tuo lucchetto resta finché non hanno finito.')}</div>`}}
    else{err++;$('#lotom').innerHTML=`<div class="note k">${t('Non ancora')}: ${esc(t(LOTOS[done][1]))}</div>`;if(typeof sfx==='function')sfx('deny')}});
  card({title:'LOTO · '+eq,sub:t('Lockout/Tagout e permesso di lavoro'),wide:1,body:body(),after:bind,btns:[{l:'Chiudi',c:'big'}]})}
+/* lucchetto ancora attaccato dopo la riparazione: tocca a chi l'ha messo toglierlo, e finché c'è l'apparecchio non si comanda.
+   Vale come un compito normale: punto giallo sul sezionatore, voce in guida e nel riquadro «Adesso», avviso radio. */
+function lotoRemovable(){if(!FLD.lock)return null;for(const eq in FLD.lock){if(!FLD.lock[eq])continue;const busy=Object.values(FLD.fix).some(f=>f&&f.eq===eq&&(f.st==='wait'||f.st==='loto'));if(!busy)return eq}return null}
 function lotoBuild(){for(const eq of['Z1','F1','N1','HY1']){const p=panPos(eq),x=p.x+.55,y=FLY[p.fl]+1.25,z=p.z;bx(.05,1.3,.05,sm(0x56636e),x,FLY[p.fl]+.65,z);bx(.22,.3,.12,sm(0x3a434b,{metalness:.3}),x,y,z);const hd=cy(.05,.05,.04,sm(0xb32020),x,y+.02,z+.07,null,12);hd.rotation.x=Math.PI/2;
   const lk=bx(.06,.08,.03,sm(0xc4372b),x+.02,y-.12,z+.08);const tg=plane(signTex(t('NON AZIONARE'),'#c4372b','#fff',256,96),.16,.06,x+.02,y-.22,z+.085,0);(SAF.locks=SAF.locks||{})[eq]=[lk,tg];
   const h={id:'loto:'+eq,fl:p.fl,x,y,z:z+.1,ic:'sw',lbl:()=>t('Sezionatore')+' '+eq,vis:()=>!!lotoPending(eq)||!!(FLD.lock&&FLD.lock[eq])};HS.push(h);HSI[h.id]=h}}
@@ -112,8 +115,11 @@ function lotoBuild(){for(const eq of['Z1','F1','N1','HY1']){const p=panPos(eq),x
   if(SIFOAT[id]&&!SAF['seen:'+id]&&MODE!=='exam'){SAF['seen:'+id]=1;cardSifo(SIFOAT[id],need,()=>use0(id));return}
   use0(id);if(id==='ppe')avatarGear()};
  fldGate=function(name,a){const g=gate0(name,a);if(g)return g;if(FLD.lock&&FLD.lock[selEq])return t(_('apparecchio sotto LOTO: prima finiscono i lavori, poi togli il tuo lucchetto'));if(name==='agit'&&a[0]==='R1'&&FLD.flags.agitTrip)return t(_('protezione del motore intervenuta: chiama E&I'));return null};
- gmTodoHS=function(){const o=todo0();if(MODE!=='exam')for(const eq of['Z1','F1','N1','HY1'])if(lotoPending(eq))o['loto:'+eq]=1;return o};
+ gmTodoHS=function(){const o=todo0();const lr=lotoRemovable();if(lr&&MODE!=='exam')o['loto:'+lr]=1;if(MODE!=='exam')for(const eq of['Z1','F1','N1','HY1'])if(lotoPending(eq))o['loto:'+eq]=1;return o};
  hudTick=function(){hud0();safetyTick(.25)};
+ {const g0=guideState;guideState=function(s){const g=g0(s),eq=lotoRemovable();if(!eq||!g||!FLD.on||MODE==='exam')return g;
+  const q={it:'Manutenzione finita su '+eq+': togli il tuo lucchetto e il cartellino dal sezionatore',de:'Instandhaltung an '+eq+' fertig: dein Schloss und das Schild am Trennschalter entfernen',a:'hs:loto:'+eq,eq,ok:()=>lotoRemovable()!==eq},L=g.L.concat([q]),i=L.length-1;s.gdn=s.gdn||[];s.gdn[i]=false;return {L,cur:g.cur<0?i:g.cur}}}
+ {const f0=onFix;onFix=function(k,r){f0(k,r);const e=FLD.fix[k]&&FLD.fix[k].eq;if(e&&FLD.lock&&FLD.lock[e]){toast(acL('Lavoro finito su '+e+': togli il tuo lucchetto dal sezionatore','Arbeit an '+e+' fertig: dein Schloss am Trennschalter entfernen'));if(typeof shiftRadio==='function')shiftRadio('OP2','Lavoro finito su '+e+'. Puoi togliere il lucchetto.','Arbeit an '+e+' fertig. Du kannst dein Schloss entfernen.','attention')}}}
  onIsp=function(ev,x){isp0(ev,x);if(ev==='arrive'){SAF.posT=30;if(Math.random()<(MODE==='guided'?1:MODE==='auto'?.8:.4))setTimeout(()=>tipIsp(true),2500+Math.random()*3000)}}}
 /* i colleghi sanno cosa stai facendo e ti avvisano per radio */
 function tipIsp(first){if(typeof shiftRadio!=='function'||!NPC.isp||!NPC.isp.vis)return;const who=typeof shiftName==='function'?shiftName():'Ispezione',fl=NPC.isp.fl,s=ST[SIM.stepI],L=[],D=[];
