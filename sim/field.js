@@ -81,7 +81,11 @@ function labelFixable(k){const c=FLD.cart.find(x=>x.kind==='pes'&&x.k===k);if(c&
 function labelDone(k,bad){const fix=!bad&&labelFixable(k);if(fix&&typeof audit==='function')audit(F.sig.op,xL('Correzione etichetta','Etikettenkorrektur'),k,xL('etichetta errata sostituita con quella corretta','falsches Etikett durch das richtige ersetzt')+' · '+t(MATS.find(m=>m.k===k).n));const c=FLD.cart.find(x=>x.kind==='pes'&&x.k===k);if(c){c.lab=true;c.bad=!!bad}if(FLD.wc[k]){FLD.wc[k].lab=true;FLD.wc[k].bad=!!bad}for(const st in FLD.at)if(FLD.at[st][k]){FLD.at[st][k].lab=true;FLD.at[st][k].bad=!!bad}if(bad)FLD.flags.badLabel=(FLD.flags.badLabel||0)+1;log('info',tf(_('WB1: etichetta applicata al contenitore di {0}'),t(MATS.find(m=>m.k===k).n)))}
 const DEST={pNP:'CS1',cat:'CS1',dit:'CS2',carb:'CS2',crude:'CS2',seed:'R3'};
 const cartHas=(kind,k)=>FLD.cart.find(c=>c.kind===kind&&(k==null||c.k===k));
-const cartHeavy=()=>FLD.cart.some(c=>c.kind==='lot'||c.kind==='pes'||c.kind==='crude'||c.kind==='drumcat');
+/* Il carrello è un oggetto del mondo (sim/cart.js, FLD.cartw). «cartHeavy» = lo stai spingendo adesso, vuoto o carico: è ciò che
+   vogliono sapere movimento, scale, mani, suoni e guida (restano com'erano scritti). Il carico è un'altra cosa: cartLoaded(). */
+const cartLoaded=()=>FLD.cart.some(c=>c.kind==='lot'||c.kind==='pes'||c.kind==='crude'||c.kind==='drumcat');
+const cartHeld=()=>!!(FLD.cartw&&FLD.cartw.held);
+const cartHeavy=cartHeld;
 /* consegna alla stazione di carico tutto ciò che sul carrello è destinato lì */
 function deliver(st){const mine=FLD.cart.filter(c=>(c.kind==='pes'||c.kind==='crude')&&DEST[c.k]===st);if(!mine.length)return t(_('sul carrello non c’è materiale per questa stazione'));
  FLD.at[st]=FLD.at[st]||{};mine.forEach(c=>{FLD.at[st][c.k]={lab:c.lab,bad:c.bad,lot:c.lot,kg:c.kg}});FLD.cart=FLD.cart.filter(c=>!mine.includes(c));

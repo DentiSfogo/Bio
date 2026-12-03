@@ -93,6 +93,13 @@
       ]
     },
     {
+      "name": "interact",
+      "command": [
+        "node",
+        "sim/test/regression-interact.js"
+      ]
+    },
+    {
       "name": "build",
       "command": [
         "node",
