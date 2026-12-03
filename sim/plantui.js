@@ -90,6 +90,8 @@ function puRow(){const s=ST[SIM.stepI],box=$('#step');if(!s||s.id!=='A2'||!box||
  const rb1=renderBR;renderBR=function(){rb1();try{puRow()}catch(e){console.error('plant row',e)}};
  const uu0=updateUI;updateUI=function(a,b){uu0(a,b);try{puRow();if(GM.tt==='eqp'&&$('#app').classList.contains('tab-on'))puList();puTick()}catch(e){console.error('plant ui',e)}};
  /* alter Spielstand ohne Anlagenzustand: neu anlegen (Vorschicht, wenn A2 schon visiert ist) */
+/* new mission: colleagues have certified most of the plant before the shift (sim/plant.js plantPreCert); a resumed game keeps its saved state */
+{const fs1=fieldStart;fieldStart=function(){const r=fs1.apply(this,arguments);try{if(typeof plantPreCert==='function')plantPreCert()}catch(e){console.error('plant precert',e)}return r}}
  const gr0=gmResume;gmResume=function(){const r=gr0();try{if(!FLD.plant){plantInit({mode:MODE});const i=ST.findIndex(s=>s.id==='A2');if(i>=0&&SIM.stepI>i)plantPrevShift('OP4','OP5')}}catch(e){console.error('plant resume',e)}return r};
  /* Zweitkontrolle der Batch-Record-Zeilen mit ver:1: crew.js kann übernehmen (crewVerifyRow(s) → true/false), sonst bisheriges Verhalten */
  const gv0=gmVerify;gmVerify=function(s){if(typeof crewVerifyRow==='function'){const r=crewVerifyRow(s);if(r===true||r===false)return r}return gv0(s)};

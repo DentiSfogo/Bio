@@ -342,12 +342,20 @@ function plFallback(){const P=plP(),now=plNow(),me=plantMe(),fb=P.fb;
    for(const q of plItems(x.eq))if(plSt(x.eq,q.key).st==='open'){const tr=q.it.truth(x.eq);eqCheck(x.eq,q.key,op,tr.ok?'ok':'ko')}eqSign1(x.eq,op)}}}
 
 /* ---------- Vorschicht: Anlagen schon geprüft, verifiziert und in Gebrauch (Missionen, die nach A2 beginnen) ---------- */
-function plantPrevShift(by,ver){if(!plOn())return;const P=plP();by=by||'OP4';ver=ver||'OP5';
- for(const id of PLROUTE){const e=P.eqs[id],values={};for(const q of plItems(id)){e.items[q.key]={st:'ok',by,t:0,sig:q.it.sig(id)+'#'+plMaint(id),facts:[]};values[q.key]={recorded:'ok',by,t:0,facts:[]}}
+/* ids (optional): only these units, each prepared by a qualified colleague (plNpcFor) and verified by a different person
+   (owner 2026-12-03: colleagues certify part of the plant before the shift, the learner prepares a few units himself) */
+function plantPrevShift(by0,ver0,ids){if(!plOn())return;const P=plP();const list=ids||PLROUTE;
+ for(const id of list){if(!P.eqs[id])continue;const quals=EQ[id].templates.map(tp=>TPL[tp].qual),by=by0||plNpcFor(quals)||'OP4',ver=ver0&&ver0!==by?ver0:(by==='OP5'?'SL1':'OP5');const e=P.eqs[id],values={};for(const q of plItems(id)){e.items[q.key]={st:'ok',by,t:0,sig:q.it.sig(id)+'#'+plMaint(id),facts:[]};values[q.key]={recorded:'ok',by,t:0,facts:[]}}
   const rid='REC-'+String(++P.n.rec).padStart(3,'0'),vid='VER-'+String(++P.n.ver).padStart(3,'0');
   P.rec.push({id:rid,eq:id,tpl:EQ[id].templates[0],tpls:EQ[id].templates.slice(),by,t:0,values,sig1:{by,t:0},status:'verified',corrects:null,v2:plV2(id),ver:vid});
-  P.ver.push({id:vid,rec:rid,by:ver,t:0,inspected:Object.keys(values),result:'confirmed',discrepancies:[],sig2:{by:ver,t:0}});e.rec=rid;e.com={by,t:0,rec:rid};FLD.tag[id]='U'}
- for(const x of P.task)if(!['done','cancelled'].includes(x.state)){x.state='done';x.doneBy=by}}
+  P.ver.push({id:vid,rec:rid,by:ver,t:0,inspected:Object.keys(values),result:'confirmed',discrepancies:[],sig2:{by:ver,t:0}});e.rec=rid;e.com={by,t:0,rec:rid};FLD.tag[id]='U';
+  for(const x of P.task)if(x.eq===id&&!['done','cancelled'].includes(x.state)){x.state='done';x.doneBy=by}}}
+/* units the learner prepares himself in guided / practice missions: the weighing booth (first step of the route), one stirred
+   reactor (the reactor template) and the hydrogenation (assessed content, never delegated). Everything else is certified by
+   colleagues before the shift; R2 / R3 are prepared live by colleagues once the learner has shown the reactor template on R1
+   (plAssign 'after-demo', sim/crew.js). The exam keeps full responsibility for the whole plant (scn.assess = all templates). */
+const PL_OWN=['WB1','R1','HY1'],PL_LIVE=['R2','R3'];
+const plantPreCert=()=>{if(!plOn()||plP().scn.mode==='exam')return [];const clean=id=>plItems(id).every(q=>{try{return q.it.truth(id).ok}catch(e){return false}}),ids=PLROUTE.filter(id=>!PL_OWN.includes(id)&&!PL_LIVE.includes(id)&&clean(id));   /* a unit with a scenario defect stays with the learner: nobody certifies what is wrong */plantPrevShift(null,null,ids);plAssign();return ids};
 
 /* ---------- Ausrüstungsliste im Batch Record (Zeile A2) ---------- */
 function plantRow(){return PLROUTE.map(id=>{const P=plP(),e=P&&P.eqs[id],r=e&&e.rec?plRec(e.rec):null,vr=r&&r.ver?P.ver.find(v=>v.id===r.ver):null;
