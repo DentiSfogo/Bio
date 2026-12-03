@@ -3,9 +3,9 @@
    messa in uso solo se pronto, distribuzione per equivalenza, salvataggio a metà verifica.   node sim/test/regression-plant.js */
 const fs=require('fs'),path=require('path'),os=require('os'),D=path.join(__dirname,'..');
 const rd=f=>fs.readFileSync(path.join(D,f),'utf8');
-const stub=`const $=()=>({classList:{contains:()=>true}});let selEq='HY1',MODE='guided';const HINT={};function audit(u,a,r,d){F.audit.push({t:SIM.t,user:u,act:a,ref:r,det:d||''})}function contDescr(){return ''}var PL={fl:0},HSI={};`;
-const code=rd('i18n.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+rd('plant.js')+rd('events.js')+
- ';const X={};"E,ST,SIM,F,FLD,DV,advance,tagSet,fieldStart,guideState,callFor,plantInit,plantTick,plantSave,plantLoad,plantCrew,plantOn,plantNext,eqView,eqCheck,eqSign1,eqInspect,eqVerify,eqCommission,taskBoard,taskReserve,taskRelease,taskDone,OPS,EQ,TPL,PLROUTE,plEquiv,plantRow".split(",").forEach(n=>{X[n]=eval(n)});X.__mode=m=>{MODE=m};module.exports=X';
+const stub=`const $=()=>({classList:{contains:()=>true}});let selEq='HY1',MODE='guided';const HINT={};function audit(u,a,r,d){F.audit.push({t:SIM.t,user:u,act:a,ref:r,det:d||''})}function contDescr(){return ''}var PL={fl:0},HSI={};const acL=(it,de)=>LANG==='de'?de:it;`;
+const code=rd('i18n.js')+rd('i18n2.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+rd('plant.js')+rd('events.js')+
+ ';const X={};"E,ST,SIM,F,FLD,DV,FTASK,fieldTasks,opInfo,eqImpact,advance,tagSet,fieldStart,guideState,callFor,plantInit,plantTick,plantSave,plantLoad,plantCrew,plantOn,plantNext,eqView,eqCheck,eqSign1,eqInspect,eqVerify,eqCommission,taskBoard,taskReserve,taskRelease,taskDone,OPS,EQ,TPL,PLROUTE,plEquiv,plantRow".split(",").forEach(n=>{X[n]=eval(n)});X.__mode=m=>{MODE=m};X.__lang=l=>{LANG=l};module.exports=X';
 const tmp=path.join(os.tmpdir(),'pharmasim-plant-'+process.pid+'.js');
 function load(){fs.writeFileSync(tmp,code);delete require.cache[tmp];const S=require(tmp);fs.unlinkSync(tmp);return S}
 let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('ok  ',m)};
@@ -47,7 +47,8 @@ const fresh=(crew)=>{const S=load();S.fieldStart();if(crew)S.plantCrew(true);ret
  ok(S2.eqView('F0').items.every(i=>i.st==='ok')&&!ev,'pulizia valida fino a oggi: ancora valida in giornata');
  S2.advance(24*60);const c=S2.eqView('F0').items.find(i=>i.k==='clean');ok(c.st==='open'&&ev&&ev.eq==='F0'&&/abgelaufen|scaduta/.test(c.why),'il giorno dopo: validità scaduta → il punto si riapre ('+c.why+')');
  ok(S2.eqView('F0').items.filter(i=>i.st==='open').length===1,'si ripete solo il punto scaduto, non tutto');
- const S3=fresh(true);doAll(S3,'Z1');S3.tagSet('Z1','D');const z=S3.eqView('Z1').items.find(i=>i.k==='clean');ok(z.st==='open'&&/ZU REINIGEN|DA PULIRE/.test(z.why),'cartellino cambiato in DA PULIRE → riaperto');
+ const S3=fresh(true);doAll(S3,'Z1');S3.tagSet('Z1','D');ok(S3.eqView('Z1').status==='to-clean'&&S3.eqCommission('Z1',ME).ok===false,'prima dell’uso il cartellino passa a DA PULIRE: bloccato, niente messa in uso');
+ S3.callFor('capo','tagDirty@Z1');S3.advance(61);const z=S3.eqView('Z1').items.find(i=>i.k==='clean');ok(z.st==='open'&&S3.FLD.tag.Z1==='P','pulito di nuovo (nuove date): il punto di pulizia si riapre e va ricontrollato');
  const S4=fresh(true);S4.FLD.anom['cal:N1']=1;doAll(S4,'N1');const k4=S4.eqView('N1').items.find(i=>i.k==='pcal');ok(k4.st==='ok'&&S4.FLD.flags['miss:cal:N1']!=null,'bollino scaduto dichiarato conforme: resta latente e segnato');
  S4.FLD.fix['cal:N1']={st:'done'};S4.plantTick(0);ok(S4.eqView('N1').items.find(i=>i.k==='pcal').st==='open','dopo la ritaratura il punto si riapre (stato cambiato)')}
 
@@ -82,7 +83,10 @@ const fresh=(crew)=>{const S=load();S.fieldStart();if(crew)S.plantCrew(true);ret
  ok(S.eqView('WB1').items.find(i=>i.k==='balcal').st==='open','ritarato: il punto si riapre');
  S.eqCheck('WB1','wb-std.balcal',ME,'ok');const s2=S.eqSign1('WB1',ME);const recs=S.eqView('WB1').records;
  ok(s2.ok&&recs.length===2&&recs[1].corrects===recs[0].id&&recs[0].status==='superseded','nuova registrazione che rimanda a quella respinta (append-only: '+recs.map(r=>r.id+':'+r.status).join(', ')+')');
- inspectAll(S,s2.recId,'OP3');ok(S.eqVerify(s2.recId,'OP3','confirmed',[]).ok&&S.eqView('WB1').status==='ready','nuova verifica: pronto');
+ inspectAll(S,s2.recId,'OP3');ok(S.eqVerify(s2.recId,'OP3','confirmed',[]).ok&&S.eqView('WB1').record.status==='verified','nuova verifica confermata');
+ const im=S.eqCommission('WB1',ME);ok(!im.ok&&/5\.35/.test(im.msg),'PL-6: dopo la ritaratura resta la valutazione dell’impatto dall’ultima taratura valida: '+im.msg);
+ ok(S.eqImpact('WB1',ME,1).ok===false&&S.eqView('WB1').status!=='ready','risposta «basta ritarare» non accettata');
+ ok(S.eqImpact('WB1',ME,0).ok&&S.eqView('WB1').status==='ready'&&S.DV.some(d=>/Auswirkungsbewertung|impatto/.test(d.msg)),'misure dall’ultima taratura valida a QA (deviazione): pronto');
  ok(S.eqCommission('WB1',ME).ok,'messa in uso permessa dopo la correzione');
  ok(S.FLD.plant.st.vRejectOk===1,'misura: rifiuto corretto del verificatore contato')}
 
@@ -120,5 +124,22 @@ const fresh=(crew)=>{const S=load();S.fieldStart();if(crew)S.plantCrew(true);ret
  const S2=fresh(false);S2.FLD.anom.leftover='F1';doAll(S2,'F1');S2.eqSign1('F1',ME);S2.advance(3);const v2=S2.eqView('F1');
  ok(v2.status==='rejected'&&v2.verification.discrepancies.some(d=>d.k==='filt-std.area'),'il collega respinge una line clearance con residuo del lotto precedente');
  const row=S.plantRow().find(x=>x.id==='D1');ok(row.done.by===ME&&row.ver.by===v.verification.by&&row.ver.res==='confirmed','riga A2: eseguito e verificato per D1')}
+
+/* 10 · revisione (docs/SOURCES.md §7): PL-1, PL-2, PL-3, PL-7, PL-8, P-6 */
+{const S=fresh(true);doAll(S,'S1');const s1=S.eqSign1('S1',ME);inspectAll(S,s1.recId,'OP4');S.eqVerify(s1.recId,'OP4','confirmed',[]);S.eqCommission('S1',ME);
+ const n0=S.taskBoard({kind:'prep'}).length;S.FLD.tagInfo.S1.valid='02.12.2026';S.advance(2*24*60);
+ ok(S.eqView('S1').status==='in-use'&&S.eqView('S1').items.every(i=>i.st==='ok')&&S.taskBoard({kind:'prep'}).length===n0,'PL-3: validità della pulizia scaduta durante l’uso: nessun nuovo controllo');
+ ['HY1','F0','R1','Z1','R2','F1','R3','N1','T1','S1'].forEach(id=>S.tagSet(id,'D'));S.plantTick(0);
+ ok(S.taskBoard({kind:'prep'}).length===n0&&S.eqView('S1').status==='to-clean','PL-3: J5 (tutto DA PULIRE) non crea compiti di controllo ripetuti')}
+{const S=fresh(true);ok(S.opInfo('OP9').quals.length===0,'PL-1: sigla sconosciuta senza qualifiche');doAll(S,'T1');const s1=S.eqSign1('T1',ME);inspectAll(S,s1.recId,'OP9');
+ ok(S.eqVerify(s1.recId,'OP9','confirmed',[]).ok===false,'PL-1: chi non è qualificato non dà il secondo visto');ok(S.OPS.OP5&&S.OPS.OP5.quals.includes('verify'),'PL-1: verificatore del turno precedente dichiarato (OP5)');
+ ok(S.eqView('T1').record.sup==='SL1','PL-2: giocatore non ancora qualificato (modulo m1 non superato): visto «sotto supervisione (training)»');
+ ok(S.F.audit.some(a=>a.ref==='T1'&&/Aufsicht|supervisione/.test(a.det)),'PL-2: la supervisione è nell’audit trail');
+ const Q=load();Q.fieldStart();Q.plantInit({qualified:true,crew:true});doAll(Q,'T1');ok(Q.eqView('T1').record&&Q.eqView('T1').record.sup===null||Q.eqSign1('T1',ME).ok&&Q.eqView('T1').record.sup===null,'PL-2: modulo superato: visto autonomo')}
+{const S=fresh(true);S.__lang('de');doAll(S,'D1');const s1=S.eqSign1('D1',ME),r=S.eqVerify(s1.recId,ME,'confirmed',[]);
+ ok(r.msg==='Eigene Aufzeichnung: Zweitkontrolle durch eine andere Person nötig'&&!S.F.audit.some(a=>/Selbstfreigabe/.test(a.act)),'PL-8: niente «Selbstfreigabe»: '+r.msg);
+ S.tagSet('D1','U');ok(S.eqView('D1').items.find(i=>i.k==='clean').facts[0][1]==='IN GEBRAUCH','PL-7: cartellino «IN GEBRAUCH»');
+ const b1=S.fieldTasks(S.ST.find(s=>s.id==='B1'))[0].it,mv=S.fieldTasks(S.ST.find(s=>s.id==='IDR10'))[0].it;
+ ok(/Lager|Etikett/.test(b1)&&!/Magazzino/.test(b1)&&!/valvola/.test(mv),'P-6: testi dei compiti sul campo composti nella lingua attiva ('+b1+' · '+mv+')')}
 
 console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);

@@ -6,7 +6,12 @@
    Zustand: FLD.plant (reine Daten) → wird mit dem bestehenden Spielstand (gmSave/gmResume, Checkpoint) gespeichert.
    Simulationsannahmen (docs/ARCH_PRODUCTION.md §3, docs/SOURCES.md):
    · «Visum» = simulierte Signatur (Kürzel + Zeit); keine elektronische Unterschrift nach 21 CFR Part 11 / EU GMP Annex 11.
-   · Alle Vorlagen der Phase A verlangen eine Zweitkontrolle (Vier-Augen, angelehnt an ICH Q7 §6.52).
+   · Alle Vorlagen der Phase A verlangen eine Zweitkontrolle (Vier-Augen). Annahme der Simulation, angelehnt an ICH Q7 6.52
+     (kritische Schritte von einer zweiten Person geprüft) und 8.13 (andere kritische Tätigkeiten); strenger als Q7 für reine
+     Identifikations-/Bereichsvorlagen (S1, T1, Z1, F0/F1), eine Fachperson kann das reduzieren (docs/SOURCES.md §7 PL-4).
+   · Spieler-Qualifikation (PL-2): bestanden im Academy-Modul m1 (scn.qualified) → eigenständiges Visum; sonst arbeitet der Spieler
+     «unter Aufsicht (Training)» der Schichtleiterin SL1: Aufzeichnungen und Zweitkontrollen tragen sup:'SL1' und den Vermerk.
+     So bleibt die geführte Demo spielbar, ohne dass ein Lernender als qualifiziert gilt.
    · Personen, Anlage und Ausrüstungsliste sind erfunden (Trainings-Prototyp, keine Betriebsdaten).
    · Ohne sim/crew.js übernimmt ein vereinfachter Ersatz-Kollege (plFallback) Aufgaben von Kollegen: er prüft die
      Evidenz wahrheitsgemäss, ohne sich im 3D zu bewegen. crew.js schaltet ihn mit plantCrew(true) ab. */
@@ -17,11 +22,14 @@ const OPS={
  OP3:{id:'OP3',name:'Sandra Keller',initials:'SK',role:'operator',quals:['prep-reac','prep-hydro','prep-sep','prep-wb','verify']},
  OP4:{id:'OP4',name:'Luca Brunner',initials:'LB',role:'operator',quals:['prep-sep','prep-wb','verify']},
  SL1:{id:'SL1',name:'Monika Frei',initials:'MF',role:'shift-lead',quals:['prep-reac','prep-hydro','prep-sep','prep-wb','verify']},
- QA1:{id:'QA1',name:'Daniel Huber',initials:'DH',role:'qa',quals:['verify']}};
+ QA1:{id:'QA1',name:'Daniel Huber',initials:'DH',role:'qa',quals:['verify']},
+ OP5:{id:'OP5',name:'Nadia Steiner',initials:'NS',role:'operator',quals:['prep-reac','prep-hydro','prep-sep','prep-wb','verify'],shift:'prev'}};  /* Vorschicht: Zweitkontrolle der Übergabe */
 const PL_ALLQ=['prep-reac','prep-hydro','prep-sep','prep-wb','verify'];
 const plantMe=()=>(typeof F!=='undefined'&&F.sig&&F.sig.op)||'OP1';
 /* der Spieler ist ein Operator wie die anderen (F.sig.op); Unbekannte (z. B. Vorschicht OP5) sind Operatoren ohne Profil */
-function opInfo(id){if(OPS[id])return OPS[id];const me=id===plantMe();return {id,name:id,initials:id,role:'operator',quals:me?PL_ALLQ:['verify'],player:me}}
+function opInfo(id){if(OPS[id])return OPS[id];const me=id===plantMe();return {id,name:id,initials:id,role:'operator',quals:me?PL_ALLQ:[],player:me}}   /* unbekannte Kürzel: keine Qualifikation (PL-1) */
+const plSup=op=>{const P=FLD.plant;return op===plantMe()&&P&&P.scn&&!P.scn.qualified?'SL1':null};
+const plSupTxt=op=>plSup(op)?' · '+xL('sotto supervisione (training)','unter Aufsicht (Training)')+' '+opName('SL1'):'';
 const opName=id=>opInfo(id).name;
 const opQual=(id,q)=>opInfo(id).quals.includes(q);
 
@@ -43,7 +51,7 @@ const I_={ // Bausteine der Vorlagen
   truth:()=>({ok:true}),sig:id=>'i'},
  clean:{k:'clean',n:()=>xL('Stato di pulizia e validità (cartellino)','Reinigungsstatus und Gültigkeit (Statusschild)'),hs:id=>'tag:'+id,jk:id=>'tag:'+id,
   rk:id=>(FLD.tag[id]==='D'?'tagDirty@':'tagExp@')+id,dk:()=>'tag',
-  ev:id=>{const ti=FLD.tagInfo[id]||{},st=FLD.tag[id];return [[xL('Cartellino','Statusschild'),st==='P'?xL('PULITO','GEREINIGT'):st==='U'?xL('IN USO','IN BETRIEB'):xL('DA PULIRE','ZU REINIGEN'),st==='D'],
+  ev:id=>{const ti=FLD.tagInfo[id]||{},st=FLD.tag[id];return [[xL('Cartellino','Statusschild'),st==='P'?xL('PULITO','GEREINIGT'):st==='U'?xL('IN USO','IN GEBRAUCH'):xL('DA PULIRE','ZU REINIGEN'),st==='D'],
    [xL('Pulito il','Gereinigt am'),(ti.clean||'–')+' · '+(ti.by||'')],[xL('Valido fino al','Gültig bis'),ti.valid||'–',plExpired(id)],[xL('Oggi','Heute'),plDay()]]},
   truth:id=>FLD.tag[id]==='D'?{ok:false,why:xL('apparecchio da pulire','Anlage ist zu reinigen')}:plExpired(id)?{ok:false,why:xL('validità della pulizia scaduta','Reinigungsgültigkeit abgelaufen')}:{ok:true},
   sig:id=>{const ti=FLD.tagInfo[id]||{};return [ti.clean,ti.valid,FLD.tag[id]==='D'?'D':'',plExpired(id)?'E':''].join('|')},
@@ -129,7 +137,7 @@ const plTask=tid=>plP().task.find(x=>x.id===tid)||null;
 function plNewTask(kind,eq,tpl,o){const P=plP(),x=Object.assign({id:'T-'+String(++P.n.task).padStart(3,'0'),kind,eq,tpl,assignee:null,reservedBy:null,state:'open',deps:[],prio:0,t:plNow()},o||{});P.task.push(x);return x}
 const plOpenTasks=(eq,kind)=>plP().task.filter(x=>x.eq===eq&&(!kind||x.kind===kind)&&!['done','cancelled'].includes(x.state));
 function plantInit(scn){scn=scn||{};const mode=scn.mode||(typeof MODE!=='undefined'?MODE:'guided');
- FLD.plant={v:1,on:true,crew:!!scn.crew,scn:{mode,learn:scn.learn!==false,assess:scn.assess||(mode==='exam'?Object.keys(TPL):['hydro']),d0:scn.d0||PL_DAY0,fbVer:scn.fbVer??1.5,fbPrep:scn.fbPrep??6},
+ FLD.plant={v:1,on:true,crew:!!scn.crew,scn:{mode,qualified:!!scn.qualified,learn:scn.learn!==false,assess:scn.assess||(mode==='exam'?Object.keys(TPL):['hydro']),d0:scn.d0||PL_DAY0,fbVer:scn.fbVer??1.5,fbPrep:scn.fbPrep??6},
   eqs:{},rec:[],ver:[],task:[],insp:{},demo:{},fb:{},n:{rec:0,ver:0,task:0},
   st:{selfBlocked:0,blindBlocked:0,falseKo:0,vConfirmOk:0,vConfirmMiss:0,vRejectOk:0,vRejectFalse:0,npcPrep:0,npcVer:0,playerVer:0},evlog:[],evn:0};
  for(const id of PLROUTE)FLD.plant.eqs[id]={items:{},rec:null,lastRej:null,restr:[],com:null};
@@ -152,7 +160,9 @@ function plAssign(){const P=plP(),me=plantMe();let ch=0;
  return ch}
 
 /* ---------- Zustand eines Prüfpunkts; geänderte Welt öffnet ihn wieder (Ablauf, Statuswechsel, Reparatur, Instandhaltung) ---------- */
-function plRefresh(id){const P=plP(),e=P&&P.eqs[id];if(!e)return [];const re=[],mt=plMaint(id);
+/* PL-3: in Gebrauch oder ZU REINIGEN wird nichts neu geprüft: die Reinigungsgültigkeit gilt bis zum Beginn der Verwendung,
+   nach der Verwendung braucht die Anlage eine Reinigung, keine Wiederholungsprüfung (die Prüfung erfolgt vor der nächsten Charge). */
+function plRefresh(id){const P=plP(),e=P&&P.eqs[id];if(!e)return [];if(FLD.tag[id]==='D'||(e.com&&FLD.tag[id]==='U'))return [];const re=[],mt=plMaint(id);
  for(const q of plItems(id)){const s=e.items[q.key];if(!s||s.st==='open')continue;const sg=q.it.sig(id)+'#'+mt;if(sg===s.sig)continue;
   const why=q.it.chg?q.it.chg(id):mt!==(s.sig.split('#')[1]||'')?xL('dopo la manutenzione','nach Instandhaltung'):xL('stato cambiato','Zustand geändert');
   e.items[q.key]={st:'open',t:plNow(),why,prev:{st:s.st,by:s.by,t:s.t}};re.push({k:q.key,why})}
@@ -176,7 +186,7 @@ function plBlockers(id){const P=plP(),e=P.eqs[id],L=plItems(id),out=[];
  if(r&&r.status==='rejected')out.push(xL('Seconda verifica respinta: correzione di ','Zweitkontrolle abgelehnt: Korrektur durch ')+opName(r.by));
  if(r&&r.status==='awaiting-v2')out.push(xL('Seconda verifica (4 occhi) in sospeso','Zweitkontrolle (Vier-Augen) ausstehend'));
  for(const z of e.restr)out.push(z.why);
- if(e.com&&FLD.tag[id]==='U')out.push(xL('Già in uso','Bereits in Betrieb'));
+ if(e.com&&FLD.tag[id]==='U')out.push(xL('Già in uso','Bereits in Gebrauch'));
  return out}
 function plStatus(id){const e=plP().eqs[id],L=plItems(id),r=e.rec?plRec(e.rec):null,st=k=>plSt(id,k).st;
  if(FLD.tag[id]==='D')return 'to-clean';if(e.com&&FLD.tag[id]==='U')return 'in-use';
@@ -210,10 +220,23 @@ function eqCheck(id,k,opId,value){if(!plOn())return {ok:false,msg:'plant off'};i
  const pt=plOpenTasks(id,'prep')[0];if(pt){if(!pt.assignee||pt.assignee!==opId&&pt.state==='open'){pt.assignee=opId;pt.deps=[]}pt.reservedBy=opId;pt.state='active'}
  if(jk){const same=plItems(id).filter(x=>x.it.jk&&x.it.jk(id)===jk);if(same.every(x=>plSt(id,x.key).st!=='open'))FLD.judged[jk]=same.every(x=>plSt(id,x.key).st==='ok')?'ok':'ko'}
  let msg=xL('Registrato','Erfasst');
+ if(value==='ko'&&q.it.cal&&!e.restr.some(z=>z.k==='impact'&&z.key===q.key))e.restr.push({k:'impact',key:q.key,by:opId,t:plNow(),why:xL('Valutazione dell’impatto dall’ultima taratura valida in sospeso (ICH Q7 5.35)','Bewertung der Auswirkung seit der letzten gültigen Kalibrierung offen (ICH Q7 5.35)')});
  if(value==='ko'){const rk=q.it.rk?q.it.rk(id):null,dk=q.it.dk?q.it.dk(id):'insp';if(typeof dvOpen==='function')dvOpen(dk,id+': '+(tr.why||q.it.n()));if(rk)FLD.flags['req:'+rk]=1;
   msg=xL('Non conforme: apparecchio bloccato. Segnala (deviazione) e chiama chi ripara: dopo la riparazione si ricontrolla','Nicht konform: Anlage gesperrt. Abweichung melden und die zuständige Stelle rufen: nach der Behebung wird neu geprüft');plEmit('blocked',{eq:id,k:q.key,by:opId})}
  plAudit(opId,xL('Controllo apparecchio','Anlagenprüfung'),id,q.it.n()+': '+(value==='ok'?xL('conforme','konform'):xL('non conforme','nicht konform')));
  return {ok:true,msg}}
+
+/* ---------- PL-6: abgelaufene Kalibrierung → nicht nur nachkalibrieren, sondern die Verwendung seit der letzten gültigen
+   Kalibrierung bewerten (ICH Q7 5.35). Die Frage blockiert die Anlage, bis sie richtig beantwortet ist. ---------- */
+const PL_IMPACT=[['Individuare le misure fatte dall’ultima taratura valida e farle valutare da QA nella deviazione (anche lotti precedenti)','Messungen seit der letzten gültigen Kalibrierung ermitteln und in der Abweichung durch QA bewerten lassen (auch frühere Chargen)'],
+ ['Basta la nuova taratura: dopo è tutto a posto','Die neue Kalibrierung genügt: danach ist alles erledigt'],
+ ['Scrivere a mano una nuova data sul bollino','Ein neues Datum von Hand auf die Plakette schreiben']];
+function eqImpact(id,opId,choice){if(!plOn()||!EQ[id])return {ok:false,msg:'?'};const P=plP(),e=P.eqs[id],z=e.restr.find(x=>x.k==='impact');if(!z)return {ok:false,msg:xL('Nessuna valutazione in sospeso','Keine Bewertung offen')};
+ if(choice!==0){P.st.impactWrong=(P.st.impactWrong||0)+1;if(opId===plantMe())FLD.flags['impact:'+id]=plNow();plAudit(opId,xL('Valutazione dell’impatto','Auswirkungsbewertung'),id,xL('risposta non sufficiente','Antwort ungenügend'));
+  return {ok:false,msg:xL('Non basta: uno strumento fuori taratura può aver dato valori sbagliati da quando è scaduto','Das genügt nicht: ein Instrument ausserhalb der Kalibrierung kann seit dem Ablauf falsche Werte geliefert haben')}}
+ e.restr=e.restr.filter(x=>x!==z);(P.impact=P.impact||[]).push({eq:id,key:z.key,by:opId,t:plNow()});
+ if(typeof dvOpen==='function')dvOpen('cal',id+': '+xL('valutazione dell’impatto delle misure dall’ultima taratura valida','Auswirkungsbewertung der Messungen seit der letzten gültigen Kalibrierung'));
+ plAudit(opId,xL('Valutazione dell’impatto','Auswirkungsbewertung'),id,xL('misure dall’ultima taratura valida a QA','Messungen seit letzter gültiger Kalibrierung an QA')+plSupTxt(opId));return {ok:true,msg:xL('Valutazione avviata con QA','Bewertung mit QA eingeleitet')}}
 
 /* ---------- erstes Visum (Durchgeführt) ---------- */
 function eqSign1(id,opId){if(!plOn()||!EQ[id])return {ok:false,msg:xL('Apparecchio sconosciuto','Unbekannte Anlage')};plRefresh(id);const P=plP(),e=P.eqs[id],L=plItems(id);
@@ -224,11 +247,11 @@ function eqSign1(id,opId){if(!plOn()||!EQ[id])return {ok:false,msg:xL('Apparecch
  if(other.length&&!(cur&&cur.status==='rejected'&&cur.by===opId))return {ok:false,msg:xL('Visto solo per i controlli fatti da te: ','Visum nur für eigene Prüfungen: ')+other.map(q=>q.it.n()+' ('+opName(plSt(id,q.key).by)+')').join(', ')};
  const v2=plV2(id),rid='REC-'+String(++P.n.rec).padStart(3,'0');
  const values={};for(const q of L){const s=plSt(id,q.key);values[q.key]={recorded:s.st,by:s.by,t:s.t,facts:s.facts||[]}}
- const rec={id:rid,eq:id,tpl:EQ[id].templates[0],tpls:EQ[id].templates.slice(),by:opId,t:plNow(),values,sig1:{by:opId,t:plNow()},status:v2?'awaiting-v2':'verified',corrects:null,v2};
+ const rec={id:rid,eq:id,tpl:EQ[id].templates[0],tpls:EQ[id].templates.slice(),by:opId,t:plNow(),values,sig1:{by:opId,t:plNow()},status:v2?'awaiting-v2':'verified',corrects:null,v2,sup:plSup(opId)};
  const prev=cur&&cur.status==='rejected'?cur:(e.lastRej?plRec(e.lastRej):null);if(prev&&prev.status==='rejected'){rec.corrects=prev.id;prev.status='superseded';prev.by2=rec.id}
  P.rec.push(rec);e.rec=rid;e.lastRej=null;
  for(const x of[...plOpenTasks(id,'prep'),...plOpenTasks(id,'correct')]){x.state='done';x.doneBy=opId;x.tDone=plNow()}
- plAudit(opId,xL('Visto: eseguito','Visum: durchgeführt'),id,rid+(rec.corrects?' · '+xL('corregge','korrigiert')+' '+rec.corrects:'')+' · '+xL('firma simulata','simulierte Signatur'));
+ plAudit(opId,xL('Visto (simulato): eseguito','Visum (simuliert): durchgeführt'),id,rid+(rec.corrects?' · '+xL('corregge','korrigiert')+' '+rec.corrects:'')+' · '+xL('firma simulata','simulierte Signatur')+plSupTxt(opId));
  plEmit('record',{eq:id,rec:rid,by:opId});
  if(v2){const me=plantMe(),vt=plNewTask('verify',id,rec.tpl,{rec:rid,prio:PLROUTE.indexOf(id),assignee:opId!==me&&P.scn.learn?me:null});plEmit('verify-request',{eq:id,rec:rid,by:opId,task:vt.id,assignee:vt.assignee})}
  else plAfterOk(id,rec);
@@ -245,7 +268,7 @@ function eqInspect(rid,k,opId){const r=plRec(rid);if(!r)return {ok:false,msg:xL(
 const plMissing=(r,opId)=>{const m=(plP().insp[r.id]||{})[opId]||{};return Object.keys(r.values).filter(k=>!m[k])};
 function eqVerify(rid,opId,result,disc){const r=plRec(rid),P=plP();if(!r)return {ok:false,msg:xL('Registrazione sconosciuta','Unbekannte Aufzeichnung')};
  if(r.status!=='awaiting-v2')return {ok:false,msg:xL('Nessuna verifica in sospeso','Keine Zweitkontrolle ausstehend')};
- if(opId===r.by){P.st.selfBlocked++;plAudit(opId,xL('Autoverifica rifiutata','Selbstfreigabe verweigert'),r.eq,rid);return {ok:false,self:true,msg:xL('Nessuna autoverifica: la seconda verifica la fa un’altra persona','Keine Selbstfreigabe: die Zweitkontrolle macht eine andere Person')}}
+ if(opId===r.by){P.st.selfBlocked++;plAudit(opId,xL('Autocontrollo come seconda verifica respinto','Selbstkontrolle als Zweitkontrolle abgelehnt'),r.eq,rid);return {ok:false,self:true,msg:xL('Registrazione propria: serve la seconda verifica di un’altra persona','Eigene Aufzeichnung: Zweitkontrolle durch eine andere Person nötig')}}
  if(!opQual(opId,'verify'))return {ok:false,msg:opName(opId)+': '+xL('non qualificato per la verifica','nicht für die Zweitkontrolle qualifiziert')};
  const miss=plMissing(r,opId);if(miss.length){P.st.blindBlocked++;plAudit(opId,xL('Visto alla cieca rifiutato','Blindes Visum verweigert'),r.eq,rid);
   return {ok:false,blind:true,missing:miss,msg:xL('Niente visto alla cieca: guarda prima ','Kein blindes Visum: zuerst ansehen: ')+miss.map(k=>plKey(r.eq,k).it.n()).join(', ')}}
@@ -257,9 +280,9 @@ function eqVerify(rid,opId,result,disc){const r=plRec(rid),P=plP();if(!r)return 
  if(result==='confirmed'){if(bad.length){P.st.vConfirmMiss++;if(opId===me)FLD.flags['vmiss:'+rid]=plNow()}else P.st.vConfirmOk++}
  else{if(D.some(d=>bad.includes(d.k)))P.st.vRejectOk++;else{P.st.vRejectFalse++;if(opId===me)FLD.flags['vfalse:'+rid]=plNow()}}
  if(opId===me)P.st.playerVer++;
- const vid='VER-'+String(++P.n.ver).padStart(3,'0'),V={id:vid,rec:rid,by:opId,t:plNow(),inspected:Object.keys(I),result,discrepancies:D,sig2:{by:opId,t:plNow()}};P.ver.push(V);
+ const vid='VER-'+String(++P.n.ver).padStart(3,'0'),V={id:vid,rec:rid,by:opId,t:plNow(),inspected:Object.keys(I),result,discrepancies:D,sig2:{by:opId,t:plNow()},sup:plSup(opId)};P.ver.push(V);
  for(const x of plOpenTasks(r.eq,'verify'))if(x.rec===rid){x.state='done';x.doneBy=opId;x.tDone=plNow()}
- plAudit(opId,result==='confirmed'?xL('Visto: verificato','Visum: geprüft'):xL('Seconda verifica respinta','Zweitkontrolle abgelehnt'),r.eq,rid+' · '+vid+(D.length?' · '+D.map(d=>d.k.split('.')[1]+': '+d.note).join('; '):'')+' · '+xL('firma simulata','simulierte Signatur'));
+ plAudit(opId,result==='confirmed'?xL('Visto (simulato): verificato','Visum (simuliert): geprüft'):xL('Seconda verifica respinta','Zweitkontrolle abgelehnt'),r.eq,rid+' · '+vid+(D.length?' · '+D.map(d=>d.k.split('.')[1]+': '+d.note).join('; '):'')+' · '+xL('firma simulata','simulierte Signatur'));
  if(result==='confirmed'){r.status='verified';r.ver=vid;P.demo[r.by]=P.demo[r.by]||{};for(const tp of r.tpls)P.demo[r.by][tp]=true;
   plEmit('verified',{eq:r.eq,rec:rid,ver:vid,by:opId});plAssign();plAfterOk(r.eq,r);return {ok:true,verId:vid,msg:xL('Verifica confermata','Zweitkontrolle bestätigt')}}
  r.status='rejected';r.ver=vid;const e=P.eqs[r.eq];e.lastRej=rid;
@@ -269,14 +292,14 @@ function eqVerify(rid,opId,result,disc){const r=plRec(rid),P=plP();if(!r)return 
  return {ok:true,verId:vid,msg:xL('Respinta: apparecchio bloccato finché '+opName(r.by)+' corregge','Abgelehnt: Anlage gesperrt, bis '+opName(r.by)+' korrigiert')}}
 function plAfterOk(id,r){if(plStatus(id)!=='ready')return;if(!plOpenTasks(id,'commission').length)plNewTask('commission',id,r.tpl,{assignee:plantMe(),prio:PLROUTE.indexOf(id)});plEmit('ready',{eq:id,rec:r.id})}
 
-/* ---------- Inbetriebnahme: Statusschild → IN BETRIEB, nur wenn bereit ---------- */
+/* ---------- Inbetriebnahme (Begriff des Kunden: «Inbetriebnahme für Charge SIM-0001»): Statusschild → IN GEBRAUCH, nur wenn bereit ---------- */
 function eqCommission(id,opId){if(!plOn()||!EQ[id])return {ok:false,msg:xL('Apparecchio sconosciuto','Unbekannte Anlage')};plRefresh(id);const st=plStatus(id);
  if(st!=='ready'){const b=plBlockers(id);return {ok:false,msg:xL('Messa in uso non possibile: ','Inbetriebnahme nicht möglich: ')+(b[0]||st)}}
  const e=plP().eqs[id];e.com={by:opId,t:plNow(),rec:e.rec};
  if(typeof tagSet==='function'&&typeof F!=='undefined'&&F.sig){const o=F.sig.op;F.sig.op=opId;try{tagSet(id,'U')}finally{F.sig.op=o}}else FLD.tag[id]='U';
  for(const x of plOpenTasks(id,'commission')){x.state='done';x.doneBy=opId;x.tDone=plNow()}
- plAudit(opId,xL('Messa in uso','Inbetriebnahme'),id,(e.rec||'')+' · '+xL('cartellino IN USO','Statusschild IN BETRIEB'));plEmit('commissioned',{eq:id,by:opId});
- return {ok:true,msg:id+': '+xL('in uso','in Betrieb')}}
+ plAudit(opId,xL('Messa in uso per il lotto SIM-0001','Inbetriebnahme für Charge SIM-0001'),id,(e.rec||'')+' · '+xL('cartellino IN USO','Statusschild IN GEBRAUCH'));plEmit('commissioned',{eq:id,by:opId});
+ return {ok:true,msg:id+': '+xL('in uso','in Gebrauch')}}
 
 /* ---------- Aufgabenbrett ---------- */
 function taskBoard(f){const L=plOn()?plP().task:[];if(!f)return L.slice();if(typeof f==='function')return L.filter(f);return L.filter(x=>Object.keys(f).every(k=>Array.isArray(f[k])?f[k].includes(x[k]):x[k]===f[k]))}
@@ -298,7 +321,7 @@ function plantNext(id,opId){if(!plOn()||!EQ[id])return null;opId=opId||plantMe()
  if(st==='ready')return {act:'commission'};
  if(r&&r.status==='awaiting-v2'){if(r.by===opId){const vt=plOpenTasks(id,'verify').find(x=>x.rec===r.id);return {act:'wait',who:vt&&(vt.reservedBy||vt.assignee)||null,why:'v2'}}
   const vt=plOpenTasks(id,'verify').find(x=>x.rec===r.id);if(vt&&vt.reservedBy&&vt.reservedBy!==opId)return {act:'wait',who:vt.reservedBy,why:'v2-other'};return {act:'verify',rec:r.id,who:r.by}}
- const ko=plItems(id).some(q=>plSt(id,q.key).st==='ko');if(ko||e.restr.length)return {act:'blocked',why:plBlockers(id)[0]};
+ const ko=plItems(id).some(q=>plSt(id,q.key).st==='ko');if(!ko&&e.restr.length&&e.restr.every(z=>z.k==='impact'))return {act:'impact',why:e.restr[0].why};if(ko||e.restr.length)return {act:'blocked',why:plBlockers(id)[0]};
  if(r&&r.status==='rejected'){if(r.by===opId)return {act:'correct',rec:r.id};return {act:'wait',who:r.by,why:'correct'}}
  const pt=plOpenTasks(id,'prep')[0];if(pt){if(pt.assignee&&pt.assignee!==opId)return {act:'wait',who:pt.assignee,why:'prep'};if(!pt.assignee&&pt.deps.length)return {act:'wait',who:null,why:'after-demo',dep:plTask(pt.deps[0])&&plTask(pt.deps[0]).eq}}
  if(plItems(id).every(q=>plSt(id,q.key).st==='ok'))return {act:'sign'};return {act:'prep'}}
@@ -309,6 +332,7 @@ function plFallback(){const P=plP(),now=plNow(),me=plantMe(),fb=P.fb;
  for(const x of P.task){if(['done','cancelled'].includes(x.state))continue;const k=x.id;
   if(x.kind==='prep'&&x.assignee&&x.assignee!==me&&OPS[x.assignee]){fb[k]=fb[k]??now;if(now-fb[k]<P.scn.fbPrep)continue;const op=x.assignee;let bad=false;
    for(const q of plItems(x.eq)){if(plSt(x.eq,q.key).st!=='open')continue;const tr=q.it.truth(x.eq);const r=eqCheck(x.eq,q.key,op,tr.ok?'ok':'ko');if(!tr.ok)bad=true;if(!r.ok&&!r.repeat){bad=true;break}}
+   if(P.eqs[x.eq].restr.some(z=>z.k==='impact'))eqImpact(x.eq,op,0);
    if(!bad&&eqSign1(x.eq,op).ok)P.st.npcPrep++;else fb[k]=now+30}
   else if(x.kind==='verify'&&!x.assignee&&!x.reservedBy){fb[k]=fb[k]??now;if(now-fb[k]<P.scn.fbVer)continue;const r=plRec(x.rec);if(!r)continue;
    const op=plNpcFor(['verify'],[r.by]);if(!op)continue;taskReserve(x.id,op);for(const kk of Object.keys(r.values))eqInspect(r.id,kk,op);
@@ -317,7 +341,7 @@ function plFallback(){const P=plP(),now=plNow(),me=plantMe(),fb=P.fb;
   else if(x.kind==='correct'&&x.assignee&&x.assignee!==me&&OPS[x.assignee]){fb[k]=fb[k]??now;if(now-fb[k]<P.scn.fbVer)continue;const op=x.assignee;
    for(const q of plItems(x.eq))if(plSt(x.eq,q.key).st==='open'){const tr=q.it.truth(x.eq);eqCheck(x.eq,q.key,op,tr.ok?'ok':'ko')}eqSign1(x.eq,op)}}}
 
-/* ---------- Vorschicht: Anlagen schon geprüft, verifiziert und in Betrieb (Missionen, die nach A2 beginnen) ---------- */
+/* ---------- Vorschicht: Anlagen schon geprüft, verifiziert und in Gebrauch (Missionen, die nach A2 beginnen) ---------- */
 function plantPrevShift(by,ver){if(!plOn())return;const P=plP();by=by||'OP4';ver=ver||'OP5';
  for(const id of PLROUTE){const e=P.eqs[id],values={};for(const q of plItems(id)){e.items[q.key]={st:'ok',by,t:0,sig:q.it.sig(id)+'#'+plMaint(id),facts:[]};values[q.key]={recorded:'ok',by,t:0,facts:[]}}
   const rid='REC-'+String(++P.n.rec).padStart(3,'0'),vid='VER-'+String(++P.n.ver).padStart(3,'0');
@@ -332,13 +356,13 @@ const plantAllInUse=()=>plOn()&&PLROUTE.every(id=>plantInUse(id));
 
 /* ---------- Führung: eine Zeile «Ausrüstungsliste» statt Kategorien (Line Clearance, Kalibrierung, Sicherheit) ---------- */
 function plGuideText(id){const n=plantNext(id)||{},fl=plT(FLOORN[EQ[id].fl]),w=n.who?opName(n.who):xL('un collega','ein Kollege');
- const A={prep:['controlla l’apparecchio: tutti i punti in una sola visita','Anlage prüfen: alle Prüfpunkte in einem Besuch'],sign:['metti il visto (eseguito)','Visum setzen (durchgeführt)'],
+ const A={prep:['controlla l’apparecchio: tutti i punti in una sola visita','Anlage prüfen: alle Prüfpunkte in einem Besuch'],sign:['metti il visto simulato (eseguito)','Visum (simuliert) setzen: durchgeführt'],
   verify:['seconda verifica della registrazione di '+w,'Zweitkontrolle der Aufzeichnung von '+w],correct:['correzione: ricontrolla i punti respinti','Korrektur: abgelehnte Punkte neu prüfen'],
-  commission:['messa in uso: cartellino IN USO','Inbetriebnahme: Statusschild IN BETRIEB'],done:['in uso','in Betrieb'],blocked:['bloccato: '+(n.why||''),'gesperrt: '+(n.why||'')],
+  commission:['messa in uso per il lotto SIM-0001 (cartellino IN USO)','Inbetriebnahme für Charge SIM-0001 (Statusschild IN GEBRAUCH)'],done:['in uso','in Gebrauch'],impact:['valuta l’impatto dello strumento scaduto','Auswirkung des abgelaufenen Instruments bewerten'],blocked:['bloccato: '+(n.why||''),'gesperrt: '+(n.why||'')],
   wait:n.why==='v2'||n.why==='v2-other'?['seconda verifica di '+w+' in corso','Zweitkontrolle durch '+w+' läuft']:n.why==='after-demo'?['lo controllano i colleghi dopo la tua dimostrazione a '+n.dep,'prüfen Kollegen nach deinem Nachweis an '+n.dep]:n.why==='correct'?['correzione di '+w+' in corso','Korrektur durch '+w+' läuft']:['lo controlla '+w,w+' prüft die Anlage']};
  const a=A[n.act]||A.prep;return id+' · '+fl+': '+xL(a[0],a[1])}
-const plActionable=id=>{const n=plantNext(id);return !!n&&['prep','sign','verify','correct','commission'].includes(n.act)};
-{const s=ST.find(x=>x.id==='A2');if(s){s.req=PLROUTE.map(id=>{const it=id+': pronto e in uso',de=id+': bereit und in Betrieb';if(typeof DE!=='undefined'&&DE[it]==null)DE[it]=de;return [it,()=>!FLD.on||!plOn()||plantInUse(id)]})}}
+const plActionable=id=>{const n=plantNext(id);return !!n&&['prep','sign','verify','correct','commission','impact'].includes(n.act)};
+{const s=ST.find(x=>x.id==='A2');if(s){s.req=PLROUTE.map(id=>{const it=id+': pronto e in uso',de=id+': bereit und in Gebrauch';if(typeof DE!=='undefined'&&DE[it]==null)DE[it]=de;return [it,()=>!FLD.on||!plOn()||plantInUse(id)]})}}
 FTASK.A2={pre:PLROUTE.map(id=>({get it(){return plOn()?plGuideText(id):id},ok:()=>!plOn()||plantInUse(id),hs:'tag:'+id,fld:1}))};
 /* Route: unter den Anlagen der Zeile, an denen du JETZT etwas tun kannst, die im nächsten Stock (bei Gleichstand: Reihenfolge der Liste) */
 {const gfp=guideFloorPick;guideFloorPick=function(s,L,cur){if(!s||s.id!=='A2'||!plOn()||cur<0)return gfp(s,L,cur);
@@ -348,5 +372,5 @@ FTASK.A2={pre:PLROUTE.map(id=>({get it(){return plOn()?plGuideText(id):id},ok:()
   L.forEach((q,i)=>{if(s.gdn[i]||!q.a||!q.a.startsWith('hs:tag:'))return;const id=q.a.slice(7);if(!EQ[id]||!plActionable(id))return;const d=Math.abs(EQ[id].fl-fl);if(d<bd){bd=d;best=i}});
   return best>=0?best:cur}}
 /* Anschluss an das Feld: Start, Takt */
-{const fs0=fieldStart;fieldStart=function(){fs0();plantInit({mode:typeof MODE!=='undefined'?MODE:'guided'})}}
+{const fs0=fieldStart;fieldStart=function(){fs0();plantInit({mode:typeof MODE!=='undefined'?MODE:'guided',qualified:typeof plantQualified==='function'&&!!plantQualified()})}}
 {const ft0=fieldTick;fieldTick=function(dt,rdt){ft0(dt,rdt);if(FLD.on)plantTick(dt)}}

@@ -1374,5 +1374,5 @@ Object.assign(DE,{
 ['Anidride acetica','Essigsäureanhydrid'],['Carbone attivo','Aktivkohle'],['Sodio ditionito','Natriumdithionit'],['p-Nitrofenolo','p-Nitrophenol']
 ].reverse().forEach(p=>FRAG.unshift(p));
 /* Ausrüstungsliste (sim/plant.js): Zeile A2 des Batch Records */
-Object.assign(DE,{'Controllo degli apparecchi secondo l’elenco dell’attrezzatura':'Anlagenkontrolle gemäss Ausrüstungsliste',
+Object.assign(DE,{'IN USO':'IN GEBRAUCH','Controllo degli apparecchi secondo l’elenco dell’attrezzatura':'Anlagenkontrolle gemäss Ausrüstungsliste',
  'Per ogni apparecchio: eseguito (visto) e verificato (visto di un’altra persona), pronto e messo in uso':'Je Anlage: durchgeführt (Visum) und geprüft (Visum einer anderen Person), bereit und in Betrieb genommen'});

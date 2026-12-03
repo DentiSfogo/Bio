@@ -257,22 +257,23 @@ function fieldDoomClose(s,d){if(!d||SIM.ended)return false;FLD.flags.doomed=s.id
  log('warn',xL(`Lotto chiuso: prodotto perso, riga ${s.id} non completabile`,`Charge geschlossen: Produkt verloren, Zeile ${s.id} nicht abschliessbar`));SIM.ended=true;SIM.ffw=false;return true}
 
 /* ---------- compiti sul campo per ogni riga del batch record ---------- */
-const FT=(it,ok,hs,chk)=>({it,ok,hs,chk,fld:1});
+/* il testo può essere una funzione: si compone nella lingua attiva quando serve (non al caricamento) */
+const FT=(it,ok,hs,chk)=>typeof it==='function'?{get it(){return it()},ok,hs,chk,fld:1}:{it,ok,hs,chk,fld:1};
 /* prerequisiti di sicurezza reversibili (DPI, messa a terra, posizione di una valvola): si ricontrollano sempre */
-const FTL=(it,ok,hs,chk)=>({it,ok,hs,chk,fld:1,live:1});
+const FTL=(it,ok,hs,chk)=>Object.assign(FT(it,ok,hs,chk),{live:1});
 const ftPPE=set=>FTL(set==='base'?_('Indossa i DPI di base nello spogliatoio'):set==='polveri'?_('Indossa la semimaschera FFP3 (armadietto DPI nello spogliatoio)'):_('Indossa visiera, guanti chimici e grembiule (armadietto DPI nello spogliatoio)'),()=>ppeHas(set),'ppe');
-const ftMV=(k,on,where)=>FTL(on?tf(_('Apri la valvola manuale {0} · {1}'),k,t(MV[k].n)):tf(_('Controlla che {0} sia chiusa · {1}'),k,t(MV[k].n)),()=>mvOpen(k)===on,'mv:'+k);
-const ftGnd=k=>FTL(tf(_('Collega la pinza di terra · {0}'),t(GND[k])),()=>!!FLD.gnd[k],'gnd:'+k);
+const ftMV=(k,on,where)=>FTL(()=>on?tf(_('Apri la valvola manuale {0} · {1}'),k,t(MV[k].n)):tf(_('Controlla che {0} sia chiusa · {1}'),k,t(MV[k].n)),()=>mvOpen(k)===on,'mv:'+k);
+const ftGnd=k=>FTL(()=>tf(_('Collega la pinza di terra · {0}'),t(GND[k])),()=>!!FLD.gnd[k],'gnd:'+k);
 const ftObs=id=>FT(OBS[id].q,()=>!!FLD.obs[id],'sg:'+OBS[id].eq);
-const ftSmp=id=>[FT(tf(_('Preleva il campione al punto di prelievo di {0} ed etichettalo'),SMPAT[id]),()=>FLD.smp.some(x=>x.step===id&&x.lab&&!x.rej)||id==='J3'&&!!F.qc,'smp:'+SMPAT[id]),FT(_('Porta il campione al laboratorio IPC (piano terra)'),()=>FLD.smp.some(x=>x.step===id&&(x.st==='lab'||x.st==='done')&&!x.rej)||id==='J3'&&!!F.qc,'lab')];
+const ftSmp=id=>[FT(()=>tf(_('Preleva il campione al punto di prelievo di {0} ed etichettalo'),SMPAT[id]),()=>FLD.smp.some(x=>x.step===id&&x.lab&&!x.rej)||id==='J3'&&!!F.qc,'smp:'+SMPAT[id]),FT(_('Porta il campione al laboratorio IPC (piano terra)'),()=>FLD.smp.some(x=>x.step===id&&(x.st==='lab'||x.st==='done')&&!x.rej)||id==='J3'&&!!F.qc,'lab')];
 const FTASK={
  A1:{pre:[ftPPE('base'),FT(_('Sul tablet apri “Ordine” e confronta prodotto, lotto e versione del batch record'),()=>FLD.judged.doc!=null,'tab:doc',[0,1,2])]},
  /* A2 (Ausrüstungsliste: Line Clearance, Kalibrierstatus, Sicherheitseinrichtungen je Anlage in einem Besuch) steht in sim/plant.js */
  A4:{pre:[FT(_('In sala controllo apri la pagina “Servizi” e controlla i valori'),()=>FLD.judged.util!=null,'util',[0,1,2,3,4])]},
- B1:{pre:MATS.map(m=>FT(tf(_('Magazzino: leggi l’etichetta e preleva · {0}'),t(m.n)),()=>!!FLD.lots[m.k]||!!W[m.k],'lot:'+m.lots.find(l=>(LOTINFO[l.split(' ·')[0]]||{}).st==='R').split(' ·')[0])),auto:[0,1]},
+ B1:{pre:MATS.map(m=>FT(()=>tf(_('Magazzino: leggi l’etichetta e preleva · {0}'),t(m.n)),()=>!!FLD.lots[m.k]||!!W[m.k],'lot:'+m.lots.find(l=>(LOTINFO[l.split(' ·')[0]]||{}).st==='R').split(' ·')[0])),auto:[0,1]},
  B2:{pre:[FT(_('In cabina WB1 accendi l’aspirazione e controlla l’indicatore di flusso'),()=>E.WB1.hood,'hood')],skipGD:1},
  B3:{pre:[ftPPE('polveri'),FT(_('Alla bilancia di WB1 pesa il p-nitrofenolo: tara, dosa fino a 63,7 kg, conferma'),()=>!!W.pNP,'bal'),FT(_('Stampa e applica l’etichetta al contenitore'),()=>!!(FLD.wc.pNP&&FLD.wc.pNP.lab),'bal')],skipGD:1},
- B4:{pre:['cat','carb','dit','seed'].map(k=>FT(tf(_('Pesa ed etichetta · {0}'),t(MATS.find(m=>m.k===k).n)),()=>!!(FLD.wc[k]&&FLD.wc[k].lab),'bal')),skipGD:1},
+ B4:{pre:['cat','carb','dit','seed'].map(k=>FT(()=>tf(_('Pesa ed etichetta · {0}'),t(MATS.find(m=>m.k===k).n)),()=>!!(FLD.wc[k]&&FLD.wc[k].lab),'bal')),skipGD:1},
  B5:{pre:[ftPPE('corrosivi'),Object.assign(ftGnd('DRUM'),{chk:[0]}),FT(_('Alla stazione fusti trasferisci l’anidride acetica in D1 fino a 51,5 kg'),()=>!!W.Ac2O,'drum')],skipGD:1},
  B6:{pre:[FT(_('Porta p-nitrofenolo e catalizzatore a CS1 (piano 3, con il montacarichi)'),()=>!!(atSt('CS1','pNP')&&atSt('CS1','cat')),'cs:CS1'),FT(_('Porta ditionito e carbone a CS2 (piano 3)'),()=>!!(atSt('CS2','dit')&&atSt('CS2','carb')),'cs:CS2'),FT(_('Porta il seme al bocchello di carico di R3 (piano 2)'),()=>!!atSt('R3','seed'),'seed')],auto:[0],skipGD:1},
  IDR3:{pre:[ftPPE('polveri'),ftGnd('CS1'),FT(_('A CS1 aggancia il contenitore del p-nitrofenolo e avvia il carico'),()=>CHD.pNP!=null||feeds.some(f=>f.c&&f.c.id==='pNP'),'cs:CS1')],post:[ftObs('IDR3')],skipGD:1},
@@ -280,7 +281,7 @@ const FTASK={
  IDR5:{pre:[FT(_('Chiudi e blocca la valvola di carico di CS1'),()=>!FLD.csOpen.CS1,'cs:CS1')]},
  IDR7:{pre:[ftMV('V-9001',true)]},
  IDR9:{pre:ftSmp('IDR9')},
- IDR10:{post:[FT(tf(_('Chiudi la valvola manuale {0} · {1}'),'V-9001',t(MV['V-9001'].n)),()=>!mvOpen('V-9001'),'mv:V-9001')]},
+ IDR10:{post:[FT(()=>tf(_('Chiudi la valvola manuale {0} · {1}'),'V-9001',t(MV['V-9001'].n)),()=>!mvOpen('V-9001'),'mv:V-9001')]},
  IDR11:{post:[ftMV('V-1601',true),ftMV('V-1602',true),ftMV('V-1603',false)]},
  C2:{pre:[ftMV('V-1501',true)]},
  C4:{pre:[ftPPE('corrosivi'),...ftSmp('C4')]},

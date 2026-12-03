@@ -5,7 +5,7 @@ const fs=require('fs'),path=require('path'),D=path.join(__dirname,'..');
 const rd=f=>fs.readFileSync(path.join(D,f),'utf8');
 const stub=`const $=()=>({classList:{contains:()=>true}});let selEq='HY1',MODE='guided';const HINT={};function audit(u,a,r,d){F.audit.push({t:SIM.t,user:u,act:a,ref:r,det:d||''})}function contDescr(){return ''}`;
 const code=rd('i18n.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+rd('plant.js')+rd('events.js')+rd('inspector.js')+rd('manual.js')+
- `;module.exports={eqView,eqCheck,eqSign1,eqInspect,eqVerify,eqCommission,plantNext,plantInUse,plantOn,PLROUTE,REQ,`+`E,ACT,ST,SIM,F,W,CHD,FLD,DV,ISP,EVS,FAULT,LOG,MATS,LOTINFO,CH,MV,INSP,OBS,FTASK,MAN,DVM,ISPQ,advance,sign,stepReady,reqOK,quality,QSPEC,tot,feeds,
+ `;module.exports={eqView,eqCheck,eqSign1,eqInspect,eqVerify,eqCommission,eqImpact,plantNext,plantInUse,plantOn,PLROUTE,REQ,`+`E,ACT,ST,SIM,F,W,CHD,FLD,DV,ISP,EVS,FAULT,LOG,MATS,LOTINFO,CH,MV,INSP,OBS,FTASK,MAN,DVM,ISPQ,advance,sign,stepReady,reqOK,quality,QSPEC,tot,feeds,
   fieldStart,fieldTasks,fieldBlock,fieldDoom,fieldDoomClose,judge,lotPick,weighDone,labelDone,deliver,chargeAt,csClose,mvSet,mvOpen,gndSet,obsSet,lookOf,smpTake,smpLabel,smpDeliver,tagSet,evSetup,ispPlan,ispTick,ispChecks,ispAnswer,dvOpen,dvSubmit,dvFromLog,callFor,fakeTicks,guideState,ppeHas,PPE,takeSample,lineOK,
   setOnLog:f=>{onLog=f}}`;
 const tmp=path.join(require('os').tmpdir(),'pharmasim-field-'+process.pid+'.js');
@@ -35,7 +35,8 @@ function play(S,opt){const {E,ACT,ST,SIM,F,W,CHD,FLD,advance,sign,stepReady,reqO
     S.eqSign1(a,me)}
    else if(n.act==='sign')S.eqSign1(a,me);
    else if(n.act==='verify'){const r=v.record,D=[];for(const k2 of Object.keys(r.values)){const x=S.eqInspect(r.id,k2,me);if(x.ok&&x.observed.some(f=>f[2]))D.push({k:k2,note:'abweichend'})}S.eqVerify(r.id,me,D.length?'rejected':'confirmed',D)}
-   else if(n.act==='commission')S.eqCommission(a,me);return}
+   else if(n.act==='commission')S.eqCommission(a,me);
+   else if(n.act==='impact')S.eqImpact(a,me,0);return}
   if(k==='cal'||k==='saf'||k==='util'){const id=k==='util'?'util':h;return S.judge(id,o.judge?o.judge(id):'ok')}
   if(k==='insp'){const id=a==='S1'?(FLD.judged['sieve:pre']==null?'sieve:pre':(S.tot(E.S1.m)>1?'sieve:post':null)):INS[a];if(id)S.judge(id,o.judge?o.judge(id):'ok');return}
   if(k==='lot')return S.lotPick(a);if(k==='hood')return ACT.hood(true);
