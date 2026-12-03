@@ -174,9 +174,8 @@ function worldSync(dt){
  for(const m of FLD.mess){if(!W3.mess[m.id])buildMess(m);W3.mess[m.id].visible=!m.fixed}
  const P=W3.props;P.bagZ1.visible=!!FLD.flags.bagZ1&&!cartHas('crude')&&!(atSt('CS2','crude')||CHD.crude!=null);P.bagZ1k.visible=F.crudeKg>0;P.mis.visible=FLD.anom.lotMis==='PNP-2312'&&!(FLD.fix.lotMis&&FLD.fix.lotMis.st==='done');
  P.fpOnly.visible=VIEW==='fp';
- // carrello davanti all'operatore
- const heavy=cartHeavy();P.cart.visible=heavy&&VIEW==='fp'&&!PL.sg;if(heavy){const fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry);P.cart.position.set(PL.x+fx*.95,PL.y,PL.z+fz*.95);P.cart.rotation.y=PL.ry;/* maniglione dalla parte di chi spinge */
-  const sig=FLD.cart.map(c=>c.kind+c.k+(c.lab?1:0)).join('|');if(sig!==P.cartSig){P.cartSig=sig;while(P.cartLoad.children.length)P.cartLoad.remove(P.cartLoad.children[0]);FLD.cart.filter(c=>c.kind!=='smp').forEach((c,i)=>{const col=c.kind==='crude'?0xf2f2ee:c.k==='cat'||c.k==='carb'?0x2b2b2b:c.kind==='lot'?0xe8e2cf:0x2d6fb4;const b=c.kind==='pes'?cy(.11,.11,.24,sm(col,{roughness:.5}),-.17+(i%3)*.17,.35,-.25+Math.floor(i/3)*.24,P.cartLoad,14):bx(.42,.16,.3,sm(col,{roughness:.9}),0,.31+i*.17,-.05,P.cartLoad);if(c.kind==='pes'&&c.lab)bx(.1,.08,.005,sm(0xffffff),-.17+(i%3)*.17,.37,-.14+Math.floor(i/3)*.24,P.cartLoad)})}}
+ // carrello: oggetto del mondo (sim/cart.js + sim/interact.js), non più incollato davanti alla telecamera
+ if(typeof cartSync==='function')cartSync(dt);
  // materiali alle stazioni di carico
  if(FLD.on){const vis=(st,k,c)=>{if(st&&st.o[k])st.o[k].visible=c};vis(MFX.ST1,'pNP',!!atSt('CS1','pNP')&&CHD.pNP==null);vis(MFX.ST1,'cat',!!atSt('CS1','cat')&&CHD.cat==null);vis(MFX.ST2,'crude',!!atSt('CS2','crude')&&CHD.crude==null);vis(MFX.ST2,'dit',!!atSt('CS2','dit')&&CHD.dit==null);vis(MFX.ST2,'carb',!!atSt('CS2','carb')&&CHD.carb==null);vis(MFX.ST3,'seed',!!atSt('R3','seed')&&!(CHD.seed>0));
   for(const s of[MFX.ST1,MFX.ST2])if(s)s.g.visible=Object.values(s.o).some(o=>o.visible);if(MFX.ST3)MFX.ST3.g.visible=MFX.ST3.o.seed.visible;
@@ -217,7 +216,7 @@ function plMove(dt){if(PL.lift||PL.sg||PL.lock>0){PL.lock=Math.max(0,PL.lock-dt)
  // (senza comando si prosegue solo per inerzia)
  // ingresso sulle scale
  if(m>=.01)for(const S of STAIRS){if(Math.abs(PL.x-S.sx)>.55)continue;const up=PL.fl===S.f&&(PL.z-S.za)*S.dir>-.75&&(PL.z-S.za)*S.dir<.05&&dz*S.dir>0,dn=PL.fl===S.f+1&&(PL.z-S.zb)*S.dir<.75&&(PL.z-S.zb)*S.dir>-.05&&dz*S.dir<0;
-  if(up||dn){if(cartHeavy()){if(!W3.stw||W3.t-W3.stw>4){W3.stw=W3.t;toast(t('Con il carrello non si usano le scale: prendi il montacarichi'))}break}PL.st=S.f;PL.ss=up?.02:.98;return}}
+  if(up||dn){if(cartHeavy()){if(!W3.stw||W3.t-W3.stw>4){W3.stw=W3.t;toast(typeof cartStairsHint==='function'?cartStairsHint():t('Con il carrello non si usano le scale: prendi il montacarichi'))}break}PL.st=S.f;PL.ss=up?.02:.98;return}}
  const q=collide(PL.x+dx,PL.z+dz,PL.fl);PL.vx=(q[0]-PL.x)/Math.max(dt,1e-4);PL.vz=(q[1]-PL.z)/Math.max(dt,1e-4);PL.x=q[0];PL.z=q[1];PL.y=FLY[PL.fl]}
 function teleport(p,ry){PL.st=null;PL.x=p.x;PL.z=p.z;PL.fl=p.fl;PL.y=FLY[p.fl];if(ry!=null)PL.ry=ry;PL.pt=0;const q=collide(PL.x,PL.z,PL.fl);PL.x=q[0];PL.z=q[1]}
 function liftRide(fl){if(fl===PL.fl||PL.lift)return;PL.lift={y0:PL.y,y1:FLY[fl],fl,k:0};PL.x=-15.4;PL.z=5.3;PL.ry=0;if(typeof sfx==='function')sfx('lift')}
