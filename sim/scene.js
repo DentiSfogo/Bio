@@ -80,7 +80,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
  // scale
  for(let f=0;f<3;f++){const y0=FLY[f],y1=FLY[f+1],dir=f%2?-1:1,za=-3.6*dir,zb=3.0*dir,sx=X0+.9+(f%2?1.25:0);const n=24;
   for(let i=0;i<n;i++){const t=i/n;add(BLD,box(1.0,.04,.26,GRATE),sx,y0+(y1-y0)*t+.02,za+(zb-za)*t)}
-  const ang=Math.atan2(y1-y0,Math.abs(zb-za)),L=Math.hypot(y1-y0,zb-za);for(const dx of[-.52,.52]){const s=add(BLD,box(.03,.22,L,BEAM),sx+dx,(y0+y1)/2,(za+zb)/2);s.rotation.x=dir*ang;const r=add(BLD,cyl(.022,.022,L,YEL,8),sx+dx,(y0+y1)/2+1,(za+zb)/2);r.rotation.x=P/2+dir*ang}}
+  const ang=Math.atan2(y1-y0,Math.abs(zb-za)),L=Math.hypot(y1-y0,zb-za);for(const dx of[-.52,.52]){const s=add(BLD,box(.03,.22,L,BEAM),sx+dx,(y0+y1)/2,(za+zb)/2);s.rotation.x=-dir*ang;const r=add(BLD,cyl(.022,.022,L,YEL,8),sx+dx,(y0+y1)/2+1,(za+zb)/2);r.rotation.x=P/2-dir*ang}}
  // montacarichi
  {const lx=-15.4,lz=5.6;for(const [a,b]of[[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]])add(BLD,box(.1,FLY[3]+3,.1,YEL),lx+a,(FLY[3]+3)/2,lz+b);
   for(let f=0;f<4;f++){const m=add(BLD,box(1.6,1.6,.02,GRATE),lx,FLY[f]+.85,lz+.8);m.castShadow=false}add(BLD,box(1.5,.08,1.5,COL),lx,FLY[1]+.04,lz);plate(BLD,'LASTENAUFZUG',lx,FLY[0]+2.1,lz+.84,0,.9)}

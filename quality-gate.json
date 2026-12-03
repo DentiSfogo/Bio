@@ -65,6 +65,13 @@
       ]
     },
     {
+      "name": "walk",
+      "command": [
+        "node",
+        "sim/test/regression-walk.js"
+      ]
+    },
+    {
       "name": "build",
       "command": [
         "node",

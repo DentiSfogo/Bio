@@ -6,7 +6,7 @@
       Gli annunci sono generici, da reparto chimico qualunque: nessun dato aziendale.
    3. LMRA (Last Minute Risk Analysis): pratica diffusa nell'industria chimica, quattro controlli prima di entrare.
    4. Feedback di fine turno: frasi costruite sui punteggi veri del rapporto, non testo fisso. */
-const CP={k:'pharma-audio-v1',unl:false,sil:null,vox:true,paNext:0,paLast:-1,paH:0,first:false,h2:false,lmra:true,
+const CP={lmraPend:false,lmraAt:0,lmraWait:15000,lmraBack:0,lmraLost:null,k:'pharma-audio-v1',unl:false,sil:null,vox:true,paNext:0,paLast:-1,paH:0,first:false,h2:false,lmra:true,
  ios:/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)};
 {let s={};try{s=JSON.parse(localStorage.getItem(CP.k)||'{}')||{}}catch(e){}CP.coarse=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);SFX.volume=typeof s.v==='number'?Math.max(0,Math.min(1.5,s.v)):CP.coarse?1.1:.7;CP.compat=s.compat===true;if(s.on===false)SFX.on=false;if(s.vox===false)CP.vox=false}
 function cpSave(){try{localStorage.setItem(CP.k,JSON.stringify({v:SFX.volume,on:SFX.on,vox:CP.vox,compat:!!CP.compat}))}catch(e){}}
@@ -66,19 +66,24 @@ function cpReward(n,why){try{const st=gtaStore();st.cash=(st.cash||0)+n;gtaSave(
 
 /* ---- LMRA: quattro controlli prima di entrare in reparto ---- */
 const LM_ICO={task:'<path d="M9 4h6v3H9zM7 6H5v14h14V6h-2M9 12l2 2 4-4"/>',ppe:'<path d="M4 15a8 8 0 0 1 16 0M2 15h20v3H2zM12 7v4"/>',exit:'<path d="M14 4h6v16h-6M4 12h10M10 8l4 4-4 4"/>',chg:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'};
-function cpLmra(){CP.lmra=true;sfx('take5');const miss=typeof ppeMiss==='function'?ppeMiss('base'):[];
+function cpLmra(){CP.lmra=true;CP.lmraPend=true;CP.lmraAt=performance.now();sfx('take5');const miss=typeof ppeMiss==='function'?ppeMiss('base'):[];
  const Q=[['task',acL('So cosa devo fare','Ich kenne meinen Auftrag')],['ppe',acL('Ho i DPI giusti','Richtige PSA an')],['exit',acL('Vie di fuga e doccia: viste','Fluchtweg und Notdusche gesehen')],['chg',acL('Niente di strano intorno','Nichts Ungewöhnliches')]];
  card({title:'LMRA',sub:acL('Ultimo controllo dei rischi · 10 secondi','Last Minute Risk Analysis · 10 Sekunden'),
   body:`<div class="lm">${Q.map(q=>`<button class="lmq" data-lm="${q[0]}"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${LM_ICO[q[0]]}</svg><span>${esc(q[1])}</span></button>`).join('')}</div><p class="lmn" id="lmn"></p>`,
-  btns:[{l:acL('Via libera','Freie Bahn'),c:'big',fn:()=>{if($$('#card .lmq.on').length<4)return acL('Tocca tutti e quattro i controlli','Alle vier Punkte antippen');cpReward(10,acL('LMRA fatta','LMRA gemacht'))}},
-   {l:acL('Fermo e chiedo','Stopp, ich frage'),fn:()=>{sfx('radio');const w=typeof gmWayText==='function'?gmWayText():'';toast(acL('Capoturno: «Giusto fermarsi. ','Schichtführung: «Richtig, dass du stoppst. ')+(w?acL('Adesso: ','Jetzt: ')+w:acL('Guarda il tablet.','Schau aufs Tablet.'))+'»')}}],
+  btns:[{l:acL('Via libera','Freie Bahn'),c:'big',fn:()=>{if($$('#card .lmq.on').length<4)return acL('Tocca tutti e quattro i controlli','Alle vier Punkte antippen');CP.lmraPend=false;cpReward(10,acL('LMRA fatta','LMRA gemacht'))}},
+   {l:acL('Fermo e chiedo','Stopp, ich frage'),fn:()=>{CP.lmraPend=false;sfx('radio');const w=typeof gmWayText==='function'?gmWayText():'';toast(acL('Capoturno: «Giusto fermarsi. ','Schichtführung: «Richtig, dass du stoppst. ')+(w?acL('Adesso: ','Jetzt: ')+w:acL('Guarda il tablet.','Schau aufs Tablet.'))+'»')}}],
   after:()=>{$$('#card .lmq').forEach(b=>b.onclick=()=>{if(b.dataset.lm==='ppe'&&miss.length&&!b.classList.contains('on')){b.classList.add('ko');$('#lmn').textContent=acL('Ti manca: ','Es fehlt: ')+miss.join(', ');sfx('deny');return}b.classList.toggle('on')})}})}
 
+/* chi chiude o copre la scheda LMRA senza rispondere lascia una traccia (per capire da dove arriva) */
+{const c0=closeCard;closeCard=function(){try{if(CP.lmraPend&&document.querySelector('#card .lm'))CP.lmraLost={t:Math.round(performance.now()),why:(new Error().stack||'').split('\n').slice(2,4).join('|').replace(/\s+/g,' ')}}catch(e){}return c0.apply(this,arguments)}}
+
 /* ---- ritmo degli annunci e momento della LMRA ---- */
-function cpArm(){const now=performance.now()/1000;CP.first=true;CP.h2=false;CP.paNext=now+9;CP.lmra=typeof MODE!=='undefined'&&MODE==='exam'}
+function cpArm(){const now=performance.now()/1000;CP.lmraPend=false;CP.first=true;CP.h2=false;CP.paNext=now+9;CP.lmra=typeof MODE!=='undefined'&&MODE==='exam'}
 {const a0=gmStart;gmStart=function(){const r=a0.apply(this,arguments);try{cpArm()}catch(e){}return r};const b0=gmResume;gmResume=function(){const r=b0.apply(this,arguments);try{cpArm();CP.first=false;CP.paNext+=60}catch(e){}return r}}
 function cpTick(){if(!GM.started||GM.over||gmBlocked())return;const now=performance.now()/1000;
  if(!CP.lmra&&FLD.loc==='prod'&&VIEW==='fp'&&!PL.sg&&!PL.lift){cpLmra();return}
+ /* una scheda di sicurezza senza risposta non si perde: se è sparita (chiusa con ×/Esc o coperta da un'altra scheda) torna, dopo una pausa */
+ if(CP.lmraPend&&FLD.loc==='prod'&&VIEW==='fp'&&!PL.sg&&!PL.lift&&performance.now()-CP.lmraAt>CP.lmraWait){CP.lmraBack=(CP.lmraBack||0)+1;cpLmra();return}
  if(E.HY1&&E.HY1.h2On&&!CP.h2){CP.h2=true;CP.paNext=now+150+Math.random()*90;cpPA('Idrogenazione in corso in HY1. Vietati fiamme libere e lavori a caldo in tutta l’area.','Hydrierung in HY1 läuft. Offenes Feuer und Heissarbeiten im ganzen Bereich verboten.');return}
  if(now<CP.paNext)return;CP.paNext=now+170+Math.random()*120;
  if(CP.first){CP.first=false;cpPA('Buon turno a tutti. Prima di entrare in reparto: DPI completi e controllo dei rischi.','Gute Schicht allerseits. Vor dem Betreten des Betriebs: vollständige PSA und Risikocheck.');return}
@@ -126,4 +131,4 @@ function cpAudio(){const C=window.AudioContext||window.webkitAudioContext,st=()=
    $('#au-on').onclick=e=>{sfxToggle();e.currentTarget.classList.toggle('on',SFX.on);cpSave();if(SFX.on)cpUnlock();up()};$('#au-cp').onclick=e=>{cpUnlock();cpRoute(!CP.compat);e.currentTarget.classList.toggle('on',CP.compat);cpSave();setTimeout(()=>{SFX.last.gong=0;sfx('gong')},250);up()};$('#au-vx').onclick=e=>{CP.vox=!CP.vox;e.currentTarget.classList.toggle('on',CP.vox);cpSave();if(!CP.vox)try{speechSynthesis.cancel()}catch(x){}};
    $$('#card [data-au]').forEach(b=>b.onclick=()=>{const k=b.dataset.au;if(k==='pa')cpPA('Prova dell’altoparlante: questo è un annuncio di prova.','Lautsprechertest: dies ist eine Testdurchsage.',6000);else if(k==='vox'){if(!cpSpeak(acL('Prova voce. Uno, due, tre.','Stimmtest. Eins, zwei, drei.')))toast(acL('Voce non disponibile o spenta','Stimme nicht verfügbar oder aus'))}else{SFX.last[k]=0;sfx(k)}})}})}
 {const m0=gmMenuBtn;gmMenuBtn=function(){m0();const b=$('#m5');if(b)b.onclick=()=>{closeCard();cpAudio()}}}
-window.CORPDBG={cpRoute,cpTech,cpTitleAudio,CP,cpPA,cpLmra,cpAudio,cpUnlock,cpSpeak,CPS,PA_POOL};
+window.CORPDBG={cpTick,cpRoute,cpTech,cpTitleAudio,CP,cpPA,cpLmra,cpAudio,cpUnlock,cpSpeak,CPS,PA_POOL};

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="a26294d 2026-12-03 15:42 UTC">
+<meta name="bio-build" content="c20ffcc 2026-12-03 15:44 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Pharma Simulator</title>
@@ -8769,7 +8769,15 @@ function guideOf(s){let L=(GD[s.id]||[]).slice();
    Le voci senza condizione (solo informazione) restano fatte. */
 function guideState(s){const L=guideOf(s);s.gdn=s.gdn||[];let cur=-1;L.forEach((q,i)=>{if(q.ok){if(!s.gdn[i]&&q.ok())s.gdn[i]=true}else s.gdn[i]=true});
  if(!s.done&&!s.op1)L.forEach((q,i)=>{if(q.ok&&s.gdn[i]&&!q.ok())s.gdn[i]=false});
- cur=L.findIndex((q,i)=>!s.gdn[i]);return {L,cur}}
+ cur=L.findIndex((q,i)=>!s.gdn[i]);return {L,cur:guideFloorPick(s,L,cur)}}
+/* Percorso senza scale inutili: tra i controlli sul posto consecutivi e indipendenti di una riga (voci «fld», non quelle
+   reversibili di sicurezza e non le azioni di processo, il cui ordine è quello della procedura) si propone prima quello
+   sul piano più vicino a dove stai. Le altre voci, e tutto ciò che segue un’azione di processo, restano nell’ordine della SOP. */
+function guideFloorPick(s,L,cur){if(cur<0||typeof PL==='undefined'||typeof HSI==='undefined')return cur;
+ const free=q=>q&&q.fld&&!q.live,flOf=q=>{const a=q.a||'';if(!a.startsWith('hs:')||a.startsWith('hs:tab:'))return PL.fl;const h=HSI[a.slice(3)];return h?h.fl:PL.fl};
+ if(!free(L[cur]))return cur;let best=cur,bd=Math.abs(flOf(L[cur])-PL.fl);
+ for(let i=cur+1;i<L.length&&free(L[i]);i++){if(s.gdn[i])continue;const d=Math.abs(flOf(L[i])-PL.fl);if(d<bd){bd=d;best=i}}
+ return best}
 /* concetti chiave: spiegati la prima volta che servono */
 const CONC={
  quar:['Quarantena, rilasciato, respinto','Ogni lotto che arriva in magazzino riceve l’etichetta gialla QUARANTENA. QA lo campiona, il laboratorio lo analizza secondo la specifica e controlla il certificato del fornitore. Solo quando tutto è conforme QA mette lo stato RILASCIATO (etichetta verde) nel sistema. Finché il periodo di quarantena non è chiuso il materiale non si può pesare né usare, anche se sembra identico. RESPINTO (rosso) = non conforme, va reso o distrutto. Dopo la data di ritest il lotto è bloccato finché non viene rianalizzato. Nel simulatore il sistema blocca i lotti non rilasciati: in 3D li vedi nella gabbia gialla del magazzino.',
@@ -9041,6 +9049,22 @@ function fieldTick(dt,rdt){if(!FLD.on)return;smpTick(dt);fixTick(dt);op2Tick(rdt
  if(E.D1.dosing&&!mvOpen('V-1501')){E.D1.dosing=false;log('warn',t(_('D1: portata di dosaggio a zero, la valvola manuale V-1501 è chiusa')))}
  // campioni dimenticati
  for(const x of FLD.smp){if(x.st==='cart'&&SIM.t-x.t>45&&!x.late){x.late=true;log('warn',tf(_('{0}: il campione è ancora con te da 45 min: portalo al laboratorio'),x.step))}}}
+
+/* ---------- prodotto perso: righe che non si possono più completare ---------- */
+/* Le tre righe che chiedono una massa minima (H3 solidi > 10 kg, J1 massa nel setaccio > 10 kg, IDR12 pAP in R1 >= 45 kg)
+   diventano impossibili se il prodotto è finito nello scarico: nessuna azione del giocatore può riportarlo.
+   Si dichiara solo quando in tutto l’impianto non ne resta abbastanza e nessun travaso è in corso. */
+function fieldDoom(s){if(!FLD.on||!s||s.done||SIM.ended||feeds.length)return null;
+ const m=id=>E[id]&&E[id].m?E[id].m:{},sol=id=>E[id]?sumO(solidsOf(m(id),E[id].T)):0;
+ if(s.id==='H3'){const have=sol('N1')+sol('R3');if(have<=10)return {need:10,have,u:'kg',what:xL('di solidi in N1','Feststoff in N1')}}
+ if(s.id==='J1'){const have=tot(m('T1'))+tot(m('S1'));if(have<=10)return {need:10,have,u:'kg',what:xL('di prodotto tra T1 e S1','Produkt in T1 und S1')}}
+ if(s.id==='IDR12'){const have=(m('HY1').pAP||0)+(m('F0').pAP||0)+(m('R1').pAP||0);if(have<45)return {need:45,have,u:'kg',what:xL('di p-Amminofenolo','p-Aminophenol')}}
+ return null}
+/* registra la deviazione e chiude il lotto nel rapporto normale (le righe rimaste restano non completate) */
+function fieldDoomClose(s,d){if(!d||SIM.ended)return false;FLD.flags.doomed=s.id;
+ const dev=dvOpen('drain',xL('Prodotto perso: la riga '+s.id+' non è più completabile ('+d.have.toFixed(1)+' kg '+d.what+', servono '+d.need+')','Produkt verloren: Zeile '+s.id+' ist nicht mehr abschliessbar ('+d.have.toFixed(1)+' kg '+d.what+', nötig '+d.need+')'),'lotto');
+ if(typeof audit==='function')audit(F.sig.op,xL('Lotto chiuso per perdita di prodotto','Charge wegen Produktverlust geschlossen'),s.id,d.have.toFixed(1)+'/'+d.need+' kg');
+ log('warn',xL(`Lotto chiuso: prodotto perso, riga ${s.id} non completabile`,`Charge geschlossen: Produkt verloren, Zeile ${s.id} nicht abschliessbar`));SIM.ended=true;SIM.ffw=false;return true}
 
 /* ---------- compiti sul campo per ogni riga del batch record ---------- */
 const FT=(it,ok,hs,chk)=>({it,ok,hs,chk,fld:1});
@@ -9490,6 +9514,10 @@ document.addEventListener('click',e=>{const s=e.target.closest('[data-sel]');if(
  renderHMI();saveSoon()});
 
 /* ---- batch record ---- */
+/* spunta messa da sola perché il controllo è stato fatto sul posto: lo si vede, non solo nei dati */
+function brCkTag(s,i){return s.ck[i]===true&&s.auto&&s.auto[i]?` <small class="vp" data-vp="${i}" style="color:var(--ok,#2e7d32);font-size:11px;margin-left:6px;white-space:nowrap">${esc(acL('verificato sul posto','vor Ort geprüft'))}</small>`:''}
+function brSyncChecks(s){if(!s||!s.chk)return;s.chk.forEach((c,i)=>{const cb=document.getElementById('ck'+i);if(!cb||s.ck[i]==='NA'||cb.disabled)return;const on=s.ck[i]===true;if(cb.checked!==on)cb.checked=on;
+  const lb=cb.nextElementSibling,tag=lb&&lb.querySelector('.vp');if(on&&s.auto&&s.auto[i]){if(lb&&!tag)lb.insertAdjacentHTML('beforeend',brCkTag(s,i))}else if(tag)tag.remove()})}
 function renderBR(){const s=ST[SIM.stepI];const ph=s?PH.find(p=>p.id===s.ph):null;
  $('#phases').innerHTML=PH.map(p=>{const st=ST.filter(x=>x.ph===p.id),d=st.every(x=>x.done),c=s&&p.id===s.ph;return `<li class="${d?'done':c?'cur':''}"><i></i><span>${p.id} · ${esc(t(p.n))}</span><em>${st.filter(x=>x.done).length}/${st.length}</em></li>`}).join('');
  if(!s){$('#step').innerHTML=`<h2>${t('Lotto completato')}</h2><p>${t('Il batch record è chiuso e consegnato a QA.')}</p><button class="b big" id="showRep">${t('Apri il report del lotto')}</button>`;$('#showRep').onclick=report;$('#next').innerHTML='';return}
@@ -9497,7 +9525,7 @@ function renderBR(){const s=ST[SIM.stepI];const ph=s?PH.find(p=>p.id===s.ph):nul
  if(MODE!=='exam'&&CMAP[s.id])h+=CMAP[s.id].map(k=>{const c=CONC[k];return `<details class="conc" ${MODE==='guided'&&!FLD.on?'open':''}><summary>${t('Da sapere')}: ${esc(L2(c[0],c[2]))}</summary><p>${esc(L2(c[1],c[3]))}</p></details>`}).join('');
  if(MODE==='guided'||HINT[s.id]){const w=WHY[s.id];h+=`<div class="guide"><b>${t('Cosa fare, passo per passo')}</b><ol id="gdl"></ol>${w?`<div class="why"><b>${t('Perché')}</b> ${esc(L2(w[0],w[1]))}</div>`:''}</div>`}else if(MODE==='auto')h+=`<button class="b" id="showHint">${t('Mostra i passaggi')}</button>`;
  if(s.req)h+='<ul class="req">'+s.req.map((r,i)=>`<li data-r="${i}"><i></i>${esc(t(r[0]))}</li>`).join('')+'</ul>';
- if(s.chk)h+='<ul class="chk">'+s.chk.map((c,i)=>s.ck[i]==='NA'?`<li class="nai"><input type="checkbox" id="ck${i}" checked disabled><label for="ck${i}"><s>${esc(t(c))}</s> <b>N/A</b> · ${esc(s.na[i].txt)}</label><button class="na" data-na="${i}">${t('Annulla N/A')}</button></li>`:`<li><input type="checkbox" id="ck${i}" ${s.ck[i]?'checked':''}><label for="ck${i}">${esc(t(c))}</label><button class="na" data-na="${i}" title="${t('Non applicabile, con giustificazione')}">N/A</button></li>`).join('')+'</ul>';
+ if(s.chk)h+='<ul class="chk">'+s.chk.map((c,i)=>s.ck[i]==='NA'?`<li class="nai"><input type="checkbox" id="ck${i}" checked disabled><label for="ck${i}"><s>${esc(t(c))}</s> <b>N/A</b> · ${esc(s.na[i].txt)}</label><button class="na" data-na="${i}">${t('Annulla N/A')}</button></li>`:`<li><input type="checkbox" id="ck${i}" ${s.ck[i]?'checked':''}><label for="ck${i}">${esc(t(c))}${brCkTag(s,i)}</label><button class="na" data-na="${i}" title="${t('Non applicabile, con giustificazione')}">N/A</button></li>`).join('')+'</ul>';
  if(s.ent)h+=`<div class="ent"><label for="entv">${esc(t(s.ent[0]))}</label><div><input id="entv" inputmode="decimal" value="${s.entV!=null?fx(s.entV,1):''}" style="width:90px"> <span>${s.ent[1]}</span> <button class="b" id="entb">${t('Registra')}</button>${s.entV!=null?` <small class="okt">${t('registrato')} ${fx(s.entV,1)} ${s.ent[1]} · ${esc(s.entBy||'')}</small>`:''}</div></div>`;
  if(s.hold)h+=`<div class="hold"><div><span>${esc(t(s.hold.lbl))}</span><b id="holdT"></b></div><div class="bar"><i id="holdB"></i></div></div>`;
  if(s.ipc)h+=`<div class="ipc"><button class="b" id="smp">${t('Preleva campione')} · ${esc(t(s.ipc.n))}</button><span id="ipcS"></span></div>`;
@@ -9554,6 +9582,7 @@ let slow=0;
 function updateUI(force,fromHMI){
  if(SIM.stepI!==lastStep){lastStep=SIM.stepI;renderBR();const s=ST[SIM.stepI];if(s&&follow){selEq=s.eq;focusEq&&focusEq(s.eq)}if(!fromHMI){renderHMI();return}}
  const s=ST[SIM.stepI];
+  if(s)brSyncChecks(s);
  if(s){(s.req||[]).forEach((r,i)=>{const li=document.querySelector(`.req li[data-r="${i}"]`);if(li)li.classList.toggle('ok',!!r[1]())});
   if(s.hold&&$('#holdT')){$('#holdT').textContent=`${Math.floor(s.ht)} / ${s.hold.min} min`;$('#holdB').style.width=(s.ht/s.hold.min*100)+'%'}
   if(s.ipc&&$('#ipcS')){const st=s.ipcS;$('#ipcS').innerHTML=!st?'':!st.res?`${t('in laboratorio')} · ${Math.ceil(st.left)} min`:`<b class="${st.res.ok?'okt':'kot'}">${esc(trMsg(st.res.txt))} · ${st.res.ok?t('conforme'):t('non conforme')}</b>`}
@@ -9810,7 +9839,10 @@ function gmTodoHS(){const o={};if(MODE==='exam'||!FLD.on)return o;const s=ST[SIM
 let gmCurQ=null,gmWayPpe=null,gmWaySet=null;function gmGuideWay(){if(!FLD.on||!guided()){return}const s=ST[SIM.stepI];if(!s)return;const g=guideState(s),q=g.cur>=0?g.L[g.cur]:null;
  if(gmWayPpe){if(W3.way==='ppe'&&gmWayPpe.some(st=>!ppeHas(st)))return;gmWayPpe=null;gmCurQ=undefined}
  if(q===gmCurQ&&(W3.way||null)===gmWaySet)return;gmCurQ=q;const a=q&&q.a?q.a:'';
- if(a.startsWith('hs:')&&!a.startsWith('hs:tab:'))wayTo(a.slice(3));else if(q&&q.eq&&!canOperate(q.eq))wayTo('pan:'+(PANELS.includes(q.eq)?q.eq:q.eq==='D1'?'R1':'dcs'));else if(q&&q.a&&!/^(sg[OV]|ent|smp)$/.test(a)&&q.eq&&!$('#app').classList.contains('dcs-on'))wayTo(PANELS.includes(q.eq)?'pan:'+q.eq:'dcs');else wayTo(null);gmWaySet=W3.way||null}
+ if(a.startsWith('hs:')&&!a.startsWith('hs:tab:'))wayTo(a.slice(3));else if(q&&q.eq&&!canOperate(q.eq))wayTo(gmHmiWay(q.eq));else if(q&&q.a&&!/^(sg[OV]|ent|smp)$/.test(a)&&q.eq&&!$('#app').classList.contains('dcs-on'))wayTo(gmHmiWay(q.eq));else wayTo(null);gmWaySet=W3.way||null}
+/* HMI di un apparecchio: pannello locale accanto ad esso oppure stazione DCS in sala controllo. Si indica quello sul piano
+   più vicino a dove sei (a parità, il pannello locale), così non si sale o si scende solo per aprire una schermata. */
+function gmHmiWay(eq){const pn=PANELS.includes(eq)?'pan:'+eq:eq==='D1'?'pan:R1':null,c=[pn,'dcs'].filter(id=>id&&HSI[id]);if(!c.length)return null;return c.reduce((b,id)=>Math.abs(HSI[id].fl-PL.fl)<Math.abs(HSI[b].fl-PL.fl)?id:b,c[0])}
 function gmWayText(){const q=gmCurQ;return q?L2(q.it,q.de).split(/[:.]/)[0]:''}
 function gmGoWay(){const h=W3.way?HSI[W3.way]:null;if(!h)return;if(MODE==='exam'){toast(t('In esame ci vai a piedi'));return}const q=hsPos(h);$('#fade').classList.add('on');setTimeout(()=>{const sp=hsSpot(h);teleport({x:sp.x,z:sp.z,fl:sp.fl},sp.ry);PL.pt=sp.pt;advance(1);$('#fade').classList.remove('on')},280)}
 function gmVerb(id){const k=id.split(':')[0],a=id.slice(k.length+1);return t(k==='mv'?(mvOpen(a)?'Chiudi la valvola':'Apri la valvola'):k==='gnd'?(FLD.gnd[a]?'Scollega la pinza di terra':'Collega la pinza di terra'):k==='tag'?'Leggi il cartellino':k==='pan'?'Apri il pannello locale':k==='dcs'?'Siediti alla stazione DCS':k==='sg'?'Guarda dal vetro spia':k==='smp'?'Preleva il campione':k==='lot'?'Leggi l’etichetta':k==='lift'?'Chiama il montacarichi':k==='mess'?MESS[FLD.mess.find(m=>m.id==+a).type].fix:k==='npc'?'Parla':k==='ppe'?'Apri l’armadietto':k==='bal'?'Usa la bilancia':k==='hood'?(E.WB1.hood?'Spegni l’aspirazione':'Accendi l’aspirazione'):k==='lab'?'Consegna i campioni':k==='cs'?'Usa la stazione di carico':'Usa')}
@@ -9988,6 +10020,15 @@ function gmMenu(saved){trMenu(saved)}
 /* ---------- salvataggio ---------- */
 function gmSave(){if(!GM.started)return;try{localStorage.setItem(SK3,JSON.stringify({s:snap(),FLD,DV,ISP:Object.assign({},ISP,{moving:false}),SHIFT,EVS,PL:{x:PL.x,z:PL.z,fl:PL.fl,ry:PL.ry},GM:{mis:GM.mis.id,lvl:GM.lvl,end:GM.end,name:GM.name,t0:GM.t0,training:!!GM.training,trainingVersion:GM.trainingVersion,trainingRecorded:GM.trainingRecorded,trainingPass:GM.trainingPass,trainingSaved:GM.trainingSaved,over:GM.over},messN}))}catch(e){}}
 function gmResume(){try{const d=JSON.parse(localStorage.getItem(SK3));restore(d.s);for(const k in FLD)delete FLD[k];Object.assign(FLD,d.FLD);DV.length=0;DV.push(...d.DV);Object.assign(ISP,d.ISP);SHIFT=d.SHIFT?.version===1?d.SHIFT:shiftFresh();if(ISP.visits.some(v=>typeof v==='number'))ISP.visits=ISP.visits.map(v=>({at:Math.floor(v*ST.length),kind:'ch',wait:0}));if(!ISP.kind)ISP.kind='ch';if(ISP.st==='ask'&&!ISP.q)ISP.st='go';if(ISP.st==='look'||ISP.st==='sneak')ISP.st='go';if(ISP.st!=='off'&&NPC.isp)NPC.isp.vis=true;Object.assign(EVS,d.EVS);messN=d.messN||0;GM.mis=MIS.find(m=>m.id===d.GM.mis);Object.assign(GM,{lvl:d.GM.lvl,end:d.GM.end,name:d.GM.name,t0:d.GM.t0,training:!!d.GM.training,trainingVersion:d.GM.trainingVersion,trainingRecorded:!!d.GM.trainingRecorded,trainingPass:d.GM.trainingPass,trainingSaved:d.GM.trainingSaved,started:true,over:!!d.GM.over});teleport(d.PL,d.PL.ry);MODE=['guided','auto','exam'][GM.lvl];$('#mode').value=MODE;if(NPC.trainer)NPC.trainer.vis=GM.lvl<2;if(FLD.op2.st!=='idle')FLD.op2={st:'idle'};$('#modal').hidden=true;setSpeed(.1667);updateUI(true);renderChem();if(GM.over)gmReport();else if(ISP.st==='ask'&&ISP.q)cardIspQ();if(typeof sfxInit==='function')sfxInit()}catch(e){toast(t('Salvataggio non leggibile'))}}
+/* ---------- prodotto perso: la riga non è più completabile, una scheda spiega e chiude il lotto ---------- */
+let doomT=0,doomSnooze=0;
+function gmDoomTick(dt){if(!GM.started||GM.over)return;const s=ST[SIM.stepI];if(!s||FLD.flags.doomed||SIM.ended)return;if(doomSnooze>0)doomSnooze-=dt;
+ const d=fieldDoom(s);if(!d){doomT=0;return}doomT+=dt;if(doomT<1.5||doomSnooze>0||gmBlocked())return;
+ sfx&&sfx('deny');
+ card({title:acL('Prodotto perso','Produkt verloren'),sub:s.id+' · '+t(s.op),wide:true,
+  body:`<div class="note k">${esc(acL('In tutto l’impianto restano '+d.have.toFixed(1)+' kg '+d.what+'; la riga ne chiede almeno '+d.need+'. Il resto è finito nello scarico: nessuna azione può più riportarlo indietro.','In der ganzen Anlage sind nur noch '+d.have.toFixed(1)+' kg '+d.what+' übrig; die Zeile verlangt mindestens '+d.need+'. Der Rest ist im Ablauf gelandet: keine Handlung bringt es zurück.'))}</div>
+  <p class="qs">${esc(acL('La cosa corretta è registrare una deviazione e chiudere il lotto come perso. Il rapporto mostra come sei arrivato fin qui.','Richtig ist, eine Abweichung zu erfassen und die Charge als verloren zu schliessen. Der Bericht zeigt, wie es dazu kam.'))}</p>`,
+  btns:[{l:acL('Ancora un controllo','Noch einmal prüfen'),fn:()=>{doomSnooze=90}},{l:acL('Registra la deviazione e chiudi il lotto','Abweichung erfassen und Charge schliessen'),c:'big',fn:()=>{if(fieldDoomClose(s,d)){gmSave();toast(acL('Deviazione registrata: il lotto è chiuso','Abweichung erfasst: Charge geschlossen'))}}}]})}
 saveNow=gmSave;
 
 /* ---------- avvio e ciclo ---------- */
@@ -10008,7 +10049,7 @@ function gmBoot(){$('#shift-radio').onclick=()=>{if(!gmBlocked())shiftInbox()};$
  let last=performance.now(),acc=0,sacc=0;function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const run=GM.started&&!GM.over&&$('#modal').hidden;
   if(run&&!SIM.paused&&!SIM.ended){advance(dt*SIM.speed);const s=ST[SIM.stepI];if(s)F.stats.real[s.ph]=(F.stats.real[s.ph]||0)+dt;
    if(SIM.ffw&&s){ffwRun(s,60);if(ISP.st!=='off')SIM.ffw=false}}
-  if(run){fieldTick(0,dt);ispTick(dt);if(ISP.st==='ask'&&ISP.q&&!gmBlocked())cardIspQ();if((SIM.stepI>=GM.end||SIM.ended)&&ISP.st==='off'){gmReport()}}
+  if(run){fieldTick(0,dt);try{gmDoomTick(dt)}catch(e){console.error('doom',e)}ispTick(dt);if(ISP.st==='ask'&&ISP.q&&!gmBlocked())cardIspQ();if((SIM.stepI>=GM.end||SIM.ended)&&ISP.st==='off'){gmReport()}}
   if(W3.spin&&!GM.started&&cam){const a=now/14000;cam.position.set(Math.sin(a)*30+2,15,Math.cos(a)*18+30);ctl.target.set(-.5,6.5,0)}else if(W3.spin&&GM.started){W3.spin=false;setView('fp')}
   recTrend();if(ok3d)render3D(dt);sfxSync();acc+=dt;sacc+=dt;if(acc>.25){acc=0;if(GM.started){updateUI();hudTick();shiftHud();gmGuideWay();if(!$('#brdoc').hidden&&SIM.stepI!==window._bri){window._bri=SIM.stepI;renderDoc()}if(tab==='chem'&&$('#app').classList.contains('dcs-on'))renderChem()}}
   if(sacc>8){sacc=0;gmSave()}requestAnimationFrame(frame)}requestAnimationFrame(frame)}
@@ -10096,7 +10137,7 @@ const SS=std(0xd6dbe0,{metalness:1,roughness:.28,roughnessMap:BRT,bumpMap:BRT,bu
  // scale
  for(let f=0;f<3;f++){const y0=FLY[f],y1=FLY[f+1],dir=f%2?-1:1,za=-3.6*dir,zb=3.0*dir,sx=X0+.9+(f%2?1.25:0);const n=24;
   for(let i=0;i<n;i++){const t=i/n;add(BLD,box(1.0,.04,.26,GRATE),sx,y0+(y1-y0)*t+.02,za+(zb-za)*t)}
-  const ang=Math.atan2(y1-y0,Math.abs(zb-za)),L=Math.hypot(y1-y0,zb-za);for(const dx of[-.52,.52]){const s=add(BLD,box(.03,.22,L,BEAM),sx+dx,(y0+y1)/2,(za+zb)/2);s.rotation.x=dir*ang;const r=add(BLD,cyl(.022,.022,L,YEL,8),sx+dx,(y0+y1)/2+1,(za+zb)/2);r.rotation.x=P/2+dir*ang}}
+  const ang=Math.atan2(y1-y0,Math.abs(zb-za)),L=Math.hypot(y1-y0,zb-za);for(const dx of[-.52,.52]){const s=add(BLD,box(.03,.22,L,BEAM),sx+dx,(y0+y1)/2,(za+zb)/2);s.rotation.x=-dir*ang;const r=add(BLD,cyl(.022,.022,L,YEL,8),sx+dx,(y0+y1)/2+1,(za+zb)/2);r.rotation.x=P/2-dir*ang}}
  // montacarichi
  {const lx=-15.4,lz=5.6;for(const [a,b]of[[-.8,-.8],[.8,-.8],[-.8,.8],[.8,.8]])add(BLD,box(.1,FLY[3]+3,.1,YEL),lx+a,(FLY[3]+3)/2,lz+b);
   for(let f=0;f<4;f++){const m=add(BLD,box(1.6,1.6,.02,GRATE),lx,FLY[f]+.85,lz+.8);m.castShadow=false}add(BLD,box(1.5,.08,1.5,COL),lx,FLY[1]+.04,lz);plate(BLD,'LASTENAUFZUG',lx,FLY[0]+2.1,lz+.84,0,.9)}
@@ -10729,15 +10770,19 @@ function worldInput(){const cv=$('#c');let drag=null;
 function plMove(dt){if(PL.lift||PL.sg||PL.lock>0){PL.lock=Math.max(0,PL.lock-dt);PL.mv=0;return}
  let f=0,s=0;if(KEYS.KeyW||KEYS.ArrowUp)f+=1;if(KEYS.KeyS||KEYS.ArrowDown)f-=1;if(KEYS.KeyD)s+=1;if(KEYS.KeyA)s-=1;f-=W3.joy.y;s+=W3.joy.x;
  if(KEYS.ArrowLeft)PL.ry+=2.0*dt;if(KEYS.ArrowRight)PL.ry-=2.0*dt;
- const run=KEYS.ShiftLeft||KEYS.ShiftRight,v=(run&&FLD.loc!=='prod'?2.3:1.65)*(cartHeavy()?.8:1),m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
- const fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry),rx=Math.cos(PL.ry),rz=-Math.sin(PL.ry);let dx=(fx*f+rx*s)*v*dt,dz=(fz*f+rz*s)*v*dt;PL.mv=Math.hypot(dx,dz)/Math.max(dt,1e-4);
+ /* passo 3,0 m/s, corsa 4,7 m/s (in reparto un tetto gentile di 3,8, mai un blocco), carrello pesante -20 %; la velocità
+    sale e scende in circa 0,15 s e lungo i muri si scivola (la parte della velocità contro il muro si annulla) */
+ const run=KEYS.ShiftLeft||KEYS.ShiftRight,v=(run?(FLD.loc==='prod'?3.8:4.7):3.0)*(cartHeavy()?.8:1),m=Math.hypot(f,s);if(m>1){f/=m;s/=m}
+ const fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry),rx=Math.cos(PL.ry),rz=-Math.sin(PL.ry),tx=(fx*f+rx*s)*v,tz=(fz*f+rz*s)*v,k=1-Math.exp(-dt/(m>.01?.055:.04));
+ PL.vx=(PL.vx||0)+(tx-(PL.vx||0))*k;PL.vz=(PL.vz||0)+(tz-(PL.vz||0))*k;if(m<.01&&Math.hypot(PL.vx,PL.vz)<.05){PL.vx=PL.vz=0;PL.mv=0;if(PL.st==null)return}
+ let dx=PL.vx*dt,dz=PL.vz*dt;PL.mv=Math.hypot(PL.vx,PL.vz);
  if(PL.st!=null){const S=STAIRS[PL.st];PL.ss+=dz*S.dir/6.6;PL.x+=(S.sx-PL.x)*Math.min(1,dt*6);PL.z=S.za+(S.zb-S.za)*clamp(PL.ss,0,1);PL.y=FLY[S.f]+4.5*clamp(PL.ss,0,1);
   if(PL.ss<0){PL.st=null;PL.fl=S.f;PL.y=FLY[S.f];PL.z=S.za-S.dir*.36}else if(PL.ss>1){PL.st=null;PL.fl=S.f+1;PL.y=FLY[S.f+1];PL.z=S.zb+S.dir*.36}return}
- if(m<.01)return;
+ // (senza comando si prosegue solo per inerzia)
  // ingresso sulle scale
- for(const S of STAIRS){if(Math.abs(PL.x-S.sx)>.55)continue;const up=PL.fl===S.f&&(PL.z-S.za)*S.dir>-.75&&(PL.z-S.za)*S.dir<.05&&dz*S.dir>0,dn=PL.fl===S.f+1&&(PL.z-S.zb)*S.dir<.75&&(PL.z-S.zb)*S.dir>-.05&&dz*S.dir<0;
+ if(m>=.01)for(const S of STAIRS){if(Math.abs(PL.x-S.sx)>.55)continue;const up=PL.fl===S.f&&(PL.z-S.za)*S.dir>-.75&&(PL.z-S.za)*S.dir<.05&&dz*S.dir>0,dn=PL.fl===S.f+1&&(PL.z-S.zb)*S.dir<.75&&(PL.z-S.zb)*S.dir>-.05&&dz*S.dir<0;
   if(up||dn){if(cartHeavy()){if(!W3.stw||W3.t-W3.stw>4){W3.stw=W3.t;toast(t('Con il carrello non si usano le scale: prendi il montacarichi'))}break}PL.st=S.f;PL.ss=up?.02:.98;return}}
- const q=collide(PL.x+dx,PL.z+dz,PL.fl);PL.x=q[0];PL.z=q[1];PL.y=FLY[PL.fl]}
+ const q=collide(PL.x+dx,PL.z+dz,PL.fl);PL.vx=(q[0]-PL.x)/Math.max(dt,1e-4);PL.vz=(q[1]-PL.z)/Math.max(dt,1e-4);PL.x=q[0];PL.z=q[1];PL.y=FLY[PL.fl]}
 function teleport(p,ry){PL.st=null;PL.x=p.x;PL.z=p.z;PL.fl=p.fl;PL.y=FLY[p.fl];if(ry!=null)PL.ry=ry;PL.pt=0;const q=collide(PL.x,PL.z,PL.fl);PL.x=q[0];PL.z=q[1]}
 function liftRide(fl){if(fl===PL.fl||PL.lift)return;PL.lift={y0:PL.y,y1:FLY[fl],fl,k:0};PL.x=-15.4;PL.z=5.3;PL.ry=0;if(typeof sfx==='function')sfx('lift')}
 function setView(v){VIEW=v;$('#app').dataset.view=v;if(!cam)return;if(v==='orbit'){ctl.enabled=true;cam.fov=38;cam.updateProjectionMatrix();const o=W3.orb||{p:V3(9,16,42),t:V3(-.5,7,0)};cam.position.copy(o.p);ctl.target.copy(o.t);cam.rotation.order='XYZ'}else{W3.orb={p:cam.position.clone(),t:ctl.target.clone()};ctl.enabled=false;cam.fov=72;cam.updateProjectionMatrix();if(SECT)setSection(false)}
@@ -10809,7 +10854,7 @@ function worldInit(){buildNav();buildProps();buildHS();worldInput();npcAdd('op2'
 function worldPre(dt){if(!W3.ok){ctl.update();return}W3.t+=dt;if(VIEW==='orbit'){ctl.update();W3.me.g.position.set(PL.x,PL.y,PL.z);W3.me.g.rotation.y=PL.ry+Math.PI}
  else{if(!gmBlocked())plMove(dt);else PL.mv=0;
   if(PL.lift){const L=PL.lift;L.k=Math.min(1,L.k+dt/Math.max(1.6,Math.abs(L.y1-L.y0)/2.4));const e=L.k<.5?2*L.k*L.k:1-(-2*L.k+2)**2/2;PL.y=L.y0+(L.y1-L.y0)*e;W3.props.cab.position.y=PL.y;if(L.k>=1){PL.fl=L.fl;PL.y=FLY[L.fl];PL.lift=null;PL.z=4.05;PL.x=-14.9;PL.ry=0}}
-  if(PL.sg)sightCam();else{if(PL.mv>.2){PL.bob+=dt*PL.mv*3.4;const st=Math.floor(PL.bob/Math.PI);if(st!==W3.step){W3.step=st;if(typeof sfx==='function')sfx(PL.fl>0||PL.st!=null?'stepm':'step')}}cam.rotation.order='YXZ';cam.position.set(PL.x,PL.y+PL.eye+Math.sin(PL.bob)*.022*Math.min(1,PL.mv),PL.z);cam.rotation.set(PL.pt,PL.ry,0)}}
+  if(PL.sg)sightCam();else{if(PL.mv>.2){PL.bob+=dt*Math.min(PL.mv,3.4)*3.1;const st=Math.floor(PL.bob/Math.PI);if(st!==W3.step){W3.step=st;if(typeof sfx==='function')sfx(PL.fl>0||PL.st!=null?'stepm':'step')}}cam.rotation.order='YXZ';cam.position.set(PL.x,PL.y+PL.eye+Math.sin(PL.bob)*.02*Math.min(1,PL.mv/2),PL.z);cam.rotation.set(PL.pt,PL.ry,0)}}
  FLD.pos={x:PL.x,z:PL.z,fl:PL.fl};FLD.loc=roomOf(PL);npcTick(dt);worldSync(dt)}
 function worldPost(dt){if(!W3.ok)return;hsTick();wayTick();if(Math.floor(W3.t*8)!==W3.mt){W3.mt=Math.floor(W3.t*8);miniDraw();const l=FLD.loc,nm=l==='prod'?LOCN.prod[PL.fl]:LOCN[l];const el=$('#loc');if(el.dataset.s!==nm+LANG){el.dataset.s=nm+LANG;el.textContent=t(nm)}}}
 
@@ -11080,6 +11125,9 @@ function cardLoto(eq){FLD.lock=FLD.lock||{};const key=lotoPending(eq);
    if(i===done){done++;if(typeof sfx==='function')sfx(i===2?'valve':'click');$('#card .cbd').innerHTML=body();bind();if(done===LOTOS.length){FLD.lock[eq]=true;FLD.fix[key].st='wait';if(err)viol('loto',_('Sequenza LOTO sbagliata'),err);log('info',tf(_('{0}: LOTO applicato e permesso di lavoro firmato, la manutenzione inizia'),eq));audit(F.sig.op,'LOTO e permesso di lavoro',eq,err?err+' errori di sequenza':'sequenza corretta');$('#lotom').innerHTML=`<div class="note g">${t('Apparecchio in sicurezza. La manutenzione inizia: il tuo lucchetto resta finché non hanno finito.')}</div>`}}
    else{err++;$('#lotom').innerHTML=`<div class="note k">${t('Non ancora')}: ${esc(t(LOTOS[done][1]))}</div>`;if(typeof sfx==='function')sfx('deny')}});
  card({title:'LOTO · '+eq,sub:t('Lockout/Tagout e permesso di lavoro'),wide:1,body:body(),after:bind,btns:[{l:'Chiudi',c:'big'}]})}
+/* lucchetto ancora attaccato dopo la riparazione: tocca a chi l'ha messo toglierlo, e finché c'è l'apparecchio non si comanda.
+   Vale come un compito normale: punto giallo sul sezionatore, voce in guida e nel riquadro «Adesso», avviso radio. */
+function lotoRemovable(){if(!FLD.lock)return null;for(const eq in FLD.lock){if(!FLD.lock[eq])continue;const busy=Object.values(FLD.fix).some(f=>f&&f.eq===eq&&(f.st==='wait'||f.st==='loto'));if(!busy)return eq}return null}
 function lotoBuild(){for(const eq of['Z1','F1','N1','HY1']){const p=panPos(eq),x=p.x+.55,y=FLY[p.fl]+1.25,z=p.z;bx(.05,1.3,.05,sm(0x56636e),x,FLY[p.fl]+.65,z);bx(.22,.3,.12,sm(0x3a434b,{metalness:.3}),x,y,z);const hd=cy(.05,.05,.04,sm(0xb32020),x,y+.02,z+.07,null,12);hd.rotation.x=Math.PI/2;
   const lk=bx(.06,.08,.03,sm(0xc4372b),x+.02,y-.12,z+.08);const tg=plane(signTex(t('NON AZIONARE'),'#c4372b','#fff',256,96),.16,.06,x+.02,y-.22,z+.085,0);(SAF.locks=SAF.locks||{})[eq]=[lk,tg];
   const h={id:'loto:'+eq,fl:p.fl,x,y,z:z+.1,ic:'sw',lbl:()=>t('Sezionatore')+' '+eq,vis:()=>!!lotoPending(eq)||!!(FLD.lock&&FLD.lock[eq])};HS.push(h);HSI[h.id]=h}}
@@ -11093,8 +11141,11 @@ function lotoBuild(){for(const eq of['Z1','F1','N1','HY1']){const p=panPos(eq),x
   if(SIFOAT[id]&&!SAF['seen:'+id]&&MODE!=='exam'){SAF['seen:'+id]=1;cardSifo(SIFOAT[id],need,()=>use0(id));return}
   use0(id);if(id==='ppe')avatarGear()};
  fldGate=function(name,a){const g=gate0(name,a);if(g)return g;if(FLD.lock&&FLD.lock[selEq])return t(_('apparecchio sotto LOTO: prima finiscono i lavori, poi togli il tuo lucchetto'));if(name==='agit'&&a[0]==='R1'&&FLD.flags.agitTrip)return t(_('protezione del motore intervenuta: chiama E&I'));return null};
- gmTodoHS=function(){const o=todo0();if(MODE!=='exam')for(const eq of['Z1','F1','N1','HY1'])if(lotoPending(eq))o['loto:'+eq]=1;return o};
+ gmTodoHS=function(){const o=todo0();const lr=lotoRemovable();if(lr&&MODE!=='exam')o['loto:'+lr]=1;if(MODE!=='exam')for(const eq of['Z1','F1','N1','HY1'])if(lotoPending(eq))o['loto:'+eq]=1;return o};
  hudTick=function(){hud0();safetyTick(.25)};
+ {const g0=guideState;guideState=function(s){const g=g0(s),eq=lotoRemovable();if(!eq||!g||!FLD.on||MODE==='exam')return g;
+  const q={it:'Manutenzione finita su '+eq+': togli il tuo lucchetto e il cartellino dal sezionatore',de:'Instandhaltung an '+eq+' fertig: dein Schloss und das Schild am Trennschalter entfernen',a:'hs:loto:'+eq,eq,ok:()=>lotoRemovable()!==eq},L=g.L.concat([q]),i=L.length-1;s.gdn=s.gdn||[];s.gdn[i]=false;return {L,cur:g.cur<0?i:g.cur}}}
+ {const f0=onFix;onFix=function(k,r){f0(k,r);const e=FLD.fix[k]&&FLD.fix[k].eq;if(e&&FLD.lock&&FLD.lock[e]){toast(acL('Lavoro finito su '+e+': togli il tuo lucchetto dal sezionatore','Arbeit an '+e+' fertig: dein Schloss am Trennschalter entfernen'));if(typeof shiftRadio==='function')shiftRadio('OP2','Lavoro finito su '+e+'. Puoi togliere il lucchetto.','Arbeit an '+e+' fertig. Du kannst dein Schloss entfernen.','attention')}}}
  onIsp=function(ev,x){isp0(ev,x);if(ev==='arrive'){SAF.posT=30;if(Math.random()<(MODE==='guided'?1:MODE==='auto'?.8:.4))setTimeout(()=>tipIsp(true),2500+Math.random()*3000)}}}
 /* i colleghi sanno cosa stai facendo e ti avvisano per radio */
 function tipIsp(first){if(typeof shiftRadio!=='function'||!NPC.isp||!NPC.isp.vis)return;const who=typeof shiftName==='function'?shiftName():'Ispezione',fl=NPC.isp.fl,s=ST[SIM.stepI],L=[],D=[];
@@ -11785,7 +11836,7 @@ window.NAVDBG={NV,audit:navAudit,navCompute,navClear,navFree};
       Gli annunci sono generici, da reparto chimico qualunque: nessun dato aziendale.
    3. LMRA (Last Minute Risk Analysis): pratica diffusa nell'industria chimica, quattro controlli prima di entrare.
    4. Feedback di fine turno: frasi costruite sui punteggi veri del rapporto, non testo fisso. */
-const CP={k:'pharma-audio-v1',unl:false,sil:null,vox:true,paNext:0,paLast:-1,paH:0,first:false,h2:false,lmra:true,
+const CP={lmraPend:false,lmraAt:0,lmraWait:15000,lmraBack:0,lmraLost:null,k:'pharma-audio-v1',unl:false,sil:null,vox:true,paNext:0,paLast:-1,paH:0,first:false,h2:false,lmra:true,
  ios:/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)};
 {let s={};try{s=JSON.parse(localStorage.getItem(CP.k)||'{}')||{}}catch(e){}CP.coarse=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);SFX.volume=typeof s.v==='number'?Math.max(0,Math.min(1.5,s.v)):CP.coarse?1.1:.7;CP.compat=s.compat===true;if(s.on===false)SFX.on=false;if(s.vox===false)CP.vox=false}
 function cpSave(){try{localStorage.setItem(CP.k,JSON.stringify({v:SFX.volume,on:SFX.on,vox:CP.vox,compat:!!CP.compat}))}catch(e){}}
@@ -11845,19 +11896,24 @@ function cpReward(n,why){try{const st=gtaStore();st.cash=(st.cash||0)+n;gtaSave(
 
 /* ---- LMRA: quattro controlli prima di entrare in reparto ---- */
 const LM_ICO={task:'<path d="M9 4h6v3H9zM7 6H5v14h14V6h-2M9 12l2 2 4-4"/>',ppe:'<path d="M4 15a8 8 0 0 1 16 0M2 15h20v3H2zM12 7v4"/>',exit:'<path d="M14 4h6v16h-6M4 12h10M10 8l4 4-4 4"/>',chg:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'};
-function cpLmra(){CP.lmra=true;sfx('take5');const miss=typeof ppeMiss==='function'?ppeMiss('base'):[];
+function cpLmra(){CP.lmra=true;CP.lmraPend=true;CP.lmraAt=performance.now();sfx('take5');const miss=typeof ppeMiss==='function'?ppeMiss('base'):[];
  const Q=[['task',acL('So cosa devo fare','Ich kenne meinen Auftrag')],['ppe',acL('Ho i DPI giusti','Richtige PSA an')],['exit',acL('Vie di fuga e doccia: viste','Fluchtweg und Notdusche gesehen')],['chg',acL('Niente di strano intorno','Nichts Ungewöhnliches')]];
  card({title:'LMRA',sub:acL('Ultimo controllo dei rischi · 10 secondi','Last Minute Risk Analysis · 10 Sekunden'),
   body:`<div class="lm">${Q.map(q=>`<button class="lmq" data-lm="${q[0]}"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${LM_ICO[q[0]]}</svg><span>${esc(q[1])}</span></button>`).join('')}</div><p class="lmn" id="lmn"></p>`,
-  btns:[{l:acL('Via libera','Freie Bahn'),c:'big',fn:()=>{if($$('#card .lmq.on').length<4)return acL('Tocca tutti e quattro i controlli','Alle vier Punkte antippen');cpReward(10,acL('LMRA fatta','LMRA gemacht'))}},
-   {l:acL('Fermo e chiedo','Stopp, ich frage'),fn:()=>{sfx('radio');const w=typeof gmWayText==='function'?gmWayText():'';toast(acL('Capoturno: «Giusto fermarsi. ','Schichtführung: «Richtig, dass du stoppst. ')+(w?acL('Adesso: ','Jetzt: ')+w:acL('Guarda il tablet.','Schau aufs Tablet.'))+'»')}}],
+  btns:[{l:acL('Via libera','Freie Bahn'),c:'big',fn:()=>{if($$('#card .lmq.on').length<4)return acL('Tocca tutti e quattro i controlli','Alle vier Punkte antippen');CP.lmraPend=false;cpReward(10,acL('LMRA fatta','LMRA gemacht'))}},
+   {l:acL('Fermo e chiedo','Stopp, ich frage'),fn:()=>{CP.lmraPend=false;sfx('radio');const w=typeof gmWayText==='function'?gmWayText():'';toast(acL('Capoturno: «Giusto fermarsi. ','Schichtführung: «Richtig, dass du stoppst. ')+(w?acL('Adesso: ','Jetzt: ')+w:acL('Guarda il tablet.','Schau aufs Tablet.'))+'»')}}],
   after:()=>{$$('#card .lmq').forEach(b=>b.onclick=()=>{if(b.dataset.lm==='ppe'&&miss.length&&!b.classList.contains('on')){b.classList.add('ko');$('#lmn').textContent=acL('Ti manca: ','Es fehlt: ')+miss.join(', ');sfx('deny');return}b.classList.toggle('on')})}})}
 
+/* chi chiude o copre la scheda LMRA senza rispondere lascia una traccia (per capire da dove arriva) */
+{const c0=closeCard;closeCard=function(){try{if(CP.lmraPend&&document.querySelector('#card .lm'))CP.lmraLost={t:Math.round(performance.now()),why:(new Error().stack||'').split('\n').slice(2,4).join('|').replace(/\s+/g,' ')}}catch(e){}return c0.apply(this,arguments)}}
+
 /* ---- ritmo degli annunci e momento della LMRA ---- */
-function cpArm(){const now=performance.now()/1000;CP.first=true;CP.h2=false;CP.paNext=now+9;CP.lmra=typeof MODE!=='undefined'&&MODE==='exam'}
+function cpArm(){const now=performance.now()/1000;CP.lmraPend=false;CP.first=true;CP.h2=false;CP.paNext=now+9;CP.lmra=typeof MODE!=='undefined'&&MODE==='exam'}
 {const a0=gmStart;gmStart=function(){const r=a0.apply(this,arguments);try{cpArm()}catch(e){}return r};const b0=gmResume;gmResume=function(){const r=b0.apply(this,arguments);try{cpArm();CP.first=false;CP.paNext+=60}catch(e){}return r}}
 function cpTick(){if(!GM.started||GM.over||gmBlocked())return;const now=performance.now()/1000;
  if(!CP.lmra&&FLD.loc==='prod'&&VIEW==='fp'&&!PL.sg&&!PL.lift){cpLmra();return}
+ /* una scheda di sicurezza senza risposta non si perde: se è sparita (chiusa con ×/Esc o coperta da un'altra scheda) torna, dopo una pausa */
+ if(CP.lmraPend&&FLD.loc==='prod'&&VIEW==='fp'&&!PL.sg&&!PL.lift&&performance.now()-CP.lmraAt>CP.lmraWait){CP.lmraBack=(CP.lmraBack||0)+1;cpLmra();return}
  if(E.HY1&&E.HY1.h2On&&!CP.h2){CP.h2=true;CP.paNext=now+150+Math.random()*90;cpPA('Idrogenazione in corso in HY1. Vietati fiamme libere e lavori a caldo in tutta l’area.','Hydrierung in HY1 läuft. Offenes Feuer und Heissarbeiten im ganzen Bereich verboten.');return}
  if(now<CP.paNext)return;CP.paNext=now+170+Math.random()*120;
  if(CP.first){CP.first=false;cpPA('Buon turno a tutti. Prima di entrare in reparto: DPI completi e controllo dei rischi.','Gute Schicht allerseits. Vor dem Betreten des Betriebs: vollständige PSA und Risikocheck.');return}
@@ -11905,7 +11961,7 @@ function cpAudio(){const C=window.AudioContext||window.webkitAudioContext,st=()=
    $('#au-on').onclick=e=>{sfxToggle();e.currentTarget.classList.toggle('on',SFX.on);cpSave();if(SFX.on)cpUnlock();up()};$('#au-cp').onclick=e=>{cpUnlock();cpRoute(!CP.compat);e.currentTarget.classList.toggle('on',CP.compat);cpSave();setTimeout(()=>{SFX.last.gong=0;sfx('gong')},250);up()};$('#au-vx').onclick=e=>{CP.vox=!CP.vox;e.currentTarget.classList.toggle('on',CP.vox);cpSave();if(!CP.vox)try{speechSynthesis.cancel()}catch(x){}};
    $$('#card [data-au]').forEach(b=>b.onclick=()=>{const k=b.dataset.au;if(k==='pa')cpPA('Prova dell’altoparlante: questo è un annuncio di prova.','Lautsprechertest: dies ist eine Testdurchsage.',6000);else if(k==='vox'){if(!cpSpeak(acL('Prova voce. Uno, due, tre.','Stimmtest. Eins, zwei, drei.')))toast(acL('Voce non disponibile o spenta','Stimme nicht verfügbar oder aus'))}else{SFX.last[k]=0;sfx(k)}})}})}
 {const m0=gmMenuBtn;gmMenuBtn=function(){m0();const b=$('#m5');if(b)b.onclick=()=>{closeCard();cpAudio()}}}
-window.CORPDBG={cpRoute,cpTech,cpTitleAudio,CP,cpPA,cpLmra,cpAudio,cpUnlock,cpSpeak,CPS,PA_POOL};
+window.CORPDBG={cpTick,cpRoute,cpTech,cpTitleAudio,CP,cpPA,cpLmra,cpAudio,cpUnlock,cpSpeak,CPS,PA_POOL};
 
 /* ================= LE MANI: UN SOLO CONTROLLER PER AFFERRARE, TRASCINARE, POSARE, ANNULLARE =================
    Tutto ciò che in reparto si manovra a mano passa di qui, con mouse, dito o tastiera:

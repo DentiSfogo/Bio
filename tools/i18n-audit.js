@@ -22,8 +22,8 @@ for(const f of files){const lines=rd(f).replace(/\/\*[\s\S]*?\*\//g,m=>m.replace
   while((m=lit.exec(ln))){const s=(m[1]!==undefined?m[1]:m[2]!==undefined?m[2]:m[3]).replace(/\\'/g,"'");const pre=ln.slice(Math.max(0,m.index-60),m.index);
    if(s.length<5||/^[#.\w\/:-]+$/.test(s))continue;
    if(DE[s]!=null&&DE[s]!==s)continue;
-   if(/\b(?:t|_|tf|acL|L2|tr)\(\s*$/.test(pre))continue;
-   if(/\b(?:acL|L2|shiftRadio)\((?:[^()]|\([^()]*\))*,\s*$/.test(pre))continue;
+   if(/\b(?:t|_|tf|acL|xL|L2|tr)\(\s*$/.test(pre))continue;
+   if(/\b(?:acL|xL|L2|shiftRadio)\((?:[^()]|\([^()]*\))*,\s*$/.test(pre))continue;
    if(deScore(s)>=2||/[äöüß]/.test(s)||/\bt\(|^<svg|^[#.][\w-]/.test(s))continue;
    const sc=Math.max(...variants(s).map(v=>score(v.replace(/<[^>]*>/g,' ').replace(/\$\{[^}]*\}/g,' ').replace(/^[\s\S]*$/,x=>trm(x)))));
    if(sc>=1&&(lineHasDe(ln,m.index)||lineHasDe(lines[i+1]||'',-1)||lineHasDe(lines[i-1]||'',-1)))continue;
