@@ -1,4 +1,4 @@
-# Risorse grafiche di terzi
+# Risorse di terzi: grafica e suoni
 
 Tutte con licenza CC0 1.0 (pubblico dominio), tranne un solo elemento CC BY 3.0 (il camice, vedi sotto).
 Le texture sono ridimensionate a 512 px.
@@ -21,3 +21,13 @@ Il credito compare anche nell'app, nel manuale alla pagina «Crediti».
 
 Chi vuole solo risorse CC0 può cancellare `assets/characters/labcoat.glb` e rifare il build:
 ispettore, formatore e laboratorio tornano alla camicia bianca del modello base.
+
+## Suoni
+
+I 29 file in `assets/audio/` sono tagli di registrazioni di terzi, tutte **CC0 1.0** (27 da freesound.org, 2 dai pacchetti
+di Kenney su opengameart.org). Titolo, autore, pagina di origine, lavorazione e SHA-256 di ogni file sono in
+`assets/audio/manifest.json` e, in forma leggibile, in `assets/audio/LICENSES.md`.
+
+Alcune registrazioni sono controfigure dichiarate, non l'apparecchio vero: l'agitatore è un'impastatrice da cucina,
+la centrifuga un ventilatore industriale, la pinza di terra un moschettone, il fusto un bidone d'olio vuoto, il carrello
+un carrello d'ospedale. Nessuna è stata registrata in un impianto farmaceutico.
