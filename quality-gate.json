@@ -23,6 +23,34 @@
       ]
     },
     {
+      "name": "assessment",
+      "command": [
+        "node",
+        "sim/test/regression-assess.js"
+      ]
+    },
+    {
+      "name": "teach",
+      "command": [
+        "node",
+        "sim/test/regression-teach.js"
+      ]
+    },
+    {
+      "name": "criteria",
+      "command": [
+        "node",
+        "sim/test/regression-criteria.js"
+      ]
+    },
+    {
+      "name": "audio-mixer",
+      "command": [
+        "node",
+        "sim/test/regression-audio.js"
+      ]
+    },
+    {
       "name": "safety",
       "command": [
         "node",
@@ -34,6 +62,69 @@
       "command": [
         "node",
         "sim/test/regression-shift.js"
+      ]
+    },
+    {
+      "name": "science",
+      "command": [
+        "node",
+        "sim/test/regression-science.js"
+      ]
+    },
+    {
+      "name": "softlocks",
+      "command": [
+        "node",
+        "sim/test/regression-softlocks.js"
+      ]
+    },
+    {
+      "name": "plant",
+      "command": [
+        "node",
+        "sim/test/regression-plant.js"
+      ]
+    },
+    {
+      "name": "floors",
+      "command": [
+        "node",
+        "sim/test/regression-floors.js"
+      ]
+    },
+    {
+      "name": "i18n",
+      "command": [
+        "node",
+        "sim/test/regression-i18n.js"
+      ]
+    },
+    {
+      "name": "i18n-audit",
+      "command": [
+        "node",
+        "tools/i18n-audit.js"
+      ]
+    },
+    {
+      "name": "walk",
+      "command": [
+        "node",
+        "sim/test/regression-walk.js"
+      ]
+    },
+    {
+      "name": "crew",
+      "command": [
+        "node",
+        "sim/test/regression-crew.js"
+      ]
+    },
+    {
+      "name": "interact",
+      "command": [
+        "node",
+        "sim/test/regression-interact.js"
       ]
     },
     {
@@ -50,6 +141,20 @@
       "command": [
         "node",
         "sim/test/e2e/p0.js"
+      ]
+    },
+    {
+      "name": "progress",
+      "command": [
+        "node",
+        "sim/test/regression-progress.js"
+      ]
+    },
+    {
+      "name": "bus",
+      "command": [
+        "node",
+        "sim/test/regression-bus.js"
       ]
     },
     {

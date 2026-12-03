@@ -3,6 +3,7 @@
    FLD è lo stato fisico: DPI indossati, carrello, valvole manuali, pinze di terra,
    cartellini di stato, campioni, controlli fatti sul posto. Il motore di processo
    (engine.js) resta invariato: qui si decide solo se un'azione è fisicamente possibile. */
+const xL=(i,d)=>typeof acL==='function'?acL(i,d):i;   // testo IT/DE per le stringhe nuove
 const _=s=>s;                                   // segna le stringhe da tradurre (vedi i18n.js)
 const tf=(s,...a)=>t(s).replace(/\{(\d)\}/g,(m,i)=>a[+i]);
 const FLD={on:false,ppe:{},cart:[],gnd:{},mv:{},tag:{},tagInfo:{},logb:{},seen:{},judged:{},at:{},lots:{},wc:{},smp:[],mess:[],calls:[],viol:[],anom:{},fix:{},flags:{},obs:{},csOpen:{},lost:0,
@@ -10,7 +11,7 @@ const FLD={on:false,ppe:{},cart:[],gnd:{},mv:{},tag:{},tagInfo:{},logb:{},seen:{
 
 /* ---------- luoghi (per telefonate, colleghi, ispettore, mappa) ---------- */
 const FRONT={reac:v=>v.R+1.35,filt:()=>1.5,cent:()=>1.9,nut:()=>2.1,dry:()=>2.2,pack:()=>1.7,dose:()=>1.4,tank:()=>1.8,wb:()=>2.3};
-const PLACES={spog:{x:15.4,z:10.4,fl:0,n:_('Spogliatoio')},sala:{x:7.7,z:11.4,fl:0,n:_('Sala controllo')},lab:{x:.3,z:10.6,fl:0,n:_('Laboratorio IPC')},mag:{x:-5.4,z:13.9,fl:0,n:_('Magazzino materie prime')},
+const PLACES={spog:{x:15.4,z:9.2,fl:0,n:_('Spogliatoio')},sala:{x:7.7,z:11.4,fl:0,n:_('Sala controllo')},lab:{x:.3,z:10.6,fl:0,n:_('Laboratorio IPC')},mag:{x:-5.4,z:13.9,fl:0,n:_('Magazzino materie prime')},
  quar:{x:-11.7,z:13.9,fl:0,n:_('Gabbia quarantena')},fusti:{x:-11.3,z:2.9,fl:0,n:_('Stazione fusti')},h2:{x:15.0,z:-1.9,fl:0,n:_('Pacco bombole idrogeno')},vp:{x:10.3,z:-1.3,fl:0,n:_('Gruppo vuoto VP1')},
  CS1:{x:-8.1,z:1.2,fl:3,n:_('Stazione di carico CS1')},CS2:{x:4.9,z:1.2,fl:3,n:_('Stazione di carico CS2')}};
 for(const id in E){const v=E[id];PLACES[id]={x:v.x,z:(v.z||0)+(FRONT[v.type]||(()=>1.6))(v),fl:v.fl,n:v.name}}
@@ -21,7 +22,7 @@ const FLOORN=[_('Piano terra'),_('Piano 1'),_('Piano 2'),_('Piano 3')];
 /* ---------- DPI ---------- */
 const PPE=[{k:'tuta',n:_('Tuta da lavoro antistatica'),s:'EN 1149-5',set:'base',ic:'suit'},{k:'scarpe',n:_('Scarpe di sicurezza antistatiche'),s:'EN ISO 20345',set:'base',ic:'shoe'},
  {k:'casco',n:_('Casco'),s:'EN 397',set:'base',ic:'helm'},{k:'occhiali',n:_('Occhiali di protezione'),s:'EN 166',set:'base',ic:'gogg'},
- {k:'guanti',n:_('Guanti di protezione'),s:'EN ISO 374',set:'mani',ic:'glov'},{k:'gasdet',n:_('Rilevatore portatile O₂ / H₂'),s:'EN 60079-29-1',set:'det',ic:'det'},
+ {k:'guanti',n:_('Guanti di protezione'),s:'EN ISO 374',set:'mani',ic:'glov'},{k:'gasdet',n:_('Rilevatore portatile O₂ / H₂'),s:'EN 60079-29-1 · EN 50104',set:'det',ic:'det'},
  {k:'mono',n:_('Tuta monouso'),s:'EN 13982-1 · tipo 5',set:'polveri',ic:'suit'},{k:'resp',n:_('Semimaschera filtrante FFP3'),s:'EN 149',set:'polveri',ic:'mask'},{k:'papr',n:_('Elettroventilatore con cappuccio'),s:'EN 12941',set:'polveri',ic:'mask'},{k:'guanti2',n:_('Doppi guanti'),s:'EN ISO 374',set:'polveri',ic:'glov'},
  {k:'visiera',n:_('Visiera'),s:'EN 166',set:'corrosivi',ic:'visor'},{k:'gchim',n:_('Guanti chimici a manichetta'),s:'EN ISO 374',set:'corrosivi',ic:'glov2'},{k:'grembiule',n:_('Grembiule antiacido'),s:'EN 14605',set:'corrosivi',ic:'apron'}];
 /* cosa serve per ogni tipo di attività: una voce tra parentesi quadre = basta uno dei due */
@@ -67,7 +68,7 @@ function lotScan(code){const [m]=lotStr(code),li=LOTINFO[code]||{st:'R'};FLD.see
  if(!m)return {ok:false,msg:_('codice sconosciuto')};
  if(li.st!=='R')return {ok:false,st:li.st,m,msg:tf(_('{0} · stato {1}: prelievo bloccato dal sistema'),code,t(LOTST[li.st]))};
  return {ok:true,st:'R',m}}
-function lotPick(code){const r=lotScan(code);if(!r.ok){log('ilk',t('Interblocco: ')+r.msg);return r.msg}const k=r.m.k;if(W[k])return t(_('materiale già pesato'));
+function lotPick(code){const r=lotScan(code);if(!r.ok){log('ilk',t('Permissivo non soddisfatto: ')+r.msg);return r.msg}const k=r.m.k;if(W[k])return t(_('materiale già pesato'));
  if(FLD.lots[k]===code)return null;FLD.lots[k]=code;FLD.cart=FLD.cart.filter(c=>!(c.kind==='lot'&&c.k===k));
  if(k==='Ac2O'){FLD.flags.drumAt=true;log('info',tf(_('Magazzino: fusto {0} portato dal carrellista alla stazione fusti'),code))}else{FLD.cart.push({kind:'lot',k,lot:code});log('info',tf(_('Magazzino: {0}, lotto {1} sul carrello'),t(r.m.n),code))}
  if(typeof audit==='function')audit(F.sig.op,'Prelievo materiale',code,r.m.n);return null}
@@ -75,10 +76,16 @@ function lotPick(code){const r=lotScan(code);if(!r.ok){log('ilk',t('Interblocco:
 function weighDone(k,kg){const code=FLD.lots[k];if(!code)return t(_('porta prima il materiale alla bilancia'));const [m,l]=lotStr(code);const r=ACT.weigh(k,kg,l);if(r)return r;
  if(anomOn('cal:WB1')&&k!=='Ac2O')FLD.flags.badBal=(FLD.flags.badBal||0)+1;
  if(k!=='Ac2O'){FLD.wc[k]={lab:false,kg:W[k].kg,lot:code};FLD.cart=FLD.cart.filter(c=>!(c.kind==='lot'&&c.k===k));FLD.cart.push({kind:'pes',k,lot:code,kg:W[k].kg,lab:false})}return null}
-function labelDone(k,bad){const c=FLD.cart.find(x=>x.kind==='pes'&&x.k===k);if(c){c.lab=true;c.bad=!!bad}if(FLD.wc[k]){FLD.wc[k].lab=true;FLD.wc[k].bad=!!bad}for(const st in FLD.at)if(FLD.at[st][k]){FLD.at[st][k].lab=true;FLD.at[st][k].bad=!!bad}if(bad)FLD.flags.badLabel=(FLD.flags.badLabel||0)+1;log('info',tf(_('WB1: etichetta applicata al contenitore di {0}'),t(MATS.find(m=>m.k===k).n)))}
+/* etichetta applicata ma sbagliata: alla bilancia si può rifare (la correzione resta nell'audit, l'errore resta contato) */
+function labelFixable(k){const c=FLD.cart.find(x=>x.kind==='pes'&&x.k===k);if(c&&c.bad)return true;if(FLD.wc[k]&&FLD.wc[k].bad)return true;for(const st in FLD.at)if(FLD.at[st][k]&&FLD.at[st][k].bad)return true;return false}
+function labelDone(k,bad){const fix=!bad&&labelFixable(k);if(fix&&typeof audit==='function')audit(F.sig.op,xL('Correzione etichetta','Etikettenkorrektur'),k,xL('etichetta errata sostituita con quella corretta','falsches Etikett durch das richtige ersetzt')+' · '+t(MATS.find(m=>m.k===k).n));const c=FLD.cart.find(x=>x.kind==='pes'&&x.k===k);if(c){c.lab=true;c.bad=!!bad}if(FLD.wc[k]){FLD.wc[k].lab=true;FLD.wc[k].bad=!!bad}for(const st in FLD.at)if(FLD.at[st][k]){FLD.at[st][k].lab=true;FLD.at[st][k].bad=!!bad}if(bad)FLD.flags.badLabel=(FLD.flags.badLabel||0)+1;log('info',tf(_('WB1: etichetta applicata al contenitore di {0}'),t(MATS.find(m=>m.k===k).n)))}
 const DEST={pNP:'CS1',cat:'CS1',dit:'CS2',carb:'CS2',crude:'CS2',seed:'R3'};
 const cartHas=(kind,k)=>FLD.cart.find(c=>c.kind===kind&&(k==null||c.k===k));
-const cartHeavy=()=>FLD.cart.some(c=>c.kind==='lot'||c.kind==='pes'||c.kind==='crude'||c.kind==='drumcat');
+/* Il carrello è un oggetto del mondo (sim/cart.js, FLD.cartw). «cartHeavy» = lo stai spingendo adesso, vuoto o carico: è ciò che
+   vogliono sapere movimento, scale, mani, suoni e guida (restano com'erano scritti). Il carico è un'altra cosa: cartLoaded(). */
+const cartLoaded=()=>FLD.cart.some(c=>c.kind==='lot'||c.kind==='pes'||c.kind==='crude'||c.kind==='drumcat');
+const cartHeld=()=>!!(FLD.cartw&&FLD.cartw.held);
+const cartHeavy=cartHeld;
 /* consegna alla stazione di carico tutto ciò che sul carrello è destinato lì */
 function deliver(st){const mine=FLD.cart.filter(c=>(c.kind==='pes'||c.kind==='crude')&&DEST[c.k]===st);if(!mine.length)return t(_('sul carrello non c’è materiale per questa stazione'));
  FLD.at[st]=FLD.at[st]||{};mine.forEach(c=>{FLD.at[st][c.k]={lab:c.lab,bad:c.bad,lot:c.lot,kg:c.kg}});FLD.cart=FLD.cart.filter(c=>!mine.includes(c));
@@ -89,7 +96,7 @@ const atSt=(st,k)=>FLD.at[st]&&FLD.at[st][k];
 function chargeGate(cid){const c=CH.find(x=>x.id===cid);if(!c||c.water)return null;const st=DEST[cid==='crude'?'crude':c.w||cid];const a=atSt(st,cid==='crude'?'crude':c.w);
  if(!a)return tf(_('porta prima il materiale a {0}'),st);if(!a.lab)return t(_('contenitore senza etichetta: identità non verificabile, non si carica'));if(a.bad)return t(_('l’etichetta non corrisponde al materiale pesato: non si carica. Torna alla bilancia, correggi l’etichetta e segnalalo'));
  if(st!=='R3'&&!FLD.gnd[st])return t(_('collega prima la pinza di terra'));const need=cid==='cat'?ppeNeed('mani'):ppeNeed('polveri');if(need)return need;return null}
-function chargeAt(cid){const g=chargeGate(cid);if(g){log('ilk',t('Interblocco: ')+g);return g}const r=ACT.charge(cid);if(r)return r;const st=DEST[cid==='crude'?'crude':(CH.find(x=>x.id===cid).w||cid)];if(st!=='R3')FLD.csOpen[st]=true;return null}
+function chargeAt(cid){const g=chargeGate(cid);if(g){log('ilk',t('Permissivo non soddisfatto: ')+g);return g}const r=ACT.charge(cid);if(r)return r;const st=DEST[cid==='crude'?'crude':(CH.find(x=>x.id===cid).w||cid)];if(st!=='R3')FLD.csOpen[st]=true;return null}
 function csClose(st){FLD.csOpen[st]=false;log('info',tf(_('{0}: valvola di carico chiusa e bloccata'),st))}
 function fldLeak(){return FLD.on&&(FLD.csOpen.CS1||anomOn('gasket'))}
 
@@ -144,7 +151,7 @@ const INSP={
  util:{n:_('Servizi di reparto'),ok:()=>!(anomOn('util')),
   facts:()=>{const a=anomOn('util')?FLD.anom.util:null;return [[_('Azoto di rete'),(a==='n2'?'3,1':'6,2')+' barg · min 5,0',a==='n2'],[_('Idrogeno, pacco bombole'),'182 bar · min 60'],[_('Acqua purificata, conducibilità a 25 °C'),(a==='pw'?'6,4':'0,9')+' µS/cm · max 5,1',a==='pw'],[_('Acqua purificata, TOC'),'82 ppb · max 500'],[_('Fluido termico, mandata'),'disponibile'],[_('Salamoia'),'−12 °C · '+t('disponibile')],[_('Vuoto di rete'),t('disponibile')]]}},
  'saf:HY1':{n:_('Dispositivi di sicurezza della zona HY1'),ok:()=>!(anomOn('saf:h2det'))&&!(anomOn('saf:seal')),
-  facts:()=>[[_('Disco di rottura PSE-1010'),t('integro, indicatore di rottura non intervenuto')],[_('Valvola di sicurezza PSV-1011'),t('piombata, intercetto bloccato aperto')],[_('Rilevatori di idrogeno della zona'),anomOn('saf:h2det')?t('GA-1020 in guasto (LED giallo)'):t('in servizio (LED verde), prova con gas del 24.11.2026'),!!(anomOn('saf:h2det'))],[_('Messa a terra di HY1 e F0'),t('cavi collegati, morsetti serrati')],[_('Thermosiphon dell’agitatore, livello'),(anomOn('saf:seal')?'22':'70')+' % · min 40',!!(anomOn('saf:seal'))],[_('Thermosiphon, pressione'),'7,0 barg · '+t('sopra la pressione di processo')]]},
+  facts:()=>[[_('Disco di rottura PSE-1010'),t('integro, indicatore di rottura non intervenuto')],[_('Valvola di sicurezza PSV-1011'),t('piombata, intercetto bloccato aperto')],[_('Rilevatori di idrogeno della zona'),anomOn('saf:h2det')?t('AT-1020 in guasto (LED giallo)'):t('in servizio (LED verde), prova con gas del 24.11.2026'),!!(anomOn('saf:h2det'))],[_('Messa a terra di HY1 e F0'),t('cavi collegati, morsetti serrati')],[_('Thermosiphon dell’agitatore, livello'),(anomOn('saf:seal')?'22':'70')+' % · min 40',!!(anomOn('saf:seal'))],[_('Thermosiphon, pressione'),'7,0 barg · '+t('sopra la pressione di processo')]]},
  'cloth:Z1':{n:_('Centrifuga Z1: tela e coperchio'),ok:()=>!(anomOn('cloth')),
   facts:()=>[[_('Tela filtrante'),anomOn('cloth')?t('uno strappo di circa 3 cm vicino alla cucitura'):t('integra, senza fori né pieghe'),!!(anomOn('cloth'))],[_('Fissaggio della tela'),t('anelli di tenuta in sede')],[_('Coperchio'),t('chiuso, interblocco attivo')]]},
  'cart:F1':{n:_('Filtro F1: cartucce'),ok:()=>!(anomOn('cartridge')),
@@ -190,7 +197,7 @@ const WHO={capo:_('Capoturno'),qa:_('QA di reparto'),mecc:_('Manutenzione meccan
 const REQ={docVer:{who:'qa',min:20,n:_('Batch record nella versione sbagliata'),done:_('QA ha emesso il batch record nella versione in vigore')},
  'cal:WB1':{who:'ei',min:25,n:_('Bilancia WB1 con taratura scaduta'),done:_('E&I ha ritarato la bilancia e messo il nuovo bollino')},'cal:R1':{who:'ei',min:25,n:_('Sonda TIC-1101 con taratura scaduta'),done:_('E&I ha ritarato la sonda e messo il nuovo bollino')},
  'cal:HY1':{who:'ei',min:25,n:_('Analizzatori di HY1 con taratura scaduta'),done:_('E&I ha ritarato gli analizzatori e messo il nuovo bollino')},'cal:N1':{who:'ei',min:25,n:_('Trasmettitore PIC-2103 con taratura scaduta'),done:_('E&I ha ritarato il trasmettitore e messo il nuovo bollino')},
- util:{who:'serv',min:30,n:_('Servizio fuori limite'),done:_('Il servizio è tornato nei limiti')},'saf:h2det':{who:'ei',min:30,n:_('Rilevatore di idrogeno GA-1020 in guasto'),done:_('E&I ha sostituito il sensore e fatto la prova con gas')},
+ util:{who:'serv',min:30,n:_('Servizio fuori limite'),done:_('Il servizio è tornato nei limiti')},'saf:h2det':{who:'ei',min:30,n:_('Rilevatore di idrogeno AT-1020 in guasto'),done:_('E&I ha sostituito il sensore e fatto la prova con gas')},
  'saf:seal':{who:'mecc',min:30,n:_('Livello del thermosiphon basso'),done:_('La manutenzione ha rabboccato il liquido di sbarramento e controllato la tenuta')},
  tagExp:{who:'capo',min:40,n:_('Pulizia scaduta su un apparecchio'),done:_('Risciacquo e nuovo controllo eseguiti: cartellino PULITO rinnovato')},tagDirty:{who:'capo',min:60,n:_('Apparecchio non pulito'),done:_('Pulizia eseguita e verificata: cartellino PULITO')},
  leftover:{who:'qa',min:5,n:_('Residuo del lotto precedente trovato in line clearance'),done:_('QA ha preso in carico il materiale trovato')},lotMis:{who:'log',min:10,n:_('Pallet in quarantena tra i rilasciati'),done:_('La logistica ha riportato il pallet nella gabbia di quarantena')},
@@ -217,8 +224,6 @@ function fixApply(k){const base=k.split('@')[0],arg=k.split('@')[1];
 /* ---------- collega per la verifica a 4 occhi ---------- */
 /* cosa guarda il verificatore prima di firmare: se una cosa visibile non va, non firma */
 const VCHK={A1:()=>judgedOK('doc')?null:_('prima fammi vedere l’ordine di produzione confrontato con il batch record'),
- A2:()=>LCEQ.every(id=>FLD.tag[id]==='U')?null:_('non tutti gli apparecchi hanno il cartellino IN USO: la line clearance non è finita'),
- A5:()=>judgedOK('saf:HY1')?null:_('i dispositivi di sicurezza di HY1 non risultano controllati'),
  B1:()=>MATS.every(m=>FLD.lots[m.k]||W[m.k])?null:_('non tutti i materiali sono stati verificati e prelevati'),
  B3:()=>!(FLD.wc.pNP&&FLD.wc.pNP.lab)?_('il contenitore del p-nitrofenolo non ha l’etichetta'):FLD.wc.pNP.bad?_('l’etichetta del p-nitrofenolo non corrisponde a quello che hai pesato: guarda lotto e materiale'):null,
  B4:()=>!['cat','carb','dit','seed'].every(k=>FLD.wc[k]&&FLD.wc[k].lab)?_('manca l’etichetta su almeno un contenitore pesato'):['cat','carb','dit','seed'].some(k=>FLD.wc[k].bad)?_('un’etichetta non corrisponde al contenuto: ricontrolla lotto e materiale'):null,
@@ -239,25 +244,40 @@ function fieldTick(dt,rdt){if(!FLD.on)return;smpTick(dt);fixTick(dt);op2Tick(rdt
  // campioni dimenticati
  for(const x of FLD.smp){if(x.st==='cart'&&SIM.t-x.t>45&&!x.late){x.late=true;log('warn',tf(_('{0}: il campione è ancora con te da 45 min: portalo al laboratorio'),x.step))}}}
 
+/* ---------- prodotto perso: righe che non si possono più completare ---------- */
+/* Le tre righe che chiedono una massa minima (H3 solidi > 10 kg, J1 massa nel setaccio > 10 kg, IDR12 pAP in R1 >= 45 kg)
+   diventano impossibili se il prodotto è finito nello scarico: nessuna azione del giocatore può riportarlo.
+   Si dichiara solo quando in tutto l’impianto non ne resta abbastanza e nessun travaso è in corso. */
+function fieldDoom(s){if(!FLD.on||!s||s.done||SIM.ended||feeds.length)return null;
+ const m=id=>E[id]&&E[id].m?E[id].m:{},sol=id=>E[id]?sumO(solidsOf(m(id),E[id].T)):0;
+ if(s.id==='H3'){const have=sol('N1')+sol('R3');if(have<=10)return {need:10,have,u:'kg',what:xL('di solidi in N1','Feststoff in N1')}}
+ if(s.id==='J1'){const have=tot(m('T1'))+tot(m('S1'));if(have<=10)return {need:10,have,u:'kg',what:xL('di prodotto tra T1 e S1','Produkt in T1 und S1')}}
+ if(s.id==='IDR12'){const have=(m('HY1').pAP||0)+(m('F0').pAP||0)+(m('R1').pAP||0);if(have<45)return {need:45,have,u:'kg',what:xL('di p-Amminofenolo','p-Aminophenol')}}
+ return null}
+/* registra la deviazione e chiude il lotto nel rapporto normale (le righe rimaste restano non completate) */
+function fieldDoomClose(s,d){if(!d||SIM.ended)return false;FLD.flags.doomed=s.id;
+ const dev=dvOpen('drain',xL('Prodotto perso: la riga '+s.id+' non è più completabile ('+d.have.toFixed(1)+' kg '+d.what+', servono '+d.need+')','Produkt verloren: Zeile '+s.id+' ist nicht mehr abschliessbar ('+d.have.toFixed(1)+' kg '+d.what+', nötig '+d.need+')'),'lotto');
+ if(typeof audit==='function')audit(F.sig.op,xL('Lotto chiuso per perdita di prodotto','Charge wegen Produktverlust geschlossen'),s.id,d.have.toFixed(1)+'/'+d.need+' kg');
+ log('warn',xL(`Lotto chiuso: prodotto perso, riga ${s.id} non completabile`,`Charge geschlossen: Produkt verloren, Zeile ${s.id} nicht abschliessbar`));SIM.ended=true;SIM.ffw=false;return true}
+
 /* ---------- compiti sul campo per ogni riga del batch record ---------- */
-const FT=(it,ok,hs,chk)=>({it,ok,hs,chk,fld:1});
+/* il testo può essere una funzione: si compone nella lingua attiva quando serve (non al caricamento) */
+const FT=(it,ok,hs,chk)=>typeof it==='function'?{get it(){return it()},ok,hs,chk,fld:1}:{it,ok,hs,chk,fld:1};
 /* prerequisiti di sicurezza reversibili (DPI, messa a terra, posizione di una valvola): si ricontrollano sempre */
-const FTL=(it,ok,hs,chk)=>({it,ok,hs,chk,fld:1,live:1});
+const FTL=(it,ok,hs,chk)=>Object.assign(FT(it,ok,hs,chk),{live:1});
 const ftPPE=set=>FTL(set==='base'?_('Indossa i DPI di base nello spogliatoio'):set==='polveri'?_('Indossa la semimaschera FFP3 (armadietto DPI nello spogliatoio)'):_('Indossa visiera, guanti chimici e grembiule (armadietto DPI nello spogliatoio)'),()=>ppeHas(set),'ppe');
-const ftMV=(k,on,where)=>FTL(on?tf(_('Apri la valvola manuale {0} · {1}'),k,t(MV[k].n)):tf(_('Controlla che {0} sia chiusa · {1}'),k,t(MV[k].n)),()=>mvOpen(k)===on,'mv:'+k);
-const ftGnd=k=>FTL(tf(_('Collega la pinza di terra · {0}'),t(GND[k])),()=>!!FLD.gnd[k],'gnd:'+k);
+const ftMV=(k,on,where)=>FTL(()=>on?tf(_('Apri la valvola manuale {0} · {1}'),k,t(MV[k].n)):tf(_('Controlla che {0} sia chiusa · {1}'),k,t(MV[k].n)),()=>mvOpen(k)===on,'mv:'+k);
+const ftGnd=k=>FTL(()=>tf(_('Collega la pinza di terra · {0}'),t(GND[k])),()=>!!FLD.gnd[k],'gnd:'+k);
 const ftObs=id=>FT(OBS[id].q,()=>!!FLD.obs[id],'sg:'+OBS[id].eq);
-const ftSmp=id=>[FT(tf(_('Preleva il campione al punto di prelievo di {0} ed etichettalo'),SMPAT[id]),()=>FLD.smp.some(x=>x.step===id&&x.lab&&!x.rej)||id==='J3'&&!!F.qc,'smp:'+SMPAT[id]),FT(_('Porta il campione al laboratorio IPC (piano terra)'),()=>FLD.smp.some(x=>x.step===id&&(x.st==='lab'||x.st==='done')&&!x.rej)||id==='J3'&&!!F.qc,'lab')];
+const ftSmp=id=>[FT(()=>tf(_('Preleva il campione al punto di prelievo di {0} ed etichettalo'),SMPAT[id]),()=>FLD.smp.some(x=>x.step===id&&x.lab&&!x.rej)||id==='J3'&&!!F.qc,'smp:'+SMPAT[id]),FT(_('Porta il campione al laboratorio IPC (piano terra)'),()=>FLD.smp.some(x=>x.step===id&&(x.st==='lab'||x.st==='done')&&!x.rej)||id==='J3'&&!!F.qc,'lab')];
 const FTASK={
  A1:{pre:[ftPPE('base'),FT(_('Sul tablet apri “Ordine” e confronta prodotto, lotto e versione del batch record'),()=>FLD.judged.doc!=null,'tab:doc',[0,1,2])]},
- A2:{pre:LCEQ.map(id=>FT(tf(_('{0} · {1}: controlla cartellino e area, poi metti IN USO'),id,t(FLOORN[E[id].fl])),()=>FLD.tag[id]==='U','tag:'+id)),auto:[0,1,2]},
- A3:{pre:Object.keys(CALPT).map((k,i)=>FT(tf(_('Bollino di taratura · {0}'),t(CALPT[k][0])),()=>FLD.judged['cal:'+k]!=null,'cal:'+k,[i]))},
+ /* A2 (Ausrüstungsliste: Line Clearance, Kalibrierstatus, Sicherheitseinrichtungen je Anlage in einem Besuch) steht in sim/plant.js */
  A4:{pre:[FT(_('In sala controllo apri la pagina “Servizi” e controlla i valori'),()=>FLD.judged.util!=null,'util',[0,1,2,3,4])]},
- A5:{pre:[FT(_('A HY1 (piano 2) controlla dischi di rottura, valvola di sicurezza, rilevatori di idrogeno, messa a terra e thermosiphon'),()=>FLD.judged['saf:HY1']!=null,'saf:HY1',[0,1,2,3])]},
- B1:{pre:MATS.map(m=>FT(tf(_('Magazzino: leggi l’etichetta e preleva · {0}'),t(m.n)),()=>!!FLD.lots[m.k]||!!W[m.k],'lot:'+m.lots.find(l=>(LOTINFO[l.split(' ·')[0]]||{}).st==='R').split(' ·')[0])),auto:[0,1]},
+ B1:{pre:MATS.map(m=>FT(()=>tf(_('Magazzino: leggi l’etichetta e preleva · {0}'),t(m.n)),()=>!!FLD.lots[m.k]||!!W[m.k],'lot:'+m.lots.find(l=>(LOTINFO[l.split(' ·')[0]]||{}).st==='R').split(' ·')[0])),auto:[0,1]},
  B2:{pre:[FT(_('In cabina WB1 accendi l’aspirazione e controlla l’indicatore di flusso'),()=>E.WB1.hood,'hood')],skipGD:1},
  B3:{pre:[ftPPE('polveri'),FT(_('Alla bilancia di WB1 pesa il p-nitrofenolo: tara, dosa fino a 63,7 kg, conferma'),()=>!!W.pNP,'bal'),FT(_('Stampa e applica l’etichetta al contenitore'),()=>!!(FLD.wc.pNP&&FLD.wc.pNP.lab),'bal')],skipGD:1},
- B4:{pre:['cat','carb','dit','seed'].map(k=>FT(tf(_('Pesa ed etichetta · {0}'),t(MATS.find(m=>m.k===k).n)),()=>!!(FLD.wc[k]&&FLD.wc[k].lab),'bal')),skipGD:1},
+ B4:{pre:['cat','carb','dit','seed'].map(k=>FT(()=>tf(_('Pesa ed etichetta · {0}'),t(MATS.find(m=>m.k===k).n)),()=>!!(FLD.wc[k]&&FLD.wc[k].lab),'bal')),skipGD:1},
  B5:{pre:[ftPPE('corrosivi'),Object.assign(ftGnd('DRUM'),{chk:[0]}),FT(_('Alla stazione fusti trasferisci l’anidride acetica in D1 fino a 51,5 kg'),()=>!!W.Ac2O,'drum')],skipGD:1},
  B6:{pre:[FT(_('Porta p-nitrofenolo e catalizzatore a CS1 (piano 3, con il montacarichi)'),()=>!!(atSt('CS1','pNP')&&atSt('CS1','cat')),'cs:CS1'),FT(_('Porta ditionito e carbone a CS2 (piano 3)'),()=>!!(atSt('CS2','dit')&&atSt('CS2','carb')),'cs:CS2'),FT(_('Porta il seme al bocchello di carico di R3 (piano 2)'),()=>!!atSt('R3','seed'),'seed')],auto:[0],skipGD:1},
  IDR3:{pre:[ftPPE('polveri'),ftGnd('CS1'),FT(_('A CS1 aggancia il contenitore del p-nitrofenolo e avvia il carico'),()=>CHD.pNP!=null||feeds.some(f=>f.c&&f.c.id==='pNP'),'cs:CS1')],post:[ftObs('IDR3')],skipGD:1},
@@ -265,7 +285,7 @@ const FTASK={
  IDR5:{pre:[FT(_('Chiudi e blocca la valvola di carico di CS1'),()=>!FLD.csOpen.CS1,'cs:CS1')]},
  IDR7:{pre:[ftMV('V-9001',true)]},
  IDR9:{pre:ftSmp('IDR9')},
- IDR10:{post:[FT(tf(_('Chiudi la valvola manuale {0} · {1}'),'V-9001',t(MV['V-9001'].n)),()=>!mvOpen('V-9001'),'mv:V-9001')]},
+ IDR10:{post:[FT(()=>tf(_('Chiudi la valvola manuale {0} · {1}'),'V-9001',t(MV['V-9001'].n)),()=>!mvOpen('V-9001'),'mv:V-9001')]},
  IDR11:{post:[ftMV('V-1601',true),ftMV('V-1602',true),ftMV('V-1603',false)]},
  C2:{pre:[ftMV('V-1501',true)]},
  C4:{pre:[ftPPE('corrosivi'),...ftSmp('C4')]},

@@ -4,9 +4,9 @@
 const fs=require('fs'),path=require('path'),D=path.join(__dirname,'..');
 const rd=f=>fs.readFileSync(path.join(D,f),'utf8');
 const stub=`const $=()=>({classList:{contains:()=>true}});let selEq='HY1',MODE='guided';const HINT={};function audit(u,a,r,d){F.audit.push({t:SIM.t,user:u,act:a,ref:r,det:d||''})}function contDescr(){return ''}`;
-const code=rd('i18n.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+rd('events.js')+rd('inspector.js')+rd('manual.js')+
- `;module.exports={E,ACT,ST,SIM,F,W,CHD,FLD,DV,ISP,EVS,FAULT,LOG,MATS,LOTINFO,CH,MV,INSP,OBS,FTASK,MAN,DVM,ISPQ,advance,sign,stepReady,reqOK,quality,QSPEC,tot,feeds,
-  fieldStart,fieldTasks,fieldBlock,judge,lotPick,weighDone,labelDone,deliver,chargeAt,csClose,mvSet,mvOpen,gndSet,obsSet,lookOf,smpTake,smpLabel,smpDeliver,tagSet,evSetup,ispPlan,ispTick,ispChecks,ispAnswer,dvOpen,dvSubmit,dvFromLog,callFor,fakeTicks,guideState,ppeHas,PPE,takeSample,lineOK,
+const code=rd('i18n.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+rd('plant.js')+rd('events.js')+rd('inspector.js')+rd('manual.js')+
+ `;module.exports={eqView,eqCheck,eqSign1,eqInspect,eqVerify,eqCommission,eqImpact,plantNext,plantInUse,plantOn,PLROUTE,REQ,`+`E,ACT,ST,SIM,F,W,CHD,FLD,DV,ISP,EVS,FAULT,LOG,MATS,LOTINFO,CH,MV,INSP,OBS,FTASK,MAN,DVM,ISPQ,advance,sign,stepReady,reqOK,quality,QSPEC,tot,feeds,
+  fieldStart,fieldTasks,fieldBlock,fieldDoom,fieldDoomClose,judge,lotPick,weighDone,labelDone,deliver,chargeAt,csClose,mvSet,mvOpen,gndSet,obsSet,lookOf,smpTake,smpLabel,smpDeliver,tagSet,evSetup,ispPlan,ispTick,ispChecks,ispAnswer,dvOpen,dvSubmit,dvFromLog,callFor,fakeTicks,guideState,ppeHas,PPE,takeSample,lineOK,
   setOnLog:f=>{onLog=f}}`;
 const tmp=path.join(require('os').tmpdir(),'pharmasim-field-'+process.pid+'.js');
 function load(){fs.writeFileSync(tmp,code);delete require.cache[tmp];const S=require(tmp);fs.unlinkSync(tmp);return S}
@@ -24,7 +24,19 @@ function play(S,opt){const {E,ACT,ST,SIM,F,W,CHD,FLD,advance,sign,stepReady,reqO
  const INS={Z1:'cloth:Z1',F1:'cart:F1',N1:'plate:N1'};
  function doTask(q,s){const h=q.hs||'',k=h.split(':')[0],a=h.slice(k.length+1);
   if(k==='ppe')return;if(h==='tab:doc')return S.judge('doc',o.judge?o.judge('doc'):'ok');
-  if(k==='tag'){if(s.id==='J5')['HY1','F0','R1','Z1','R2','F1','R3','N1','T1','S1'].forEach(id=>S.tagSet(id,'D'));else S.tagSet(a,'U');return}
+  if(k==='tag'){if(s.id==='J5'){['HY1','F0','R1','Z1','R2','F1','R3','N1','T1','S1'].forEach(id=>S.tagSet(id,'D'));return}
+   /* A2 Ausrüstungsliste: an der Anlage alle Prüfpunkte, Visum, Zweitkontrolle (eigene oder für Kollegen), Inbetriebnahme */
+   const me=S.F.sig.op,n=S.plantNext(a,me)||{},v=S.eqView(a);
+   if(n.act==='prep'||n.act==='correct'){const fix=n.act==='correct'||v.records.some(r=>r.status==='superseded');
+    for(const it of v.items)if(it.st==='open'){const jk=it.hs.startsWith('cal:')||it.hs.startsWith('saf:')?it.hs:null;
+     /* nach einer abgelehnten Zweitkontrolle schaut die Person genau hin: was die Evidenz zeigt, wird so erfasst */
+     const j=fix?(it.facts.some(f=>f[2])?'ko':'ok'):(o.judge&&jk?o.judge(jk):'ok');S.eqCheck(a,it.key,me,j)}
+    for(const f of Object.keys(S.FLD.flags))if(f.startsWith('req:')){const rk=f.slice(4),R=S.REQ[rk.split('@')[0]];if(R&&!S.FLD.fix[rk])S.callFor(R.who,rk)}
+    S.eqSign1(a,me)}
+   else if(n.act==='sign')S.eqSign1(a,me);
+   else if(n.act==='verify'){const r=v.record,D=[];for(const k2 of Object.keys(r.values)){const x=S.eqInspect(r.id,k2,me);if(x.ok&&x.observed.some(f=>f[2]))D.push({k:k2,note:'abweichend'})}S.eqVerify(r.id,me,D.length?'rejected':'confirmed',D)}
+   else if(n.act==='commission')S.eqCommission(a,me);
+   else if(n.act==='impact')S.eqImpact(a,me,0);return}
   if(k==='cal'||k==='saf'||k==='util'){const id=k==='util'?'util':h;return S.judge(id,o.judge?o.judge(id):'ok')}
   if(k==='insp'){const id=a==='S1'?(FLD.judged['sieve:pre']==null?'sieve:pre':(S.tot(E.S1.m)>1?'sieve:post':null)):INS[a];if(id)S.judge(id,o.judge?o.judge(id):'ok');return}
   if(k==='lot')return S.lotPick(a);if(k==='hood')return ACT.hood(true);
@@ -43,15 +55,15 @@ function play(S,opt){const {E,ACT,ST,SIM,F,W,CHD,FLD,advance,sign,stepReady,reqO
   (f.pre||[]).forEach(q=>{if(!q.ok())doTask(q,s)});if(AUTO[s.id])AUTO[s.id]();let n=0;
   while(!stepReady(s)&&n++<1600){S.fieldTasks(s).forEach(q=>{if(!q.ok())doTask(q,s)});
    if(s.ipc&&s.ipcS&&s.ipcS.res&&!s.ipcS.res.ok&&!FLD.smp.some(x=>x.step===s.id&&x.st!=='done')){const r=S.smpTake();if(!r){S.smpLabel(FLD.smp.length-1);S.smpDeliver()}}
-   s.ck=s.ck.map(c=>c||true);if(o.tick)o.tick(s);advance(1)}
-  if(!stepReady(s)){console.log('STUCK',s.id,'campo:',S.fieldBlock(s),'req:',(s.req||[]).map(r=>r[0]+':'+r[1]()).join(' | '),'ipc',JSON.stringify(s.ipcS));fail++;break}
+   s.ck=s.ck.map(c=>c||true);if(o.tick)o.tick(s);if(!S.doomSeen&&S.fieldDoom(s))S.doomSeen=s.id;advance(1)}
+  if(!stepReady(s)){S.stuckDoom=S.fieldDoom(s);console.log('STUCK',s.id,'campo:',S.fieldBlock(s),'req:',(s.req||[]).map(r=>r[0]+':'+r[1]()).join(' | '),'ipc',JSON.stringify(s.ipcS));fail++;break}
   if(s.ent)s.entV=Math.round(s.ent[2]()*10)/10;sign('op');if(s.ver)sign('ver');if(!s.done){console.log('NOSIGN',s.id);fail++;break}}
  return fail}
 
 let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('ok  ',m)};
 /* 1 · lotto pulito, tutto fatto sul campo */
 {const S=load();S.fieldStart();S.evSetup(0);S.ispPlan(0);const f=play(S);
- ok(f===0&&S.SIM.ended,'lotto completo con operazioni manuali');ok(S.F.devs.length===0,'nessuna deviazione ('+S.F.devs.map(d=>d.msg).join('; ')+')');
+ ok(f===0&&S.SIM.ended,'lotto completo con operazioni manuali');ok(!S.doomSeen,'lotto pulito: mai dichiarato impossibile ('+S.doomSeen+')');ok(S.F.devs.length===0,'nessuna deviazione ('+S.F.devs.map(d=>d.msg).join('; ')+')');
  ok(S.F.qc&&S.QSPEC(S.F.qc).every(r=>r[3]),'prodotto conforme');ok(S.F.yield>70&&S.F.yield<88,'resa '+(S.F.yield||0).toFixed(1)+' %');
  ok(S.fakeTicks().length===0,'nessuna spunta senza controllo');ok(S.ispChecks(null).length===0,'nessuna osservazione dell’ispettore a fine lotto ('+S.ispChecks(null).map(o=>o.txt).join('; ')+')');ok(S.FLD.lost===0,'nessuna perdita dai drenaggi')}
 /* 2 · interblocchi fisici */
@@ -64,9 +76,14 @@ let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('
 {const S=load();S.fieldStart();S.evSetup(0);S.ispPlan(0);let done=false;const f=play(S,{tick:s=>{if(s.id==='IDR12'&&!done){done=true;S.FLD.mv['V-1603']=true}}});
  ok(S.FLD.lost>1,'drenaggio aperto: '+S.FLD.lost.toFixed(1)+' kg persi');ok(S.F.devs.some(d=>/drenaggio/.test(d.msg)),'deviazione registrata')}
 /* 4 · anomalie nascoste non viste: diventano guasti e osservazioni */
-{const S=load();S.fieldStart();S.evSetup(0);S.ispPlan(0);S.FLD.anom['cal:WB1']=1;S.FLD.anom.cloth=1;const f=play(S);
+{const S=load();S.fieldStart();S.evSetup(0);S.ispPlan(0);S.FLD.anom['cal:WB1']=1;S.FLD.anom.cloth=1;let isp0=null,rej=null;
+ S.plantOn('rejected',d=>{if(d.eq==='WB1'&&!rej){rej=d;isp0=S.ispChecks(null)}});const f=play(S);
  ok(Object.keys(S.FLD.flags).some(k=>k==='miss:cal:WB1'),'bollino scaduto dichiarato conforme: resta segnato');ok(S.F.devs.some(d=>/solido nel filtrato/.test(d.msg)),'tela rotta non vista: solido nel filtrato');
- ok(S.ispChecks(null).some(o=>/taratura/.test(o.txt)),'l’ispettore trova lo strumento fuori taratura')}
+ ok(isp0&&isp0.some(o=>/taratura/.test(o.txt)),'l’ispettore trova lo strumento fuori taratura (finché non è ritarato)');
+ ok(rej&&rej.disc.some(x=>x.k==='wb-std.balcal'),'quattro occhi: la seconda persona respinge il bollino scaduto registrato come conforme');
+ ok(S.eqView('WB1').records.some(r=>r.corrects)&&S.FLD.fix['cal:WB1']&&S.FLD.fix['cal:WB1'].st==='done','correzione: E&I ritara, nuova registrazione che rimanda a quella respinta')
+ ok(S.stuckDoom&&S.stuckDoom.have<S.stuckDoom.need,'riga impossibile dopo la perdita del solido (tela rotta): rilevata ('+(S.stuckDoom?S.stuckDoom.have.toFixed(1)+'/'+S.stuckDoom.need:'no')+')');
+ S.SIM.ended=false;ok(S.fieldDoomClose(S.ST[S.SIM.stepI],S.stuckDoom)&&S.SIM.ended&&S.DV.some(d=>d.key==='drain'),'chiusura: deviazione registrata e lotto chiuso nel rapporto');}
 /* 5 · anomalia vista e gestita: deviazione, telefonata, riparazione */
 {const S=load();S.fieldStart();S.FLD.anom['cal:WB1']=1;ok(S.judge('cal:WB1','ko')===false,'controllo: non conforme riconosciuto');const d=S.dvOpen('cal','Bilancia');
  ok(S.callFor('mecc','cal:WB1').ok===false,'reparto sbagliato al telefono: rimanda a E&I');ok(S.callFor('ei','cal:WB1').ok===true,'E&I prende in carico');S.advance(30);ok(S.INSP['cal:WB1'].ok(),'dopo la ritaratura lo strumento è di nuovo valido');

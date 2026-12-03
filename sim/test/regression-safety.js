@@ -25,4 +25,11 @@ FLD.anom.cloth=1;S.judge('cloth:Z1','ko');const r=S.callFor('mecc','cloth');ok(r
 S.advance(60);ok(!S.INSP['cloth:Z1'].ok(),'senza LOTO il lavoro non parte: dopo un’ora la tela è ancora rotta');
 FLD.fix.cloth.st='wait';S.advance(35);ok(S.INSP['cloth:Z1'].ok(),'dopo il LOTO la riparazione viene eseguita');
 ok(S.callFor('ei','cal:WB1').ok&&FLD.fix['cal:WB1'].st==='wait','una ritaratura non richiede LOTO');
+/* dopo la riparazione il lucchetto resta: diventa un compito normale (punto giallo, voce in guida) */
+{const src=rd('safety.js').match(/function lotoRemovable\(\)\{[^\n]*\}/)[0];const lotoRemovable=eval('('+src.replace(/^function lotoRemovable/,'function')+')');
+ FLD.lock={};ok(lotoRemovable()===null,'nessun lucchetto: niente da togliere');
+ FLD.lock.Z1=true;FLD.fix.cloth.st='wait';ok(lotoRemovable()===null,'la manutenzione lavora ancora: il lucchetto resta dov’è');
+ S.advance(60);ok(FLD.fix.cloth.st==='done'&&lotoRemovable()==='Z1','riparazione finita: togliere il lucchetto di Z1 è un compito aperto');
+ FLD.lock.Z1=false;ok(lotoRemovable()===null,'lucchetto tolto: compito chiuso');
+ ok(/o\['loto:'\+lr\]=1/.test(rd('safety.js'))&&/a:'hs:loto:'\+eq/.test(rd('safety.js')),'il compito compare tra i punti gialli e nella guida')}
 console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);

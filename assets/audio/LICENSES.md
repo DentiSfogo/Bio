@@ -73,7 +73,7 @@ A few files are recordings of an everyday object standing in for plant equipment
 - `clamp.mp3`: Source is a climbing screw-gate karabiner; only the final click is kept, so the clip is 0.16 s.
 - `drum_set.mp3`: Source is a foot stamp on an empty oil drum (one of several in the recording).
 - `cart.mp3`: Source is a hospital trolley in a hallway; wheel rattle is rhythmic.
-- `radio_squelch.mp3`: Source radio is a toy walkie-talkie.
+- `radio_squelch.mp3`: Source radio is a toy walkie-talkie. Played when a radio line ends (transmission closes); `radio_squelch_2.mp3` is played, pitched up by 30 %, as the key-press click that opens it.
 - `glass.mp3`: Source is a wine glass tapped with a knife (third of three taps), used here for laboratory glassware.
 
 ## Processing
@@ -88,3 +88,7 @@ Every file is mono, 44.1 kHz, MP3 (libmp3lame, CBR): 64 kbps for loops, 80 kbps 
 - The loops are seamless only if the player drops the MP3 encoder padding (the files carry the LAME gapless header;
   ffmpeg decodes each file to exactly the sample count that was encoded). `seconds` in the manifest is that decoded length;
   `ffprobe` shows a container duration about 30 to 50 ms longer.
+
+## Voices
+
+The German voice lines (trainer Alex, colleagues on the radio, loudspeaker announcements) are **not** in this folder and are **not recordings**: they are a synthetic voice (TTS), see `assets/voice/LICENSES.md`.

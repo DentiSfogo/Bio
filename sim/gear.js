@@ -29,7 +29,7 @@ cardSifo=function(id,need,after){const S=SIFO[id]||SIFO.giro,sets=need||S.sets.c
  const worn=k=>{const alt=PPERQ.polveri.find(r=>Array.isArray(r)&&r.includes(k))||PPERQ.mani.find(r=>Array.isArray(r)&&r.includes(k));return alt?alt.some(q=>FLD.ppe[q]):!!FLD.ppe[k]};
  card({title:'SiFo · '+t(S.n),sub:t('Prescrizione di sicurezza della postazione'),wide:1,body:`<div class="sfrow">${it.map(k=>`<div class="sfp ${worn(k)?'on':'off'}"><img src="${glyURL(k)}" alt=""><b>${worn(k)?'✓':'✕'}</b><span>${esc(PPEN(k))}</span></div>`).join('')}</div>
   <div class="sfhz">${S.haz.map(l=>`<div><i>!</i>${esc(t(l))}</div>`).join('')}</div><details class="sfr"><summary>${t('Regole della postazione')}</summary><ul>${S.rules.map(l=>`<li>${esc(t(l))}</li>`).join('')}</ul></details>`,
-  btns:missing.length?[{l:'Chiudi'},{l:'Portami allo spogliatoio',c:'big',fn:()=>{wayTo('ppe');if(MODE!=='exam')gmGoWay()}}]:[{l:after?'Inizia l’attività':'Chiudi',c:'big',fn:()=>{if(after)setTimeout(after,40)}}]})};
+  btns:missing.length?[{l:'Chiudi'},{l:'Portami allo spogliatoio',c:'big',fn:()=>{wayTo('ppe');gmWayPpe=missing.slice();if(MODE!=='exam')gmGoWay()}}]:[{l:after?'Inizia l’attività':'Chiudi',c:'big',fn:()=>{if(after)setTimeout(after,40)}}]})};
 /* ciò che indossi si vede anche in prima persona */
 function gearView(){let g=$('#gearv');if(!g){g=document.createElement('div');g.id='gearv';g.innerHTML='<i class="gh"></i><i class="gg"></i><i class="gv"></i><i class="gm"></i><i class="gd"></i>';$('#stage').insertBefore(g,$('#hsl'))}
  const P=FLD.ppe,on=VIEW==='fp'&&GM.started&&!GM.over&&!PL.sg;g.hidden=!on;g.className=[P.casco&&!P.papr?'h':'',P.occhiali&&!P.visiera&&!P.papr?'g':'',P.visiera||P.papr?'v':'',P.resp?'m':'',P.gasdet?'d':''].join(' ');

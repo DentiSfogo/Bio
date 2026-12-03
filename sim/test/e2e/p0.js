@@ -44,7 +44,7 @@ try{
   await tap('#card [data-cb="0"]');await sleep(300);await tap('#card [data-cb="1"]');await sleep(900);const a=await objText();
   await key('KeyE');await wait(()=>js('!document.querySelector("#card").hidden'),'locker card again',5000);await tap('#card [data-p="casco"]');await sleep(300);await tap('#card [data-cb="1"]');await sleep(900);const b=await objText();
   await key('KeyE');await wait(()=>js('!document.querySelector("#card").hidden'),'locker card 3',5000);await tap('#card [data-cb="0"]');await sleep(300);await tap('#card [data-cb="1"]');await sleep(600);
-  return !/DPI di base/.test(a)&&/DPI di base/.test(b)});
+  const P=/DPI di base|Basis-PSA/;return !P.test(a)&&P.test(b)});
 
  /* --- manual valve: drag the lever --- */
  const V='mv:V-3021',vOpen=()=>js('!!SIMDBG.FLD.mv["V-3021"]'),ry=()=>js('SIMDBG.PL.ry');

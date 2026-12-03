@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Pharma Simulator</title>
+<title>Operator Training</title>
 <!-- Offline build: system fonts, no external font dependency. -->
 <style>
 
@@ -121,6 +121,7 @@ details.sol{margin-top:12px;font-size:13px}
 #log{list-style:none;margin:0;padding:0;font-size:13px}#log li{padding:5px 0 5px 8px;border-bottom:1px solid var(--line);border-left:3px solid transparent}#log time{font-family:'Archivo Narrow';color:var(--mute);margin-right:8px}#log .ilk{border-left-color:var(--acc)}#log .alarm,#log .dev{border-left-color:var(--ko)}#log .warn{border-left-color:#e08a00}#log .ok{border-left-color:var(--ok)}
 #modal{position:fixed;inset:0;background:rgba(10,12,14,.55);display:grid;place-items:center;z-index:20;padding:16px}#modal[hidden]{display:none}.mbox{background:var(--pn);border-radius:16px;max-width:640px;width:100%;max-height:90vh;overflow:auto;padding:22px 24px}.mbox h2{margin:0 0 6px;font-size:24px}.mbox .lead{font-size:16px}.mbox ul{padding-left:20px}
 #load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute)}
+#load .lp{display:grid;gap:8px;justify-items:center;min-width:min(320px,80vw);font:600 15px/1.3 system-ui,sans-serif;color:#e8edf3}#load .lp i{display:block;width:100%;height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}#load .lp u{display:block;height:100%;background:#ffd21a;transition:width .2s}#load .lp small{color:var(--mute);font-weight:500}
 
 
 /* ============ SHELL IMMERSIVA: il reparto a tutto schermo, strumenti come oggetti ============
@@ -292,6 +293,9 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 
 /*ACADEMY_CSS*/
 /*GTA_CSS*/
+/*UX_CSS*/
+/*PLANT_CSS*/
+/*LEARN_CSS*/
 
 /* vestizione: armadietto con figura, SiFo a pittogrammi, DPI visibili in prima persona */
 .lock{display:grid;grid-template-columns:230px 1fr;gap:18px;align-items:start}
@@ -366,7 +370,7 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 </head>
 <body>
 <div class="app tab-on" id="app" data-view="fp">
- <div class="stage" id="stage"><canvas id="c" aria-label="Reparto in 3D"></canvas><div id="load">Caricamento del reparto…</div><div id="labels"></div><div id="hsl"></div><div id="vig" hidden></div>
+ <div class="stage" id="stage"><canvas id="c" aria-label="Reparto in 3D"></canvas><div id="load">Laden …</div><div id="labels"></div><div id="hsl"></div><div id="vig" hidden></div>
   <div id="vigx" hidden></div><div id="toast" aria-live="polite"></div>
   <button id="way" hidden></button><button id="prompt" hidden></button>
   <div id="hudbl"><button class="chip" id="ppechip"></button><button class="chip" id="cartchip"></button></div>
@@ -402,16 +406,22 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 /*ASSETS*/
 /*I18N*/
 /*I18N2*/
+/*BUS*/
 /*ENGINE*/
 /*STEPS*/
 /*DCS*/
 /*GUIDE*/
 /*FIELD*/
+/*PLANT*/
+/*CREW*/
+/*CART*/
 /*EVENTS*/
 /*INSPECTOR*/
 /*MANUAL*/
 /*UI*/
 /*GAME*/
+/*ASSESS*/
+/*DEBRIEF*/
 /*SCENE*/
 /*WORLD*/
 /*AUDIO*/
@@ -427,10 +437,28 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 /*GTA*/
 /*NAV*/
 /*GFX*/
+/*ART*/
+/*ART_SHELL*/
+/*ART_EQUIP*/
+/*ART_SPOG*/
+/*ART_HALL*/
+/*ART_ROOMS*/
 /*CORP*/
 /*HANDS*/
 /*HUD*/
 /*SOUNDS*/
+/*PERF*/
+/*UX*/
+/*PROGRESS*/
+/*LESSON*/
+/*DEVTRAIN*/
+/*PLANTUI*/
+/*INTERACT*/
+/*COACH*/
+/*TEACH*/
+/*VO*/
+/*LIFECYCLE*/
+/*CRITERIA*/
 gmBoot();
 }
 </script>

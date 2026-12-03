@@ -6,31 +6,64 @@
 const fs=require('fs'),path=require('path');
 const D=path.join(__dirname,'sim'),V=path.join(__dirname,'vendor');
 const MODS=[['I18N','i18n.js'],['I18N2','i18n2.js'],['ENGINE','engine.js'],['STEPS','steps.js'],['DCS','dcs.js'],['GUIDE','guide.js'],
- ['FIELD','field.js'],['EVENTS','events.js'],['INSPECTOR','inspector.js'],['MANUAL','manual.js'],
- ['UI','ui.js'],['GAME','game.js'],['SCENE','scene.js'],['WORLD','world.js'],['AUDIO','audio.js'],['TRAINING','training.js'],['SHIFT','shift.js'],['SAFETY','safety.js'],['GEAR','gear.js'],['FX','fx.js'],['CHARS','chars.js'],['DECOR','decor.js'],['VOICES','voices.js'],['ASMR','asmr.js'],['GTA','gta.js'],['NAV','nav.js'],['GFX','gfx.js'],['CORP','corp.js'],['HANDS','hands.js'],['HUD','hud.js'],['SOUNDS','sounds.js'],['GTA_CSS','gta.css'],['ACADEMY_CSS','academy.css']];
+ ['FIELD','field.js'],['CART','cart.js'],['PLANT','plant.js'],['CREW','crew.js'],['EVENTS','events.js'],['INSPECTOR','inspector.js'],['MANUAL','manual.js'],['UI','ui.js'],['GAME','game.js'],['ASSESS','assess.js'],['DEBRIEF','debrief.js'],['SCENE','scene.js'],['WORLD','world.js'],['AUDIO','audio.js'],['TRAINING','training.js'],['SHIFT','shift.js'],['SAFETY','safety.js'],['GEAR','gear.js'],['FX','fx.js'],['CHARS','chars.js'],['DECOR','decor.js'],['VOICES','voices.js'],['ASMR','asmr.js'],['GTA','gta.js'],['NAV','nav.js'],['GFX','gfx.js'],['ART','art.js'],['ART_SHELL','art-shell.js'],['ART_EQUIP','art-equip.js'],['CORP','corp.js'],['HANDS','hands.js'],['HUD','hud.js'],['SOUNDS','sounds.js'],['PERF','perf.js'],['UX','ux.js'],['PROGRESS','progress.js'],['LESSON','lesson.js'],['DEVTRAIN','deviation.js'],['INTERACT','interact.js'],['PLANTUI','plantui.js'],['GTA_CSS','gta.css'],['ACADEMY_CSS','academy.css'],['UX_CSS','ux.css'],['COACH','coach.js'],['TEACH','teach.js'],['PLANT_CSS','plant.css'],['LEARN_CSS','learn.css'],['BUS','bus.js'],['LIFECYCLE','lifecycle.js'],['ART_SPOG','art-spog.js'],['ART_HALL','art-hall.js'],['ART_ROOMS','art-rooms.js'],['VO','vo.js'],['CRITERIA','criteria.js']];
 let h=fs.readFileSync(path.join(D,'shell.html'),'utf8');
+/* Build-Kennung: Commit, auf dem der Build beruht, und Zeitpunkt (sichtbar im Titelbildschirm, für Vorschau und Release) */
+const BUILD=(()=>{let c='lokal';try{c=require('child_process').execSync('git rev-parse --short HEAD',{cwd:__dirname,encoding:'utf8'}).trim()}catch(e){}return {commit:c,at:new Date().toISOString().slice(0,16).replace('T',' ')+' UTC'}})();
+h=h.replace('<head>','<head>\n<meta name="bio-build" content="'+BUILD.commit+' '+BUILD.at+'">');
 /* risorse grafiche CC0 (assets/LICENSE.md) incorporate nel file */
 const AD=path.join(__dirname,'assets'),MIME={jpg:'image/jpeg',png:'image/png',hdr:'application/octet-stream'};
 const assets={};for(const f of fs.readdirSync(AD)){const e=f.split('.').pop();if(!MIME[e])continue;assets[f.replace(/\.[^.]+$/,'')]='data:'+MIME[e]+';base64,'+fs.readFileSync(path.join(AD,f)).toString('base64')}
-const PD=path.join(AD,'props');if(fs.existsSync(PD))for(const f of fs.readdirSync(PD))if(f.endsWith('.glb'))assets['prop_'+f.replace('.glb','')]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(PD,f)).toString('base64');
-for(const c of['operator','labcoat']){const GLB=path.join(AD,'characters',c+'.glb');if(fs.existsSync(GLB))assets['char_'+c]='data:model/gltf-binary;base64,'+fs.readFileSync(GLB).toString('base64')}
-{const VD=path.join(AD,'voice'),MT={mp3:'audio/mpeg',ogg:'audio/ogg',m4a:'audio/mp4',wav:'audio/wav',webm:'audio/webm'};if(fs.existsSync(VD))for(const f of fs.readdirSync(VD)){const m=f.match(/^([a-z0-9_]+)\.(mp3|ogg|m4a|wav|webm)$/);if(m)assets['voice_'+m[1]]='data:'+MT[m[2]]+';base64,'+fs.readFileSync(path.join(VD,f)).toString('base64')}}
+/* changing-room Tripo GLBs: replaced by the procedural room (sim/art-spog.js SPOG_TRIPO=false), not shipped unless BIO_SPOG_TRIPO=1 (-1.3 MB) */
+const PSKIP=process.env.BIO_SPOG_TRIPO==='1'?{}:{lockers:1,bench:1,ppestation:1,cart:1};  /* cart.glb: no reference in sim/ (the cart is built procedurally) */
+const PD=path.join(AD,'props');if(fs.existsSync(PD))for(const f of fs.readdirSync(PD))if(f.endsWith('.glb')&&!PSKIP[f.replace('.glb','')])assets['prop_'+f.replace('.glb','')]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(PD,f)).toString('base64');
+for(const c of['operator','labcoat','alex']){const GLB=path.join(AD,'characters',c+'.glb');if(fs.existsSync(GLB))assets['char_'+c]='data:model/gltf-binary;base64,'+fs.readFileSync(GLB).toString('base64')}
+{const VD=path.join(AD,'voice'),MT={mp3:'audio/mpeg',ogg:'audio/ogg',m4a:'audio/mp4',wav:'audio/wav',webm:'audio/webm'};/* the male Piper TTS clips (assets/voice/<code>.mp3) are off at runtime (VXCFG.piper=false, sim/voices.js: Alex is female, cast voices only),
+ so they are not shipped: 3.5 MB less to download and parse, and no male take in the release. BIO_PIPER=1 node build.js embeds them again. */
+ if(fs.existsSync(VD)&&process.env.BIO_PIPER==='1')for(const f of fs.readdirSync(VD)){const m=f.match(/^([a-z0-9_]+)\.(mp3|ogg|m4a|wav|webm)$/);if(m)assets['voice_'+m[1]]='data:'+MT[m[2]]+';base64,'+fs.readFileSync(path.join(VD,f)).toString('base64')}
+ /* premium voice files (assets/voice/el/<code>.mp3, e.g. ElevenLabs): looked up before the built-in Piper files, see vxLookup in sim/audio.js */
+ {const ED=path.join(VD,'el');if(fs.existsSync(ED))for(const f of fs.readdirSync(ED)){const m=f.match(/^([a-z0-9_]+)\.(mp3|ogg|m4a|wav|webm)$/);if(m)assets['voice_el_'+m[1]]='data:'+MT[m[2]]+';base64,'+fs.readFileSync(path.join(ED,f)).toString('base64')}
+  /* cast recordings: kind, length and character of every line (assets/voice/el/manifest.json), used for subtitle timing and speaker identity */
+  const EM=path.join(ED,'manifest.json');if(fs.existsSync(EM)){const em={};for(const [code,e] of Object.entries(JSON.parse(fs.readFileSync(EM,'utf8')).lines||{}))if(assets['voice_el_'+code])em[code]=[e.kind==='near'?'alex':e.kind,e.seconds,e.character];assets.voice_el_meta=JSON.stringify(em)}}
+ /* kind (alex/radio/pa) and length of every synthetic voice line: assets/voice/manifest.json */
+ if(fs.existsSync(path.join(VD,'manifest.json'))){const vm={};for(const e of JSON.parse(fs.readFileSync(path.join(VD,'manifest.json'),'utf8')).lines)if(assets['voice_'+e.code])vm[e.code]=[e.kind,e.seconds];assets.voice_meta=JSON.stringify(vm)}}
 /* suoni registrati CC0 (assets/audio/manifest.json, LICENSES.md): solo quelli che il gioco usa davvero */
-{const SD=path.join(AD,'audio'),SKIP={radio_squelch:1,button:1};if(fs.existsSync(path.join(SD,'manifest.json'))){const meta={};for(const e of JSON.parse(fs.readFileSync(path.join(SD,'manifest.json'),'utf8'))){const f=path.join(SD,e.file);if(SKIP[e.name]||!fs.existsSync(f))continue;assets['snd_'+e.name]='data:audio/mpeg;base64,'+fs.readFileSync(f).toString('base64');meta[e.name]=[e.kind,e.seconds]}assets.snd_meta=JSON.stringify(meta)}}
-h=h.split('/*ASSETS*/').join('const ASSET='+JSON.stringify(assets)+';');
-for(const [k,f] of MODS){const p=path.join(D,f);const src=fs.readFileSync(p,'utf8');
- if(!h.includes('/*'+k+'*/'))throw new Error('segnaposto mancante: '+k);h=h.split('/*'+k+'*/').join(src)}
-fs.writeFileSync(path.join(__dirname,'index-cdn.html'),h);
-const inl=f=>'<script>\n'+fs.readFileSync(path.join(V,f),'utf8').replace(/<\/script/gi,'<\\/script')+'\n</script>';
-const off=h.replace(/<script src="[^"]*three\.min\.js"><\/script>/,()=>'<!-- three.js r128 · licenza MIT · vendor/LICENSE-three.txt -->\n'+inl('three.min.js'))
- .replace(/<script src="[^"]*OrbitControls\.js"><\/script>/,()=>inl('OrbitControls.js'))
- .replace(/<script src="[^"]*RoomEnvironment\.js"><\/script>/,()=>inl('RoomEnvironment.js'))
- .replace(/<script src="[^"]*RGBELoader\.js"><\/script>/,()=>inl('RGBELoader.js'))
- .replace(/<script src="[^"]*GLTFLoader\.js"><\/script>/,()=>inl('GLTFLoader.js'))
- .replace(/<script src="[^"]*SkeletonUtils\.js"><\/script>/,()=>inl('SkeletonUtils.js'));
-if(/<script src=/.test(off))throw new Error('script esterni rimasti nella build offline');
-fs.writeFileSync(path.join(__dirname,'index.html'),off);
-/* controllo di sintassi dello script principale */
-const m=h.match(/<script>\s*\{[\s\S]*\}\s*<\/script>\s*<\/body>/);
-if(m){const js=m[0].replace(/^<script>/,'').replace(/<\/script>\s*<\/body>$/,'');try{new Function(js)}catch(e){console.error('ERRORE DI SINTASSI:',e.stack||e.message);try{new(require('vm').Script)(js,{filename:'simulator-bundle.js'})}catch(v){console.error('VM PARSER:',v.stack||v.message)}process.exit(1)}}
-console.log('index.html',(off.length/1024|0)+' kB · index-cdn.html',(h.length/1024|0)+' kB')
+{const SD=path.join(AD,'audio'),SKIP={button:1};if(fs.existsSync(path.join(SD,'manifest.json'))){const meta={};for(const e of JSON.parse(fs.readFileSync(path.join(SD,'manifest.json'),'utf8'))){const f=path.join(SD,e.file);if(SKIP[e.name]||!fs.existsSync(f))continue;assets['snd_'+e.name]='data:audio/mpeg;base64,'+fs.readFileSync(f).toString('base64');meta[e.name]=[e.kind,e.seconds]}assets.snd_meta=JSON.stringify(meta)}}
+/* Assets as separate ~1.5 MB <script> chunks before the game code: each chunk runs as soon as it has arrived (parsing overlaps the
+   download instead of waiting for one 15 MB script) and moves a real progress bar in #load (share of bytes already parsed).
+   The game still reads one global ASSET object. */
+const h0=h;
+function emit(assets){let h=h0;
+ const CH=1.5*1048576,keys=Object.keys(assets),chunks=[];let cur={},n=0;
+ for(const k of keys){cur[k]=assets[k];n+=assets[k].length;if(n>=CH){chunks.push(cur);cur={};n=0}}if(Object.keys(cur).length)chunks.push(cur);
+ const tot=chunks.reduce((a,c)=>a+JSON.stringify(c).length,0);let done=0;
+ const lp=`<script>window.__BA={};window.__lp=function(p,tx){var e=document.getElementById('load');if(!e)return;e.innerHTML='<div class="lp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><b>'+tx+'</b><i><u style="width:'+p+'%"></u></i><small>'+p+' %</small></div>'};__lp(3,'Operator Training wird geladen');</script>\n`;
+ const parts=chunks.map(c=>{const j=JSON.stringify(c);done+=j.length;const p=Math.round(5+85*done/tot);return `<script>Object.assign(__BA,${j});__lp(${p},'Operator Training wird geladen');</script>`});
+ const tail=`<script>__lp(93,'3D-Szene wird aufgebaut');</script>\n`;
+ const at=h.indexOf('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js');if(at<0)throw new Error('three.js tag not found');
+ const main=h.indexOf('<script>',at+1);if(main<0)throw new Error('main script not found');
+ h=h.slice(0,at)+lp+h.slice(at,main)+parts.join('\n')+'\n'+tail+h.slice(main);
+ h=h.split('/*ASSETS*/').join('const ASSET=window.__BA;');
+ for(const [k,f] of MODS){const p=path.join(D,f);const src=fs.readFileSync(p,'utf8');
+  if(!h.includes('/*'+k+'*/'))throw new Error('segnaposto mancante: '+k);h=h.split('/*'+k+'*/').join(src)}
+ const inl=f=>'<script>\n'+fs.readFileSync(path.join(V,f),'utf8').replace(/<\/script/gi,'<\\/script')+'\n</script>';
+ const off=h.replace(/<script src="[^"]*three\.min\.js"><\/script>/,()=>'<!-- three.js r128 · licenza MIT · vendor/LICENSE-three.txt -->\n'+inl('three.min.js'))
+  .replace(/<script src="[^"]*OrbitControls\.js"><\/script>/,()=>inl('OrbitControls.js'))
+  .replace(/<script src="[^"]*RoomEnvironment\.js"><\/script>/,()=>inl('RoomEnvironment.js'))
+  .replace(/<script src="[^"]*RGBELoader\.js"><\/script>/,()=>inl('RGBELoader.js'))
+  .replace(/<script src="[^"]*GLTFLoader\.js"><\/script>/,()=>inl('GLTFLoader.js'))
+  .replace(/<script src="[^"]*SkeletonUtils\.js"><\/script>/,()=>inl('SkeletonUtils.js'));
+ if(/<script src=/.test(off))throw new Error('script esterni rimasti nella build offline');
+ /* controllo di sintassi dello script principale */
+ const m=h.match(/<script>\s*\{[\s\S]*\}\s*<\/script>\s*<\/body>/);
+ if(m){const js=m[0].replace(/^<script>/,'').replace(/<\/script>\s*<\/body>$/,'');try{new Function(js)}catch(e){console.error('ERRORE DI SINTASSI:',e.stack||e.message);try{new(require('vm').Script)(js,{filename:'simulator-bundle.js'})}catch(v){console.error('VM PARSER:',v.stack||v.message)}process.exit(1)}}
+ return {cdn:h,off}}
+/* index.html / index-cdn.html (GitHub Pages, intranet web server): the cast voice clips stay files next to the page
+   (assets/voice/el/<code>.mp3?v=<content hash>), fetched when a line is first spoken and prefetched into the HTTP cache once the
+   game is playable (sim/voices.js vxPrefetch) — 5 MB less before the first frame. index-offline.html embeds everything
+   (one file, works from a USB stick / file://). */
+const lazy=Object.assign({},assets);
+{const ED=path.join(AD,'voice','el');if(fs.existsSync(ED))for(const f of fs.readdirSync(ED)){const m=f.match(/^([a-z0-9_]+)\.(mp3|ogg|m4a|wav|webm)$/);if(m&&lazy['voice_el_'+m[1]])lazy['voice_el_'+m[1]]='assets/voice/el/'+f+'?v='+require('crypto').createHash('sha256').update(fs.readFileSync(path.join(ED,f))).digest('hex').slice(0,10)}}
+const L=emit(lazy),O=emit(assets);
+fs.writeFileSync(path.join(__dirname,'index-cdn.html'),L.cdn);fs.writeFileSync(path.join(__dirname,'index.html'),L.off);fs.writeFileSync(path.join(__dirname,'index-offline.html'),O.off);
+console.log('index.html',(L.off.length/1024|0)+' kB · index-cdn.html',(L.cdn.length/1024|0)+' kB · index-offline.html',(O.off.length/1024|0)+' kB')

@@ -6,11 +6,11 @@
 const SAF={sn:{},sneak:null,snT:0,tipT:0,posT:0,lastStep:-1,detT:0};
 /* cosa dice la SiFo di ogni postazione: attività, DPI richiesti (insiemi di PPERQ), pericoli, regole */
 const SIFO={
- giro:{n:_('Giro in reparto'),sets:['base'],haz:[_('Zona con atmosfere esplosive (EX)'),_('Carichi sospesi e pavimenti grigliati')],rules:[_('Niente telefoni privati né fiamme'),_('Tieni libere vie di fuga, docce ed estintori')]},
+ giro:{n:_('Giro in reparto'),sets:['base'],haz:[_('Zona con atmosfere esplosive (EX); la classificazione della zona è un’ipotesi didattica'),_('Carichi sospesi e pavimenti grigliati')],rules:[_('Niente telefoni privati né fiamme'),_('Tieni libere vie di fuga, docce ed estintori')]},
  WB1:{n:_('Pesata di polveri tossiche'),sets:['base','polveri'],haz:[_('p-Nitrofenolo: nocivo se ingerito, a contatto con la pelle e se inalato'),_('Polvere: non sollevarla, lavora sotto aspirazione')],rules:[_('Aspirazione accesa prima di aprire i contenitori'),_('Versamenti: mai scopa né aria compressa, solo aspiratore idoneo o metodo a umido')]},
  fusti:{n:_('Travaso di anidride acetica'),sets:['base','corrosivi'],haz:[_('Anidride acetica: provoca gravi ustioni, vapori irritanti'),_('Liquido infiammabile, punto di infiammabilità 49 °C')],rules:[_('Pinza di terra sul fusto prima di aprire'),_('Doccia di emergenza a pochi passi: in caso di contatto, acqua per almeno 15 minuti')]},
- HY1:{n:_('Idrogenazione'),sets:['base','det'],haz:[_('Idrogeno: estremamente infiammabile, 4–75 % in aria'),_('Recipiente in pressione'),_('Catalizzatore Pd/C: può incendiarsi se secca')],rules:[_('Rilevatore portatile acceso quando c’è idrogeno'),_('Allarme gas: non toccare interruttori, allontanati e chiama il numero di emergenza'),_('Catalizzatore sempre bagnato; guanti per maneggiarlo')]},
- CS1:{n:_('Carico di polveri e catalizzatore'),sets:['base','polveri'],haz:[_('Polvere tossica'),_('Elettricità statica: innesco di polveri e vapori')],rules:[_('Pinza di terra prima di agganciare il contenitore'),_('Catalizzatore: bastano i guanti, ma non deve mai seccare')]},
+ HY1:{n:_('Idrogenazione'),sets:['base','det'],haz:[_('Idrogeno: estremamente infiammabile, 4–75 % in aria; gruppo di gas IIC, classe di temperatura T1'),_('Recipiente in pressione'),_('Catalizzatore Pd/C: può incendiarsi se secca')],rules:[_('Rilevatore portatile acceso quando c’è idrogeno'),_('Allarme gas: non toccare interruttori, allontanati e chiama il numero di emergenza'),_('Catalizzatore sempre bagnato; per maneggiarlo guanti, visiera e indumenti ignifughi; anche esausto resta bagnato')]},
+ CS1:{n:_('Carico di polveri e catalizzatore'),sets:['base','polveri'],haz:[_('Polvere tossica'),_('Elettricità statica: innesco di polveri e vapori')],rules:[_('Pinza di terra prima di agganciare il contenitore'),_('Catalizzatore: guanti, visiera e indumenti ignifughi; non deve mai seccare, nemmeno quello esausto')]},
  CS2:{n:_('Carico di polveri'),sets:['base','polveri'],haz:[_('Polveri: carbone attivo, ditionito, grezzo'),_('Elettricità statica')],rules:[_('Pinza di terra prima di agganciare il contenitore'),_('Carbone a piccole porzioni: rischio di schiuma')]},
  R1:{n:_('Acetilazione e campionamento'),sets:['base'],smp:['corrosivi'],haz:[_('Anidride acetica e acido acetico caldi: corrosivi'),_('Reazione che sviluppa calore')],rules:[_('Per il campione: visiera, guanti chimici e grembiule'),_('Se sale la temperatura si ferma il dosaggio, non l’agitatore')]},
  D1:{n:_('Dosaggio di anidride acetica'),sets:['base','corrosivi'],haz:[_('Anidride acetica: corrosiva e infiammabile')],rules:[_('Odore pungente vicino a D1 = possibile perdita: allontanati e segnala')]},
@@ -48,7 +48,7 @@ function sifoTex(id){const S=SIFO[id],it=sifoItems(S.sets);return cvT(512,680,(x
   x.fillStyle='#5b6670';x.font='500 19px Archivo, Arial, sans-serif';x.textAlign='left';x.fillText(t('Sicherheitsvorschrift · rev. 03 · didattica'),22,h-26)})}
 function sifoBuild(){SAF.signs={};const put=(id,x,y,z,fl)=>{const p=plane(sifoTex(id),.62,.823,x,y,z,0);bx(.66,.86,.02,sm(0x56636e,{metalness:.4}),x,y,z-.012);SAF.signs[id]={p,x,y,z,fl};const h={id:'sifo:'+id,fl,x,y,z:z+.03,ic:'ppe',lbl:()=>'SiFo'};HS.push(h);HSI[h.id]=h};
  for(const id in SIFO){if(ENV.tags[id]){const g=ENV.tags[id].pos;put(id,g.x+.68,g.y-.12,g.z,E[id].fl)}}
- put('fusti',-10.1,FLY[0]+1.55,1.55,0);for(const k of['CS1','CS2']){const s=VIS[k];if(s)put(k,s.x+.95,FLY[3]+1.55,s.z+.62,3)}put('giro',14.6,1.75,8.9,0);SAF.lang=LANG}
+ put('fusti',-10.1,FLY[0]+1.55,1.55,0);for(const k of['CS1','CS2']){const s=VIS[k];if(s)put(k,s.x+.95,FLY[3]+1.55,s.z+.62,3)}put('giro',13.63,1.75,8.285,0);SAF.lang=LANG}
 function sifoRelang(){if(!SAF.signs||SAF.lang===LANG)return;SAF.lang=LANG;for(const id in SAF.signs){const m=SAF.signs[id].p.material;if(m.map)m.map.dispose();m.map=sifoTex(id);m.needsUpdate=true}}
 /* la scheda: cosa serve, cosa hai addosso, cosa manca */
 function cardSifo(id,need,after){const S=SIFO[id]||SIFO.giro,sets=need||S.sets.concat(S.smp||[]),it=sifoItems(sets),missing=sets.filter(st=>!ppeHas(st));
@@ -80,21 +80,28 @@ cardSmpLab=function(i){const x=FLD.smp[i],pts=['HY1','R1','Z1','T1','S1'],wp=pts
  const bind=()=>$$('#card [data-lb]').forEach(b=>b.onclick=()=>{sel=+b.dataset.lb;$('#card .cbd').innerHTML=body();bind()});
  card({title:t('Campione prelevato'),sub:x.step+' · '+t(x.n),wide:1,body:body(),after:bind,btns:[{l:'Lo etichetto dopo'},{l:'Attacca questa etichetta',c:'big',fn:()=>{if(sel<0)return t('Scegli un’etichetta');smpLabel(i,!O[sel].ok);wayTo('lab')}}]})};
 /* LOTO e permesso di lavoro: i passi vanno fatti nell'ordine giusto */
-const LOTOS=[[_('Ferma l’apparecchio e portalo in condizioni sicure: vuoto, a pressione atmosferica, freddo'),_('Prima si toglie il pericolo di processo: pressione, temperatura, prodotto.')],
+/* ordine di 29 CFR 1910.147(d): preparazione e arresto, sezionamento, lucchetti, energia residua, verifica; poi prova del gas e permesso */
+const LOTOS=[[_('Ferma l’apparecchio con la procedura normale di arresto e avvisa chi lavora nell’area'),_('Prima si arresta in modo ordinato e si sa quali energie ci sono: così non si creano pericoli nuovi.')],
  [_('Seziona tutte le energie: interruttore del motore, azoto, fluido termico'),_('Ogni fonte di energia va isolata al suo organo di sezionamento.')],
- [_('Metti il tuo lucchetto e il tuo cartellino personali su ogni sezionamento'),_('Un lucchetto per persona: la chiave resta a chi lavora.')],
+ [_('Ogni persona che lavora applica il proprio lucchetto e il proprio cartellino (cassetta di gruppo)'),_('Un lucchetto per persona: la chiave resta a chi lavora e ognuno toglie il suo.')],
+ [_('Scarica l’energia residua: sfiata e drena, poi verifica 0 bar sul manometro'),_('Dopo il lucchetto si eliminano pressione, temperatura e prodotto rimasti nelle linee: i sezionamenti da soli non li tolgono.')],
  [_('Prova di avviamento: premi marcia e verifica che non parta'),_('La prova di energia zero dimostra che il sezionamento è quello giusto.')],
- [_('Misura l’atmosfera con il rilevatore: ossigeno 20,9 %, nessun gas infiammabile'),_('Un apparecchio inertizzato contiene azoto: prima di aprirlo si misura.')],
+ [_('Misura l’atmosfera con il rilevatore: ossigeno 19,5–23,5 %, infiammabili sotto il 10 % del limite inferiore, gas tossico pertinente'),_('Un apparecchio inertizzato contiene azoto: prima di aprirlo si misura.')],
  [_('Firma il permesso di lavoro insieme alla manutenzione'),_('Il permesso mette per iscritto chi fa cosa, dove e con quali precauzioni.')]];
+const LOTOX={HY1:_('H₂ e linee di processo: doppio blocco e sfiato o flangia cieca')};
+const lotoText=(eq,i)=>t(LOTOS[i][0])+(i===1&&LOTOX[eq]?' · '+t(LOTOX[eq]):'');
 function lotoPending(eq){return Object.keys(FLD.fix).find(k=>FLD.fix[k]&&FLD.fix[k].st==='loto'&&FLD.fix[k].eq===eq)}
 function cardLoto(eq){FLD.lock=FLD.lock||{};const key=lotoPending(eq);
  if(!key){if(FLD.lock[eq]){const busy=Object.values(FLD.fix).some(f=>f&&f.eq===eq&&f.st==='wait');card({title:'LOTO · '+eq,sub:t('Il tuo lucchetto è sul sezionamento'),body:`<p>${t(busy?'La manutenzione sta ancora lavorando: il lucchetto resta dov’è.':'Lavoro finito e apparecchio richiuso. Togli lucchetto e cartellino solo dopo aver controllato che nessuno sia più al lavoro.')}</p>`,btns:busy?[{l:'Chiudi',c:'big'}]:[{l:'Chiudi'},{l:'Togli lucchetto e cartellino',c:'big',fn:()=>{FLD.lock[eq]=false;log('info',tf(_('{0}: LOTO rimosso, apparecchio di nuovo disponibile'),eq));audit(F.sig.op,'LOTO rimosso',eq)}}]})}return}
  let done=0,err=0;const ord=LOTOS.map((x,i)=>i).sort(()=>Math.random()-.5);
- const body=()=>`<p class="qs">${t('La manutenzione deve aprire l’apparecchio. Tocca i passi nell’ordine in cui si fanno.')}</p><div class="opts">${ord.map(i=>`<button class="opt ${i<done?'right':''}" data-lo="${i}" ${i<done?'disabled':''}><u></u><span>${i<done?(i+1)+' · ':''}${esc(t(LOTOS[i][0]))}</span></button>`).join('')}</div><div id="lotom"></div>`;
- const bind=()=>$$('#card [data-lo]').forEach(b=>b.onclick=()=>{const i=+b.dataset.lo;if(i===4&&done===4&&!FLD.ppe.gasdet){$('#lotom').innerHTML=`<div class="note k">${t('Non hai con te il rilevatore portatile: prendilo nell’armadietto DPI.')}</div>`;return}
+ const body=()=>`<p class="qs">${t('La manutenzione deve aprire l’apparecchio. Tocca i passi nell’ordine in cui si fanno.')}</p><div class="opts">${ord.map(i=>`<button class="opt ${i<done?'right':''}" data-lo="${i}" ${i<done?'disabled':''}><u></u><span>${i<done?(i+1)+' · ':''}${esc(lotoText(eq,i))}</span></button>`).join('')}</div><div id="lotom"></div>`;
+ const bind=()=>$$('#card [data-lo]').forEach(b=>b.onclick=()=>{const i=+b.dataset.lo;if(i===5&&done===5&&!FLD.ppe.gasdet){$('#lotom').innerHTML=`<div class="note k">${t('Non hai con te il rilevatore portatile: prendilo nell’armadietto DPI.')}</div>`;return}
    if(i===done){done++;if(typeof sfx==='function')sfx(i===2?'valve':'click');$('#card .cbd').innerHTML=body();bind();if(done===LOTOS.length){FLD.lock[eq]=true;FLD.fix[key].st='wait';if(err)viol('loto',_('Sequenza LOTO sbagliata'),err);log('info',tf(_('{0}: LOTO applicato e permesso di lavoro firmato, la manutenzione inizia'),eq));audit(F.sig.op,'LOTO e permesso di lavoro',eq,err?err+' errori di sequenza':'sequenza corretta');$('#lotom').innerHTML=`<div class="note g">${t('Apparecchio in sicurezza. La manutenzione inizia: il tuo lucchetto resta finché non hanno finito.')}</div>`}}
    else{err++;$('#lotom').innerHTML=`<div class="note k">${t('Non ancora')}: ${esc(t(LOTOS[done][1]))}</div>`;if(typeof sfx==='function')sfx('deny')}});
  card({title:'LOTO · '+eq,sub:t('Lockout/Tagout e permesso di lavoro'),wide:1,body:body(),after:bind,btns:[{l:'Chiudi',c:'big'}]})}
+/* lucchetto ancora attaccato dopo la riparazione: tocca a chi l'ha messo toglierlo, e finché c'è l'apparecchio non si comanda.
+   Vale come un compito normale: punto giallo sul sezionatore, voce in guida e nel riquadro «Adesso», avviso radio. */
+function lotoRemovable(){if(!FLD.lock)return null;for(const eq in FLD.lock){if(!FLD.lock[eq])continue;const busy=Object.values(FLD.fix).some(f=>f&&f.eq===eq&&(f.st==='wait'||f.st==='loto'));if(!busy)return eq}return null}
 function lotoBuild(){for(const eq of['Z1','F1','N1','HY1']){const p=panPos(eq),x=p.x+.55,y=FLY[p.fl]+1.25,z=p.z;bx(.05,1.3,.05,sm(0x56636e),x,FLY[p.fl]+.65,z);bx(.22,.3,.12,sm(0x3a434b,{metalness:.3}),x,y,z);const hd=cy(.05,.05,.04,sm(0xb32020),x,y+.02,z+.07,null,12);hd.rotation.x=Math.PI/2;
   const lk=bx(.06,.08,.03,sm(0xc4372b),x+.02,y-.12,z+.08);const tg=plane(signTex(t('NON AZIONARE'),'#c4372b','#fff',256,96),.16,.06,x+.02,y-.22,z+.085,0);(SAF.locks=SAF.locks||{})[eq]=[lk,tg];
   const h={id:'loto:'+eq,fl:p.fl,x,y,z:z+.1,ic:'sw',lbl:()=>t('Sezionatore')+' '+eq,vis:()=>!!lotoPending(eq)||!!(FLD.lock&&FLD.lock[eq])};HS.push(h);HSI[h.id]=h}}
@@ -108,8 +115,11 @@ function lotoBuild(){for(const eq of['Z1','F1','N1','HY1']){const p=panPos(eq),x
   if(SIFOAT[id]&&!SAF['seen:'+id]&&MODE!=='exam'){SAF['seen:'+id]=1;cardSifo(SIFOAT[id],need,()=>use0(id));return}
   use0(id);if(id==='ppe')avatarGear()};
  fldGate=function(name,a){const g=gate0(name,a);if(g)return g;if(FLD.lock&&FLD.lock[selEq])return t(_('apparecchio sotto LOTO: prima finiscono i lavori, poi togli il tuo lucchetto'));if(name==='agit'&&a[0]==='R1'&&FLD.flags.agitTrip)return t(_('protezione del motore intervenuta: chiama E&I'));return null};
- gmTodoHS=function(){const o=todo0();if(MODE!=='exam')for(const eq of['Z1','F1','N1','HY1'])if(lotoPending(eq))o['loto:'+eq]=1;return o};
+ gmTodoHS=function(){const o=todo0();const lr=lotoRemovable();if(lr&&MODE!=='exam')o['loto:'+lr]=1;if(MODE!=='exam')for(const eq of['Z1','F1','N1','HY1'])if(lotoPending(eq))o['loto:'+eq]=1;return o};
  hudTick=function(){hud0();safetyTick(.25)};
+ {const g0=guideState;guideState=function(s){const g=g0(s),eq=lotoRemovable();if(!eq||!g||!FLD.on||MODE==='exam')return g;
+  const q={it:'Manutenzione finita su '+eq+': togli il tuo lucchetto e il cartellino dal sezionatore',de:'Instandhaltung an '+eq+' fertig: dein Schloss und das Schild am Trennschalter entfernen',a:'hs:loto:'+eq,eq,ok:()=>lotoRemovable()!==eq},L=g.L.concat([q]),i=L.length-1;s.gdn=s.gdn||[];s.gdn[i]=false;return {L,cur:g.cur<0?i:g.cur}}}
+ {const f0=onFix;onFix=function(k,r){f0(k,r);const e=FLD.fix[k]&&FLD.fix[k].eq;if(e&&FLD.lock&&FLD.lock[e]){toast(acL('Lavoro finito su '+e+': togli il tuo lucchetto dal sezionatore','Arbeit an '+e+' fertig: dein Schloss am Trennschalter entfernen'));if(typeof shiftRadio==='function')shiftRadio('OP2','Lavoro finito su '+e+'. Puoi togliere il lucchetto.','Arbeit an '+e+' fertig. Du kannst dein Schloss entfernen.','attention')}}}
  onIsp=function(ev,x){isp0(ev,x);if(ev==='arrive'){SAF.posT=30;if(Math.random()<(MODE==='guided'?1:MODE==='auto'?.8:.4))setTimeout(()=>tipIsp(true),2500+Math.random()*3000)}}}
 /* i colleghi sanno cosa stai facendo e ti avvisano per radio */
 function tipIsp(first){if(typeof shiftRadio!=='function'||!NPC.isp||!NPC.isp.vis)return;const who=typeof shiftName==='function'?shiftName():'Ispezione',fl=NPC.isp.fl,s=ST[SIM.stepI],L=[],D=[];

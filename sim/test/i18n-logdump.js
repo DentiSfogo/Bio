@@ -1,0 +1,2 @@
+/* Precarico per regression-i18n.js: a fine partita scrive i messaggi del registro (LOG) in JSON nel file I18N_DUMP. */
+process.on('exit',()=>{try{const k=Object.keys(require.cache).find(x=>/simmod\.js$/.test(x));if(!k)return;const S=require.cache[k].exports;const m=new Set();for(const l of S.LOG||[])m.add(l.msg);require('fs').writeFileSync(process.env.I18N_DUMP,JSON.stringify([...m]))}catch(e){}});

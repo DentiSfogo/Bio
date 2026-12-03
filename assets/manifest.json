@@ -2,6 +2,51 @@
  "generatedBy": "tools/setup-assets.sh, tools/pipeline/fetch-props.js, tools/pipeline/make_character.py",
  "assets": [
   {
+   "file": "characters/labcoat.glb",
+   "bytes": 835324,
+   "sha256": "9f8791a5ffe54ba8db6256c9401d29333b7de39c369c2d9f872e847e52aed109",
+   "source": "MakeHuman Community · makehuman_system_assets + \"Winter coat\" di punkduck",
+   "url": "https://static.makehumancommunity.org/",
+   "licence": "CC0 1.0 + CC BY 3.0 (camice)",
+   "processing": "come operator.glb, variante --variant labcoat; camice ricolorato in bianco e semplificato"
+  },
+  {
+   "file": "characters/operator.glb",
+   "bytes": 827808,
+   "sha256": "0b0b6f6a50e6592483511f7d48abf804c420bb6db6b023ae9d8362746e7505bc",
+   "source": "MakeHuman Community · makehuman_system_assets",
+   "url": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
+   "licence": "CC0 1.0",
+   "processing": "MPFB2 + Blender headless: decimazione, texture 512 px, scheletro game_engine, clip Walk e Idle (tools/pipeline/make_character.py)"
+  },
+  {
+   "file": "clad_c.jpg",
+   "bytes": 3904,
+   "sha256": "61c6e68d68fc59a264e2891eb1bc0d02d21e3feb0192c4e6c4fc20e61e34e70f",
+   "source": "ambientCG · Metal051A",
+   "url": "https://ambientcg.com/view?id=Metal051A",
+   "licence": "CC0 1.0",
+   "processing": "1K JPG Color → 512 px, JPEG q5 (ffmpeg)"
+  },
+  {
+   "file": "clad_n.jpg",
+   "bytes": 10476,
+   "sha256": "d7e80e37a0ef241c070050d4bc675f41e5b77dc7faca4cd8715e24f581d6895e",
+   "source": "ambientCG · Metal051A",
+   "url": "https://ambientcg.com/view?id=Metal051A",
+   "licence": "CC0 1.0",
+   "processing": "1K JPG NormalGL → 512 px, JPEG q5 (ffmpeg)"
+  },
+  {
+   "file": "clad_r.jpg",
+   "bytes": 4008,
+   "sha256": "fead4e05e4d011146be5fddb4a30df47f7bf704314c943b9676d9d4a09f83102",
+   "source": "ambientCG · Metal051A",
+   "url": "https://ambientcg.com/view?id=Metal051A",
+   "licence": "CC0 1.0",
+   "processing": "1K JPG Roughness → 512 px, JPEG q5 (ffmpeg)"
+  },
+  {
    "file": "conc_c.jpg",
    "bytes": 11923,
    "sha256": "b115e946a290e2078980981d03ae638a164ba7a2f5218cb70f53454e8c5adcb3",
@@ -38,6 +83,15 @@
    "processing": "none"
   },
   {
+   "file": "props/korean_fire_extinguisher_01.glb",
+   "bytes": 329752,
+   "sha256": "94ef0d1bb731ccc33a12c561abed1a8a584b8c742b5a8bb4b354e9ed17ccddac",
+   "source": "Poly Haven · korean_fire_extinguisher_01",
+   "url": "https://polyhaven.com/a/korean_fire_extinguisher_01",
+   "licence": "CC0 1.0",
+   "processing": "glTF 1k → GLB, texture 512 px WebP, mesh semplificata (tools/pipeline/fetch-props.js)"
+  },
+  {
    "file": "steel_n.jpg",
    "bytes": 3866,
    "sha256": "6605f57b5372d59e6a9004118083357ac18045b06722a25f927a0ff727851ed7",
@@ -54,6 +108,60 @@
    "url": "https://ambientcg.com/view?id=Metal032",
    "licence": "CC0 1.0",
    "processing": "resized to 512 px, JPEG q82"
+  },
+  {
+   "file": "tile_c.jpg",
+   "bytes": 17483,
+   "sha256": "df669212d586ba285d6624a76531367c708df070bed5f150ff3b8c6a982a7fa5",
+   "source": "ambientCG · Tiles107",
+   "url": "https://ambientcg.com/view?id=Tiles107",
+   "licence": "CC0 1.0",
+   "processing": "1K JPG Color → 512 px, JPEG q5 (ffmpeg)"
+  },
+  {
+   "file": "tile_n.jpg",
+   "bytes": 35216,
+   "sha256": "6f25674119b6058e5bfe45d8ba5ed631eb7d0f193359ed8978a8284d5b768329",
+   "source": "ambientCG · Tiles107",
+   "url": "https://ambientcg.com/view?id=Tiles107",
+   "licence": "CC0 1.0",
+   "processing": "1K JPG NormalGL → 512 px, JPEG q5 (ffmpeg)"
+  },
+  {
+   "file": "tile_r.jpg",
+   "bytes": 22720,
+   "sha256": "0c7b970875bf386915c3acc7c661c1970ffc452143c0e9d35846e63e6b244d05",
+   "source": "ambientCG · Tiles107",
+   "url": "https://ambientcg.com/view?id=Tiles107",
+   "licence": "CC0 1.0",
+   "processing": "1K JPG Roughness → 512 px, JPEG q5 (ffmpeg)"
+  },
+  {
+   "file": "tread_c.jpg",
+   "bytes": 14916,
+   "sha256": "219eca2461f7b757811508167338258b3bb8c0b7856ab32a42a5254721e7099b",
+   "source": "ambientCG · DiamondPlate008A",
+   "url": "https://ambientcg.com/view?id=DiamondPlate008A",
+   "licence": "CC0 1.0",
+   "processing": "1K JPG Color → 512 px, JPEG q5 (ffmpeg)"
+  },
+  {
+   "file": "tread_n.jpg",
+   "bytes": 69069,
+   "sha256": "d641be5a76cd94acec8c2f8fc8427c2bc502a57c225c55a34a116da6a967fa51",
+   "source": "ambientCG · DiamondPlate008A",
+   "url": "https://ambientcg.com/view?id=DiamondPlate008A",
+   "licence": "CC0 1.0",
+   "processing": "1K JPG NormalGL → 512 px, JPEG q5 (ffmpeg)"
+  },
+  {
+   "file": "tread_r.jpg",
+   "bytes": 34924,
+   "sha256": "c5790e8e65b9b2f1f901854413c11ac7631f407f5eaf8d623331295c1b9c970d",
+   "source": "ambientCG · DiamondPlate008A",
+   "url": "https://ambientcg.com/view?id=DiamondPlate008A",
+   "licence": "CC0 1.0",
+   "processing": "1K JPG Roughness → 512 px, JPEG q5 (ffmpeg)"
   },
   {
    "file": "walk_c.jpg",
@@ -83,31 +191,13 @@
    "processing": "resized to 512 px, JPEG q82"
   },
   {
-   "file": "props/korean_fire_extinguisher_01.glb",
-   "bytes": 329752,
-   "sha256": "94ef0d1bb731ccc33a12c561abed1a8a584b8c742b5a8bb4b354e9ed17ccddac",
-   "source": "Poly Haven · korean_fire_extinguisher_01",
-   "url": "https://polyhaven.com/a/korean_fire_extinguisher_01",
-   "licence": "CC0 1.0",
-   "processing": "glTF 1k → GLB, texture 512 px WebP, mesh semplificata (tools/pipeline/fetch-props.js)"
-  },
-  {
-   "file": "characters/operator.glb",
-   "bytes": 827808,
-   "sha256": "0b0b6f6a50e6592483511f7d48abf804c420bb6db6b023ae9d8362746e7505bc",
-   "source": "MakeHuman Community · makehuman_system_assets",
-   "url": "https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html",
-   "licence": "CC0 1.0",
-   "processing": "MPFB2 + Blender headless: decimazione, texture 512 px, scheletro game_engine, clip Walk e Idle (tools/pipeline/make_character.py)"
-  },
-  {
-   "file": "characters/labcoat.glb",
-   "bytes": 835324,
-   "sha256": "9f8791a5ffe54ba8db6256c9401d29333b7de39c369c2d9f872e847e52aed109",
-   "source": "MakeHuman Community · makehuman_system_assets + \"Winter coat\" di punkduck",
-   "url": "https://static.makehumancommunity.org/",
-   "licence": "CC0 1.0 + CC BY 3.0 (camice)",
-   "processing": "come operator.glb, variante --variant labcoat; camice ricolorato in bianco e semplificato"
+   "file": "characters/alex.glb",
+   "bytes": 911464,
+   "sha256": "bbd2edde3bb6847810f79a56e5e62028d410ae3f573bf833dc32e29b4ff8155c",
+   "source": "Tripo Studio (Pro plan per owner): text-to-model HD v3.5 task 01a23d52-345b-7357-b8c9-7e1ba244d216; rig (biped, mixamo convention) task 01a23d53-e135-7ec5-8cf5-a237bc37a920; retarget preset idle 01a23d55-cad4-73be-af76-8336d2372ffc, walk 01a23d55-cc60-7341-a2cc-020e16356c29; export 01a23d56-1923-7eb8-8ad1-724d53736b26; decimated to 14k tris, WebP 1024",
+   "credits_ref": 85,
+   "licence": "Tripo Terms (v. 2026-11-13) s.5.2, paid-plan output, commercial use permitted; fictional person, text prompt only, no real-person likeness",
+   "description": "Alex, female trainer (Ausbilderin), blue coverall, blue helmet"
   }
  ]
 }

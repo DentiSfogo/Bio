@@ -1,2 +1,4 @@
 node_modules/
 *.log
+tools/elevenlabs/ledger.jsonl
+index-offline.html
