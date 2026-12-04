@@ -4,6 +4,14 @@ Each public release is a tested milestone of `bio/integration-v2`, fast-forwarde
 The build identifier is shown at the bottom of the title screen ("Build <commit> <date>") and in `<meta name="bio-build">`.
 Training-simulator prototype: generic process, illustrative data, no site SOPs, not a qualification. Human SME review pending.
 
+## Release 7b8e53e (2026-12-04) — build "7b8e53e"
+- Tablet redesigned as a rugged Ex operator tablet: start screen, one-word app dock, app header; the Batch Record reads like the paper Herstellprotokoll (page, charge, order, version fields, checks with N/A). Objective shown once, one close control; A1 checks reachable at 1280×800.
+- Academy redesigned: a learning journey hosted by Alex, module cards with 3D renders and one stage scheme (Vorführung → Geführte Übung → Selbstständige Übung → Prüfung).
+- Demo profile: guided and independent practice of every module can be shown; the practical exams keep their preconditions; learner profiles keep the full gating.
+- Valve, clamp and touch-lever handling time-based (reliable on slow machines); warehouse IBC moved off the DIT-2310 approach; N₂ manometer 0–10 barg with MIN 5 as taught.
+- Browser checks on this build (real input): route-v3 PASS 11/11 (female Alex clip, pre-certified plant, order check, Basis-PSA at the locker, first Visum); p0 37/38, the one failure was a language mismatch in the test (fixed).
+- Still open: check cards and pop-ups keep the old white style (redesign in progress); debrief not yet redesigned.
+
 ## Release 62f0b05 (2026-12-03) — build "62f0b05": everything below plus Audio
 - Alex speaks with a female voice (ElevenLabs, 11 lines on the demo route); one speech coordinator, no overlapping lines; NPCs nod when they speak.
 
