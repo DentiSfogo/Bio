@@ -317,3 +317,17 @@
 #ttabs.tos-dock button span{white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
 @media(max-width:800px){.pg3-path{grid-template-columns:1fr}.pg3-hero{padding:12px}.pg3-av{width:64px;height:64px}}
 @media(max-width:420px){#card .cbox.pg3-box .cbd{padding:10px}.pg3-mod{grid-template-columns:72px 1fr}.pg3-steps{flex-wrap:wrap}.pg3-b{flex:1 1 100px}}
+
+/* Academy: prevent the global 18px DCS .pri badge from sizing action buttons. */
+#card .pg3 .pg3-hero{grid-template-columns:auto minmax(0,1fr) auto}
+#card .pg3 .pg3-say{min-width:0;overflow-wrap:anywhere}
+#card .pg3 .pg3-say>small{display:block}
+#card .pg3 .pg3-b{box-sizing:border-box;max-width:100%;height:auto;min-width:0;min-height:44px;white-space:normal;overflow-wrap:anywhere;flex-wrap:wrap;justify-content:center;text-align:center;line-height:1.25}
+#card .pg3 .pg3-b.pri{width:auto;min-height:44px}
+#card .pg3 .pg3-b small{font:600 11.5px/1.2 Archivo,system-ui,sans-serif;letter-spacing:0;text-transform:none;color:inherit;opacity:.85;white-space:normal;overflow-wrap:anywhere}
+#card .pg3 .pg3-cta>.pg3-b{flex:0 1 auto;width:auto}
+#card .pg3 .pg3-path{min-width:0}
+#card .pg3 .pg3-steps li span{white-space:normal;overflow-wrap:anywhere;text-align:center}
+#card .pg3 .pg3-body .pg-chip{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:900px){#card .pg3 .pg3-hero{grid-template-columns:auto minmax(0,1fr)}}
+@media(max-width:600px){#card .pg3 .pg3-hero{grid-template-columns:minmax(0,1fr);gap:12px}#card .pg3 .pg3-cta>.pg3-b{flex:1 1 100%}#card .pg3 .pg3-path{grid-template-columns:minmax(0,1fr)}#card .pg3 .pg3-mod{grid-template-columns:minmax(0,1fr)}#card .pg3 .pg3-pre div{grid-template-columns:repeat(auto-fit,minmax(38px,1fr))}}
