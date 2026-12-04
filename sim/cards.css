@@ -53,3 +53,13 @@ body:has(#card:not([hidden])) :is(#prompt,#mhud,#uxskip){visibility:hidden!impor
 #card .cft>button.b:not([data-card-close]){flex:0 0 auto;width:auto;min-width:min(96px,100%);max-width:100%;height:auto;min-height:44px;padding:10px 14px;white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-align:center;overflow:visible}
 #card .cft>button[data-card-close]:not([hidden]){flex:0 0 auto;min-width:96px;width:auto;padding:10px 14px;white-space:normal}
 @media(max-width:480px){#card .cft>button.b:not([data-card-close]){flex:1 1 130px}#card .cft>button[data-card-close]:not([hidden]){flex:1 1 130px}}
+
+/* Inspection, evidence and debrief surfaces: shared readable industrial console. */
+#card .cbox:has(.insq),#card .cbox:has(.rep),#card .cbox:has(.score){--pn:#15212b;--ink:#edf3f7;--mute:#b3c4d0;--line:#405564;--soft:#223440;background:var(--pn);color:var(--ink);border:1px solid #536779;width:min(880px,100%)}
+#card .cbox:is(:has(.insq),:has(.rep),:has(.score)) :is(.chd,.cft){background:#101a23;color:var(--ink);border-color:var(--line)}
+#card .insq .bubble{background:#223847;color:#edf3f7;border:1px solid #496578;padding:16px;flex:1;min-width:0;overflow-wrap:anywhere}
+#card .insq .who{background:#263b4a;color:#b8dfff;border:1px solid #526e82;font-size:16px;width:52px;height:52px}
+#card .shift-docs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#card .shift-docs .b{flex:1 1 135px;min-height:44px;white-space:normal;background:#243b4a;color:#edf3f7;border-color:#526e82}#card .shift-docs .b.on{border-color:#f2c200}
+#card .cbox:has(.insq) .opt{background:#203442;color:#edf3f7;border-color:#496578;min-height:48px;text-align:left}#card .cbox:has(.insq) .opt.sel{border-color:#f2c200;background:#304653}
+#card .score{grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:10px}#card .score .sc{background:#203442;color:#edf3f7;border:1px solid #496578;padding:16px}#card .score .sc small{color:#c4d5df}#card .rep h4{border-color:#496578;padding-bottom:8px}#card .rep li{padding:8px 0;line-height:1.5;overflow-wrap:anywhere}#card .shift-proof{overflow:auto;max-width:100%}
+@media(max-width:480px){#card .insq{gap:8px}#card .insq .who{width:42px;height:42px;font-size:12px}#card .insq .bubble{padding:12px}#card .score{grid-template-columns:repeat(2,minmax(0,1fr))}}
