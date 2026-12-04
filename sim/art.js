@@ -35,7 +35,9 @@ function artPbr(set,rx,ry,o={}){const ns0=o.ns,oo=Object.assign({},o);delete oo.
 const artCv=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.encoding=THREE.sRGBEncoding;if(rep)t.repeat.set(rep[0],rep[1]);return t};
 const artStd=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:0,envMapIntensity:.9},o));
 /* collision through the existing NAV structure (rectangles x0,z0,x1,z1 on a floor); used only for new walkable-area decor */
-function artBlock(fl,x0,z0,x1,z1){if(typeof NAV!=='undefined'&&NAV[fl])NAV[fl].r.push([Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1)])}
+function artBlock(fl,x0,z0,x1,z1){if(typeof NAV!=='undefined'&&NAV[fl])NAV[fl].r.push([Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1)]);
+ /* props load asynchronously: drop the cached walk grid and trail so the route planner sees the new obstacle */
+ try{if(NG&&NG.g)NG.g[fl]=null;if(NV)NV.sig=''}catch(e){}}
 
 /* ---------- materials ---------- */
 function artMaterials(){const M=ART.M;

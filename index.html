@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="b9084bf 2026-12-04 01:30 UTC">
+<meta name="bio-build" content="c226774 2026-12-04 03:14 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Operator Training</title>
@@ -13393,7 +13393,9 @@ function artPbr(set,rx,ry,o={}){const ns0=o.ns,oo=Object.assign({},o);delete oo.
 const artCv=(w,h,draw,rep)=>{const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.encoding=THREE.sRGBEncoding;if(rep)t.repeat.set(rep[0],rep[1]);return t};
 const artStd=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:0,envMapIntensity:.9},o));
 /* collision through the existing NAV structure (rectangles x0,z0,x1,z1 on a floor); used only for new walkable-area decor */
-function artBlock(fl,x0,z0,x1,z1){if(typeof NAV!=='undefined'&&NAV[fl])NAV[fl].r.push([Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1)])}
+function artBlock(fl,x0,z0,x1,z1){if(typeof NAV!=='undefined'&&NAV[fl])NAV[fl].r.push([Math.min(x0,x1),Math.min(z0,z1),Math.max(x0,x1),Math.max(z0,z1)]);
+ /* props load asynchronously: drop the cached walk grid and trail so the route planner sees the new obstacle */
+ try{if(NG&&NG.g)NG.g[fl]=null;if(NV)NV.sig=''}catch(e){}}
 
 /* ---------- materials ---------- */
 function artMaterials(){const M=ART.M;
@@ -13709,7 +13711,8 @@ function artEnv3(){const W=(k,f)=>{if(typeof ASSET!=='undefined'&&ASSET[k])artGl
  W('prop_labbench',(src,bb)=>{src.traverse(n=>{const m=n.isMesh&&n.material;if(m){m.metalness=Math.min(m.metalness,.25);m.roughness=Math.max(m.roughness,.45)}});
   const r=artFit(src,bb,3.4,1.65,.75,11.6,0,-1,scene);r.g.position.z=11.95-r.d/2;if(P.labBench)P.labBench.visible=false});
  /* warehouse: one IBC by the rack end */
- W('prop_ibc',(src,bb)=>{const r=artFit(src,bb,1.15,1.2,-9.1,11.55,1,0,scene);artBlock(0,-9.1-r.d/2,11.55-r.w/2,-9.1+r.d/2,11.55+r.w/2)})}
+ /* front-west corner of the warehouse, beside the sack pallets: off the ZURÜCKGEWIESEN approach (lot DIT-2310), the cage access strip and the exit route */
+ W('prop_ibc',(src,bb)=>{const X=-16.85,Z=8.7,r=artFit(src,bb,1.15,1.2,X,Z,1,0,scene);artBlock(0,X-r.d/2,Z-r.w/2,X+r.d/2,Z+r.w/2)})}
 {const wi=worldInit;worldInit=function(){wi();try{artEnv3()}catch(e){console.warn('art env3',e)}}}
 /* Audio contract (bio-audio): 'equip:near' {id,kind,x,y,z,near} for equipment that hums without process state.
    near:true within 10 m of the player, near:false beyond 14 m (hysteresis), one event per transition, stable ids.
