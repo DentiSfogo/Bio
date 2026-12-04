@@ -206,3 +206,5 @@ function artEquipTick(){if(!window.BIO||!BIO.emit||typeof PL==='undefined')retur
  artEquipNear('leitwarte-pc','pc',7.7,1.0,9.6);artEquipNear('lab-hood','hood',2.3,1.6,9.4);artEquipNear('lab-hplc','pc',.75,1.1,11.6)}catch(e){}}}
 /* thermosiphon level glass follows E[id].sealL (geometry in scene.js reactorM) */
 {const p0=worldPost;worldPost=function(dt){p0(dt);try{if(window.ARTP&&ARTP.seal&&typeof E!=='undefined')for(const id in ARTP.seal){const S=ARTP.seal[id],L=Math.max(0,Math.min(100,(E[id]&&E[id].sealL!=null)?E[id].sealL:70)),hh=Math.max(.002,S.h*L/100);if(S.l!==hh){S.l=hh;S.liq.scale.y=hh;S.liq.position.y=S.y0+hh/2}}}catch(e){}}}
+/* QA/art capture handle (tools/qa/academy-shots.js): read-only getters, no behaviour */
+window.GFXDBG={get W3(){return W3},get ASSET(){return typeof ASSET!=='undefined'?ASSET:null},chrBytes,get scene(){return scene},get R3D(){return R3D},get cam(){return cam},VIS,HS,HSI,NPC,hsPos,get SPOG(){return typeof SPOG!=='undefined'?SPOG:null}};

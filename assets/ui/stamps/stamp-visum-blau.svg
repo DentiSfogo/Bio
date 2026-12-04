@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="220" viewBox="0 0 220 220">
+<!-- BIO stamp "VISUM blau" (round, double ring). Ink #1f4fa3. Transparent background; lettering = glyph outlines (DejaVu Sans Bold, Bitstream Vera/DejaVu licence), no fonts needed.
+     Centre area (inside the inner ring, r < 72 around 110,110) is intentionally empty for an HTML overlay (initials, time).
+     Rotate in CSS (e.g. transform: rotate(-8deg)); keep mix-blend-mode: multiply on paper for a real ink look. -->
+<defs><filter id="ink-visum-blau" x="0" y="0" width="220" height="220" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+  <feTurbulence type="fractalNoise" baseFrequency="0.42" numOctaves="2" seed="3" result="t1"/>
+  <feDisplacementMap in="SourceGraphic" in2="t1" scale="1.8" xChannelSelector="R" yChannelSelector="G" result="worn"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.011 0.02" numOctaves="2" seed="7" result="t2"/>
+  <feColorMatrix in="t2" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  2.0 0 0 0 0.02" result="press"/>
+  <feTurbulence type="fractalNoise" baseFrequency="0.3" numOctaves="2" seed="12" result="t3"/>
+  <feColorMatrix in="t3" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -18 0 0 0 12.6" result="voids"/>
+  <feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="1" seed="5" result="t4"/>
+  <feColorMatrix in="t4" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.5 0 0 0 0.3" result="tooth"/>
+  <feComposite in="worn" in2="press" operator="in" result="a"/>
+  <feComposite in="a" in2="voids" operator="in" result="b"/>
+  <feComposite in="b" in2="tooth" operator="in"/>
+ </filter></defs>
+<g filter="url(#ink-visum-blau)" fill="#1f4fa3" stroke="#1f4fa3" opacity=".93">
+ <circle cx="110" cy="110" r="103" fill="none" stroke-width="5.5"/>
+ <circle cx="110" cy="110" r="74.5" fill="none" stroke-width="2.4"/>
+ <path d="M48.84 31.86L53.5 28.43L65.45 36.7L63.6 22.29L68.79 19.74L70.34 39.37L65.56 42.28L48.84 31.86ZM76.06 16.76L81.53 14.95L86.76 32.41L82.3 33.88L76.06 16.76ZM107.21 11.39L107.32 15.24Q105.53 14.64 103.83 14.39Q102.12 14.17 100.62 14.31Q98.63 14.53 97.74 15.1Q96.86 15.69 97 16.66Q97.1 17.38 97.77 17.7Q98.44 18.03 100.1 18.13L102.4 18.32Q105.88 18.7 107.36 19.9Q108.8 21.11 108.83 23.4Q108.87 26.42 107.08 27.93Q105.35 29.49 101.71 29.78Q99.99 29.98 98.22 29.89Q96.44 29.83 94.6 29.51L93.85 25.61Q95.83 26.2 97.59 26.39Q99.33 26.63 100.89 26.44Q102.48 26.29 103.28 25.7Q104.1 25.13 104.03 24.18Q103.98 23.33 103.35 22.91Q102.71 22.49 100.88 22.3L98.86 22.12Q95.81 21.97 94.21 20.94Q92.58 19.94 92.17 17.81Q91.65 15.13 93.47 13.31Q95.36 11.53 99.38 11.01Q101.21 10.83 103.17 10.91Q105.13 11.02 107.21 11.39ZM118.61 11.15L124.32 11.81L122.75 22.62Q122.42 24.86 123.05 25.94Q123.66 27.02 125.37 27.31Q127.08 27.65 128.04 26.86Q129.01 26.08 129.51 23.88L131.92 13.23L137.5 14.66L134.47 25.16Q133.4 28.88 130.97 30.17Q128.61 31.53 124.73 30.71Q120.83 30.09 119.13 27.97Q117.32 25.89 117.66 22.03L118.61 11.15ZM147.43 18.11L154.11 21.12L153.83 32L163 26.11L169.03 30.24L158.19 44.89L154.55 42.35L161.88 31.22L152.75 37.11L150.04 35.59L150.34 24.73L144.64 36.78L140.56 34.99L147.43 18.11Z" stroke="none"/>
+ <path d="M33.74 54.87L37.54 55.92L39.99 52.82L40.18 56.77L43.88 58.14L40.18 59.53L40.02 63.48L37.56 60.39L33.75 61.46L35.92 58.16ZM186.26 54.87L184.08 58.16L186.25 61.46L182.44 60.39L179.98 63.48L179.82 59.53L176.12 58.14L179.82 56.77L180.01 52.82L182.46 55.92ZM138.7 188.84L140.8 191.31L143.89 190.33L142.2 193.1L144.08 195.74L140.93 194.98L139 197.58L138.75 194.35L135.67 193.32L138.67 192.08ZM110 192.3L111.53 196.39L115.9 196.58L112.48 199.3L113.64 203.52L110 201.1L106.36 203.52L107.52 199.3L104.1 196.58L108.47 196.39ZM81.3 188.84L81.33 192.08L84.33 193.32L81.25 194.35L81 197.58L79.07 194.98L75.92 195.74L77.8 193.1L76.11 190.33L79.2 191.31Z" stroke="none"/>
+</g>
+</svg>
