@@ -33,7 +33,7 @@ const ppeHas=set=>PPERQ[set].every(r=>Array.isArray(r)?r.some(k=>FLD.ppe[k]):FLD
 const ppeMiss=set=>PPERQ[set].filter(r=>Array.isArray(r)?!r.some(k=>FLD.ppe[k]):!FLD.ppe[r]).map(r=>Array.isArray(r)?r.map(PPEN).join(' '+t('oppure')+' '):PPEN(r));
 /* The same requirement rules drive interlocks, instructions and locker highlights. */
 const ppeMissingKeys=sets=>[...new Set(sets.flatMap(set=>(PPERQ[set]||[]).filter(r=>Array.isArray(r)?!r.some(k=>FLD.ppe[k]):!FLD.ppe[r]).flat()))];
-const ppeTaskText=set=>{const missing=ppeMiss(set);return LANG==='de'?'PSA-Schrank: '+(missing.length?'noch anziehen: '+missing.join(' · '):t(PPESET[set])+' vollständig'):'Armadietto DPI: '+(missing.length?'indossa ancora: '+missing.join(' · '):t(PPESET[set])+' completi')};
+const ppeTaskText=set=>{const missing=ppeMiss(set);return t(PPESET[set])+' · '+(LANG==='de'?'PSA-Schrank: '+(missing.length?'noch anziehen: '+missing.join(' · '):'vollständig'):'Armadietto DPI: '+(missing.length?'indossa ancora: '+missing.join(' · '):'completi'))};
 const ppeNeed=set=>ppeHas(set)?null:tf(_('mancano i {0}: {1}'),t(PPESET[set]),ppeMiss(set).join(', '));
 /* zona in cui servono i DPI di base: tutto tranne spogliatoio, sala controllo, laboratorio, corridoio pedonale */
 function inProd(p){p=p||FLD.pos;if(!p)return false;if(p.fl>0)return true;return p.z<4.9}

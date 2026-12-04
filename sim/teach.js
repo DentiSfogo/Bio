@@ -105,7 +105,8 @@ if(typeof module!=='undefined')module.exports={tqParse,tqKey,TQX};
 /* ---------- BIO-08: visual intro lesson for mission m1 "Erster Tag" ----------
    4 cards, picture first, ≤ ~25 words each, last card = decision check with feedback.
    Process stages and equipment tags are the simulator's own plant; tolerance as in batch record row B3 (63,7 ± 0,3 kg). */
-const L1={done:false};try{L1.done=localStorage.getItem('bio-l1')==='1'}catch(e){}
+/* Do not import the old browser-global flag: it has no learner identity. */
+const L1={get done(){try{return pgLessonDone(pgS(),PGU.uid)}catch(e){return false}}};
 const L1C=[
  {k:acL('Il processo','Der Prozess'),h:acL('Dove va ciò che pesi oggi','Wohin geht, was du heute einwägst'),
   pic:()=>`<div class="l1-flow">${[['HY1',acL('Idrogenazione','Hydrierung'),'p-Nitrophenol → p-Aminophenol'],['R1 · Z1',acL('Acetilazione','Acetylierung'),acL('+ anidride acetica','+ Essigsäureanhydrid')],['R2 · F1 · R3',acL('Ricristallizzazione','Umkristallisation'),acL('purificare','reinigen')],['N1 · T1 · S1',acL('Filtrare, essiccare, setacciare','Filtrieren, trocknen, sieben'),'Paracetamol']].map((s,i)=>`<div class="l1-st${i===0?' l1-here':''}"><b>${s[0]}</b><span>${esc(s[1])}</span><small>${esc(s[2])}</small></div>`).join('<i class="l1-ar" aria-hidden="true">→</i>')}</div><p class="l1-you">${acL('Tu oggi: pesata in WB1 per HY1','Du heute: Einwaage in WB1 für HY1')}</p>`,
@@ -122,19 +123,19 @@ const L1C=[
   opts:[[acL('Firmo: è quasi giusto.','Visieren: ist fast richtig.'),0,acL('No: 64,1 è sopra il limite di 64,0. «Quasi» non è conforme.','Nein: 64,1 liegt über der Grenze 64,0. «Fast» ist nicht konform.')],
    [acL('Tolgo materiale fino a 63,4–64,0 kg, poi confermo.','Material entnehmen bis 63,4–64,0 kg, dann bestätigen.'),1,acL('Giusto: correggi prima di confermare. Si firma solo un valore nella tolleranza.','Richtig: vor dem Bestätigen korrigieren. Visiert wird nur ein Wert innerhalb der Toleranz.')],
    [acL('Cambio il target nel batch record.','Sollwert im Batch Record ändern.'),0,acL('No: il target è un dato approvato. Non si modifica per far tornare il conto.','Nein: der Sollwert ist eine genehmigte Vorgabe. Er wird nie angepasst, damit es aufgeht.')]]}];
-function l1Open(i){i=i|0;const c=L1C[i],last=i===L1C.length-1;
+function l1Open(i,uid){uid=uid||(typeof PGU!=='undefined'?PGU.uid:null);i=i|0;const c=L1C[i],last=i===L1C.length-1;
  card({title:acL('Lezione · Primo giorno','Lektion · Erster Tag'),sub:(i+1)+' / '+L1C.length+' · '+c.k,wide:true,
   body:`<div class="l1"><div class="l1-pic">${c.pic()}</div><h3 class="l1-h">${esc(c.h)}</h3><p class="l1-t">${esc(c.txt)}</p>
    ${c.opts?`<div class="l1-opts">${c.opts.map((o,j)=>`<button class="opt" data-l1="${j}">${esc(o[0])}</button>`).join('')}</div><p class="l1-fb" role="status"></p>`:''}
    <div class="l1-dots" aria-hidden="true">${L1C.map((_x,j)=>`<i class="${j===i?'on':j<i?'done':''}"></i>`).join('')}</div>
    ${typeof uxSay==='function'?`<button class="b l1-alex">${acL('Alex lo dice','Alex sagt es dir')}</button>`:''}</div>`,
   after:()=>{const a=$('#card .l1-alex');if(a)a.onclick=()=>uxSay(c.h+'. '+c.txt,c.h+'. '+c.txt,{ms:6500});
-   const nb=$('#card .cft [data-cb="1"]');if(last&&!L1.done&&nb)nb.disabled=true;
+   const nb=$('#card .cft [data-cb="1"]');if(last&&nb)nb.disabled=true;
    $$('#card [data-l1]').forEach(b=>b.onclick=()=>{const o=c.opts[+b.dataset.l1],f=$('#card .l1-fb');$$('#card [data-l1]').forEach(x=>x.classList.remove('sel','l1-ok','l1-ko'));
     b.classList.add('sel',o[1]?'l1-ok':'l1-ko');f.className='l1-fb '+(o[1]?'ok':'ko');f.textContent=o[2];
-    if(o[1]){L1.done=true;try{localStorage.setItem('bio-l1','1')}catch(e){}if(nb)nb.disabled=false}})},
-  btns:[{l:i?acL('Indietro','Zurück'):acL('Chiudi','Schliessen'),fn:()=>{if(i)setTimeout(()=>l1Open(i-1),0)}},
-   {l:last?acL('Fatto','Fertig'):acL('Avanti','Weiter'),c:'big acc',fn:()=>{if(!last)setTimeout(()=>l1Open(i+1),0)}}]})}
+    if(o[1]){if(last)try{if(uid&&pgRecordLesson(pgS(),uid))pgPersist()}catch(e){}if(nb)nb.disabled=false}else if(last&&nb)nb.disabled=true})},
+  btns:[{l:i?acL('Indietro','Zurück'):acL('Chiudi','Schliessen'),fn:()=>{if(i)setTimeout(()=>l1Open(i-1,uid),0)}},
+   {l:last?acL('Fatto','Fertig'):acL('Avanti','Weiter'),c:'big acc',fn:()=>{if(!last)setTimeout(()=>l1Open(i+1,uid),0)}}]})}
 /* entry point: the task tab while the first row (A1) is current, in guided and practice mode */
 if(typeof ckRender==='function'){const r0=ckRender;ckRender=function(){r0();try{const el=$('#tt-task');if(!el||el.hidden||el.querySelector('.l1-entry'))return;const c=ckCur();if(!c||c.s.id!=='A1'||MODE==='exam')return;
   const b=document.createElement('button');b.className='b l1-entry'+(L1.done?'':' acc');b.textContent=(L1.done?'✓ ':'')+acL('Lezione breve: primo giorno (2 min)','Kurzlektion: Erster Tag (2 Min.)');b.onclick=()=>l1Open(0);

@@ -80,7 +80,7 @@ const PG3_SVG={
  full:'<path d="M8 50V28l12 8V28l12 8V28l12 8V16h12v34z"/><path d="M48 16V8h4v8"/>'};
 const PG3_PRE_I={gmp:'GMP',safety:'SIC',ppe:'PSA',hyg:'HYG',doc:'DOK',dev:'ABW',orient:'ORT'};
 function pg3Pic(mid){const a=typeof ASSET!=='undefined'&&ASSET['bio_academy_'+mid];if(a)return `<img class="pg3-photo" src="${a}" alt="Illustrative Darstellung einer simulierten Anlage" loading="lazy" decoding="async">`;if(PG3_IMG[mid])return `<img src="${PG3_IMG[mid]}" alt="${PG3_IMG.alt}">`;return `<svg viewBox="0 0 64 64" aria-hidden="true">${PG3_SVG[mid]||PG3_SVG.full}</svg>`}
-function pg3Steps(mm,mid,locked){const S=[...(mid==='m1'?[['Lektion',typeof L1!=='undefined'&&!!L1.done]]:[]),['Geführt',!!mm.guided],['Selbständig',!!mm.indep],['Prüfung',!!mm.passedAt]];
+function pg3Steps(mm,mid,locked){const S=[...(mid==='m1'?[['Lektion',!!mm.lessonAt]]:[]),['Geführt',!!mm.guided],['Selbständig',!!mm.indep],['Prüfung',!!mm.passedAt]];
  const cur=S.findIndex(s=>!s[1]);return `<ol class="pg3-steps">${S.map((s,i)=>`<li class="${s[1]?'done':!locked&&i===cur?'now':''}"><i>${s[1]?'✓':i+1}</i><span>${s[0]}</span></li>`).join('')}</ol>`}
 pgOperator=function(S,me){const r=pgRec(S,me.id),f=pgFacility(S,me.id),mods=S.cfg.mods.filter(m=>!me.assigned||me.assigned.includes(m.id));
  const preOk=PG_PRE.filter(p=>r.pre[p.id]).length;

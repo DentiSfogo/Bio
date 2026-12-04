@@ -4,6 +4,10 @@ const tmp=path.join(os.tmpdir(),'bio-progress-'+process.pid+'.js');fs.writeFileS
 let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
 const mem=()=>{const d={};return {getItem:k=>d[k]??null,setItem:(k,v)=>{d[k]=v}}};
 let S=P.pgFresh();
+ok(!P.pgLessonDone(S,'OP1')&&!P.pgLessonDone(S,'DEMO'),'fresh operators have no inherited theory credit');
+ok(P.pgRecordLesson(S,'DEMO')&&P.pgLessonDone(S,'DEMO')&&!P.pgLessonDone(S,'OP1'),'lesson credit belongs to one operator only');
+ok(!P.pgRecordLesson(S,'TR1'),'staff preview cannot earn operator lesson credit');
+
 ok(P.pgState(S,'OP1','m1').state==='Voraussetzungen ausstehend','frischer Operator: Modul 1 wartet auf Bestätigungen');
 ok(P.pgState(S,'OP1','m2').state==='Gesperrt','frischer Operator: Modul 2 gesperrt (Modul 1 fehlt)');
 ok(P.pgState(S,'OP1','m1').why.length>=7,'Sperrgrund nennt alle fehlenden Voraussetzungen');

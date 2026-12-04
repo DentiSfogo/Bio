@@ -262,7 +262,8 @@ function crewMsgTick(){const S=crewS(),now=crewNow();
   if(m.kind==='verify'&&(m.ref.recs||[]).every(r=>{const x=crewRec(r);return !x||x.status!=='awaiting-v2'})){m.st='done';continue}
   if(m.st==='open'&&now-m.tShow>=20){m.st='later';m.n++;m.due=now+12;if(m.n>=3)crewEscalate(m)}
   else if(m.st==='later'&&now>=m.due){m.st='new';m.remind=1}
-  else if(m.st==='accepted'&&now-m.tAcc>=30){m.st='new';m.remind=1}}}
+  else if(m.st==='accepted'&&m.kind==='look'&&m.ref.task&&(()=>{const tk=crewTask(m.ref.task);return !tk||['done','cancelled'].includes(tk.state)})()){m.st='done'}
+  else if(m.st==='accepted'&&now-m.tAcc>=30&&!(typeof MODE!=='undefined'&&MODE==='guided')){m.st='new';m.remind=1}}}
 
 /* ---------- Takt ---------- */
 function crewTick(dt,rdt){if(!FLD.on)return;if(!FLD.crew){if(typeof GM!=='undefined'&&GM.started)crewStart();else return}
