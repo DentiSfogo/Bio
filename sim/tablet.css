@@ -40,3 +40,13 @@
 #brw .dvi{background:#20303c;color:#e6edf3}#brw .dvi.cl{opacity:1}
 @media(max-width:860px){#brw{width:auto;transition:transform .2s ease-out,opacity .15s ease-out}}
 @media(prefers-reduced-motion:reduce){#brw{transition:none}}
+
+/* Recraft-generated physical housing, embedded in both offline and CDN builds.
+   Nine-slice rendering preserves the existing live display area; no screenshot is used. */
+#brw.bio-skin{background:#171e23;border:1px solid #34434d;box-shadow:0 22px 55px #0009;isolation:isolate}
+#brw.bio-skin::before{content:'';position:absolute;inset:0;width:auto;height:auto;z-index:0;pointer-events:none;background:none;box-shadow:none;border:solid transparent;border-width:26px 15px 46px;border-image-source:var(--bio-tablet-frame);border-image-slice:10% 15%;border-image-width:1;border-image-repeat:stretch;border-radius:0}
+#brw.bio-skin::after,#brw.bio-skin .ux-bump{display:none}
+#brw.bio-skin .scr{position:relative;z-index:1;border-radius:12px;box-shadow:0 0 0 1px #070c10,0 0 0 3px #303b43}
+#brw.bio-skin :is(.ux-cam,.ux-led,.ux-mark,#ux-nav){z-index:2}
+#brw.bio-skin .ux-mark{color:#bdc8d0;font-size:9px}
+@media(max-width:860px){#brw.bio-skin::before{display:none}#brw.bio-skin{background:#1b262f;border-radius:18px 18px 0 0}#brw.bio-skin .scr{box-shadow:0 0 0 1px #364752}}

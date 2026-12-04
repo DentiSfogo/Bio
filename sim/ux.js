@@ -167,12 +167,12 @@ function uxPhases(){const ul=$('#phases');if(!ul||ul.querySelector('.ux-more'))r
 window.UXDBG={UX,uxObjective,uxWalkTo,uxDo};
 
 /* ================= TABLET INDUSTRIALE: CORNICE, BARRA DI STATO, «CLICCA QUI» =================
-   Il tablet è un oggetto riconoscibile: cornice con paraurti, fotocamera, marcatura Ex (in zona idrogeno si usano
-   solo dispositivi certificati: gruppo IIC), barra di stato con ora e operatore, intestazione dell'applicazione.
+   Il tablet è un oggetto riconoscibile: cornice con paraurti, fotocamera e marcatura di simulazione (nessuna certificazione del dispositivo), barra di stato con ora e operatore, intestazione dell'applicazione.
    Riposto, spunta dal bordo in basso a sinistra: si vede sempre dov'è. */
 {const br=$('#brw'),scr=br.querySelector('.scr');
+ if(typeof ASSET!=='undefined'&&typeof ASSET.bio_tablet_frame==='string'&&ASSET.bio_tablet_frame.startsWith('data:image/webp;base64,')){br.style.setProperty('--bio-tablet-frame','url("'+ASSET.bio_tablet_frame+'")');br.classList.add('bio-skin')}
  for(const c of['ux-cam','ux-led','ux-bump t','ux-bump b']){const i=document.createElement('i');i.className=c;br.appendChild(i)}
- const mk=document.createElement('b');mk.className='ux-mark';mk.textContent='Ex ib IIC T4';br.appendChild(mk);
+ const mk=document.createElement('b');mk.className='ux-mark';mk.textContent='BIO · SIM';br.appendChild(mk);
  const sb=document.createElement('div');sb.id='ux-sb';scr.insertBefore(sb,scr.firstChild);const ab=document.createElement('div');ab.id='ux-ab';scr.insertBefore(ab,sb.nextSibling);
  const nv=document.createElement('div');nv.id='ux-nav';nv.innerHTML='<button type="button" id="ux-put"></button>';br.appendChild(nv);$('#ux-put').onclick=()=>gmTablet(false);
  const pk=uxEl('button','uxtab');pk.hidden=true;pk.onclick=()=>gmTablet(true)}

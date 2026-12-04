@@ -12,7 +12,7 @@ let h=fs.readFileSync(path.join(D,'shell.html'),'utf8');
 const BUILD=(()=>{let c='lokal';try{c=require('child_process').execSync('git rev-parse --short HEAD',{cwd:__dirname,encoding:'utf8'}).trim()}catch(e){}return {commit:c,at:new Date().toISOString().slice(0,16).replace('T',' ')+' UTC'}})();
 h=h.replace('<head>','<head>\n<meta name="bio-build" content="'+BUILD.commit+' '+BUILD.at+'">');
 /* risorse grafiche CC0 (assets/LICENSE.md) incorporate nel file */
-const AD=path.join(__dirname,'assets'),MIME={jpg:'image/jpeg',png:'image/png',hdr:'application/octet-stream'};
+const AD=path.join(__dirname,'assets'),MIME={jpg:'image/jpeg',png:'image/png',webp:'image/webp',hdr:'application/octet-stream'};
 const assets={};for(const f of fs.readdirSync(AD)){const e=f.split('.').pop();if(!MIME[e])continue;assets[f.replace(/\.[^.]+$/,'')]='data:'+MIME[e]+';base64,'+fs.readFileSync(path.join(AD,f)).toString('base64')}
 /* changing-room Tripo GLBs: replaced by the procedural room (sim/art-spog.js SPOG_TRIPO=false), not shipped unless BIO_SPOG_TRIPO=1 (-1.3 MB) */
 const PSKIP=process.env.BIO_SPOG_TRIPO==='1'?{}:{lockers:1,bench:1,ppestation:1,cart:1};  /* cart.glb: no reference in sim/ (the cart is built procedurally) */
