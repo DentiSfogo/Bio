@@ -225,10 +225,10 @@ function uxDemoStart(mid){const list=(UXD.steps[mid]||[]).filter(s=>HSI[s[0]]);i
  const next=()=>{r.i++;if(r.i>=list.length){uxSay('Jetzt bist du dran. Ich bleibe in der Nähe und helfe dir, wenn du nicht weiterweisst.','Jetzt bist du dran. Ich bleibe in der Nähe und helfe dir, wenn du nicht weiterweisst.');uxDemoStop();return}
   const h=HSI[list[r.i][0]],sp=hsSpot(h);r.h=h;r.sp=sp;r.phase='walk';r.t=0;npcGo('trainer',{x:sp.x+Math.sin(sp.ry)*.9,z:sp.z+Math.cos(sp.ry)*.9,fl:sp.fl},0,null)};
  r.iv=setInterval(()=>{if(!UXD.run||gmBlocked())return;r.t+=.2;
-  if(r.phase==='walk'){if(!n.path.length||r.t>40){const q=hsPos(r.h);n.ry=Math.atan2(q.x-n.x,q.z-n.z);r.phase='say';r.t=0;wayTo(r.h.id);uxSay(list[r.i][1],list[r.i][1],{ms:7000});if(typeof sfx==='function')sfx('click')}}
-  else if(r.phase==='say'){const q=hsPos(r.h);if(PL.fl===r.h.fl){if(typeof fpLookHint==='function')fpLookHint(n.x,n.z);else{const dx=n.x-PL.x,dz=n.z-PL.z;PL.ry+=uxWrap(Math.atan2(-dx,-dz)-PL.ry)*.12}}if(r.t>7.2)next()}},200);
+  if(r.phase==='walk'){if(!n.path.length){wayTo(r.h.id);if(PL.fl!==r.sp.fl||Math.hypot(PL.x-n.x,PL.z-n.z)>3){r.t=0;return}const q=hsPos(r.h);n.ry=Math.atan2(q.x-n.x,q.z-n.z);r.phase='say';r.t=0;wayTo(r.h.id);uxSay(list[r.i][1],list[r.i][1],{ms:7000});if(typeof sfx==='function')sfx('click')}}
+  else if(r.phase==='say'){const q=hsPos(r.h);if(PL.fl===r.h.fl){if(typeof fpLookHint==='function')fpLookHint(n.x,n.z);else{const dx=n.x-PL.x,dz=n.z-PL.z;PL.ry+=uxWrap(Math.atan2(-dx,-dz)-PL.ry)*.12}}if(r.t>7.2&&!UX.say&&!UX.q.length&&PL.fl===r.sp.fl&&Math.hypot(PL.x-n.x,PL.z-n.z)<=3)next()}},200);
  next();return true}
-{const cs0=uxTick;uxTick=function(){cs0();if(UXD.run&&guided())wayTo(UXD.run.phase==='say'&&UXD.run.h?UXD.run.h.id:null)}}
+{const cs0=uxTick;uxTick=function(){cs0();if(UXD.run&&guided())wayTo(UXD.run.h?UXD.run.h.id:null)}}
 {const ga1=gtaAfter;gtaAfter=function(fresh){ga1(fresh);uxDemoStop();if(fresh&&guided()&&GM.pg&&GM.pg.demo)setTimeout(()=>uxDemoStart(GM.mis.id),typeof crewDemoFast==='function'&&crewDemoFast()?350:2500)}}
 window.UXDBG.UXD=UXD;
 
