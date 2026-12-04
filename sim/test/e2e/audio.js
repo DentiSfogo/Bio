@@ -36,13 +36,22 @@ try{await h.viewport(1280,800);await h.load(true);
   await js('(()=>{SIMDBG.E.WB1.hood=false;return true})()');await sleep(6500);const off=await js('SNDDBG.snapshot()');const g=off.loops['f:WB1'];console.log('   hood off',JSON.stringify(g?{gain:g.gain}:'loop released'));
   return L1.spatial&&L1.dist<8&&L1.wall>=.99&&L1.lp>10000&&(!L2.wall||(L2.dist>L1.dist&&L2.wall<L1.wall&&L2.lp<L1.lp))&&mid.zone==='corr'&&(!g||g.gain<.02)});
  await check('DIAGNOSTIC: ambience zones differ: hall louder than control room; control room muffled',async()=>{
-  await js('SIMDBG.teleport({x:-6,z:2,fl:0},0);true');await sleep(3200);const hall=await js('SNDDBG.snapshot()');
-  await js('SIMDBG.teleport({x:7.5,z:10,fl:0},0);true');await sleep(4200);const sala=await js('SNDDBG.snapshot()');
+  await js('SIMDBG.teleport({x:-6,z:2,fl:0},0);true');
+  const hall=await wait(()=>js('(()=>{const s=SNDDBG.snapshot();return s.zone==="prod"&&s.loops.vent?.gain>.30?s:null})()'),'production ambience settled',20000);
+  await js('SIMDBG.teleport({x:7.5,z:10,fl:0},0);true');
+  const sala=await wait(()=>js('(()=>{const s=SNDDBG.snapshot();return s.zone==="sala"&&s.loops.vent?.gain<.10&&s.loops.room?.lp<4000?s:null})()'),'control room gain and low-pass settled',20000).catch(async e=>{console.log('   room timeout snapshot',JSON.stringify(await js('SNDDBG.snapshot()')));throw e});
   const hv=hall.loops.vent.gain,sv=(sala.loops.vent||{gain:0}).gain,sr=sala.loops.room;console.log('   hall',hall.zone,'vent',+hv.toFixed(3),'| control room',sala.zone,'vent',+sv.toFixed(3),'room-tone lp',sr&&Math.round(sr.lp));return hall.zone==='prod'&&sala.zone==='sala'&&hv>sv*3&&sr&&sr.lp<4000});
  await check('cart loop: volume and pitch follow sndCart(speed); silent when no longer called',async()=>{
-  await js('(()=>{window.__cv=setInterval(()=>SNDDBG.sndCart(window.__sp),100);window.__sp=2.0;return true})()');await wait(()=>js('!!SNDDBG.SND.loops.cart'),'cart loop',8000);await sleep(1800);
-  const fast=await js('(()=>{const l=SNDDBG.SND.loops.cart;return {g:l.g.gain.value,r:l.s.playbackRate.value}})()');await js('window.__sp=.6;true');await sleep(2200);
-  const slow=await js('(()=>{const l=SNDDBG.SND.loops.cart;return {g:l.g.gain.value,r:l.s.playbackRate.value}})()');await js('(()=>{clearInterval(window.__cv);return true})()');await sleep(5200);const gone=await js('(()=>{const l=SNDDBG.SND.loops.cart;return l?l.g.gain.value:0})()');
+  const sample=()=>js('(()=>{const l=SNDDBG.SND.loops.cart;return l?{g:l.g.gain.value,r:l.s.playbackRate.value}:null})()');
+  let fast,slow;
+  await js('(()=>{window.__sp=2;SNDDBG.sndCart(window.__sp);window.__cv=setInterval(()=>SNDDBG.sndCart(window.__sp),100);return true})()');
+  try{
+   fast=await wait(async()=>{const s=await sample();return s&&s.g>.40&&s.r>1.10?s:null},'cart at 2 m/s settled',20000);
+   await js('window.__sp=.6;SNDDBG.sndCart(window.__sp);true');
+   slow=await wait(async()=>{const s=await sample();return s&&s.g>0.10&&s.g<.30&&s.r>.85&&s.r<1.0?s:null},'cart at 0.6 m/s settled',20000);
+  }catch(e){console.log('   cart timeout snapshot',JSON.stringify(await sample()));throw e}
+  finally{await js('(()=>{clearInterval(window.__cv);return true})()')}
+  const stopped=await wait(async()=>{const s=await sample();return !s||s.g<.02?{g:s?.g||0}:null},'cart becomes silent after input stops',20000),gone=stopped.g;
   console.log('   2.0 m/s',JSON.stringify(fast),'0.6 m/s',JSON.stringify(slow),'after stop',gone);return fast.g>slow.g&&fast.r>slow.r&&fast.g>.2&&gone<.02});
  await check('DIAGNOSTIC: colleague radio line: band-passed voice, squelch, effects duck while it plays, then recover',async()=>{
   await js('SIMDBG.teleport({x:-6,z:2,fl:0},0);true');await sleep(1200);const pl0=await js('SNDDBG.SND.played.radio_squelch||0');

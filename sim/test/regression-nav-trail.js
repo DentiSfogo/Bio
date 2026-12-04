@@ -16,3 +16,8 @@ vm.runInNewContext([edgeFixture,search,edgeChecks].join(String.fromCharCode(10))
 /* Alternate stance is considered only when the first route is invalid, with the same segment validation. */
 vm.runInNewContext(`const navFree=()=>true,navClear=()=>true;let candidates=0;const from={x:0,z:0,fl:0};function navCompute(a,b){return {ok:b.x===2,R:[a,b]}}function hsSpot(h,accept){candidates++;const q={x:2,z:0,fl:0};return accept(q)?q:null}`+f+`const x=navFind(from,{x:1,z:0,fl:0,h:{}});assert.equal(x.g.x,2);assert.equal(navRouteValid(x.r),true);assert.equal(candidates,1);navFind(from,{x:2,z:0,fl:0,h:{}});assert.equal(candidates,1,'valid route must not do an alternate search');`,{assert});
 console.log('PASS alternative reachable interaction stance');
+
+/* Stair approach must be reachable and aligned with the real ramp, not an arbitrary projected side. */
+const cross=src.slice(src.indexOf('function navCompute('),src.indexOf('/* The closest usable stance'));
+vm.runInNewContext(`const FLY=[0,4.5],STAIRS=[{sx:0,dir:1}];const route=()=>[{x:0,z:0,fl:0},{x:0,z:2,fl:1},{x:0,z:2.55,fl:1}];const collide=(x,z,fl)=>z===0&&fl===0?[1,0]:[x,z];const navLeg=(a,b,fl)=>b.x===1?null:[a,b];`+cross+`const r=navCompute({x:-1,z:-1,fl:0},{x:2,z:3,fl:1});assert.equal(r.ok,true);assert.ok(r.R.some(p=>p.fl===0&&p.x===0&&p.z===-.55));`,{assert});
+console.log('PASS stair approach uses the actual reachable ramp entrance');

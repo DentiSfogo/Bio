@@ -15,7 +15,8 @@ try{
  const ctr=sel=>js('(()=>{const e=document.querySelector('+JSON.stringify(sel)+');if(!e)return null;const r=e.getBoundingClientRect();return r.width>1?{x:r.x+r.width/2,y:r.y+r.height/2}:null})()');
  const idle=()=>js('!window.HXDBG||HXDBG.HX.mode==="idle"');
  const settle=()=>wait(idle,'controller idle',8000);
- const dragTo=async(id,sel)=>{await settle();const a=await grab(id);await down(a.x,a.y);const b=await wait(()=>ctr(sel),'drop affordance '+sel,4000).catch(()=>null);if(!b){await up();return false}for(const p of lerp(a,b,10).slice(1)){await drag(p.x,p.y);await sleep(45)}await sleep(120);await up();await sleep(500);return true};
+ const handState=()=>js('({mode:HXDBG.HX.mode,id:HXDBG.HX.m?.id,p:HXDBG.HX.p,ok:HXDBG.HX.m?.ok,card:document.querySelector("#card").hidden?null:document.querySelector("#card h3")?.textContent})');
+ const dragTo=async(id,sel)=>{await settle();const a=await grab(id);await down(a.x,a.y);const b=await wait(()=>ctr(sel),'drop affordance '+sel,8000).catch(()=>null);if(!b){console.log('   missing target',id,JSON.stringify(await handState()));await up();return false}for(const p of lerp(a,b,10).slice(1)){await drag(p.x,p.y);await sleep(45)}await sleep(120);console.log('   before release',id,JSON.stringify(await handState()),JSON.stringify({from:a,to:b}));await up();await settle();console.log('   after release',id,JSON.stringify(await handState()));return true};
 
  await check('boot: title screen, no script errors','!!document.querySelector("#gt-go")&&!!window.SIMDBG');
  await tap('#gt-go');await wait(()=>js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'first-person start',30000);await sleep(1500);
@@ -54,7 +55,7 @@ try{
  await check('valve: Escape during a drag puts the lever back',async()=>{await settle();const s0=await vOpen(),a=await grab(V);await down(a.x,a.y);const b=await wait(()=>ctr('#hx .hx-to'),'affordance',4000);const m=lerp(a,b,10)[5];await drag(m.x,m.y);await sleep(150);await key('Escape');await sleep(200);await up();await sleep(500);return (await vOpen())===s0&&await idle()});
  await check('valve: losing focus during a drag puts the lever back',async()=>{await settle();const s0=await vOpen(),a=await grab(V);await down(a.x,a.y);const b=await wait(()=>ctr('#hx .hx-to'),'affordance',4000);const m=lerp(a,b,10)[6];await drag(m.x,m.y);await sleep(150);await js('window.dispatchEvent(new Event("blur"));true');await sleep(300);await up();await sleep(400);return (await vOpen())===s0&&await idle()});
  await check('valve: releasing half way puts the lever back',async()=>{await settle();const s0=await vOpen(),a=await grab(V);await down(a.x,a.y);const b=await wait(()=>ctr('#hx .hx-to'),'affordance',4000);const m=lerp(a,b,10)[4];await drag(m.x,m.y);await sleep(150);await up();await sleep(500);return (await vOpen())===s0&&await idle()});
- await check('valve: holding E operates it, a short press does not',async()=>{await place(V);await sleep(700);const s0=await vOpen();await key('KeyE');await sleep(500);const s1=await vOpen();await key('KeyE','down');await wait(async()=>(await vOpen())!==s0,'valve switched by holding E',9000).catch(()=>null);await key('KeyE','up');await sleep(500);return s1===s0&&(await vOpen())!==s0});
+ await check('valve: holding E operates it, a short press does not',async()=>{await place(V);await sleep(700);const s0=await vOpen();await key('KeyE');await sleep(500);const s1=await vOpen();await key('KeyE','down');try{await wait(async()=>(await vOpen())!==s0,'valve switched by holding E',12000)}catch(e){console.log('   hold E diagnostic',JSON.stringify(await handState()));throw e}finally{await key('KeyE','up')}await sleep(500);return s1===s0&&(await vOpen())!==s0});
  await check('camera look still works after manipulations',async()=>{const r0=await ry();await down(700,300);for(const p of lerp({x:700,y:300},{x:880,y:300},6).slice(1)){await drag(p.x,p.y);await sleep(40)}await up();await sleep(200);return Math.abs((await ry())-r0)>.05});
 
  /* --- earthing clamp: carry it to the lug, valid and invalid drops --- */
@@ -69,6 +70,9 @@ try{
  /* --- navigation: the floor trail never crosses a wall --- */
  await check('navigation: no trail segment crosses a wall (ground floor sample)',async()=>{const r=await js('NAVDBG.audit?NAVDBG.audit():null');if(!r)return false;console.log('   nav audit',JSON.stringify(r).slice(0,300));return r.paths>40&&r.blocked===0});
 
+ /* A failed manual interaction must not contaminate the separate touch checks. Keep the unexpected overlay a reported failure. */
+ await check('manual interactions leave no unexpected blocking card',async()=>{const s=await handState();if(s.card)console.log('   unexpected card',s.card);return !s.card});
+ if(await js('!document.querySelector("#card").hidden')){await key('Escape');await wait(()=>js('document.querySelector("#card").hidden'),'close blocking card for independent touch tests',8000)}
  /* --- touch --- */
  await h.viewport(390,844,true);await sleep(800);
  for(const k of['tablet','map','radio','help'])await check('touch dock: '+k+' visible and not covered',async()=>{const p=await at('[data-dock="'+k+'"]');return p&&!p.off&&p.hit});
@@ -81,7 +85,11 @@ try{
  await shot('p0-06-touch-hud');
 
  /* --- objective text is complete (mission 2 starts with a long DCS instruction) --- */
- await h.viewport(1440,900);await h.load(false);await tap('#gt-mis');await sleep(400);await tap('[data-mid="m2"]');await wait(()=>js('SIMDBG.GM.started&&SIMDBG.GM.mis?.id==="m2"&&document.querySelector("#app").dataset.view==="fp"'),'m2 start',30000).catch(async e=>{console.log('m2 diagnostic',JSON.stringify({errors:h.errors,state:await js('({started:SIMDBG.GM.started,mission:SIMDBG.GM.mis?.id,view:document.querySelector("#app").dataset.view,modal:document.querySelector("#modal").textContent.slice(0,160)})')}));throw e});await sleep(1500);
+ await h.viewport(1440,900);await h.load(true);await tap('#gt-mis');await sleep(400);await tap('[data-mid="m2"]');
+ await check('Academy blocks an unqualified operator from mission 2',async()=>{await wait(()=>js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .pg-why")'),'Academy denial',12000);return await js('!SIMDBG.GM.started')});
+ // The test is about the HUD of mission 2, not earning qualifications. Seed the existing simulated trainer profile as a fixture, then start through the normal menu; no operator results are recorded.
+ await js('localStorage.setItem("bio-user-v1","TR1");true');await h.load(false);
+ await wait(()=>js('PGDBG.PGU.uid==="TR1"'),'trainer fixture',12000);await tap('#gt-mis');await sleep(400);await tap('[data-mid="m2"]');await wait(()=>js('SIMDBG.GM.started&&SIMDBG.GM.mis?.id==="m2"&&SIMDBG.GM.pg?.preview&&document.querySelector("#app").dataset.view==="fp"'),'m2 trainer preview start',30000).catch(async e=>{console.log('m2 diagnostic',JSON.stringify({errors:h.errors,state:await js('({started:SIMDBG.GM.started,mission:SIMDBG.GM.mis?.id,view:document.querySelector("#app").dataset.view,modal:document.querySelector("#modal").textContent.slice(0,160)})')}));throw e});await sleep(1500);
  await check('objective text is not truncated',async()=>{const f=await full(),o=await objText();console.log('   full:',f.slice(0,90),'| hud:',o.slice(0,90));return f.length>40&&norm(o).includes(norm(f))});
  await shot('p0-07-m2-objective');
  await check('no browser errors, no external requests',()=>{if(h.errors.length)console.log('   errors',h.errors.slice(0,3).join(' | ').slice(0,400));return h.errors.length===0&&h.external.length===0});

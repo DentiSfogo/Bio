@@ -19,7 +19,7 @@ function hxInit(){if(typeof THREE==='undefined')return;HXV.a=V3(0,0,0);HXV.b=V3(
  for(const k in W3.gnd)if(HSI['gnd:'+k])HXM['gnd:'+k]={id:'gnd:'+k,kind:'clamp',k,g:W3.gnd[k]};
  const u=document.createElement('div');u.id='hx';u.hidden=true;u.innerHTML='<svg class="hx-ln"><path/></svg><div class="hx-ring"></div><div class="hx-to"><i></i><span></span></div><div class="hx-drop"><i></i><span></span></div><div class="hx-tip"></div>';($('#stage')||document.body).appendChild(u);HX.ui=u;
  addEventListener('pointermove',e=>{if(HX.mode==='manip'&&e.pointerId===HX.ptr){HX.px=e.clientX;HX.py=e.clientY;e.preventDefault()}},{passive:false});
- const end=e=>{if(HX.mode==='manip'&&(HX.via==='ptr'||HX.via==='hold')&&e.pointerId===HX.ptr)hxEnd()};addEventListener('pointerup',end);
+ const end=e=>{if(HX.mode==='manip'&&(HX.via==='ptr'||HX.via==='hold')&&e.pointerId===HX.ptr){if(HX.via==='ptr'&&Number.isFinite(e.clientX)&&Number.isFinite(e.clientY)){HX.px=e.clientX;HX.py=e.clientY}hxEnd()}};addEventListener('pointerup',end);
  addEventListener('pointercancel',e=>{if((HX.mode==='manip'||HX.mode==='approach')&&e.pointerId===HX.ptr)hxCancel('cancel')});
  addEventListener('blur',()=>hxCancel('blur'));document.addEventListener('visibilitychange',()=>{if(document.hidden)hxCancel('hidden')});
  const pr=$('#prompt');if(pr)pr.addEventListener('pointerdown',e=>{const f=W3.foc&&HXM[W3.foc.id];if(!f||HX.mode!=='idle')return;e.preventDefault();hxBegin(f,'hold',e)});}
@@ -47,7 +47,7 @@ function hxStance(m){const G=hxGrab(m,V3(0,0,0));if(m.kind==='clamp'){const on=!
  let dr=Math.atan2(-(G.x-c[0]),-(G.z-c[1]))-PL.ry;while(dr>Math.PI)dr-=2*Math.PI;while(dr<-Math.PI)dr+=2*Math.PI;S.ry1=PL.ry+dr;return S}
 /* la mano ci arriva da qui senza muovere i piedi? (spalla destra → presa, e per la pinza anche → bersaglio) */
 function hxInReach(m){const N=HX.near;if(N&&N.id===m.id&&Math.hypot(PL.x-N.x,PL.z-N.z)<.3)return true;/* sei già nel punto migliore davanti all'oggetto */cam.updateMatrixWorld(true);const sh=hxCam(.19,-.31,.13),R=1.12,g=hxGrab(m,HXV.a);if(sh.distanceTo(g)>R)return false;if(m.kind==='clamp'){const on=!!FLD.gnd[m.k];if(sh.distanceTo(on?m.g.home:m.g.to)>R+.1)return false}return true}
-function hxBegin(m,via,e){if(!hxFree())return false;if(!hxGate(m.id))return true;HX.t0=performance.now();HX.m=m;HX.via=via;HX.p=0;HX.tk=0;HX.sk=0;HX.ptr=e?e.pointerId:null;HX.x0=HX.px=e?e.clientX:0;HX.y0=HX.py=e?e.clientY:0;const S=HX.st=hxStance(m);
+function hxBegin(m,via,e){if(!hxFree())return false;if(!hxGate(m.id))return true;HX.t0=HX.tickAt=performance.now();HX.m=m;HX.via=via;HX.p=0;HX.tk=0;HX.sk=0;HX.ptr=e?e.pointerId:null;HX.x0=HX.px=e?e.clientX:0;HX.y0=HX.py=e?e.clientY:0;const S=HX.st=hxStance(m);
  /* con il puntatore la visuale non si muove MAI mentre trascini: se sei lontano, il primo tocco ti porta davanti all'oggetto e basta */
  if(via==='ptr'){if(!hxInReach(m)){HX.mode='approach';return true}S.k=1}
  HX.mode='manip';
@@ -65,7 +65,9 @@ function hxEnd(){if(HX.mode!=='manip')return;const m=HX.m;/* si decide sul punto
 function hxCancel(why){if(HX.mode==='approach'){if(why==='release')return false;hxRelease();return true}if(HX.mode!=='manip')return false;const m=HX.m,quick=why==='release'&&HX.p<.12&&performance.now()-HX.t0<420;hxRelease();/* leva e pinza tornano da sole: la sincronizzazione del mondo le riporta allo stato vero */
  if(quick){HX.just=0;hxHint(m.id);HX.just=performance.now()}else hxSnd('tick');return true}
 /* ---- ogni fotogramma ---- */
-function hxTick(dt){if(!HX.ui)return;if(HX.mode==='manip'||HX.car)HX.hand+=(1-HX.hand)*Math.min(1,dt*9);
+/* Measure only elapsed time since this actual gesture began; render-frame dt is clamped for the process simulation. */
+function hxGestureDt(now){const dt=Math.max(0,Math.min(1,(now-(HX.tickAt??now))/1000));HX.tickAt=now;return dt}
+function hxTick(dt){if(!HX.ui)return;if(HX.mode==='manip'||HX.mode==='approach')dt=hxGestureDt(performance.now());if(HX.mode==='manip'||HX.car)HX.hand+=(1-HX.hand)*Math.min(1,dt*9);
  if(HX.mode==='approach'){const S=HX.st,m=HX.m;PL.lock=.2;PL.mv=0;hxMove(S,dt,.32);if(S.k>=1){hxRelease();HX.just=0;hxHint(m.id,1);HX.just=performance.now()}return}
  if(HX.mode!=='manip'){const N=HX.near,eye=N&&Math.hypot(PL.x-N.x,PL.z-N.z)<.3?N.eye:1.68;if(N&&eye===1.68)HX.near=null;if(Math.abs(PL.eye-eye)>.002){PL.eye+=(eye-PL.eye)*Math.min(1,dt*5);if(Math.abs(PL.eye-eye)<=.002)PL.eye=eye}
   HX.chk=(HX.chk||0)+dt;if(HX.chk>.4){HX.chk=0;if(typeof CHR!=='undefined'&&CHR.ok&&(!HXA.ok||HXA.sig!==chrSig()))hxArm()}
