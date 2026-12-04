@@ -112,3 +112,9 @@
 /* Betriebsdurchsage nicht über dem Ziel: oben links unter der Ortsanzeige */
 #pa{left:12px;top:62px;transform:translateY(-10px);max-width:min(330px,calc(100% - 24px))}#pa.on{transform:none}
 @media(max-width:700px){#pa{top:122px}}
+
+/* Keep keyboard and navigation logic, but never render a second competing objective panel. */
+#app:has(#mhud:not([hidden])) #uxo{display:none!important}
+/* Skip route stays below the compact/expanded objective instead of covering its action buttons. */
+#uxskip{top:calc(var(--mhb,170px) + 8px);max-width:min(190px,calc(100% - 20px));min-height:40px;padding:7px 10px;white-space:normal;line-height:1.2;text-align:center;box-shadow:0 4px 12px #0006}
+@media(max-width:700px){#uxskip{left:auto;right:max(8px,env(safe-area-inset-right,0px));transform:none;max-width:170px;min-height:44px;font-size:11.5px}}

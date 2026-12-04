@@ -135,6 +135,15 @@
       ]
     },
     {
+      "name": "browser-hud-compact",
+      "browser": true,
+      "timeoutMinutes": 10,
+      "command": [
+        "node",
+        "sim/test/e2e/hud-compact.js"
+      ]
+    },
+    {
       "name": "browser-p0",
       "browser": true,
       "timeoutMinutes": 15,

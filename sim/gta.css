@@ -207,3 +207,39 @@
 .gt.plant .gt-foot{max-width:1000px;color:#c5d0d8}
 @media(max-width:920px){.gt.plant .gt-mid{grid-template-columns:1fr;align-content:start;align-items:start;max-width:620px;margin:16px auto}.gt.plant .gt-panel,.gt-path{padding:16px}.gt.plant .gt-kpi b{font-size:24px}}
 @media(max-height:620px){.gt.plant .gt-mid{margin-top:16px;align-content:start}}
+
+/* Compact objective HUD: the 3D training space stays visible until details are requested. */
+#mhud{top:66px;width:min(430px,calc(100% - 300px));border-left:3px solid var(--acc);border-radius:11px;box-shadow:0 5px 18px #0007;z-index:7}
+#mhud .mh-main{display:flex;align-items:center;gap:11px;min-height:52px;padding:7px 10px 8px 12px;text-align:left}
+#mhud .mh-heading{display:block;flex:1;min-width:0}
+#mhud .mh-k{font-size:9px;line-height:1.15;letter-spacing:.1em}
+#mhud .mh-obj{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.25;margin-top:3px;text-wrap:wrap;overflow-wrap:anywhere}
+#mhud .mh-chevron{display:grid;place-items:center;flex:none;width:25px;height:28px;border-radius:6px;background:#ffffff12;color:#d8e1e8;font-size:19px;line-height:1;transition:transform .16s ease}
+#mhud[data-expanded="true"] .mh-chevron{transform:rotate(180deg)}
+#mhud[data-expanded="true"] .mh-obj{-webkit-line-clamp:2}
+#mhud .mh-expandable[hidden]{display:none!important}
+#mhud .mh-full{margin:0;padding:9px 12px 0;font-size:13px;font-weight:600;line-height:1.4;overflow-wrap:anywhere}
+#mhud .mh-more{padding:5px 12px 0;margin:0;overflow-wrap:anywhere}
+#mhud .mh-row{padding:9px 12px 8px;gap:7px}
+#mhud .mh-dest,#mhud .mh-ctl{font-size:11px;line-height:1.25;min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#mhud .mh-action{min-height:44px;padding:6px 12px;border:1px solid #ffffff55;border-radius:9px;background:#243746;color:#fff;font:700 12px Archivo,system-ui,sans-serif;cursor:pointer}
+#mhud .mh-action[hidden]{display:none}
+#mhud .mh-foot{gap:7px;flex-wrap:wrap;padding:8px 12px;font-size:10.5px}
+#mhud .mh-prog{white-space:normal;overflow-wrap:anywhere;flex:1 1 170px}
+#mhud .mh-bar{flex:1 1 90px}
+#mhud .mh-go{min-height:44px;padding:7px 12px}
+#mhud .mh-mini-bar{display:block;height:3px;width:100%;background:#ffffff23;overflow:hidden}
+#mhud .mh-mini-bar b{display:block;height:100%;width:0;background:#8bc9a8;transition:width .3s}
+#mhud .mh-main:focus-visible,#mhud .mh-action:focus-visible{outline:3px solid #fff;outline-offset:-3px}
+.app.tab-on #mhud,.app.dcs-on #mhud,.app.tab-on.dcs-on #mhud{width:min(390px,calc(100% - 16px))}
+@media(max-width:700px){
+ #mhud,.app.tab-on #mhud,.app.dcs-on #mhud,.app.tab-on.dcs-on #mhud{left:max(8px,env(safe-area-inset-left,0px));right:auto;top:108px;width:min(340px,calc(100% - 16px));max-width:calc(100% - 16px);transform:none}
+ #mhud .mh-main{min-height:48px;padding:7px 10px}
+ #mhud .mh-obj,.app.tab-on #mhud .mh-obj,.app.dcs-on #mhud .mh-obj{font-size:12.5px;line-height:1.25;-webkit-line-clamp:1}
+ #mhud[data-expanded="true"] .mh-obj,.app.tab-on #mhud[data-expanded="true"] .mh-obj,.app.dcs-on #mhud[data-expanded="true"] .mh-obj{-webkit-line-clamp:2}
+ #mhud .mh-full{font-size:12.5px}
+ #mhud .mh-row{padding:7px 10px}
+ #mhud .mh-foot{padding:7px 10px}
+}
+@media(max-height:520px){#mhud[data-expanded="true"]{max-height:48dvh;overflow-y:auto}}
+@media(prefers-reduced-motion:reduce){#mhud .mh-chevron,#mhud .mh-mini-bar b{transition:none}}

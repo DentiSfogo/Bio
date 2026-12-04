@@ -18,7 +18,7 @@ jobs:
       - name: All release gates on the same fresh build
         run: |
           node tools/quality-gate.js --no-browser
-          node tools/quality-gate.js browser-wb1-criteria browser-menu-visual browser-p0 browser-audio
+          node tools/quality-gate.js browser-hud-compact browser-wb1-criteria browser-menu-visual browser-p0 browser-audio
       - name: Stage only the public generic simulator
         run: |
           mkdir -p site

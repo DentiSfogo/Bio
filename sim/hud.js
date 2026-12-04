@@ -8,20 +8,22 @@
    L'aiuto cresce da solo se resti fermo sullo stesso obiettivo, e offre due vie d'uscita che non
    toccano mai prerequisiti, firme o interblocchi: «riportami in un punto libero» e, fuori dall'esame,
    «ricomincia la riga dall'ultimo checkpoint». */
-const MH={el:null,dock:null,sig:'',q:null,qt:0,stage:0,ck:null,ckStep:-1,ckN:0,foc:null};
+const MH={el:null,dock:null,sig:'',q:null,qt:0,stage:0,ck:null,ckStep:-1,ckN:0,foc:null,expanded:false};
 const MH_ICO={tablet:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/>',map:'<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>',radio:'<rect x="7" y="8" width="10" height="13" rx="2"/><path d="M10 8V3M10 12h4M10 16h4"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/>'};
 const mhTouch=()=>typeof gtaTouch==='function'?gtaTouch():matchMedia('(pointer:coarse)').matches;
 function mhInit(){if(MH.el)return;const st=$('#stage'),app=$('#app');
  const h=document.createElement('div');h.id='mhud';h.hidden=true;h.setAttribute('role','status');h.setAttribute('aria-live','polite');
- h.innerHTML='<button class="mh-main" type="button"><span class="mh-k"></span><span class="mh-obj"></span><span class="mh-more"></span></button><div class="mh-row"><span class="mh-dest"></span><span class="mh-ctl"></span></div><div class="mh-foot"><span class="mh-prog"></span><i class="mh-bar"><b></b></i><button class="mh-go" type="button" hidden></button></div><p class="mh-tip" hidden></p>';
+ h.innerHTML='<button class="mh-main" type="button" aria-controls="mh-expanded" aria-expanded="false"><span class="mh-heading"><span class="mh-k"></span><span class="mh-obj"></span></span><span class="mh-chevron" aria-hidden="true">⌄</span></button><div class="mh-expandable" id="mh-expanded" hidden><p class="mh-full"></p><span class="mh-more"></span><div class="mh-row"><span class="mh-dest"></span><span class="mh-ctl"></span><button class="mh-action" type="button"></button></div><div class="mh-foot"><span class="mh-prog"></span><i class="mh-bar"><b></b></i><button class="mh-go" type="button" hidden></button></div><p class="mh-tip" hidden></p></div><i class="mh-mini-bar" aria-hidden="true"><b></b></i>';
  st.appendChild(h);MH.el=h;
  const d=document.createElement('nav');d.id='dock';d.hidden=true;d.setAttribute('aria-label',acL('Strumenti','Werkzeuge'));
  d.innerHTML=['tablet','map','radio','help'].map(k=>`<button type="button" data-dock="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${MH_ICO[k]}</svg><b></b><kbd>${{tablet:'Tab',map:'M',radio:'T',help:'H'}[k]}</kbd><em hidden></em></button>`).join('');
  app.appendChild(d);MH.dock=d;
  const act={tablet:()=>{gmTablet();mhFocusTab()},map:()=>setView(VIEW==='fp'?'orbit':'fp'),radio:()=>mhRadio(),help:()=>gmHelp()};
  d.querySelectorAll('[data-dock]').forEach(b=>b.addEventListener('click',e=>{if(gmBlocked())return;if(typeof hxCancel==='function')hxCancel('ui');act[b.dataset.dock]();if(e.detail>0)b.blur()}));
- h.querySelector('.mh-main').addEventListener('click',e=>{mhPrimary();if(e.detail>0)e.currentTarget.blur()});
+ h.querySelector('.mh-main').addEventListener('click',e=>{MH.expanded=!MH.expanded;MH.sig='';mhTick(0);if(e.detail>0)e.currentTarget.blur()});
  h.querySelector('.mh-go').addEventListener('click',e=>{gmGoWay();if(e.detail>0)e.currentTarget.blur()});
+  h.querySelector('.mh-action').addEventListener('click',e=>{mhPrimary();if(e.detail>0)e.currentTarget.blur()});
+  window.addEventListener('resize',()=>requestAnimationFrame(()=>{if(MH.el&&!MH.el.hidden){MH.sig='';mhTick(0)}}));
  mhLabels()}
 function mhLabels(){if(!MH.dock)return;const L={tablet:'Tablet',map:acL('Mappa','Karte'),radio:acL('Radio','Funk'),help:acL('Aiuto','Hilfe')};MH.dock.querySelectorAll('[data-dock]').forEach(b=>{b.querySelector('b').textContent=L[b.dataset.dock];b.setAttribute('aria-label',L[b.dataset.dock]+' ('+b.querySelector('kbd').textContent+')')});MH.sig=''}
 function mhRadio(){const n=typeof SHIFT!=='undefined'&&SHIFT&&SHIFT.radio?SHIFT.radio.filter(m=>!m.read).length:0;if(n&&typeof shiftInbox==='function')shiftInbox();else gmPhone()}
@@ -56,16 +58,17 @@ function mhState(){const s=ST[SIM.stepI],app=$('#app'),touch=mhTouch(),R=mhRows(
  o.tab=true;o.dest=app.classList.contains('tab-on')?acL('Tablet aperto','Tablet offen'):'Tablet';
  o.ctl=app.classList.contains('tab-on')?(a==='sgO'||a==='sgV'?acL('Premi il pulsante di firma','Visum-Taste drücken'):acL('Fallo sul tablet','Auf dem Tablet erledigen')):(touch?acL('Tocca Tablet','Tablet antippen'):acL('Tab · apri il tablet','Tab · Tablet öffnen'));return o}
 function mhPrimary(){const o=MH.o;if(!o)return;if(o.tab){gmTablet(true);return}const h=W3.way?HSI[W3.way]:null;if(h&&h.fl===PL.fl&&hsReach(h)){if(typeof HXM!=='undefined'&&HXM[h.id]){if(typeof hxHint==='function')hxHint(h.id)}else gmUse(h.id);return}if(h&&typeof gtaFace==='function')gtaFace(8);toast(o.ctl)}
-function mhTick(dt){if(!MH.el)return;const on=GM.started&&!GM.over,app=$('#app');MH.dock.hidden=!on;MH.el.hidden=!on||!!PL.sg;if(!on)return;
+function mhTick(dt){if(!MH.el)return;const on=GM.started&&!GM.over,app=$('#app');MH.dock.hidden=!on;MH.el.hidden=!on||!!PL.sg;if(!on){MH.expanded=false;MH.sig='';return}
  const o=MH.o=mhState(),key=o.obj+'|'+SIM.stepI;if(key!==MH.q){MH.q=key;MH.qt=0;MH.stage=0}else if(!gmBlocked()&&document.visibilityState!=='hidden'&&typeof speed!=='undefined')MH.qt+=dt;
  /* aiuto progressivo: più resti fermo sullo stesso obiettivo, più l'HUD ti dice */
  const st=guided()?(MH.qt>110?3:MH.qt>55?2:MH.qt>22?1:0):0;if(st!==MH.stage){MH.stage=st;if(st===2&&typeof cpSpeak==='function'&&typeof CP!=='undefined'&&CP.vox)try{cpSpeak(o.obj,1)}catch(e){}}
  const tip=st>=3?acL('Bloccato? Apri Aiuto: ti riporto in un punto libero o all’inizio della riga.','Blockiert? Hilfe öffnen: zurück an einen freien Ort oder an den Zeilenanfang.'):st>=2?(o.go?acL('Non trovi la strada? Tocca «Portami lì».','Weg nicht gefunden? «Bring mich hin» antippen.'):o.more?'':acL('Tocca questo riquadro: ti dico cosa usare.','Dieses Feld antippen: ich sage dir, was zu benutzen ist.')):'';
- const n=typeof SHIFT!=='undefined'&&SHIFT&&SHIFT.radio?SHIFT.radio.filter(m=>!m.read).length:0,sig=[o.k,o.obj,o.more,o.dest,o.ctl,o.prog,o.bar.toFixed(3),o.go,st,tip,n,app.classList.contains('tab-on'),VIEW,LANG].join('|');
+ const n=typeof SHIFT!=='undefined'&&SHIFT&&SHIFT.radio?SHIFT.radio.filter(m=>!m.read).length:0,sig=[o.k,o.obj,o.more,o.dest,o.ctl,o.prog,o.bar.toFixed(3),o.go,st,tip,n,app.classList.contains('tab-on'),VIEW,LANG,MH.expanded].join('|');
  if(sig===MH.sig)return;MH.sig=sig;const E=MH.el,Q=c=>E.querySelector(c);
- Q('.mh-k').textContent=o.k;Q('.mh-obj').textContent=o.obj;Q('.mh-more').textContent=o.more;Q('.mh-more').hidden=!Q('.mh-more').textContent;
- Q('.mh-dest').textContent=o.dest;Q('.mh-ctl').textContent=o.ctl;Q('.mh-prog').textContent=o.prog;Q('.mh-bar b').style.width=Math.round(o.bar*100)+'%';
- const go=Q('.mh-go');go.hidden=!(o.go&&st>=1);go.textContent=acL('Portami lì','Bring mich hin');const tp=Q('.mh-tip');tp.hidden=!tip;tp.textContent=tip;E.dataset.st=st;E.classList.toggle('tab',!!o.tab);
+ Q('.mh-k').textContent=o.k;Q('.mh-obj').textContent=o.obj;Q('.mh-full').textContent=o.obj;Q('.mh-more').textContent=o.more;Q('.mh-more').hidden=!o.more;
+  E.dataset.expanded=String(MH.expanded);Q('.mh-expandable').hidden=!MH.expanded;Q('.mh-main').setAttribute('aria-expanded',String(MH.expanded));Q('.mh-main').setAttribute('aria-label',(MH.expanded?acL('Chiudi i dettagli della missione','Auftragsdetails schliessen'):acL('Mostra i dettagli della missione','Auftragsdetails anzeigen'))+': '+o.obj);
+ Q('.mh-dest').textContent=o.dest;Q('.mh-ctl').textContent=o.ctl;Q('.mh-prog').textContent=o.prog;Q('.mh-bar b').style.width=Math.round(o.bar*100)+'%';Q('.mh-mini-bar b').style.width=Math.round(o.bar*100)+'%';
+ const go=Q('.mh-go');go.hidden=!o.go;go.textContent=acL('Portami lì','Bring mich hin');const action=Q('.mh-action');action.hidden=!!o.go;action.textContent=o.tab?acL('Apri il tablet','Tablet öffnen'):acL('Mostra azione','Aktion zeigen');const tp=Q('.mh-tip');tp.hidden=!tip;tp.textContent=tip;E.dataset.st=st;E.classList.toggle('tab',!!o.tab);
  try{const st=$('#stage');st.style.setProperty('--mhb',Math.round(E.getBoundingClientRect().bottom-st.getBoundingClientRect().top)+'px')}catch(e){}
  const rb=MH.dock.querySelector('[data-dock="radio"] em');rb.hidden=!n;rb.textContent=n;MH.dock.querySelector('[data-dock="tablet"]').classList.toggle('on',app.classList.contains('tab-on'));MH.dock.querySelector('[data-dock="map"]').classList.toggle('on',VIEW==='orbit');MH.dock.querySelector('[data-dock="tablet"]').classList.toggle('pulse',!!o.tab&&!app.classList.contains('tab-on'))}
 

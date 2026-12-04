@@ -28,7 +28,7 @@ jobs:
         run: node build.js
       - name: Browser gates
         run: |
-          node tools/quality-gate.js browser-p0 browser-audio
+          node tools/quality-gate.js browser-hud-compact browser-p0 browser-audio
 
   wb1:
     runs-on: ubuntu-latest
