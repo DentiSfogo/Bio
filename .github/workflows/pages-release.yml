@@ -97,7 +97,7 @@ jobs:
           path: site
   deploy:
     needs: package
-    if: github.ref == 'refs/heads/demo/ot-review-2026-12-04'
+    if: always() && !cancelled() && github.ref == 'refs/heads/demo/ot-review-2026-12-04' && needs.package.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

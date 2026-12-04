@@ -117,17 +117,29 @@ function crewCands(op){const now=crewNow();return crewTasks().filter(tk=>tk.stat
   ['prep','correct','verify','verify-row','audit'].includes(tk.kind)&&(tk.kind!=='prep'&&tk.kind!=='correct'||tk.assignee===op&&!crewKo(tk.eq))&&crewSafe(tk.eq)&&
   /* die Schichtleitung prüft nur, wenn zugeteilt oder wenn seit 4 min niemand übernimmt */
   (op!=='SL1'||tk.assignee==='SL1'||now-(tk.t||0)>=4)&&crewCan(op,tk)&&!crewConflict(tk,op)&&(tk.local||!tk.deps||!tk.deps.length||crewDepsOk(tk)))
- .sort((a,b)=>((b.prio||0)>=8)-((a.prio||0)>=8)||(b.assignee===op)-(a.assignee===op)||(a.kind==='verify'?0:1)-(b.kind==='verify'?0:1)||(a.prio||0)-(b.prio||0)||(a.t||0)-(b.t||0)||(a.id<b.id?-1:1))}
+ .sort((a,b)=>Number(crewPlayerVerify(b))-Number(crewPlayerVerify(a))||((b.prio||0)>=8)-((a.prio||0)>=8)||(b.assignee===op)-(a.assignee===op)||(a.kind==='verify'?0:1)-(b.kind==='verify'?0:1)||(a.prio||0)-(b.prio||0)||(a.t||0)-(b.t||0)||(a.id<b.id?-1:1))}
 /* Aufgaben für Personen, die nicht in dieser Schicht sind (z. B. OP5 der Vorschicht): an eine anwesende qualifizierte Person */
 function crewOrphans(){const here=crewIds();for(const x of crewTasks()){if(x.local||!(x.kind==='prep'||x.kind==='correct')||x.state!=='open'||!x.assignee||crewIsMe(x.assignee)||here.includes(x.assignee))continue;
  const to=here.filter(id=>id!=='SL1'&&crewFree(id)&&crewCan(id,x)).sort((p,q)=>crewLoad(p)-crewLoad(q)||(p<q?-1:1))[0];if(to&&crewReassign(x,to))crewNote('orphan '+x.id+' '+x.eq+' -> '+to)}}
-function crewSchedule(){const S=crewS();crewOrphans();
+/* Recover an interrupted or missing assignment without touching either signature. */
+const crewPlayerVerify=tk=>tk.kind==='verify'&&crewRec(tk.rec)?.status==='awaiting-v2'&&crewIsMe(crewRec(tk.rec).by);
+function crewRecoverVerify(r){if(!crewPlant()||!r||r.status!=='awaiting-v2'||!crewIsMe(r.by)||FLD.plant.eqs[r.eq]?.rec!==r.id)return null;
+ const S=crewS();let tk=plOpenTasks(r.eq,'verify').find(x=>x.rec===r.id);
+ if(!tk){tk=plNewTask('verify',r.eq,r.tpl,{rec:r.id,prio:PLROUTE.indexOf(r.eq)});crewNote('restored verify '+r.id)}
+ const owner=tk.reservedBy,worker=owner&&S.ops[owner];
+ if(owner&&(!worker||worker.st!=='task'||worker.task!==tk.id||!crewCan(owner,tk))){crewRelease(tk,owner);crewNote('released stale verify '+r.id)}
+ if(!tk.reservedBy&&['reserved','active'].includes(tk.state))tk.state='open';
+ if(tk.state==='open'&&tk.assignee&&(!S.ops[tk.assignee]||!crewCan(tk.assignee,tk)||!crewFree(tk.assignee)))crewReassign(tk,null);
+ return tk}
+function crewRequestVerify(id){const r=eqView(id)?.record;if(!crewOn()||!crewRecoverVerify(r))return {ok:false,msg:xL('Nessuna seconda verifica propria in sospeso','Keine eigene Zweitkontrolle ausstehend')};
+ if(!SIM.paused)crewSchedule();return {ok:true,msg:SIM.paused?xL('Richiesta registrata. Riprendi il tempo.','Anfrage erfasst. Zeit fortsetzen.'):!crewSafe(id)?xL('Richiesta registrata. Attendi la messa in sicurezza.','Anfrage erfasst. Sicherheitsfreigabe abwarten.'):xL('Richiesta registrata: verifica indipendente del collega.','Anfrage erfasst: unabhängige Zweitkontrolle durch Kollegen.')}}
+function crewSchedule(){const S=crewS();if(crewPlant())for(const r of FLD.plant.rec)if(r.status==='awaiting-v2'&&crewIsMe(r.by))crewRecoverVerify(r);crewOrphans();
  /* wer am wenigsten zugeteilt hat und am wenigsten vorbereiten kann, nimmt zuerst (Prüfende entlasten die Vorbereitenden) */
  const ids=crewIds().slice().sort((a,b)=>crewLoad(a)-crewLoad(b)||OPS[a].quals.length-OPS[b].quals.length||(a<b?-1:1));
  for(const id of ids){const o=S.ops[id];if(!o||o.st!=='idle'||o.mv)continue;for(const c of crewCands(id)){const r=crewReserve(c,id);if(r&&r.ok!==false){crewBegin(o,c);break}}}
  /* dringende Zeilenprüfung: arbeiten alle, unterbricht eine Person nach dem laufenden Punkt */
- for(const tk of S.loc.filter(x=>x.state==='open'&&x.prio>=8)){if(ids.some(id=>S.ops[id].pre===tk.id))continue;
-  const w=ids.map(id=>S.ops[id]).find(o=>o.id!=='SL1'&&o.st==='task'&&!o.pre&&crewCan(o.id,tk)&&((crewTask(o.task)||{}).prio||0)<8);if(w)w.pre=tk.id}}
+ for(const tk of crewTasks().filter(x=>x.state==='open'&&(x.local&&x.prio>=8||crewPlayerVerify(x))&&crewSafe(x.eq))){if(ids.some(id=>S.ops[id].pre===tk.id))continue;
+  const w=ids.map(id=>S.ops[id]).find(o=>{const cur=crewTask(o.task);return o.id!=='SL1'&&o.st==='task'&&!o.pre&&(!tk.assignee||tk.assignee===o.id)&&crewCan(o.id,tk)&&!crewConflict(tk,o.id)&&cur&&!crewPlayerVerify(cur)&&(crewPlayerVerify(tk)?['prep','correct'].includes(cur.kind):(cur.prio||0)<8)});if(w)w.pre=tk.id}}
 
 /* ---------- Ausführung: eine Einheit = ein Prüfpunkt / eine Evidenz / ein Prüfort ---------- */
 function crewBegin(o,tk){o.st='task';o.task=tk.id;o.unit=0;o.left=0;o.pre=null;o.cur=null;if(tk.local)tk.state='active';
@@ -148,11 +160,11 @@ const CREW_VMIN={item:.6,row:1.2};
 function crewNext(o,tk){const u=crewUnits(o,tk)[0];if(!u){crewFinish(o,tk);return}
  const p=u.at==='@P'?{x:(typeof PL!=='undefined'?PL.x:0)+.9,z:(typeof PL!=='undefined'?PL.z:0)+.6,fl:typeof PL!=='undefined'?PL.fl:0}:crewPlace(u.at,o.id);
  o.cur=u;o.left=u.min;if(!crewAt(o,p))crewGo(o,p)}
-function crewTaskTick(o,dt){const tk=crewTask(o.task);if(!tk||tk.state==='cancelled'||tk.state==='done'){o.st='idle';o.task=null;o.cur=null;return}
+function crewTaskTick(o,dt){const tk=crewTask(o.task);if(!tk||tk.state==='cancelled'||tk.state==='done'||tk.reservedBy!==o.id){o.st='idle';o.task=null;o.cur=null;return}
  if(o.mv||dt<=0)return;if(o.ja){o.ja=0;return}   /* die Arbeit beginnt erst nach der Ankunft */
  if(!crewSafe(tk.eq)){crewRelease(tk,o.id);crewSay(o.id,tk.eq+' è bloccato per sicurezza: mi fermo e aspetto.',tk.eq+' ist aus Sicherheitsgründen gesperrt: ich unterbreche und warte.','info',{task:tk.id,eq:tk.eq});o.st='idle';o.task=null;o.cur=null;return}
  o.left-=dt;if(o.left>0)return;crewUnit(o,tk);if(o.st!=='task')return;
- if(o.pre){const p=crewTask(o.pre);o.pre=null;if(p&&p.state==='open'){crewRelease(tk,o.id);o.st='idle';o.task=null;o.cur=null;const r=crewReserve(p,o.id);if(r&&r.ok!==false){crewBegin(o,p);return}}}
+ if(o.pre){const p=crewTask(o.pre);o.pre=null;if(p&&p.state==='open'&&(!p.assignee||p.assignee===o.id)&&crewSafe(p.eq)&&crewCan(o.id,p)&&!crewConflict(p,o.id)&&(p.local||!p.deps||!p.deps.length||crewDepsOk(p))){crewRelease(tk,o.id);o.st='idle';o.task=null;o.cur=null;const r=crewReserve(p,o.id);if(r&&r.ok!==false){crewBegin(o,p);return}}}
  if(o.st==='task')crewNext(o,crewTask(o.task))}
 /* eine Einheit ist fertig: jetzt (erst jetzt) ändert sich der Anlagenzustand */
 function crewUnit(o,tk){const S=crewS(),u=o.cur||{};
@@ -176,6 +188,7 @@ function crewFinish(o,tk){const S=crewS();o.st='idle';o.task=null;o.cur=null;
  if(tk.kind==='verify'){const r=crewRec(tk.rec);if(!r||r.status!=='awaiting-v2')return;const I=(FLD.plant.insp[r.id]||{})[o.id]||{};
   const disc=Object.keys(r.values).filter(k=>r.values[k].recorded==='ok'&&I[k]&&!I[k].ok).map(k=>({k,note:(I[k].why||xL('diverso da quanto registrato','anders als erfasst'))+' · '+I[k].obs.filter(f=>f[2]).map(f=>f[0]+': '+f[1]).join('; ')}));
   const res=eqVerify(r.id,o.id,disc.length?'rejected':'confirmed',disc);
+  if(!res||!res.ok){crewRelease(tk,o.id);crewNote('verify refused '+r.id+' '+(res&&res.msg));return}
   if(res&&res.ok&&!disc.length)crewSay(o.id,'Ho controllato '+r.eq+' ('+r.id+'): tutto corrisponde, secondo visto messo.','Ich habe '+r.eq+' kontrolliert ('+r.id+'): alles stimmt überein, zweites Visum gesetzt.','info',{recs:[r.id],eq:r.eq});return}
  if(tk.kind==='verify-row'){crewRowDone(o,tk);return}
  if(tk.kind==='audit'){crewDone(tk,o.id);const v=eqView(tk.eq),r=crewRec(tk.rec);if(!v||!r)return;

@@ -121,4 +121,16 @@ function toRequests(S,watch){playerPrep(S,'HY1');let v=null;until(S,()=>C(S).msg
  ok(C(S).msgs.length>=6&&badRef.length===0&&noRef.length===0,C(S).msgs.length+' messaggi, riferimenti validi'+(badRef.length+noRef.length?': '+[...badRef,...noRef].map(m=>m.de).join(' | '):''));
  ok(C(S).msgs.every(m=>m.de&&!/ß|[àèìòù]|Freigabe|elektronische Unterschrift/.test(m.de)),'tedesco svizzero: niente ß, niente «Freigabe» / «elektronische Unterschrift»')}
 
+/* 9. Recovery of player-owned HY1 second checks, including older saved games. */
+for(const fault of ['stale-reservation','missing-task','safety-lock']){
+ const S=load();S.crewStart({err:null});const r=playerPrep(S,'HY1');const rid=r.recId;
+ ok(r.ok,'HY1 recovery fixture '+fault);
+ const vt=tasks(S,'verify','HY1').find(t=>t.rec===rid);
+ if(fault==='stale-reservation'){ok(S.taskReserve(vt.id,'OP2').ok&&op(S,'OP2').task!==vt.id,'reproduce orphan reservation')}
+ if(fault==='missing-task')P(S).task=P(S).task.filter(t=>t.id!==vt.id);
+ if(fault==='safety-lock'){S.FLD.lock={HY1:1};ok(!S.eqVerify(rid,'OP1','confirmed',[]).ok,'own signature cannot verify');tick(S,100);ok(S.crewRec(rid).status==='awaiting-v2'&&Object.keys(S.eqView('HY1').inspected).length===0,'locked HY1 cannot be verified');delete S.FLD.lock.HY1}
+ const finished=until(S,()=>S.crewRec(rid).status==='verified',3000);
+ const v=S.eqView('HY1'),ver=v.verification;
+ ok(finished&&ver&&ver.by!=='OP1'&&S.OPS[ver.by].quals.includes('verify')&&Object.keys(v.inspected[ver.by]||{}).length===10&&P(S).ver.filter(x=>x.rec===rid).length===1,'recovery '+fault+': all 10 evidence checks and one independent second signature')
+}
 console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);
