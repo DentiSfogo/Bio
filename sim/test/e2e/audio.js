@@ -11,7 +11,7 @@ try{await h.viewport(1280,800);await h.load(true);
  /* meter on the master bus */
  await js('(()=>{const c=SNDDBG.SFX.ctx,a=c.createAnalyser();a.fftSize=2048;SNDDBG.SFX.g.connect(a);window.__an=a;window.__pk=()=>{const d=new Float32Array(a.fftSize);a.getFloatTimeDomainData(d);let p=0,s=0;for(const v of d){p=Math.max(p,Math.abs(v));s+=v*v}return {peak:p,rms:Math.sqrt(s/d.length)}};return true})()');
  const meter=async ms=>{let peak=0,rms=0;const t=Date.now();while(Date.now()-t<ms){const r=await js('__pk()');peak=Math.max(peak,r.peak);rms=Math.max(rms,r.rms);await sleep(60)}return {peak,rms}};
- await check('ventilation loop is audible in the graph while standing still',async()=>{await sleep(1500);const m=await meter(1500);console.log('   idle',JSON.stringify(m));return m.rms>0.002&&await js('!!SNDDBG.SND.loops.vent')});
+ await check('ventilation loop is audible in the graph while standing still',async()=>{await wait(()=>js('!!SNDDBG.SND.loops.vent&&SNDDBG.SND.loops.vent.g.gain.value>.003'),'recorded ventilation is running',15000);const m=await meter(1500);console.log('   idle',JSON.stringify(m));return m.rms>0.002});
  /* software rendering in CI runs at a few frames per second, so walk until the steps are heard instead of for a fixed time */
  await check('walking with the keyboard plays recorded footsteps',async()=>{const cnt=()=>js('Object.keys(SNDDBG.SND.played).filter(k=>k.startsWith("step_")).reduce((a,k)=>a+SNDDBG.SND.played[k],0)');const n0=await cnt();let peak=0,n=0;for(const k of['KeyS','KeyW','KeyS','KeyW']){await key(k,'down');const m=await meter(5000);peak=Math.max(peak,m.peak);await key(k,'up');n=(await cnt())-n0;if(n>=2)break}console.log('   steps',n,'peak',peak.toFixed(4));return n>=2&&peak>0.02});
  await check('sound toggle silences the master bus and brings it back',async()=>{await js('SNDDBG.toggle();true');await sleep(700);const off=await meter(700);await js('SNDDBG.toggle();true');await sleep(900);const on=await meter(1200);console.log('   off',off.rms.toFixed(5),'on',on.rms.toFixed(5));return off.rms<0.0008&&on.rms>0.002});
@@ -19,7 +19,14 @@ try{await h.viewport(1280,800);await h.load(true);
  /* ---- spatial mix, voices, cart, panel. Graph inspection and analyser levels only: this proves signal routing and state, not how it sounds. ---- */
  await check('synthetic voice lines are embedded and found by the hash of the German text',()=>js('(()=>{const V=VXDBG;return V.vxHave("start_1")&&V.vxKind("start_1")==="radio"&&V.vxHave(V.vxCode("Stimmtest. Eins, zwei, drei."))&&V.vxKind(V.vxCode("Stimmtest. Eins, zwei, drei."))==="alex"&&V.vxCode("B3 · Hallo")===V.vxCode("Hallo")})()'));
  await check('Alex welcome line (real game start, guided) is spoken with the built-in voice, not the device voice',async()=>{await wait(()=>js('VXDBG.VX.log&&VXDBG.VX.log.some(l=>l.kind==="alex")||document.querySelector("#uxb.on")==null&&false'),'alex voice',20000);const l=await js('VXDBG.VX.log.filter(l=>l.kind==="alex").map(l=>l.code)');console.log('   alex voice clips played',JSON.stringify(l));return l.length>=1});
- await check('listener and zone follow the player (walking with the keyboard)',async()=>{const a=await js('(()=>{const s=SNDDBG.snapshot(),p=SIMDBG.PL;return {s:s.listener,p:{x:p.x,z:p.z},zone:s.zone}})()');await key('KeyW','down');await sleep(2500);await key('KeyW','up');await sleep(900);const b=await js('(()=>{const s=SNDDBG.snapshot(),p=SIMDBG.PL;return {s:s.listener,p:{x:p.x,z:p.z},zone:s.zone}})()');console.log('   start',JSON.stringify(a),'after',JSON.stringify(b));return a.s&&b.s&&Math.abs(b.s.x-b.p.x)<.6&&Math.abs(b.s.z-b.p.z)<.6&&Math.hypot(b.s.x-a.s.x,b.s.z-a.s.z)>.2});
+ await check('listener and zone follow the player (walking with the keyboard)',async()=>{const a=await js('(()=>{const s=SNDDBG.snapshot(),p=SIMDBG.PL;return {s:s.listener,p:{x:p.x,z:p.z},zone:s.zone}})()');for(const k of ['KeyW','KeyS','KeyA','KeyD']){await key(k,'down');try{await wait(()=>js('Math.hypot(SIMDBG.PL.x-'+a.p.x+',SIMDBG.PL.z-'+a.p.z+')>.35'),'actual movement '+k,4500);break}catch(e){}finally{await key(k,'up')}}await wait(()=>js('(()=>{const s=SNDDBG.snapshot().listener,p=SIMDBG.PL;return s&&Math.hypot(s.x-p.x,s.z-p.z)<.15})()'),'listener catches up to actual position',8000);const b=await js('(()=>{const s=SNDDBG.snapshot(),p=SIMDBG.PL;return {s:s.listener,p:{x:p.x,z:p.z},zone:s.zone}})()');console.log('   start',JSON.stringify(a),'after',JSON.stringify(b));return a.s&&b.s&&Math.abs(b.s.x-b.p.x)<.6&&Math.abs(b.s.z-b.p.z)<.6&&Math.hypot(b.s.x-a.s.x,b.s.z-a.s.z)>.2});
+ /* Complete genuine entry safety controls before diagnostic teleports, so a pending LMRA cannot cover the menu. */
+ await js('cardPPE();true');await tap('#card [data-cb="0"]');await tap('#card [data-cb="1"]');
+ await wait(()=>js('SIMDBG.ppeHas("base")&&document.querySelector("#card").hidden'),'base PPE and closed locker',10000);
+ await js('SIMDBG.teleport({x:-6,z:2,fl:0},0);true');
+ await wait(()=>js('!!document.querySelector("#card .lm")&&!document.querySelector("#card").hidden'),'entry safety review',20000);
+ for(const k of ['task','ppe','exit','chg'])await tap('#card [data-lm="'+k+'"]');
+ await tap('#card [data-cb="0"]');await wait(()=>js('!CORPDBG.CP.lmraPend&&document.querySelector("#card").hidden'),'entry safety completed',10000);
  /* DIAGNOSTIC from here: the player is placed with the game's own teleport() and a machine state is set, to put sources at known distances. */
  await check('DIAGNOSTIC: running unit is a positional source; level falls with distance and through walls; stops when the unit stops',async()=>{
   await js('(()=>{const E=SIMDBG.E;E.WB1.hood=true;SIMDBG.teleport({x:E.WB1.x+3,z:E.WB1.z+1.5,fl:0},0);return true})()');await wait(()=>js('!!SNDDBG.SND.loops["f:WB1"]'),'WB1 hood loop',15000);await sleep(2500);
@@ -29,13 +36,22 @@ try{await h.viewport(1280,800);await h.load(true);
   await js('(()=>{SIMDBG.E.WB1.hood=false;return true})()');await sleep(6500);const off=await js('SNDDBG.snapshot()');const g=off.loops['f:WB1'];console.log('   hood off',JSON.stringify(g?{gain:g.gain}:'loop released'));
   return L1.spatial&&L1.dist<8&&L1.wall>=.99&&L1.lp>10000&&(!L2.wall||(L2.dist>L1.dist&&L2.wall<L1.wall&&L2.lp<L1.lp))&&mid.zone==='corr'&&(!g||g.gain<.02)});
  await check('DIAGNOSTIC: ambience zones differ: hall louder than control room; control room muffled',async()=>{
-  await js('SIMDBG.teleport({x:-6,z:2,fl:0},0);true');await sleep(3200);const hall=await js('SNDDBG.snapshot()');
-  await js('SIMDBG.teleport({x:7.5,z:10,fl:0},0);true');await sleep(4200);const sala=await js('SNDDBG.snapshot()');
+  await js('SIMDBG.teleport({x:-6,z:2,fl:0},0);true');
+  const hall=await wait(()=>js('(()=>{const s=SNDDBG.snapshot();return s.zone==="prod"&&s.loops.vent?.gain>.30?s:null})()'),'production ambience settled',20000);
+  await js('SIMDBG.teleport({x:7.5,z:10,fl:0},0);true');
+  const sala=await wait(()=>js('(()=>{const s=SNDDBG.snapshot();return s.zone==="sala"&&s.loops.vent?.gain<.10&&s.loops.room?.lp<4000?s:null})()'),'control room gain and low-pass settled',20000).catch(async e=>{console.log('   room timeout snapshot',JSON.stringify(await js('SNDDBG.snapshot()')));throw e});
   const hv=hall.loops.vent.gain,sv=(sala.loops.vent||{gain:0}).gain,sr=sala.loops.room;console.log('   hall',hall.zone,'vent',+hv.toFixed(3),'| control room',sala.zone,'vent',+sv.toFixed(3),'room-tone lp',sr&&Math.round(sr.lp));return hall.zone==='prod'&&sala.zone==='sala'&&hv>sv*3&&sr&&sr.lp<4000});
  await check('cart loop: volume and pitch follow sndCart(speed); silent when no longer called',async()=>{
-  await js('(()=>{window.__cv=setInterval(()=>SNDDBG.sndCart(window.__sp),100);window.__sp=2.0;return true})()');await wait(()=>js('!!SNDDBG.SND.loops.cart'),'cart loop',8000);await sleep(1800);
-  const fast=await js('(()=>{const l=SNDDBG.SND.loops.cart;return {g:l.g.gain.value,r:l.s.playbackRate.value}})()');await js('window.__sp=.6;true');await sleep(2200);
-  const slow=await js('(()=>{const l=SNDDBG.SND.loops.cart;return {g:l.g.gain.value,r:l.s.playbackRate.value}})()');await js('(()=>{clearInterval(window.__cv);return true})()');await sleep(5200);const gone=await js('(()=>{const l=SNDDBG.SND.loops.cart;return l?l.g.gain.value:0})()');
+  const sample=()=>js('(()=>{const l=SNDDBG.SND.loops.cart;return l?{g:l.g.gain.value,r:l.s.playbackRate.value}:null})()');
+  let fast,slow;
+  await js('(()=>{window.__sp=2;SNDDBG.sndCart(window.__sp);window.__cv=setInterval(()=>SNDDBG.sndCart(window.__sp),100);return true})()');
+  try{
+   fast=await wait(async()=>{const s=await sample();return s&&s.g>.40&&s.r>1.10?s:null},'cart at 2 m/s settled',20000);
+   await js('window.__sp=.6;SNDDBG.sndCart(window.__sp);true');
+   slow=await wait(async()=>{const s=await sample();return s&&s.g>0.10&&s.g<.30&&s.r>.85&&s.r<1.0?s:null},'cart at 0.6 m/s settled',20000);
+  }catch(e){console.log('   cart timeout snapshot',JSON.stringify(await sample()));throw e}
+  finally{await js('(()=>{clearInterval(window.__cv);return true})()')}
+  const stopped=await wait(async()=>{const s=await sample();return !s||s.g<.02?{g:s?.g||0}:null},'cart becomes silent after input stops',20000),gone=stopped.g;
   console.log('   2.0 m/s',JSON.stringify(fast),'0.6 m/s',JSON.stringify(slow),'after stop',gone);return fast.g>slow.g&&fast.r>slow.r&&fast.g>.2&&gone<.02});
  await check('DIAGNOSTIC: colleague radio line: band-passed voice, squelch, effects duck while it plays, then recover',async()=>{
   await js('SIMDBG.teleport({x:-6,z:2,fl:0},0);true');await sleep(1200);const pl0=await js('SNDDBG.SND.played.radio_squelch||0');

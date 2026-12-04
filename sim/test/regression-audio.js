@@ -75,3 +75,9 @@ const L=require('../../tools/voice/lines.js');
 {const b=rd('build.js');ok(/assets\.voice_meta=/.test(b)&&/assets\['voice_el_'\+m\[1\]\]/.test(b)&&/assets\['voice_'\+m\[1\]\]/.test(b),'build.js embeds voice clips and their kinds')}
 
 console.log('Audio mixer: distance, walls/floors, zones, ducking, user mix, voice lookup and shipped lines: PASS ('+n+' checks)');
+
+/* Voice lifecycle drives the mixer even when the renderer is stalled. */
+{const v=rd('sim/voices.js'),f=v.slice(v.indexOf('function vxDuck('),v.indexOf('/* o: {code, kind:'));
+ const fixture=`const SFX={ctx:{currentTime:1}},events=[];const VX={cur:{g:{gain:{cancelScheduledValues(){},setTargetAtTime(){}}},src:{stop(){}}}};const mxDuckSet=x=>events.push(x),vxEmit=()=>{};`;
+ vm.runInNewContext(fixture+f+`vxDuck(true);vxStop(true);assert.deepEqual(events,[true,false]);assert.equal(VX.cur,null);`,{assert});
+ ok(v.includes('VX.cur=me;vxDuck(true)')&&v.includes("VX.cur=null;vxDuck(false);vxEmit('end',me,'ended')"),'voice start and natural end update mixer directly');}

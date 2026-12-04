@@ -19,10 +19,22 @@ const {open}=require('./harness');
   for(let i=1;i<4;i++)await visible('#card .tq-r[data-i="'+i+'"] [data-tq="1"]');
   assert.ok(await js('[...document.querySelectorAll("#card .cft [data-cb]")].every(b=>!b.disabled)'),'document decision unlocked after all observations');
   await shot('document-comparison-readable');await visible('#card #cx');await wait(()=>js('document.querySelector("#card").hidden'),'document close',5000);
+  // The document exercise does not equip PPE. Complete the actual locker controls before the production-entry fixture.
+  await js('cardPPE();true');await visible('#card [data-cb="0"]');await visible('#card [data-cb="1"]');
+  assert.equal(await js('SIMDBG.ppeHas("base")'),true,'base PPE actually equipped');
+  await wait(()=>js('document.querySelector("#card").hidden'),'locker closed',10000);
   if(!await js('document.querySelector("#app").classList.contains("tab-on")'))await visible('[data-dock="tablet"]');
   assert.equal(await js('document.querySelector("#app").classList.contains("tab-on")'),true,'reproduce with tablet visible');
   await js('(()=>{closeCard();const s=GTADBG.spot(SIMDBG.HSI["tag:WB1"]);SIMDBG.teleport({x:s.x,z:s.z,fl:s.fl},s.ry);SIMDBG.PL.pt=s.pt;return true})()');
   await wait(()=>js('puNear("WB1")'),'WB1 fixture location',20000);
+  // First entry into production is a separate safety task, not a WB1 close failure.
+  // Attempt the real panel entry; it must not replace a pending LMRA.
+  await js('PLANTDBG.plantPanel("WB1","world");true');
+  await wait(()=>js('!!document.querySelector("#card .lm")&&!document.querySelector("#card").hidden'),'first-entry LMRA',20000);
+  assert.equal(await js('!!document.querySelector("#card [data-pu-eq]")'),false,'safety review precedes equipment interaction');
+  for(const k of ['task','ppe','exit','chg'])await visible('#card [data-lm="'+k+'"]');
+  await visible('#card [data-cb="0"]');
+  await wait(()=>js('document.querySelector("#card").hidden&&!CORPDBG.CP.lmraPend&&CORPDBG.CP.lmra'),'LMRA completed by real input',10000);
   await js('PLANTDBG.plantPanel("WB1","world");true');
   await wait(()=>js('!!document.querySelector("#card .pu [data-pk]:not(:disabled)")'),'WB1 open checks',30000);
   await js('window.__wbShell=document.querySelector("#card .cbox");window.__wbClose=document.querySelector("#cx");true');
@@ -69,7 +81,7 @@ const {open}=require('./harness');
   await wait(()=>js('!!document.querySelector("#card .pu [data-pk]:not(:disabled)")'),'overview after two checks',20000);
   await shot('wb1-overview');
   await visible('#card #cx');
-  await wait(()=>js('document.querySelector("#card").hidden'),'close control works',5000);
+  await wait(()=>js('document.querySelector("#card").hidden'),'close control works',5000).catch(async e=>{console.log('close failure state',await js('({title:document.querySelector("#card h3")?.textContent,wb:!!document.querySelector("#card [data-pu-eq]"),lmra:CORPDBG.CP.lmraPend})'));throw e});
   await js('PLANTDBG.plantPanel("WB1","world");true');
   assert.equal(await js('PLANTDBG.eqView("WB1").items.filter(i=>i.st==="ok").length'),initial+2,'reopen preserves recorded checks');
   /* Continue through all remaining checks in the same panel, no closing between checks. */

@@ -24,14 +24,14 @@ async function open(o={}){const chrome=[process.env.CHROME_BIN,'/usr/bin/google-
  let touch=false,mx=0,my=0;
  async function viewport(w,h,mobile=false){await cdp('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile});await cdp('Emulation.setTouchEmulationEnabled',mobile?{enabled:true,maxTouchPoints:5}:{enabled:false});touch=mobile;await sleep(300)}
  /* centre of a visible, enabled element that is really the topmost thing at that point (what a person could hit) */
- async function at(sel){return js('(()=>{const e=document.querySelector('+JSON.stringify(sel)+');if(!e||e.disabled)return null;const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return null;const x=r.x+r.width/2,y=r.y+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)return {x,y,off:true};const t=document.elementFromPoint(x,y);return {x,y,hit:!!t&&(t===e||e.contains(t)||t.contains(e))}})()')}
+ async function at(sel){return js('(()=>{const e=document.querySelector('+JSON.stringify(sel)+');if(!e||e.disabled)return null;const r=e.getBoundingClientRect();if(r.width<2||r.height<2)return null;const x=r.x+r.width/2,y=r.y+r.height/2;if(x<0||y<0||x>innerWidth||y>innerHeight)return {x,y,off:true};const t=document.elementFromPoint(x,y);return {x,y,hit:!!t&&(t===e||e.contains(t)),top:t?(t.id||t.className||t.tagName):null}})()')}
  async function move(x,y,buttons=0){mx=x;my=y;await cdp('Input.dispatchMouseEvent',{type:'mouseMoved',x,y,button:buttons?'left':'none',buttons})}
  async function down(x,y){mx=x;my=y;if(touch)await cdp('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});else{await move(x,y);await cdp('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',buttons:1,clickCount:1})}}
  async function drag(x,y){mx=x;my=y;if(touch)await cdp('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y,id:1}]});else await move(x,y,1)}
  async function up(){if(touch)await cdp('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});else await cdp('Input.dispatchMouseEvent',{type:'mouseReleased',x:mx,y:my,button:'left',buttons:0,clickCount:1})}
  async function cancel(){if(touch)await cdp('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]})}
  async function tapXY(x,y){await down(x,y);await sleep(60);await up();await sleep(220)}
- async function tap(sel){const p=await at(sel);assert.ok(p&&!p.off,'element on screen: '+sel);assert.ok(p.hit,'element not covered: '+sel);await tapXY(p.x,p.y)}
+ async function tap(sel){const p=await at(sel);assert.ok(p&&!p.off,'element on screen: '+sel);assert.ok(p.hit,'element not covered: '+sel+' (hit '+String(p.top)+')');await tapXY(p.x,p.y)}
  async function dragPath(pts,ms=40){await down(pts[0].x,pts[0].y);await sleep(120);for(let i=1;i<pts.length;i++){await drag(pts[i].x,pts[i].y);await sleep(ms)}}
  const lerp=(a,b,n)=>Array.from({length:n+1},(_,i)=>({x:a.x+(b.x-a.x)*i/n,y:a.y+(b.y-a.y)*i/n}));
  async function key(code,type){const vk=VK[code]||0,k=code.startsWith('Key')?code.slice(3).toLowerCase():code==='Space'?' ':code;const ev={code,key:k,windowsVirtualKeyCode:vk,nativeVirtualKeyCode:vk};if(type!=='up')await cdp('Input.dispatchKeyEvent',{type:'rawKeyDown',...ev});if(type==='down')return;if(type!=='up')await sleep(50);await cdp('Input.dispatchKeyEvent',{type:'keyUp',...ev});await sleep(150)}

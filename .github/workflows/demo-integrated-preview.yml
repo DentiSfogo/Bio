@@ -5,49 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: bio-preview-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  artifact:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Model, regression and build
-        run: node tools/quality-gate.js --no-browser
-      - name: Package playable preview
-        run: |
-          mkdir -p demo-preview
-          cp index.html index-cdn.html index-offline.html demo-preview/
-          cp -r assets demo-preview/
-          cp docs/PRIVACY.md demo-preview/
-          git rev-parse HEAD > demo-preview/BUILD-COMMIT.txt
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: BIO-demo-preview
-          path: demo-preview/
-  browser:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: node build.js
-      - run: node tools/quality-gate.js browser-wb1-criteria browser-p0 browser-audio
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: BIO-browser-evidence
-          path: |
-            wb1-evidence/
-            visual-audit/
-
-  visual:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: node build.js
-      - run: node tools/quality-gate.js browser-menu-visual
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: BIO-demo-visual-evidence
-          path: demo-visual-evidence/
+  verify:
+    uses: ./.github/workflows/simulator-gates.yml
