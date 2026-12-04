@@ -21,6 +21,7 @@ function uxObjective(){
  if(!s)return {k:'ok',ic:'ok',title:acL('Tutte le righe della missione sono firmate','Alle Schritte der Mission sind visiert'),sub:acL('Il rapporto di fine turno si apre da solo','Der Schichtbericht öffnet sich von selbst')};
  if(!guided()){const h=W3.way?HSI[W3.way]:null;if(h)return {k:'go',ic:'go',h,title:h.lbl()};
   return {k:'row',ic:'tab',tab:1,title:s.id+' · '+t(s.op),sub:MODE==='exam'?acL('Esame: lavori senza aiuto','Prüfung: du arbeitest ohne Hilfe'):acL('Serve una mano? Tablet → “Mostra i passaggi”','Hilfe nötig? Tablet → „Schritte anzeigen“')}}
+ if(typeof gmWayPpe!=='undefined'&&gmWayPpe&&gmWayPpe.some(k=>!ppeHas(k))&&HSI.ppe)return {k:'go',ic:'go',h:HSI.ppe,title:gmWayPpe.filter(k=>!ppeHas(k)).map(ppeTaskText).join(' · ')};
  const g=guideState(s),q=g.cur>=0?g.L[g.cur]:null;if(!q)return {k:'row',ic:'tab',tab:1,title:s.id+' · '+t(s.op)};
  const a=q.a||'',full=L2(q.it,q.de),dcs=$('#app').classList.contains('dcs-on');
  if(a==='sgV'){const o=FLD.op2,d=npcDist('op2');
@@ -183,7 +184,7 @@ function uxChrome(){const s=ST[SIM.stepI],on=GM.started&&!GM.over,pk=$('#uxtab')
  pk.innerHTML=`<span><div>Tablet<small>${s?esc(s.id)+' · ':''}Batch Record</small></div>${uxTouch()?'':'<kbd>Tab</kbd>'}</span>`;pk.setAttribute('aria-label',acL('Apri il tablet','Tablet öffnen'))}
 /* quale comando evidenziare adesso */
 function uxSpotTarget(){const o=UX.o;if(!o||!GM.started||GM.over||!guided()||VIEW!=='fp')return null;const tabOn=$('#app').classList.contains('tab-on'),here=acL('Clicca qui','Hier klicken');
- if(!$('#card').hidden){if(o.k==='go'&&o.h&&o.h.id==='ppe'){const b=[...$$('#card .cft button')].find(x=>x.textContent.trim()===t('Indossa i DPI di base'));if(b&&!ppeHas('base'))return {el:b,tx:here};const f=[...$$('#card .cft button')].find(x=>x.textContent.trim()===t('Fatto'));if(f&&ppeHas('base'))return {el:f,tx:here}}return null}
+ if(!$('#card').hidden){if($('#card .ppe-locker')){const need=$('#card [data-ppe-needed="true"]');if(need)return {el:need,tx:acL('Indossa questo DPI','Diese PSA anziehen')};const done=$('#card [data-cb="1"]');if(done&&!done.disabled&&$('#card .locker-task.ready'))return {el:done,tx:acL('Continua con il prossimo passo','Weiter zum nächsten Schritt')}}return null}
  if(gmBlocked())return null;
  if(o.tab){if(!tabOn){const d=document.querySelector('[data-dock="tablet"]');return {el:d&&d.offsetParent?d:$('#tabbtn'),tx:acL('Apri il tablet','Tablet öffnen')}}
   const want=o.tt||'br';if(GM.tt!==want)return {el:$('#ttabs [data-tt="'+want+'"]'),tx:acL('Apri questa scheda','Diesen Reiter öffnen')};

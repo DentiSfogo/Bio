@@ -4,14 +4,16 @@ const fs=require('fs'),path=require('path'),os=require('os'),D=path.join(__dirna
 const rd=f=>fs.readFileSync(path.join(D,f),'utf8');
 const stub=`const $=()=>({classList:{contains:()=>true}});let selEq='HY1',MODE='guided';const HINT={};function audit(){}function contDescr(){return ''}`;
 const code=rd('i18n.js')+rd('engine.js')+rd('steps.js')+rd('dcs.js')+stub+rd('guide.js')+rd('field.js')+rd('events.js')+
- ';module.exports={FLD,ACT,W,PPE,PPERQ,ppeHas,ppeNeed,fieldStart,lotPick,weighDone,labelDone,deliver,chargeAt,gndSet,callFor,advance,smpLabel,smpDeliver,VCHK,LOTOEQ,INSP,judge,F}';
+ ';module.exports={FLD,ACT,W,PPE,PPERQ,ppeHas,ppeNeed,ppeMissingKeys,ppeTaskText,ftPPE,fieldStart,lotPick,weighDone,labelDone,deliver,chargeAt,gndSet,callFor,advance,smpLabel,smpDeliver,VCHK,LOTOEQ,INSP,judge,F}';
 const tmp=path.join(os.tmpdir(),'pharmasim-safety-'+process.pid+'.js');fs.writeFileSync(tmp,code);const S=require(tmp);fs.unlinkSync(tmp);
 let bad=0;const ok=(c,m)=>{if(!c){bad++;console.log('FAIL',m)}else console.log('ok  ',m)};
 const {FLD,ACT}=S;S.fieldStart();
 ok(!S.ppeHas('base'),'senza vestizione non hai i DPI di base');
 ['tuta','scarpe','casco','occhiali'].forEach(k=>FLD.ppe[k]=true);ok(S.ppeHas('base'),'giro in reparto: tuta, scarpe, casco, occhiali');
 ok(!S.ppeHas('polveri')&&/Tuta monouso/.test(S.ppeNeed('polveri')),'pesata di polveri tossiche: i DPI di base non bastano');
-['mono','guanti2','resp'].forEach(k=>FLD.ppe[k]=true);ok(S.ppeHas('polveri'),'tuta monouso, doppi guanti e FFP3: polveri ok');
+FLD.ppe.resp=true;ok(!S.ppeHas('polveri')&&S.ppeMissingKeys(['polveri']).sort().join(',')==='guanti2,mono','FFP3 alone is insufficient; remaining items highlighted');
+ok(S.ftPPE('polveri').ppeSet==='polveri'&&!S.ftPPE('polveri').ok(),'guide uses the complete PPE rule');
+['mono','guanti2','resp'].forEach(k=>FLD.ppe[k]=true);ok(S.ppeMissingKeys(['polveri']).length===0&&S.ftPPE('polveri').ok(),'all required PPE advances the guide');ok(S.ppeHas('polveri'),'tuta monouso, doppi guanti e FFP3: polveri ok');
 FLD.ppe.resp=false;FLD.ppe.papr=true;ok(S.ppeHas('polveri'),'l’elettroventilatore vale al posto della FFP3');
 ok(!S.ppeHas('corrosivi'),'anidride acetica: servono visiera, guanti chimici e grembiule');
 ok(S.ppeHas('mani'),'i doppi guanti valgono come guanti');ok(!S.ppeHas('det'),'il rilevatore portatile è un DPI a parte');

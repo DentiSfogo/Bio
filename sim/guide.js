@@ -182,7 +182,7 @@ const WHY={
  J6:['QA rilascia il lotto solo con un batch record completo e verificato.','QA gibt die Charge nur mit vollständigem und geprüftem Batch Record frei.']};
 /* passaggi completi di una riga: specifici + generici (controlli, attese, campioni, firme) */
 function guideOf(s){let L=(GD[s.id]||[]).slice();
- if(typeof FLD!=='undefined'&&FLD.on){const f=FTASK[s.id]||{},fq=q=>({it:q.it,get de(){return t(q.it)},ok:q.ok,a:q.hs?'hs:'+q.hs:null,fld:1,live:q.live});
+ if(typeof FLD!=='undefined'&&FLD.on){const f=FTASK[s.id]||{},fq=q=>({it:q.it,get de(){return t(q.it)},ok:q.ok,a:q.hs?'hs:'+q.hs:null,fld:1,live:q.live,ppeSet:q.ppeSet});
   L=f.skipGD?[]:L.filter(q=>!q.a||!/^(charge:(pNP|cat|dit|crude|carb|seed)|weigh:|hood|vready|drums|qc)/.test(q.a)).map(q=>q.a&&q.a.startsWith('sel:')?Q(`Apri l’HMI di ${q.eq}: dal pannello locale accanto all’apparecchio oppure dalla stazione DCS in sala controllo`,`HMI von ${q.eq} öffnen: am Vor-Ort-Panel neben dem Apparat oder an der DCS-Station in der Leitwarte`,()=>selEq===q.eq&&canOperate(q.eq)&&$('#app').classList.contains('dcs-on'),'hs:pan:'+q.eq,q.eq):q);
   L=[...(f.pre||[]).map(fq),...L,...(f.post||[]).map(fq)];
   if(s.chk)L.push(Q('Le voci dell’elenco si spuntano quando fai il controllo sul posto; quelle che restano le spunti tu (N/A solo con giustificazione)','Die Punkte der Liste werden abgehakt, wenn du die Kontrolle vor Ort machst; die übrigen hakst du selbst ab (N/A nur mit Begründung)',()=>s.ck.every(Boolean)));
