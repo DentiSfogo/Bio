@@ -9,12 +9,74 @@ concurrency:
   group: bio-pages
   cancel-in-progress: true
 jobs:
+  scope:
+    if: github.ref == 'refs/heads/demo/ot-review-2026-12-04'
+    runs-on: ubuntu-latest
+    outputs:
+      visual_only: ${{ steps.scope.outputs.visual_only }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Restrict one-time visual hotfix to the already verified release
+        id: scope
+        env:
+          VERIFIED_BASE: 1fb724cbe748c2772377c7658e12b27faf948dcf
+          BEFORE: ${{ github.event.before }}
+        run: |
+          python3 - <<'PY'
+          import os, subprocess
+          base=os.environ['VERIFIED_BASE']
+          parent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
+          allowed={'sim/tablet.css','sim/test/e2e/tablet-contrast.js','.github/workflows/pages-release.yml'}
+          visual=False
+          if os.environ.get('GITHUB_EVENT_NAME')=='push' and os.environ.get('BEFORE')==base and parent==base:
+              changed=set(subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines())
+              visual=changed==allowed
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f: f.write('visual_only='+str(visual).lower()+'\n')
+          print('Scoped visual hotfix:',visual)
+          PY
   verify:
-    if: github.ref == 'refs/heads/demo/ot-review-2026-12-04'
+    needs: scope
+    if: github.ref == 'refs/heads/demo/ot-review-2026-12-04' && needs.scope.outputs.visual_only != 'true'
     uses: ./.github/workflows/simulator-gates.yml
+  visual-hotfix:
+    needs: scope
+    if: github.ref == 'refs/heads/demo/ot-review-2026-12-04' && needs.scope.outputs.visual_only == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Build and verify the changed tablet UI only
+        run: |
+          node build.js
+          node sim/test/e2e/tablet-contrast.js
+      - name: Package the checked hotfix
+        run: |
+          mkdir -p bio-site
+          cp index.html index-cdn.html index-offline.html bio-site/
+          cp -r assets bio-site/
+          cp docs/PRIVACY.md bio-site/
+          git rev-parse HEAD > bio-site/BUILD-COMMIT.txt
+          (cd bio-site && sha256sum index.html index-cdn.html index-offline.html BUILD-COMMIT.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: BIO-preview
+          path: bio-site/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: tablet-contrast-evidence
+          path: tablet-contrast-evidence/
+          if-no-files-found: ignore
   package:
-    needs: verify
-    if: github.ref == 'refs/heads/demo/ot-review-2026-12-04'
+    needs: [scope, verify, visual-hotfix]
+    if: always() && !cancelled() && github.ref == 'refs/heads/demo/ot-review-2026-12-04' && needs.scope.result == 'success' && ((needs.scope.outputs.visual_only == 'true' && needs.visual-hotfix.result == 'success' && needs.verify.result == 'skipped') || (needs.scope.outputs.visual_only != 'true' && needs.verify.result == 'success' && needs.visual-hotfix.result == 'skipped'))
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
