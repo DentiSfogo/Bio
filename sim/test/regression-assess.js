@@ -1,5 +1,8 @@
 /* BIO-09: the shift assessment never turns missing evidence into a score or a strength. */
-const assert=require('node:assert/strict');const {AS_RULES,asEvaluate}=require('../assess.js');const {DB_OUT,DB_ST}=require('../debrief.js');
+const assert=require('node:assert/strict');const {AS_RULES,asEvaluate}=require('../assess.js');const {DB_OUT,DB_ST,DB_ART,dbStrengthArt}=require('../debrief.js');
+assert.deepEqual(Object.keys(DB_ART).sort(),['anomFound','devGood','lines','ppe','rowsClean','safetySteps']);
+assert.equal(dbStrengthArt('ppe'),'','asset-free fallback');
+assert.equal(dbStrengthArt('unknown'),'','unknown achievements have no image');
 const base={lvl:0,complete:false,rowsTotal:9,rowsSigned:0,rowsClean:0,checks:0,subsDone:0,subsTotal:0,safetySteps:0,viol:[],ilk:0,gdpExc:0,fake:0,missed:0,devOpen:0,devBad:0,devCritOpen:false,devGood:0,anomFound:0,quality:null,inspection:null,ppeBeforeProd:false};
 const ev=o=>asEvaluate({...base,...o});let n=0;const ok=(c,m)=>{assert.ok(c,m);n++};
 /* 1 fresh start, exit at 0:06 with nothing done (owner screenshot 01 without the violation) */

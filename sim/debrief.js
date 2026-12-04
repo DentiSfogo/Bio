@@ -29,6 +29,9 @@ function dbDimLine(k,d,A){const R=A.rules,de=LANG==='de';
  if(k==='competency')return d.lvl===0?(de?'Geführte Übung: Hilfen waren aktiv, Kompetenz wird erst selbständig gemessen':'Esercizio guidato: aiuti attivi, la competenza si misura in autonomia'):(de?'Selbständig, gemessen an beobachteten Handlungen':'In autonomia, misurata sulle azioni osservate');
  if(k==='quality')return d.st==='ok'?(de?'QC-Resultat konform':'Risultato QC conforme'):(de?'QC-Resultat nicht konform':'Risultato QC non conforme');
  if(k==='inspection')return de?dbPl(d.n,'Beobachtung','Beobachtungen'):d.n+' osservazioni';return ''}
+/* Decorative feedback: the evidence evaluator alone selects strengths. */
+const DB_ART=Object.freeze({ppe:'safety',safetySteps:'safety',rowsClean:'records',anomFound:'investigation',devGood:'investigation',lines:'verification'});
+function dbStrengthArt(k){const a=typeof ASSET!=='undefined'&&Object.prototype.hasOwnProperty.call(DB_ART,k)&&ASSET['bio_award_'+DB_ART[k]];return typeof a==='string'&&a.startsWith('data:image/webp;base64,')?`<img class="db-award-art" src="${a}" alt="" aria-hidden="true" decoding="async">`:''}
 function dbStrength(s){const de=LANG==='de';return {
  ppe:de?'Basis-PSA angezogen, bevor du die Produktion betreten hast':'DPI di base indossati prima di entrare in reparto',
  safetySteps:de?`${s.n} Sicherheitsschritte korrekt ausgeführt (PSA, Erdung, Ventilstellung)`:`${s.n} passi di sicurezza eseguiti correttamente`,
@@ -61,7 +64,7 @@ function dbHTML(A,o){const de=LANG==='de',O=DB_OUT[A.outcome](A),D=A.dims;
  if(D.quality.st!=='not_assessed')tiles.push(tile('quality',de?'Produktqualität':'Qualità del prodotto',D.quality));
  if(D.inspection.st!=='not_assessed')tiles.push(tile('inspection',de?'Inspektion':'Ispezione',D.inspection));
  tiles.push(tile('competency',de?'Kompetenz':'Competenza',D.competency));
- const S=A.strengths.map(s=>`<li>${esc(dbStrength(s))}</li>`).join('');
+ const S=A.strengths.map(s=>`<li>${dbStrengthArt(s.k)}<span>${esc(dbStrength(s))}</span></li>`).join('');
  const I=A.issues.filter(i=>i.k!=='incomplete'||A.outcome!=='not_assessed').map(i=>{const x=dbIssue(i);return `<li class="db-${i.sev}"><b>${esc(x[0])}</b><small>${esc(x[1])}</small></li>`}).join('');
  const cov=A.coverage;
  return `<div class="mbox rep db" role="dialog" aria-modal="true" aria-labelledby="db-t">
@@ -81,4 +84,4 @@ function dbHTML(A,o){const de=LANG==='de',O=DB_OUT[A.outcome](A),D=A.dims;
    <li>${de?'Illustrative Kriterien eines Trainingsprototyps; keine betriebliche Qualifikation, keine validierte Bewertung.':'Criteri illustrativi di un prototipo; nessuna qualifica.'}</li></ul></div>
   ${o.detail}</details></div>
  <footer class="mbtn db-act"><button class="b" id="rqa">${de?'QA-Prüfung':'Revisione QA'}</button><button class="b" id="rbr">${esc(t('Apri il batch record'))}</button><button class="b big" id="rnew">${esc(t('Nuovo turno'))}</button></footer></div>`}
-if(typeof module!=='undefined')module.exports={DB_OUT,DB_ST};
+if(typeof module!=='undefined')module.exports={DB_OUT,DB_ST,DB_ART,dbStrengthArt};
