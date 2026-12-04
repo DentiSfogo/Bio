@@ -127,6 +127,7 @@ function sprSay(l){if(typeof SFX!=='undefined'&&SFX.on===false)return;try{if(SPV
 const SPR_WHO='OP2';
 function sprShow(l){let b=$('#spr');if(!b){b=document.createElement('div');b.id='spr';b.setAttribute('role','status');($('#stage')||document.body).appendChild(b)}
  const who=typeof OPS==='object'&&OPS[SPR_WHO]?OPS[SPR_WHO].name.split(' ')[0]:'Reto';
+ if(typeof mhNote==='function')mhNote('colleague',who+' · '+acL(l[2],l[4]));
  b.innerHTML=LANG==='de'?`<i>${who[0]}</i><div><small>${esc(who)} · Betriebsfunk</small><b>${esc(l[4])}</b></div>`:`<i>${who[0]}</i><div><small>${esc(who)} · ${t(_('collega via radio'))}</small><b>${esc(l[2])}</b><span>${esc(l[3])}</span></div>`;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(SPV.hide);SPV.hide=setTimeout(()=>b.classList.remove('on'),7500)}
 /* una battuta per contesto: mai due di fila uguali, non più di una ogni mezzo minuto (ispezione e fine turno passano sempre) */
 function spr(ctx,force){if(!SPV.on||typeof GM==='undefined'||!GM.started)return;const now=performance.now()/1000;if(!force&&now-SPV.last<28)return;const L=SPR.filter(l=>l[1]===ctx);if(!L.length)return;

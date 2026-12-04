@@ -341,6 +341,7 @@ function crewUi(rdt){crewPaceUI();const el=$('#crewr');if(!el)return;const S=cre
  /* eine Stimme zur Zeit: nicht über Alex oder einen Funkspruch der Kollegen */
  const spr=document.getElementById('spr');if((typeof UX!=='undefined'&&UX.say)||(spr&&spr.classList.contains('on')))return;
  const req=crewReq(m),txt=acL(m.it,m.de);m.st=req?'open':'shown';m.tShow=crewNow();
+ if(typeof mhNote==='function')mhNote('crew',crewName(m.from)+' · '+txt);
  el.innerHTML=crewMsgHTML(m,txt,req);el.classList.add('on');CREW_RT.ui={id:m.id,left:clamp(3+txt.length*.06,5,11)};crewBindBtns(el)
  /* Stimme: aufgenommene Stimmen je Person (sim/vo.js, voSay(opId, deutscher Text, Art)); ohne vo.js nur Funkton und Untertitel */
  if(typeof voSay==='function')try{voSay(m.from,m.de,'radio')}catch(e){}}

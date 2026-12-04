@@ -236,3 +236,55 @@ body:has(> #card[hidden]) #app.tab-on:not(.dcs-on) #ixchip{display:none!importan
 #app #brw .scr>#bio-comms:not(:has(.on,#toast:not(:empty),#crewq:not([hidden]))){display:none}
 body:has(>#card:not([hidden])) #app #bio-comms{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#app #bio-comms #pop.on,#brw .pu-equip-track i{animation:none;transition:none}}
+
+
+/* Focused gameplay: fixed viewport anchoring, not inherited centering/transition.
+   The current command stays visible even with the objective details collapsed. */
+#app #mhud{box-sizing:border-box;transition:none;transform:none;position:fixed}
+@media(min-width:861px){
+ #app #mhud,#app.tab-on:not(.dcs-on) #mhud,#app.dcs-on #mhud,#app.tab-on.dcs-on #mhud{left:14px;right:auto;transform:none;width:min(440px,calc(100vw - 180px));max-width:calc(100vw - 28px)}
+ #app.dcs-on #mhud,#app.tab-on.dcs-on #mhud{width:min(400px,calc(100vw - 620px))}
+}
+#app #mhud .mh-main{min-height:48px;padding:6px 10px}
+#app #mhud .mh-k{font-size:9px}
+#app #mhud .mh-obj{font-size:13px;line-height:1.22;-webkit-line-clamp:2}
+#app #mhud .mh-brief{display:block;font:500 10.5px/1.25 system-ui;color:#c5d4df;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;margin-top:3px}
+#app #mhud[data-expanded="true"] .mh-brief{display:none}
+#app #mhud .mh-heading{min-width:0}
+#app #mhud .mh-chevron{width:22px;height:26px}
+#app:has(#mhud:not([hidden])) :is(#fieldprogress,#gt-splash,#gt-hint){display:none!important}
+#app:has(#dock:not([hidden])) #shift-radio{display:none!important}
+#app.ux-g #hsl .hsm:not(.todo):not(.foc){opacity:.46}
+#app.ux-g #hsl .hsm:not(.todo):not(.foc):hover{opacity:1}
+#uxcm{animation:none!important;box-shadow:0 0 0 2px #f2c20055!important}
+#uxcl{display:none!important}
+@media(max-width:860px){
+ #app #mhud{left:8px;right:8px;width:auto;max-width:calc(100vw - 16px);top:var(--bio-mission-top,108px)}
+ #app #mhud .mh-obj{font-size:12.5px}
+ #app.tab-on #mhud[data-expanded="true"] .mh-row,#app.dcs-on #mhud[data-expanded="true"] .mh-row{display:flex}
+ #app.tab-on #mhud[data-expanded="true"] .mh-foot,#app.dcs-on #mhud[data-expanded="true"] .mh-foot{display:flex}
+ #app.tab-on #mhud[data-expanded="true"] .mh-more:not([hidden]),#app.dcs-on #mhud[data-expanded="true"] .mh-more:not([hidden]){display:block}
+}
+/* The radio hub is the persistent home of pending requests and recent captions.
+   One live caption/feedback at a time. Safety announcements take priority. */
+#app #bio-comms>#crewq{display:none!important}
+#app #bio-comms:not(:has(#pa.on,#crewr.on,#uxb.on,#spr.on,#toast:not(:empty),#pop.on)){display:none!important}
+#app #bio-comms:has(#pa.on)>:is(#crewr,#uxb,#spr,#toast,#pop),
+#app #bio-comms:has(#crewr.on)>:is(#uxb,#spr,#toast,#pop),
+#app #bio-comms:has(#uxb.on)>:is(#spr,#toast,#pop),
+#app #bio-comms:has(#spr.on)>:is(#toast,#pop),
+#app #bio-comms:has(#toast:not(:empty))>#pop{display:none!important}
+#app #bio-comms #toast .ilk:not(:first-child){display:none}
+#app #bio-comms{max-height:min(34vh,280px)}
+#app #bio-comms :is(#crewr,#pa,#uxb,#spr){background:#121d26;border-color:#455866}
+#app #bio-comms #pa.on{border-left:4px solid #f2c200}
+#app #bio-comms #crewr .cr-b{flex-wrap:wrap}
+#card .bio-inline-feedback,#dlg .bio-inline-feedback{flex:none;margin:0 14px 10px;padding:10px 12px;border:1px solid #bd983b;border-left:4px solid #e7b83a;border-radius:8px;background:#382e1c;color:#fff0c5;font:600 13px/1.4 system-ui;overflow-wrap:anywhere}
+#card .bio-radio-hub{display:grid;gap:12px}
+#card .bio-radio-hub h4{font-size:15px;margin:0 0 8px}
+#card .bio-radio-hub details{border:1px solid var(--line);border-radius:9px;padding:10px 12px}
+#card .bio-radio-hub summary{cursor:pointer;font-weight:700;padding:5px 0}
+#card .bio-radio-hub .sr-message{margin:8px 0}
+#card .bio-radio-hub .cr-b{display:flex;gap:8px;flex-wrap:wrap}
+#card .bio-radio-hub .cr-b button{min-height:42px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--pn);color:var(--ink);font:700 13px system-ui;cursor:pointer}
+#card .bio-radio-hub .cr-b button.acc{background:#f2c200;color:#17212a;border-color:#f2c200}

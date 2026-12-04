@@ -253,7 +253,14 @@ function renderDoc(){const cur=ST[SIM.stepI];const devN=n=>'DEV-'+String(n).padS
 document.addEventListener('click',e=>{const p=e.target.closest('#phases li');if(p){const id=p.querySelector('span').textContent.split(' ·')[0].trim();brDoc(id)}});
 
 /* ===== sala controllo: faceplate, fasi, messaggi di fase ===== */
-function toast(m){const tt=$('#toast');const d=document.createElement('div');d.className='ilk';d.textContent=m;tt.prepend(d);setTimeout(()=>d.remove(),5000)}
+function toast(m){
+ if(typeof mhNote==='function')mhNote('feedback',m);
+ const card=$('#card'),dlg=$('#dlg'),host=dlg&&!dlg.hidden?dlg.querySelector('.dbox'):card&&!card.hidden?card.querySelector('.cbox'):null;
+ // Validation feedback must be readable on the form that rejected the action.
+ // Do not replace an existing dialog error or dismiss its blocking state.
+ if(host){let line=host.querySelector(':scope > .bio-inline-feedback');if(!line){line=document.createElement('div');line.className='bio-inline-feedback';line.setAttribute('role','status');line.setAttribute('aria-live','polite');const before=host.querySelector('.cft,.dbt');host.insertBefore(line,before||null)}line.textContent=m;clearTimeout(line.bioTimer);line.bioTimer=setTimeout(()=>line.remove(),6500);return}
+ const tt=$('#toast'),d=document.createElement('div');d.className='ilk';d.textContent=m;tt.prepend(d);setTimeout(()=>d.remove(),5000)
+}
 function CTRL(e,k){const v=E[e]||{};return (v.type==='reac'&&['Ti','rpm','P'].includes(k))||(v.type==='dry'&&['Tj','P'].includes(k))||(v.type==='cent'&&k==='rpm')||(v.type==='nut'&&k==='P')}
 function spText(e,k){const v=E[e];
  if(v.type==='reac'&&k==='Ti'){const m=v.tmode==='MAN'?'MAN':v.TiSet!=null?'AUTO':'OFF';return `${m} · SP ${v.TiSet!=null&&m!=='MAN'?fx(v.TiSet,1):'–'} · OP ${fx(v.OP,0)} %`}

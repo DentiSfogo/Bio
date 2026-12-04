@@ -59,7 +59,7 @@ const PA_POOL=[
  ['Promemoria: nelle zone Ex niente telefoni privati né apparecchi non certificati.','Erinnerung: In Ex-Zonen keine privaten Handys und keine nicht zugelassenen Geräte.'],
  ['Formazione antincendio annuale: iscrizioni dal capoturno.','Jährliche Brandschutzschulung: Anmeldung bei der Schichtführung.']];
 const PA_ICO='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#171b1f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l6 4V6l-6 4H4z"/><path d="M17 9a4 4 0 0 1 0 6M19.5 6.5a8 8 0 0 1 0 11"/></svg>';
-function cpPA(it,de,ms){const tx=acL(it,de);sfx('gong');let b=$('#pa');if(!b){b=document.createElement('div');b.id='pa';b.setAttribute('role','status');($('#stage')||document.body).appendChild(b)}
+function cpPA(it,de,ms){const tx=acL(it,de);if(typeof mhNote==='function')mhNote('pa',tx);sfx('gong');let b=$('#pa');if(!b){b=document.createElement('div');b.id='pa';b.setAttribute('role','status');($('#stage')||document.body).appendChild(b)}
  b.innerHTML=`<i>${PA_ICO}</i><div><small>${acL('Altoparlante di reparto','Betriebsdurchsage')}</small><b>${esc(tx)}</b></div>`;b.classList.remove('on');void b.offsetWidth;b.classList.add('on');clearTimeout(CP.paH);CP.paH=setTimeout(()=>b.classList.remove('on'),ms||9000);
  setTimeout(()=>cpSpeak(tx,.93),1500)}
 function cpReward(n,why){try{const st=gtaStore();st.cash=(st.cash||0)+n;gtaSave(st)}catch(e){}sfx('cash');toast('+'+gtaF(n)+' · '+why)}

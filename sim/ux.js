@@ -122,6 +122,7 @@ function uxVerify(){const s=ST[SIM.stepI];if(!s||!s.ver||s.done)return;if(!s.op1
 /* ---------- il collega che affianca: sottotitolo e, se il dispositivo ha una voce, parlato ---------- */
 function uxSay(it,de,o){o=o||{};const tx=acL(it,de);if(!tx||!GM.started||GM.over)return;if(UX.q.length>2)UX.q.length=2;UX.q.push({tx,ms:o.ms||clamp(2400+tx.length*52,3600,11000),voice:o.voice!==false});if(!UX.say)uxSayNext()}
 function uxSayNext(){const l=UX.q.shift(),el=uxEl('div','uxb');el.setAttribute('role','status');if(!l){UX.say=null;el.classList.remove('on');return}UX.say=l;
+ if(typeof mhNote==='function')mhNote('trainer',l.tx);
  el.innerHTML=`<i>A</i><div><small>Alex · ${acL('ti affianca','begleitet dich')}</small><span>${esc(l.tx)}</span></div>`;el.classList.add('on');
  if(l.voice&&typeof cpSpeak==='function'){try{cpSpeak(l.tx,1.02)}catch(e){}}clearTimeout(UX.sayT);UX.sayT=setTimeout(uxSayNext,l.ms)}
 
