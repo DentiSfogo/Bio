@@ -11,29 +11,38 @@
      · alla tastiera: guardi l'oggetto e tieni premuto E; se lasci prima, non succede niente.
    Le braccia sono quelle del personaggio operatore (stesso modello dei colleghi, con i tuoi guanti), mosse con
    una cinematica inversa a due ossa verso il punto di presa. */
-const HX={mode:'idle',pass:null,t0:0,m:null,via:'',ptr:null,p:0,x0:0,y0:0,px:0,py:0,st:null,sk:0,hand:0,eye:1.68,just:0,tk:0,ui:null,car:null,T:null,hint:0};
+const HX={mode:'idle',own:false,pass:null,t0:0,m:null,via:'',ptr:null,p:0,x0:0,y0:0,px:0,py:0,st:null,sk:0,hand:0,eye:1.68,just:0,tk:0,ui:null,car:null,T:null,hint:0};
 const HXM={},HXA={ok:false,sig:'',g:null,root:null,B:{},rest:{},L:[],cax:[1,0,0,1]};
 const HXV={a:null,b:null,c:null,d:null,q:null,q2:null,q3:null,ray:null,m:null};
+/* ritorno dopo un annullamento (vedi hxBack) */
+const HXB={m:null,t0:0,a:null,b:null,a0:0,a1:0,T:.25};
 function hxInit(){if(typeof THREE==='undefined')return;HXV.a=V3(0,0,0);HXV.b=V3(0,0,0);HXV.c=V3(0,0,0);HXV.d=V3(0,0,0);HXV.q=new THREE.Quaternion();HXV.q2=new THREE.Quaternion();HXV.q3=new THREE.Quaternion();HXV.ray=new THREE.Raycaster();HX.T=V3(0,0,0);
  for(const k in W3.mv)if(HSI['mv:'+k])HXM['mv:'+k]={id:'mv:'+k,kind:'lever',k,v:W3.mv[k]};
  for(const k in W3.gnd)if(HSI['gnd:'+k])HXM['gnd:'+k]={id:'gnd:'+k,kind:'clamp',k,g:W3.gnd[k]};
  const u=document.createElement('div');u.id='hx';u.hidden=true;u.innerHTML='<svg class="hx-ln"><path/></svg><div class="hx-ring"></div><div class="hx-to"><i></i><span></span></div><div class="hx-drop"><i></i><span></span></div><div class="hx-tip"></div>';($('#stage')||document.body).appendChild(u);HX.ui=u;
- addEventListener('pointermove',e=>{if(HX.mode==='manip'&&e.pointerId===HX.ptr){HX.px=e.clientX;HX.py=e.clientY;e.preventDefault()}},{passive:false});
+ /* il puntatore aggiorna la manovra subito, all'evento: non aspetta il prossimo fotogramma (a pochi fps può tardare un secondo) */
+ addEventListener('pointermove',e=>{if(HX.mode==='manip'&&e.pointerId===HX.ptr){HX.px=e.clientX;HX.py=e.clientY;e.preventDefault();if(HX.via==='ptr')try{hxEval(0)}catch(x){}}},{passive:false});
  const end=e=>{if(HX.mode==='manip'&&(HX.via==='ptr'||HX.via==='hold')&&e.pointerId===HX.ptr)hxEnd()};addEventListener('pointerup',end);
  addEventListener('pointercancel',e=>{if(HX.mode==='manip'&&e.pointerId===HX.ptr)hxCancel('cancel')});
  addEventListener('blur',()=>hxCancel('blur'));document.addEventListener('visibilitychange',()=>{if(document.hidden)hxCancel('hidden')});
+ /* HX.own: questa pressione l'hanno presa le mani (avvicinamento, leva, pinza). Si azzera a ogni nuova pressione (fase di cattura,
+    prima di tutti gli altri ascoltatori) e dopo il clic che la chiude */
+ addEventListener('pointerdown',()=>{HX.own=false},true);addEventListener('click',()=>{HX.own=false});
  const pr=$('#prompt');if(pr)pr.addEventListener('pointerdown',e=>{const f=W3.foc&&HXM[W3.foc.id];if(!f||HX.mode!=='idle')return;e.preventDefault();hxBegin(f,'hold',e)});}
 function hxSnd(k){try{if(typeof aPlay==='function'&&aPlay(k))return;if(typeof sfx==='function')sfx(k==='valve'?'valve':'click')}catch(e){}}
 /* punto di presa nel mondo */
-function hxGrab(m,out){out=out||V3(0,0,0);if(m.kind==='lever'){m.v.lv.updateWorldMatrix(true,false);return out.set(.26,0,0).applyMatrix4(m.v.lv.matrixWorld)}if(m.kind==='clamp')return out.copy(m.g.cl.position);return out.copy(m.pos)}
+function hxGrab(m,out){if(HXB.m===m)hxBackStep();out=out||V3(0,0,0);if(m.kind==='lever'){m.v.lv.updateWorldMatrix(true,false);return out.set(.26,0,0).applyMatrix4(m.v.lv.matrixWorld)}if(m.kind==='clamp')return out.copy(m.g.cl.position);return out.copy(m.pos)}
 function hxScr(v){const w=R3D.domElement.clientWidth,h=R3D.domElement.clientHeight,r=R3D.domElement.getBoundingClientRect(),p=HXV.d.copy(v).project(cam);return {x:r.left+(p.x+1)/2*w,y:r.top+(1-p.y)/2*h,z:p.z}}
 function hxNear(m){const p=hxGrab(m,HXV.a);return Math.hypot(p.x-PL.x,p.z-PL.z)<2.6&&Math.abs(p.y-PL.y-1.2)<2.6&&hsVisible(HSI[m.id])}
 function hxPick(x,y,touch){let best=null,bd=touch?54:40;for(const id in HXM){const m=HXM[id];if(!hxNear(m))continue;const s=hxScr(hxGrab(m,HXV.a));if(s.z>1)continue;const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=m}}return best}
 function hxFree(){return HX.mode==='idle'&&VIEW==='fp'&&GM.started&&!GM.over&&!gmBlocked()&&!PL.sg&&!PL.lift&&PL.st==null&&!$('#app').classList.contains('dcs-on')}
 /* ---- ingressi: tela, segnaposto, tastiera, pulsante d'azione ---- */
-function hxDown(e,id){if(HX.mode!=='idle')return VIEW==='fp';/* un secondo dito non gira la visuale mentre tieni qualcosa */if(!hxFree())return false;const m=id?HXM[id]:hxPick(e.clientX,e.clientY,e.pointerType==='touch');if(!m||!hxNear(m))return false;return hxBegin(m,'ptr',e)}
+function hxDown(e,id){if(HX.mode!=='idle')return HX.own=VIEW==='fp';/* un secondo dito non gira la visuale mentre tieni qualcosa */if(!hxFree())return false;const m=id?HXM[id]:hxPick(e.clientX,e.clientY,e.pointerType==='touch');if(!m||!hxNear(m))return false;return HX.own=!!hxBegin(m,'ptr',e)}
 function hxMarker(h,el){if(!HXM[h.id])return;el.classList.add('man');el.style.touchAction='none';el.addEventListener('pointerdown',e=>{if(hxDown(e,h.id)){e.preventDefault();e.stopPropagation()}})}
 function hxKey(e){if(HX.mode==='manip'){if(e.code==='Escape'){hxCancel('esc');e.preventDefault()}else if(/^(KeyE|Enter|Space|Tab)$/.test(e.code))e.preventDefault();return true}
+ /* E agisce su ciò che hai davanti adesso, non su ciò che era a fuoco nell'ultimo fotogramma disegnato: a pochi fps, dopo una
+    girata o uno spostamento, quel fuoco può essere vecchio di un secondo (e far manovrare la valvola sbagliata) */
+ if(/^(KeyE|Enter|Space)$/.test(e.code)&&!e.repeat&&typeof hsTick==='function')try{hsTick()}catch(x){}
  if(HX.car){if(e.code==='Escape'){hxCarryCancel();e.preventDefault();return true}return false}
  if((e.code==='KeyE'||e.code==='Enter'||e.code==='Space')&&!e.repeat&&hxFree()){const f=W3.foc&&HXM[W3.foc.id];if(f){e.preventDefault();hxBegin(f,'key',null);return true}}return false}
 function hxKeyUp(e){if(HX.mode==='manip'&&HX.via==='key'&&/^(KeyE|Enter|Space)$/.test(e.code))hxEnd()}
@@ -43,31 +52,53 @@ function hxHint(id,quiet){const m=HXM[id];if(!m||HX.pass===id)return false;if(pe
 /* prima di mettere le mani: gli stessi prerequisiti di ogni altro uso (DPI della SiFo, SiFo letta la prima volta) */
 function hxGate(id){try{const need=typeof sifoNeedFor==='function'?sifoNeedFor(id):[],miss=need.filter(st=>!ppeHas(st));if(miss.length||(typeof SIFOAT!=='undefined'&&SIFOAT[id]&&!SAF['seen:'+id]&&MODE!=='exam')){gmUse(id);return false}}catch(e){}return true}
 /* dove mettersi: a un braccio di distanza, guardando il punto di presa (accovacciati se è in basso) */
-function hxStance(m){const G=hxGrab(m,V3(0,0,0));if(m.kind==='clamp'){const on=!!FLD.gnd[m.k];G.lerp(on?m.g.home:m.g.to,.5)}let dx=PL.x-G.x,dz=PL.z-G.z,d=Math.hypot(dx,dz);if(d<.05){dx=Math.sin(PL.ry);dz=Math.cos(PL.ry);d=1}const want=m.kind==='clamp'?.72:.62,c=collide(G.x+dx/d*want,G.z+dz/d*want,PL.fl),S={x0:PL.x,z0:PL.z,x1:c[0],z1:c[1],ry0:PL.ry,pt0:PL.pt,e0:PL.eye,e1:clamp(G.y-PL.y+.28,.98,1.68),G,k:0};
+/* leva: si guarda il centro della corsa e ci si mette abbastanza lontano da vederla tutta (anche su un telefono in verticale,
+   dove a 0,62 m l'impugnatura, una volta girata, finirebbe fuori dallo schermo e non si potrebbe più riprendere) */
+function hxStance(m){const G=hxGrab(m,V3(0,0,0));let want=m.kind==='clamp'?.72:.62;if(m.kind==='clamp'){const on=!!FLD.gnd[m.k];G.lerp(on?m.g.home:m.g.to,.5)}
+ else if(m.kind==='lever'){const v=m.v,P=v.lv.parent;P.updateWorldMatrix(true,false);const a1=(v.dir==='v'?Math.PI/2:0)+(mvOpen(m.k)?Math.PI/2:0),A=V3(.26*Math.cos(v.a),.26*Math.sin(v.a),.15).applyMatrix4(P.matrixWorld),B=V3(.26*Math.cos(a1),.26*Math.sin(a1),.15).applyMatrix4(P.matrixWorld),half=A.distanceTo(B)/2,t=Math.tan(cam.fov*Math.PI/360)*Math.min(1,cam.aspect||1);
+  G.addScaledVector(B.sub(A),.5);want=clamp(half/(.75*t),want,1)}
+ let dx=PL.x-G.x,dz=PL.z-G.z,d=Math.hypot(dx,dz);if(d<.05){dx=Math.sin(PL.ry);dz=Math.cos(PL.ry);d=1}const c=collide(G.x+dx/d*want,G.z+dz/d*want,PL.fl),S={x0:PL.x,z0:PL.z,x1:c[0],z1:c[1],ry0:PL.ry,pt0:PL.pt,e0:PL.eye,e1:clamp(G.y-PL.y+.28,.98,1.68),G,k:0,t0:performance.now()};
  let dr=Math.atan2(-(G.x-c[0]),-(G.z-c[1]))-PL.ry;while(dr>Math.PI)dr-=2*Math.PI;while(dr<-Math.PI)dr+=2*Math.PI;S.ry1=PL.ry+dr;return S}
 /* la mano ci arriva da qui senza muovere i piedi? (spalla destra → presa, e per la pinza anche → bersaglio) */
 function hxInReach(m){const N=HX.near;if(N&&N.id===m.id&&Math.hypot(PL.x-N.x,PL.z-N.z)<.3)return true;/* sei già nel punto migliore davanti all'oggetto */cam.updateMatrixWorld(true);const sh=hxCam(.19,-.31,.13),R=1.12,g=hxGrab(m,HXV.a);if(sh.distanceTo(g)>R)return false;if(m.kind==='clamp'){const on=!!FLD.gnd[m.k];if(sh.distanceTo(on?m.g.home:m.g.to)>R+.1)return false}return true}
-function hxBegin(m,via,e){if(!hxFree())return false;if(!hxGate(m.id))return true;HX.t0=performance.now();HX.m=m;HX.via=via;HX.p=0;HX.tk=0;HX.sk=0;HX.ptr=e?e.pointerId:null;HX.x0=HX.px=e?e.clientX:0;HX.y0=HX.py=e?e.clientY:0;const S=HX.st=hxStance(m);
+function hxBegin(m,via,e){if(!hxFree())return false;if(!hxGate(m.id))return true;if(HXB.m)hxBackStep(true);HX.t0=performance.now();HX.m=m;HX.via=via;HX.p=0;HX.tk=0;HX.sk=0;HX.ptr=e?e.pointerId:null;HX.x0=HX.px=e?e.clientX:0;HX.y0=HX.py=e?e.clientY:0;const S=HX.st=hxStance(m);
  /* con il puntatore la visuale non si muove MAI mentre trascini: se sei lontano, il primo tocco ti porta davanti all'oggetto e basta */
  if(via==='ptr'){if(!hxInReach(m)){HX.mode='approach';return true}S.k=1}
  HX.mode='manip';
  if(m.kind==='lever'){const v=m.v,on=mvOpen(m.k);v.hold=true;m.a0=(v.dir==='v'?Math.PI/2:0)+(on?0:Math.PI/2);m.a1=(v.dir==='v'?Math.PI/2:0)+(on?Math.PI/2:0);m.to=!on}
  else if(m.kind==='clamp'){const g=m.g,on=!!FLD.gnd[m.k];g.hold=true;m.from=(on?g.to:g.home).clone();m.dst=(on?g.home:g.to).clone();m.to=!on;m.len=Math.max(g.a.distanceTo(g.to),g.a.distanceTo(g.home))*1.12+.05;m.ok=false}
  if(e&&e.target&&e.target.setPointerCapture)try{e.target.setPointerCapture(e.pointerId)}catch(x){}
- hxArm();HX.ui.hidden=false;HX.ui.className=m.kind+(via==='ptr'?'':' auto');hxSnd('glove');return true}
-function hxMove(S,dt,T){S.k=Math.min(1,S.k+dt/T);const e=S.k*S.k*(3-2*S.k);PL.x=S.x0+(S.x1-S.x0)*e;PL.z=S.z0+(S.z1-S.z0)*e;PL.ry=S.ry0+(S.ry1-S.ry0)*e;PL.eye=S.e0+(S.e1-S.e0)*e;const want=clamp(Math.atan2(S.G.y-(PL.y+PL.eye),Math.max(.35,Math.hypot(S.G.x-PL.x,S.G.z-PL.z))),-1,.9);PL.pt=S.pt0+(want-S.pt0)*e;if(VIEW==='fp'){cam.position.set(PL.x,PL.y+PL.eye,PL.z);cam.rotation.set(PL.pt,PL.ry,0)}}
+ hxArm();HX.ui.hidden=false;HX.ui.className=m.kind+(via==='ptr'?'':' auto');
+ /* bersaglio, anello e leva al loro posto già adesso: chi guarda lo schermo non deve aspettare il prossimo fotogramma */
+ try{hxEval(0)}catch(x){}
+ hxSnd('glove');return true}
+/* tempi della manovra in tempo reale, non in fotogrammi: il passo del gioco è limitato a 0,1 s, quindi a 2 fps
+   un avvicinamento o un «tieni premuto» durerebbero cinque volte di più (e il rilascio deciderebbe su un fotogramma vecchio) */
+const HXT={walk:.32,step:.24,hold:1.05};
+function hxMove(S,T){S.k=Math.min(1,(performance.now()-S.t0)/(T*1000));const e=S.k*S.k*(3-2*S.k);PL.x=S.x0+(S.x1-S.x0)*e;PL.z=S.z0+(S.z1-S.z0)*e;PL.ry=S.ry0+(S.ry1-S.ry0)*e;PL.eye=S.e0+(S.e1-S.e0)*e;const want=clamp(Math.atan2(S.G.y-(PL.y+PL.eye),Math.max(.35,Math.hypot(S.G.x-PL.x,S.G.z-PL.z))),-1,.9);PL.pt=S.pt0+(want-S.pt0)*e;if(VIEW==='fp'){cam.position.set(PL.x,PL.y+PL.eye,PL.z);cam.rotation.set(PL.pt,PL.ry,0)}}
 function hxRelease(){const m=HX.m;if(m){if(m.v)m.v.hold=false;if(m.g)m.g.hold=false;if(HX.st)HX.near={id:m.id,eye:HX.st.k>=1&&HX.mode==='manip'&&HX.via!=='ptr'||HX.mode==='approach'?HX.st.e1:PL.eye,x:PL.x,z:PL.z}}HX.mode='idle';HX.m=null;HX.ptr=null;HX.just=performance.now();if(HX.ui)HX.ui.hidden=true}
 function hxCommit(){const m=HX.m;if(!m)return;if(m.kind==='lever'){m.v.a=m.a1;m.v.lv.rotation.z=m.a1}else if(m.kind==='clamp')m.g.cl.position.copy(m.dst);
  /* lo stato cambia passando dalla stessa catena di ogni altra azione (SiFo, registro, audit trail, suono) */
  HX.pass=m.id;try{gmUse(m.id)}finally{HX.pass=null}
  try{if(navigator.vibrate)navigator.vibrate(18)}catch(e){}hxRelease()}
-function hxEnd(){if(HX.mode!=='manip')return;const m=HX.m;/* si decide sul punto dove hai lasciato, non sull'ultimo fotogramma disegnato */if(HX.via==='ptr')try{hxEval(0)}catch(e){}if(HX.mode!=='manip')return;if(m.kind==='lever'?HX.p>=.86:m.ok)hxCommit();else hxCancel('release')}
-function hxCancel(why){if(HX.mode==='approach'){if(why==='release'||why==='cancel')return false;hxRelease();return true}if(HX.mode!=='manip')return false;const m=HX.m,quick=why==='release'&&HX.p<.12&&performance.now()-HX.t0<420;hxRelease();/* leva e pinza tornano da sole: la sincronizzazione del mondo le riporta allo stato vero */
+function hxEnd(){if(HX.mode!=='manip')return;const m=HX.m;/* si decide sul punto dove hai lasciato (o su quanto hai tenuto premuto), non sull'ultimo fotogramma disegnato */try{if(HX.st.k<1&&HX.via!=='ptr')hxMove(HX.st,HXT.step);hxEval(0)}catch(e){}if(HX.mode!=='manip')return;if(m.kind==='lever'?HX.p>=.86:m.ok)hxCommit();else hxCancel('release')}
+function hxCancel(why){if(HX.mode==='approach'){if(why==='release'||why==='cancel')return false;hxRelease();return true}if(HX.mode!=='manip')return false;const m=HX.m,quick=why==='release'&&HX.p<.12&&performance.now()-HX.t0<420;hxRelease();hxBack(m);
  if(quick){HX.just=0;hxHint(m.id);HX.just=performance.now()}else hxSnd('tick');return true}
+/* leva e pinza tornano al loro stato vero in un tempo fisso, non un tanto per fotogramma: con la sincronizzazione del mondo
+   (passo limitato a 0,1 s) a 1 fps la pinza resterebbe a mezz'aria per secondi, e chi la riprende la cercherebbe dove non è più.
+   La posizione si calcola anche fuori dal ciclo (presa, puntatore), quindi è sempre quella del momento. */
+function hxBack(m){HXB.m=m;HXB.t0=performance.now();if(m.kind==='lever'){const v=m.v;HXB.a0=v.a;HXB.a1=(v.dir==='v'?Math.PI/2:0)+(mvOpen(m.k)?0:Math.PI/2);v.hold=true}
+ else if(m.kind==='clamp'){const g=m.g;HXB.a=(HXB.a||V3(0,0,0)).copy(g.cl.position);HXB.b=FLD.gnd[m.k]?g.to:g.home;g.hold=true}else HXB.m=null}
+function hxBackStep(end){const m=HXB.m;if(!m)return;const k=end?1:Math.min(1,(performance.now()-HXB.t0)/(HXB.T*1000)),e=k*k*(3-2*k);
+ if(m.kind==='lever'){const v=m.v;v.a=HXB.a0+(HXB.a1-HXB.a0)*e;v.lv.rotation.z=v.a;if(k>=1)v.hold=false}
+ else{const g=m.g;g.cl.position.copy(HXB.a).lerp(HXB.b,e);g.ln.geometry.setFromPoints([g.a,g.cl.position]);g.ln.geometry.attributes.position.needsUpdate=true;if(k>=1)g.hold=false}
+ if(k>=1)HXB.m=null}
 /* ---- ogni fotogramma ---- */
-function hxTick(dt){if(!HX.ui)return;if(HX.mode==='manip'||HX.car)HX.hand+=(1-HX.hand)*Math.min(1,dt*9);
- if(HX.mode==='approach'){const S=HX.st,m=HX.m;PL.lock=.2;PL.mv=0;hxMove(S,dt,.32);if(S.k>=1){hxRelease();HX.just=0;hxHint(m.id,1);HX.just=performance.now()}return}
- if(HX.mode!=='manip'){const N=HX.near,eye=N&&Math.hypot(PL.x-N.x,PL.z-N.z)<.3?N.eye:1.68;if(N&&eye===1.68)HX.near=null;if(Math.abs(PL.eye-eye)>.002){PL.eye+=(eye-PL.eye)*Math.min(1,dt*5);if(Math.abs(PL.eye-eye)<=.002)PL.eye=eye}
+function hxTick(dt){if(!HX.ui)return;if(HXB.m)hxBackStep();if(HX.mode==='manip'||HX.car)HX.hand+=(1-HX.hand)*Math.min(1,dt*9);
+ if(HX.mode==='approach'){const S=HX.st,m=HX.m;PL.lock=.2;PL.mv=0;hxMove(S,HXT.walk);if(S.k>=1){hxRelease();HX.just=0;hxHint(m.id,1);HX.just=performance.now()}return}
+ /* rialzarsi (o richinarsi) dopo una manovra: col tempo reale del fotogramma (W3.rdt), non col passo del gioco limitato a 0,1 s,
+    e la telecamera di questo fotogramma si sposta subito: a 1 fps la vista non continua a salire per secondi sotto il dito di chi mira */
+ if(HX.mode!=='manip'){const N=HX.near,eye=N&&Math.hypot(PL.x-N.x,PL.z-N.z)<.3?N.eye:1.68,rdt=W3.rdt||dt;if(N&&eye===1.68)HX.near=null;if(Math.abs(PL.eye-eye)>.002){const e0=PL.eye;PL.eye+=(eye-PL.eye)*Math.min(1,rdt*5);if(Math.abs(PL.eye-eye)<=.002)PL.eye=eye;if(VIEW==='fp'&&!PL.sg)cam.position.y+=PL.eye-e0}
   HX.chk=(HX.chk||0)+dt;if(HX.chk>.4){HX.chk=0;if(typeof CHR!=='undefined'&&CHR.ok&&(!HXA.ok||HXA.sig!==chrSig()))hxArm()}
   if(HX.car){hxCarryTick(dt);return}
   /* carrello: due mani sul maniglione · gesti a tempo (campione, lettura, cappa): la mano va sul punto di lavoro */
@@ -75,12 +106,13 @@ function hxTick(dt){if(!HX.ui)return;if(HX.mode==='manip'||HX.car)HX.hand+=(1-HX
   if(typeof cartHeavy==='function'&&cartHeavy()&&P&&P.cart&&P.cart.visible){P.cart.updateMatrixWorld(true);T=HX.T.set(-.2,1.0,.43).applyMatrix4(P.cart.matrixWorld);T2=HXV.c.set(.2,1.0,.43).applyMatrix4(P.cart.matrixWorld);want=1}
   else{const j=typeof FXS!=='undefined'?FXS.job:null,h=j?HSI[j.id]:W3.foc,a=j?1:typeof FXS!=='undefined'?Math.sin(Math.min(1,FXS.act)*Math.PI):0;if(h&&a>.02){const q=hsPos(h);T=HX.T.set(q.x,q.y,q.z);if(j)T.y+=Math.sin(W3.t*9)*.012;want=a}}
   HX.hand+=(want-HX.hand)*Math.min(1,dt*9);hxArmPose(dt,T,T2);return}
- const S=HX.st;PL.lock=.2;PL.mv=0;if(S.k<1)hxMove(S,dt,.24);
+ const S=HX.st;PL.lock=.2;PL.mv=0;if(S.k<1)hxMove(S,HXT.step);
  hxEval(dt);if(HX.mode==='manip')hxArmPose(dt,HX.T)}
 /* avanzamento della manovra dal puntatore (o dal tempo, se tieni premuto): usata a ogni fotogramma e al rilascio */
 function hxEval(dt){const m=HX.m,S=HX.st;
  const ready=S.k>=1;HX.ui.classList.toggle('pre',!ready);
- const ui=HX.ui,auto=HX.via!=='ptr';if(auto&&ready)HX.sk=Math.min(1,HX.sk+dt/1.05);
+ /* tenendo premuto, l'avanzamento è il tempo trascorso da quando sei in posizione (passo di HXT.step), non la somma dei fotogrammi */
+ const ui=HX.ui,auto=HX.via!=='ptr';if(auto&&ready)HX.sk=clamp((performance.now()-S.t0-HXT.step*1000)/(HXT.hold*1000),0,1);
  if(m.kind==='lever'){const v=m.v,P=v.lv.parent;P.updateWorldMatrix(true,false);const A=hxScr(HXV.a.set(.26*Math.cos(m.a0),.26*Math.sin(m.a0),.15).applyMatrix4(P.matrixWorld)),B=hxScr(HXV.b.set(.26*Math.cos(m.a1),.26*Math.sin(m.a1),.15).applyMatrix4(P.matrixWorld));
   let ux=B.x-A.x,uy=B.y-A.y,L=Math.hypot(ux,uy);if(L<24){ux=0;uy=m.to?-1:1;L=1}ux/=L;uy/=L;const trav=clamp(L,96,210);
   HX.p=auto?HX.sk:ready?clamp(((HX.px-HX.x0)*ux+(HX.py-HX.y0)*uy)/trav,0,1):0;const p=HX.p,e=p*p*(3-2*p);v.a=m.a0+(m.a1-m.a0)*e;v.lv.rotation.z=v.a;
@@ -144,4 +176,8 @@ function hxCarryCancel(){if(typeof hxCarryDrop==='function')hxCarryDrop(false)}
 if(typeof handsTick==='function'){const h0=handsTick;handsTick=function(dt){if(!HXA.ok){h0(dt);return}if(FXS.hands)FXS.hands.g.visible=false;FXS.act=Math.max(0,FXS.act-dt*2.6)}}
 if(typeof JOBT!=='undefined'){delete JOBT.mv;delete JOBT.gnd}
 {const v0=gmVerb;gmVerb=function(id){const s=v0(id);return HXM[id]?s+' · '+acL('tieni premuto','gedrückt halten'):s}}
+/* un clic che le mani hanno preso (il tocco sulla valvola che ti porta davanti, una leva, una pinza) non cattura anche il mouse:
+   il suggerimento dice «afferra e trascina», e col mouse catturato trascinare girerebbe la visuale e il tasto farebbe da E.
+   Un clic nella vista libera cattura il mouse come prima (world.js, fpcInit). */
+if(typeof fpcCanLock==='function'){const c0=fpcCanLock;fpcCanLock=function(){return !HX.own&&c0()}}
 window.HXDBG={HX,MAN:HXM,HXA,xy:id=>{const m=HXM[id];if(!m)return null;const s=hxScr(hxGrab(m,V3(0,0,0)));return {x:s.x,y:s.y}}};
