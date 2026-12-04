@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="7de7400 2026-12-03 20:48 UTC">
+<meta name="bio-build" content="a4daecf 2026-12-04 00:19 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Operator Training</title>
@@ -987,6 +987,45 @@ button.hc{cursor:pointer}button.hc:hover{border-color:rgba(255,255,255,.4)}
 .pg3-b.exam{border-color:#7a3a33;color:#ffc9c2}
 @media (max-width:900px){.pg3-hero{grid-template-columns:auto 1fr}.pg3-pre{grid-column:1/-1;border-left:0;padding-left:0}}
 @media (prefers-reduced-motion:reduce){.pg3-mod{transition:none}}
+
+/* ===== Lesson chemistry card (lesson.js PG3_CHEM) ===== */
+.ch{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.ch-s{margin:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+.ch-mol{width:84px;height:118px}
+.ch-b line{stroke:#e6edf2;stroke-width:2.2;stroke-linecap:round}
+.ch-g{fill:#e6edf2;font:800 12px Archivo,system-ui,sans-serif;text-anchor:middle}
+.ch-g.hl{fill:#f2c200}
+.ch-s figcaption{font:700 13px Archivo,system-ui,sans-serif;color:#f4f6f8;text-align:center}
+.ch-s figcaption small{display:block;font:600 11px Archivo,system-ui,sans-serif;color:#f2c200}
+.ch-ar{display:flex;flex-direction:column;align-items:center;text-align:center;max-width:110px}
+.ch-ar b{font:800 11.5px/1.15 Archivo,system-ui,sans-serif;color:#f2c200}.ch-ar i{font-style:normal;font-size:26px;line-height:1;color:#f2c200}.ch-ar small{font:600 10.5px Archivo,system-ui,sans-serif;color:#9fb0bd}
+@media (prefers-reduced-motion:no-preference){.ch>*{opacity:0;animation:chIn .5s ease-out forwards}.ch .s2{animation-delay:.6s}.ch .s3{animation-delay:1.2s}.ch .s4{animation-delay:1.9s}.ch .s5{animation-delay:2.5s}
+ .ch-g.hl{animation:chHl 1.2s ease-in-out 2.6s 2}@keyframes chIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}@keyframes chHl{50%{fill:#fff;font-size:14px}}}
+/* Academy V3 fixes after 1280×800/1920×1080 review: vertical module cards, scoped button reset, hero CTA */
+#card .pg3 .pg3-say>small{display:block}
+#card .pg3 .pg3-b{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px;border-radius:9px;border:1px solid #3a4a58;background:#1b242d;color:#e6edf2;font:700 13px/1.1 Archivo,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
+#card .pg3 .pg3-b small{all:unset;font:600 11.5px Archivo,system-ui,sans-serif;opacity:.75;text-transform:none;letter-spacing:0;color:inherit}
+#card .pg3 .pg3-b:hover:not(:disabled){border-color:#f2c200}
+#card .pg3 .pg3-b:focus-visible{outline:3px solid #f2c200;outline-offset:2px}
+#card .pg3 .pg3-b:disabled{opacity:.38;cursor:not-allowed}
+#card .pg3 .pg3-b.pri{background:#f2c200;color:#171b1f;border-color:#f2c200;min-height:44px;padding:8px 18px;font-size:15px}
+#card .pg3 .pg3-b.sec{border-color:#5b7a95;color:#cfe3f5}
+#card .pg3 .pg3-b.exam{border-color:#7a3a33;color:#ffc9c2}
+#card .pg3 .pg3-path{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+#card .pg3 .pg3-mod{display:flex!important;flex-direction:column;grid-template-columns:none}
+#card .pg3 .pg3-pic{height:150px;width:auto;padding:10px;background:linear-gradient(180deg,#f2f4f6,#d9dfe4)}
+#card .pg3 .pg3-pic img{width:auto;height:100%;max-height:130px;max-width:100%;object-fit:contain;mix-blend-mode:multiply}
+#card .pg3 .pg3-pic svg{width:84px;height:84px}
+#card .pg3 .pg3-mod.lock .pg3-pic{background:linear-gradient(180deg,#5b6670,#48525b)}#card .pg3 .pg3-mod.lock .pg3-pic svg{stroke:#cfd8df}
+#card .pg3 .pg3-body{flex:1;padding:12px 14px 14px}
+#card .pg3 .pg3-body header{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#card .pg3 .pg3-body header b{font-size:16px}
+#card .pg3 .pg3-steps li span{font-size:10.5px;white-space:nowrap}
+#card .pg3 .pg3-act{margin-top:auto;padding-top:4px}
+#card .pg3 .pg3-prof{display:flex;margin:8px 0 0;padding:0;background:none;border:0}
+#card .pg3 .pg3-prof label{display:flex;align-items:center;gap:6px;font:700 11.5px Archivo,system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#9fb0bd}
+#card .pg3 .pg3-prof select{appearance:none;-webkit-appearance:none;max-width:190px;padding:5px 24px 5px 9px;border-radius:8px;border:1px solid #33414e;background:#10171d url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%239fb0bd' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 8px center/10px 6px;color:#e6edf2;font:600 12.5px Archivo,system-ui,sans-serif;text-transform:none;letter-spacing:0;text-overflow:ellipsis}
+#card .pg3 .pg3-prof select:focus-visible{outline:3px solid #f2c200;outline-offset:1px}
 
 /* Tablet device + tablet OS + eBR visual layer (V3). Owner: Academy (tablet agent). Loaded after learn.css. */
 
@@ -15217,7 +15256,22 @@ pgOperator=function(S,me){const r=pgRec(S,me.id),f=pgFacility(S,me.id),mods=S.cf
  const fac=`<article class="pg3-mod pg3-fac ${f.ok?'':'lock'}"><div class="pg3-pic">${pg3Pic('full')}<i>★</i></div><div class="pg3-body"><header><b>Gesamte Anlage</b><span class="pg-chip ${f.ok?'s2':'s0'}">${f.ok?'Freigeschaltet':'Gesperrt'}</span></header><p class="pg3-goal">Die ganze Charge, von der Einwaage bis zum Sieben.</p>
   ${f.ok?`<div class="pg3-act"><button class="pg3-b" data-pgs="full|0">Geführt</button><button class="pg3-b" data-pgs="full|1">Selbständig</button><button class="pg3-b exam" data-pgs="full|2">Abschlussprüfung</button></div>`:`<p class="pg3-why">${esc(f.why[0]||'Nach allen Pflichtmodulen')}</p>`}</div></article>`;
  return `<div class="pg3">${hero}<h4 class="pg3-h">Deine Lernreise <small>Lektion → Vorführung → geführt → selbständig → Prüfung</small></h4><div class="pg3-path">${cards}${fac}</div></div>`};
-{const ps0=pgScreen;pgScreen=function(tab){ps0(tab);try{const box=$('#card .cbox');if(box&&$('#card .pg3')){box.classList.add('pg3-box');const h=box.querySelector('.chd h3'),sb=box.querySelector('.chd p');if(h)h.textContent='Akademie';if(sb)sb.textContent='Lernen, zuschauen, üben, beweisen';const l=$('#pg3-l1');if(l)l.onclick=()=>{closeCard();setTimeout(()=>l1Open(0),30)}}}catch(e){}}}
+{const ps0=pgScreen;pgScreen=function(tab){ps0(tab);try{const box=$('#card .cbox');if(box&&$('#card .pg3')){box.classList.add('pg3-box');const h=box.querySelector('.chd h3'),sb=box.querySelector('.chd p');if(h)h.textContent='Akademie';if(sb)sb.textContent='Lernen, zuschauen, üben, beweisen';const top=box.querySelector('.pg-top'),pre=box.querySelector('.pg3-pre');if(top&&pre){top.classList.add('pg3-prof');pre.appendChild(top);const lb=top.querySelector('label');if(lb&&lb.firstChild&&lb.firstChild.nodeType===3)lb.firstChild.textContent='Profil ';const rl=top.querySelector('.pg-role');if(rl)rl.remove()}const l=$('#pg3-l1');if(l)l.onclick=()=>{closeCard();setTimeout(()=>l1Open(0),30)}}}catch(e){}}}
+
+/* ---- Lektion «Erster Tag»: Karte 2 = Chemie (Strukturformeln, schrittweise hervorgehoben) ----
+   p-Nitrophenol + 3 H₂ (Pd/C) → p-Aminophenol + 2 H₂O; p-Aminophenol + Essigsäureanhydrid → Paracetamol + Essigsäure.
+   Eingefügt beim Start (gmBoot), weil L1C in teach.js nach diesem Modul definiert wird. */
+function pg3Mol(top,hl){const R=24,cx=40,cy=58,P=[...Array(6)].map((_,i)=>[cx+R*Math.cos(Math.PI/2+i*Math.PI/3),cy-R*Math.sin(Math.PI/2+i*Math.PI/3)]);
+ const ring=P.map((p,i)=>`<line x1="${p[0].toFixed(1)}" y1="${p[1].toFixed(1)}" x2="${P[(i+1)%6][0].toFixed(1)}" y2="${P[(i+1)%6][1].toFixed(1)}"/>`).join('')+[0,2,4].map(i=>{const a=P[i],b=P[(i+1)%6],k=.18,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,ix=a[0]+(cx-mx)*k,iy=a[1]+(cy-my)*k,jx=b[0]+(cx-mx)*k,jy=b[1]+(cy-my)*k;return `<line x1="${(ix+(b[0]-a[0])*.15).toFixed(1)}" y1="${(iy+(b[1]-a[1])*.15).toFixed(1)}" x2="${(jx-(b[0]-a[0])*.15).toFixed(1)}" y2="${(jy-(b[1]-a[1])*.15).toFixed(1)}"/>`}).join('');
+ return `<svg class="ch-mol" viewBox="0 0 80 112" aria-hidden="true"><g class="ch-b">${ring}<line x1="${cx}" y1="${cy-R}" x2="${cx}" y2="${cy-R-12}"/><line x1="${cx}" y1="${cy+R}" x2="${cx}" y2="${cy+R+12}"/></g><text x="${cx}" y="${cy-R-15}" class="ch-g${hl?' hl':''}">${top}</text><text x="${cx}" y="${cy+R+25}" class="ch-g">OH</text></svg>`}
+const PG3_CHEM={k:'Chemie',h:'Drei Moleküle, zwei Reaktionen',
+ pic:()=>`<div class="ch"><figure class="ch-s s1">${pg3Mol('NO₂',0)}<figcaption>p-Nitrophenol<small>deine Einwaage</small></figcaption></figure>
+  <div class="ch-ar s2"><b>H₂ · Pd/C</b><i>→</i><small>HY1 · Hydrierung</small></div>
+  <figure class="ch-s s3">${pg3Mol('NH₂',1)}<figcaption>p-Aminophenol</figcaption></figure>
+  <div class="ch-ar s4"><b>Essigsäure­anhydrid</b><i>→</i><small>R1 · Acetylierung</small></div>
+  <figure class="ch-s s5">${pg3Mol('NHCOCH₃',1)}<figcaption>Paracetamol</figcaption></figure></div>`,
+ txt:'Wasserstoff macht aus der Nitrogruppe eine Aminogruppe. Essigsäureanhydrid hängt eine Acetylgruppe an: so entsteht Paracetamol.'};
+{const gb0=gmBoot;gmBoot=function(...a){try{if(typeof L1C!=='undefined'&&!L1C.includes(PG3_CHEM))L1C.splice(1,0,PG3_CHEM)}catch(e){}return gb0.apply(this,a)}}
 
 /* ================= ABWEICHUNGSTRAINING =================
    Eigener Modus der freigeschalteten Anlage: ein einzelnes, wiederholbares Szenario auf Basis der bestehenden Anomalien
