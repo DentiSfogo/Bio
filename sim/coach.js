@@ -168,10 +168,11 @@ const TOS_I={task:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.
 const TOS_N={task:['Compito','Aufgabe','Il prossimo passo e come farlo','Nächster Schritt und wie'],br:['Batch record','Batch Record','MBR-SIM-APAP-001 · lotto SIM-0001','MBR-SIM-APAP-001 · Charge SIM-0001'],
  ord:['Ordine','Auftrag','Ordine di produzione PO-4471','Produktionsauftrag PO-4471'],dev:['Deviazioni','Abweichungen','Segnalare e documentare','Melden und dokumentieren'],
  smp:['Campioni','Proben','Prelievi e risultati','Probenahmen und Resultate'],man:['Manuale','Handbuch','Istruzioni e principi','Anweisungen und Grundsätze'],eqp:['Impianti','Anlagen','Stato degli apparecchi','Status der Apparate']};
+function tosArt(k){const a=typeof ASSET!=='undefined'&&ASSET['bio_app_'+k];return a?`<img class="tos-art" src="${a}" alt="" aria-hidden="true">`:`<svg class="tos-i" viewBox="0 0 24 24" aria-hidden="true">${TOS_I[k]||TOS_I.br}</svg>`}
 function tosDock(){const tabs=$('#ttabs');if(!tabs)return;tabs.classList.add('tos-dock');tabs.setAttribute('role','tablist');
  tabs.querySelectorAll('button[data-tt]').forEach(b=>{const k=b.dataset.tt;b.setAttribute('role','tab');b.setAttribute('aria-selected',b.classList.contains('on')?'true':'false');
-  if(!b.querySelector('svg.tos-i')&&TOS_I[k])b.insertAdjacentHTML('afterbegin',`<svg class="tos-i" viewBox="0 0 24 24" aria-hidden="true">${TOS_I[k]}</svg>`)})}
+  if(!b.querySelector('.tos-i,.tos-art')&&TOS_I[k])b.insertAdjacentHTML('afterbegin',tosArt(k))})}
 function tosHead(){const ab=$('#ux-ab');if(!ab)return;const k=GM.tt||'br',n=TOS_N[k]||TOS_N.br,sig=k+'|'+LANG;if(ab.dataset.tos===sig)return;
- ab.dataset.tos=sig;ab.className='tos-ab tos-'+k;ab.innerHTML=`<i><svg viewBox="0 0 24 24" aria-hidden="true">${TOS_I[k]||TOS_I.br}</svg></i><div><b>${acL(n[0],n[1])}</b><small>${acL(n[2],n[3])}</small></div>`}
-{const uc0=uxChrome;uxChrome=function(...a){const r=uc0(...a);try{const ab=$('#ux-ab');if(ab&&!ab.querySelector('svg'))ab.dataset.tos='';tosHead()}catch(e){}return r}}
+ ab.dataset.tos=sig;ab.className='tos-ab tos-'+k;ab.innerHTML=`<i>${tosArt(k)}</i><div><b>${acL(n[0],n[1])}</b><small>${acL(n[2],n[3])}</small></div>`}
+{const uc0=uxChrome;uxChrome=function(...a){const r=uc0(...a);try{const ab=$('#ux-ab');if(ab&&!ab.querySelector('svg,.tos-art'))ab.dataset.tos='';tosHead()}catch(e){}return r}}
 {const tt1=ttab;ttab=function(k){const r=tt1(k);try{tosDock();tosHead();$$('#ttabs button[data-tt]').forEach(b=>b.setAttribute('aria-selected',b.classList.contains('on')?'true':'false'))}catch(e){}return r}}
