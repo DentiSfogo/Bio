@@ -2,7 +2,6 @@ name: Prepare rebuilt public BIO preview
 on:
   push:
     branches: [fix/live-console-audit-20261204]
-    paths: ['.github/workflows/prepare-public-preview.yml']
 permissions:
   contents: read
 jobs:
@@ -24,8 +23,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git rev-parse HEAD > BUILD-COMMIT.txt
           printf '%s\n' 'Development preview only. Full browser QA not yet passed. No real SOPs or personnel data.' > PREVIEW-STATUS.txt
-          git switch -c release/preview-20261204-live-console
+          git switch -c release/preview-20261204-live-console-r3
           git add -- index.html index-cdn.html BUILD-COMMIT.txt PREVIEW-STATUS.txt
           git commit -m "Build public development preview from integrated source"
-          git push origin HEAD:refs/heads/release/preview-20261204-live-console
+          git push origin HEAD:refs/heads/release/preview-20261204-live-console-r3
           git rev-parse HEAD
