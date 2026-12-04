@@ -58,7 +58,7 @@ function ixUseCart(){const c=cartW();if(cartHeld()){ixRelease('use');return}cons
 function ixWayRedirect(id){if(!id||id==='cart'||!GM.started||cartHeld()||!cartLoaded())return id;const k=id.split(':')[0];if(!/^(cs|seed|bal|bag)$/.test(k))return id;
  const st=id==='seed'?'R3':id.startsWith('cs:')?id.slice(3):null;
  if(st&&!FLD.cart.some(c=>(c.kind==='pes'||c.kind==='crude')&&DEST[c.k]===st))return id;if(k==='bal'&&!FLD.cart.some(c=>c.kind==='lot'))return id;if(k==='bag')return id;
- const c=cartW();if(c.fl===PL.fl&&Math.hypot(c.x-PL.x,c.z-PL.z)<9)return id;return 'cart'}
+ return cartGateFor(id,CART.near)?'cart':id}
 
 /* ---------- il chip di contesto ---------- */
 function ixChipInit(){const st=$('#stage');if(!st||IXU.chip)return;const el=document.createElement('div');el.id='ixchip';el.hidden=true;el.setAttribute('role','status');el.setAttribute('aria-live','polite');
@@ -150,7 +150,7 @@ ICON.cart=IXICON.cart;
   if(k==='cs'||id==='seed'){const st=id==='seed'?'R3':id.slice(3);if(FLD.cart.some(c=>(c.kind==='pes'||c.kind==='crude')&&DEST[c.k]===st)&&cartGateOn()){const why=cartGateFor(id,CART.near);if(why)toast(why)}}
   return gu0(id)}}
 /* pesata: il carrello con il lotto deve essere alla bilancia, altrimenti si scopre alla fine */
-{const cw0=cardWeigh;cardWeigh=function(k){if(k!=='Ac2O'&&cartGateOn()){const why=cartGateFor('bal',CART.near);if(why){toast(why);return}}return cw0(k)}}
+{const cw0=cardWeigh;cardWeigh=function(k){if(k!=='Ac2O'&&cartGateOn()){const why=cartGateFor('bal',CART.near);if(why){if(guided())cardBal();else toast(why);return}}return cw0(k)}}
 /* riscontro sonoro del carico e dello scarico (il contenitore posato sul carrello, il materiale scaricato alla stazione) */
 {const lp1=lotPick,dl1=deliver;lotPick=function(code){const r=lp1(code);try{if(r===null&&cartGateOn()){const m=lotStr(code)[0];if(m&&m.k!=='Ac2O')ixSnd('park')}}catch(e){}return r};deliver=function(st){const r=dl1(st);if(r===null&&cartGateOn())ixSnd('park');return r}}
 /* scheda del carrello: dove sta, cosa c'è sopra, e le tre azioni (afferra, lascia, richiama) */
@@ -176,6 +176,10 @@ function cardCartCall(){const d=cartDist(),c=cartW();card({title:xL('Richiamo ca
   cartBuildModel();ixChipInit()}catch(e){console.error('interact',e)}}}
 /* la guida: con il materiale sul carrello e il carrello lontano il percorso porta al carrello */
 {const wt0=wayTo;wayTo=function(id){return wt0(ixWayRedirect(id))}}
+/* One source of truth for the current task, its world target and the tablet. */
+{const gsCart=guideState;guideState=function(s){const g=gsCart(s);if(!s||g.cur<0||!guided()||MODE==='exam'||typeof HSI==='undefined'||!HSI.cart)return g;const q=g.L[g.cur],a=q&&q.a||'';if(!a.startsWith('hs:'))return g;const target=a.slice(3);if(target==='cart'||ixWayRedirect(target)!=='cart')return g;const L=g.L.slice(),d=cartDist(),where=cartWhere()+(d>=0?' · '+d+' m':'');L[g.cur]=Object.assign({},q,{a:'hs:cart',it:'Recupera il carrello materiali · '+where+'. Poi torna alla postazione.',de:'Materialwagen holen · '+where+'. Danach zur Arbeitsstation zurück.',cartTarget:target});return {L,cur:g.cur}}}
+function ixGuideToCart(){closeCard();gmTablet(false);wayTo('cart');if(!HSI.cart)return false;const h=HSI.cart;if(hsReach(h)){toast(xL('Prendi il maniglione con F o E.','Wagen am Griff mit F oder E greifen.'));return true}return typeof uxWalkTo==='function'&&uxWalkTo(h,false)}
+
 /* tasto F: greifen / abstellen (stesso tasto, stesso gesto); mai con una scheda aperta o in un campo di testo */
 addEventListener('keydown',e=>{if(e.code!=='KeyF'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target;if(tg&&/INPUT|TEXTAREA|SELECT/.test(tg.tagName))return;if(!GM.started||GM.over||gmBlocked()||VIEW!=='fp')return;
  const b=IX.stack[0].st;if(b==='pushing'&&IX.stack.length===1){e.preventDefault();ixRelease('key')}else if(b==='holding'){e.preventDefault();if(typeof hxCarryCancel==='function')hxCarryCancel()}

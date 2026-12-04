@@ -171,6 +171,8 @@ reset();{const c=S.cartW();standBehind(c.x,c.z,0,c.ry);S.ixGrabCart('key');const
  reset();FLD.cart.push({kind:'pes',k:'pNP',lot:'x',kg:63.7,lab:true});place(-8.1,2.3,3,0);C().held=true;C().fl=3;C().x=-8.1;C().z=1.4;ok(S.cartNeed(-8.0,1.8,3)===null,'con il carrello in mano il carico a portata è sempre consentito');
  ok(typeof S.cartNeed(-8.0,1.8,2)==='string','da un altro piano anche in mano non vale: «'+S.cartNeed(-8.0,1.8,2)+'»')}
 
+/* The guided objective must use the same cart gate as the physical operation. */
+{const ui=rd('interact.js');ok(ui.includes("return cartGateFor(id,CART.near)?'cart':id")&&ui.includes("a:'hs:cart'")&&ui.includes('cartTarget:target'),'cart routing and guided task share station reachability, original task preserved')}
 /* ---- 11. richiamo («Wagen zurückholen») ---- */
 for(const [nm,x,z,fl,ry] of[['dal corridoio',2,6.2,0,0],['accanto al muro',-17.4,9.0,0,Math.PI/2],['al piano 2',-5,2.5,2,0],['alla stazione CS2',4.9,2.0,3,Math.PI]]){reset();const c=S.cartW();place(x,z,fl,ry);const r=S.cartRecall();
  ok(r.ok&&c.fl===fl&&!c.held&&S.cartFree(c.x,c.z,c.ry,fl)&&S.cartSegDist(c,PL.x,PL.z).d>=.84&&!S.cartNoPark(c.x,c.z,fl),'richiamo '+nm+': il carrello arriva accanto a te ('+Math.hypot(c.x-PL.x,c.z-PL.z).toFixed(1)+' m), posa lecita, non addosso')}

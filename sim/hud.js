@@ -40,7 +40,7 @@ function gmTabKey(e){const app=$('#app');if(!GM.started||GM.over||gmBlocked())re
 function mhSplit(tx){tx=String(tx||'').replace(/\s+/g,' ').trim();const m=tx.match(/^(.{18,150}?[.:!?])\s+(.+)$/);return m?[m[1].replace(/[:.]$/,''),m[2]]:[tx,'']}
 function mhRows(){const start=ST.findIndex(x=>x.id===GM.mis.from),tot=Math.max(1,GM.end-start),d=Math.max(0,Math.min(tot,SIM.stepI-start));return {d,tot}}
 function mhWhere(h){const q=hsPos(h),r=roomOf({x:q.x,z:q.z,fl:h.fl}),nm=r==='prod'?FLOORN[h.fl]:LOCN[r],dist=Math.round(Math.hypot(q.x-PL.x,q.z-PL.z)),df=h.fl-PL.fl;
- return (df?(df>0?'▲ ':'▼ ')+t(FLOORN[h.fl])+' · '+(typeof cartHeavy==='function'&&cartHeavy()?t('montacarichi'):t('scale')):t(nm)+' · '+dist+' m')}
+ return (h.id==='cart'?acL('Carrello materiali','Materialwagen')+' · ':'')+(df?(df>0?'▲ ':'▼ ')+t(FLOORN[h.fl])+' · '+(typeof cartHeavy==='function'&&cartHeavy()?t('montacarichi'):t('scale')):t(nm)+' · '+dist+' m')}
 function mhState(){const s=ST[SIM.stepI],app=$('#app'),touch=mhTouch(),R=mhRows(),o={k:'',obj:'',more:'',dest:'',ctl:'',prog:'',bar:R.d/R.tot,go:false,tab:false};
  if(!s){o.obj=acL('Missione completata','Mission abgeschlossen');o.dest=acL('Rapporto di fine turno','Schichtbericht');o.ctl=acL('Apri il menu','Menü öffnen');o.prog=R.d+' / '+R.tot;return o}
  const rowTx=acL('Missione','Mission')+': '+R.d+' '+acL('di','von')+' '+R.tot+' '+acL('righe firmate','Schritten visiert');
