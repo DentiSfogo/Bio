@@ -20,7 +20,7 @@ function hxInit(){if(typeof THREE==='undefined')return;HXV.a=V3(0,0,0);HXV.b=V3(
  const u=document.createElement('div');u.id='hx';u.hidden=true;u.innerHTML='<svg class="hx-ln"><path/></svg><div class="hx-ring"></div><div class="hx-to"><i></i><span></span></div><div class="hx-drop"><i></i><span></span></div><div class="hx-tip"></div>';($('#stage')||document.body).appendChild(u);HX.ui=u;
  addEventListener('pointermove',e=>{if(HX.mode==='manip'&&e.pointerId===HX.ptr){HX.px=e.clientX;HX.py=e.clientY;e.preventDefault()}},{passive:false});
  const end=e=>{if(HX.mode==='manip'&&(HX.via==='ptr'||HX.via==='hold')&&e.pointerId===HX.ptr)hxEnd()};addEventListener('pointerup',end);
- addEventListener('pointercancel',e=>{if(HX.mode==='manip'&&e.pointerId===HX.ptr)hxCancel('cancel')});
+ addEventListener('pointercancel',e=>{if((HX.mode==='manip'||HX.mode==='approach')&&e.pointerId===HX.ptr)hxCancel('cancel')});
  addEventListener('blur',()=>hxCancel('blur'));document.addEventListener('visibilitychange',()=>{if(document.hidden)hxCancel('hidden')});
  const pr=$('#prompt');if(pr)pr.addEventListener('pointerdown',e=>{const f=W3.foc&&HXM[W3.foc.id];if(!f||HX.mode!=='idle')return;e.preventDefault();hxBegin(f,'hold',e)});}
 function hxSnd(k){try{if(typeof aPlay==='function'&&aPlay(k))return;if(typeof sfx==='function')sfx(k==='valve'?'valve':'click')}catch(e){}}
@@ -33,7 +33,7 @@ function hxFree(){return HX.mode==='idle'&&VIEW==='fp'&&GM.started&&!GM.over&&!g
 /* ---- ingressi: tela, segnaposto, tastiera, pulsante d'azione ---- */
 function hxDown(e,id){if(HX.mode!=='idle')return VIEW==='fp';/* un secondo dito non gira la visuale mentre tieni qualcosa */if(!hxFree())return false;const m=id?HXM[id]:hxPick(e.clientX,e.clientY,e.pointerType==='touch');if(!m||!hxNear(m))return false;return hxBegin(m,'ptr',e)}
 function hxMarker(h,el){if(!HXM[h.id])return;el.classList.add('man');el.style.touchAction='none';el.addEventListener('pointerdown',e=>{if(hxDown(e,h.id)){e.preventDefault();e.stopPropagation()}})}
-function hxKey(e){if(HX.mode==='manip'){if(e.code==='Escape'){hxCancel('esc');e.preventDefault()}else if(/^(KeyE|Enter|Space|Tab)$/.test(e.code))e.preventDefault();return true}
+function hxKey(e){if(HX.mode==='manip'||HX.mode==='approach'){if(e.code==='Escape'){hxCancel('esc');e.preventDefault()}else if(/^(KeyE|Enter|Space|Tab)$/.test(e.code))e.preventDefault();return true}
  if(HX.car){if(e.code==='Escape'){hxCarryCancel();e.preventDefault();return true}return false}
  if((e.code==='KeyE'||e.code==='Enter'||e.code==='Space')&&!e.repeat&&hxFree()){const f=W3.foc&&HXM[W3.foc.id];if(f){e.preventDefault();hxBegin(f,'key',null);return true}}return false}
 function hxKeyUp(e){if(HX.mode==='manip'&&HX.via==='key'&&/^(KeyE|Enter|Space)$/.test(e.code))hxEnd()}
@@ -62,7 +62,7 @@ function hxCommit(){const m=HX.m;if(!m)return;if(m.kind==='lever'){m.v.a=m.a1;m.
  HX.pass=m.id;try{gmUse(m.id)}finally{HX.pass=null}
  try{if(navigator.vibrate)navigator.vibrate(18)}catch(e){}hxRelease()}
 function hxEnd(){if(HX.mode!=='manip')return;const m=HX.m;/* si decide sul punto dove hai lasciato, non sull'ultimo fotogramma disegnato */if(HX.via==='ptr')try{hxEval(0)}catch(e){}if(HX.mode!=='manip')return;if(m.kind==='lever'?HX.p>=.86:m.ok)hxCommit();else hxCancel('release')}
-function hxCancel(why){if(HX.mode==='approach'){if(why==='release'||why==='cancel')return false;hxRelease();return true}if(HX.mode!=='manip')return false;const m=HX.m,quick=why==='release'&&HX.p<.12&&performance.now()-HX.t0<420;hxRelease();/* leva e pinza tornano da sole: la sincronizzazione del mondo le riporta allo stato vero */
+function hxCancel(why){if(HX.mode==='approach'){if(why==='release')return false;hxRelease();return true}if(HX.mode!=='manip')return false;const m=HX.m,quick=why==='release'&&HX.p<.12&&performance.now()-HX.t0<420;hxRelease();/* leva e pinza tornano da sole: la sincronizzazione del mondo le riporta allo stato vero */
  if(quick){HX.just=0;hxHint(m.id);HX.just=performance.now()}else hxSnd('tick');return true}
 /* ---- ogni fotogramma ---- */
 function hxTick(dt){if(!HX.ui)return;if(HX.mode==='manip'||HX.car)HX.hand+=(1-HX.hand)*Math.min(1,dt*9);

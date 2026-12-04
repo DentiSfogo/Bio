@@ -15,3 +15,12 @@ vm.runInNewContext(fixture+world+'\n'+focus+'\n'+lock+`\nhsUse();assert.deepEqua
 const nf=pick(n,'function navCell(','function navAstar(');
 vm.runInNewContext(`const NG={s:.25},clamp=(x,a,b)=>Math.max(a,Math.min(b,x));const G={x0:0,z0:0,w:4,h:3,f:new Uint8Array(12).fill(1)};const navClear=(a,b)=>!(a.x>=.1&&b.x<.1);`+nf+`\nassert.equal(navCell(G,.12,0,0),1,'nearest grid cell lies across wall; use reachable connector');assert.equal(navCell(G,.12,0),0,'grid audit without exact endpoint still works');`,{assert});
 console.log('PASS fresh interaction focus, modal input isolation, manual manipulation lock guard and collision-aware grid endpoints');
+
+/* Live PPE prerequisites stay visible when reopening the locker before the row is signed. */
+const ppe=pick(read('gear.js'),'function ppeGuideSets(','/* Product illustrations');
+vm.runInNewContext(`let MODE='guided',gmWayPpe=null,cur=1;const ST=[{}],SIM={stepI:0},PPERQ={base:[],polveri:[],corrosivi:[]},guided=()=>MODE==='guided',guideState=()=>({cur,L:[{ppeSet:'base'},{},{ppeSet:'polveri'}]});`+ppe+`assert.deepEqual(Array.from(ppeGuideSets()),['base']);cur=2;assert.deepEqual(Array.from(ppeGuideSets()),['base','polveri']);gmWayPpe=['corrosivi'];assert.deepEqual(Array.from(ppeGuideSets()),['corrosivi','base','polveri']);MODE='exam';assert.deepEqual(Array.from(ppeGuideSets()),[]);`,{assert});
+/* Cancelling an approach by Escape or touch must not finish a manipulation. */
+const hands=read('hands.js'),cancel=pick(hands,'function hxCancel(','/* ---- ogni fotogramma'),keys=pick(hands,'function hxKey(','function hxKeyUp(');
+vm.runInNewContext(`const HX={mode:'approach'},hxRelease=()=>{HX.mode='idle'};let prevented=false;`+cancel+keys+`assert.equal(hxCancel('cancel'),true);assert.equal(HX.mode,'idle');HX.mode='approach';assert.equal(hxKey({code:'Escape',preventDefault(){prevented=true}}),true);assert.equal(HX.mode,'idle');assert.equal(prevented,true);`,{assert});
+assert.ok(w.includes("hxCancel('pointerlocklost')"),'loss of pointer capture cancels, never commits the manipulation');
+console.log('PASS reversible PPE requirements and interrupted object approaches');

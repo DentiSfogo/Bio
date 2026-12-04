@@ -264,7 +264,7 @@ function fpcInit(){const cv=$('#c');if(!cv||!cv.requestPointerLock)return;
  /* a click (not a drag) on the 3D view captures the mouse */
  let dn=null;cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button===0)dn={x:e.clientX,y:e.clientY,t:performance.now()}},true);
  cv.addEventListener('click',e=>{const d=dn;dn=null;if(FPC.lock||!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6||!fpcClickLock(e.clientX,e.clientY))return;FPC.want=true;try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(x){}});
- document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement===cv;if(FPC.lock&&!on){for(const k in KEYS)delete KEYS[k];if(typeof hxKeyUp==='function')try{hxKeyUp({code:'KeyE'})}catch(x){}}FPC.lock=on;FPC.lockT=performance.now();dot.hidden=!on});
+ document.addEventListener('pointerlockchange',()=>{const on=document.pointerLockElement===cv;if(FPC.lock&&!on){for(const k in KEYS)delete KEYS[k];if(typeof hxCancel==='function')try{hxCancel('pointerlocklost')}catch(x){}}FPC.lock=on;FPC.lockT=performance.now();dot.hidden=!on});
  document.addEventListener('pointerlockerror',()=>{FPC.lock=false;FPC.want=false;dot.hidden=true});
  document.addEventListener('mousemove',e=>{if(!FPC.lock||VIEW!=='fp'||(typeof HX!=='undefined'&&HX.mode!=='idle'))return;let mx=e.movementX||0,my=e.movementY||0;if(performance.now()-FPC.lockT<80||Math.abs(mx)>400||Math.abs(my)>400)return;
   const k=.0022*FPC.sens;fpLook(-mx*k,-(FPC.inv?-my:my)*k)});

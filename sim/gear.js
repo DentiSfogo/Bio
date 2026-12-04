@@ -20,7 +20,7 @@ function figSVG(P){const suit=P.mono?'#f4f6f8':P.tuta?'#2f5d8a':'#c9b9a6',skin='
  ${P.gasdet?`<rect x="118" y="150" width="15" height="24" rx="3" fill="#f2c200"/><rect x="121" y="154" width="9" height="8" fill="#16191c"/>`:''}
  </g></svg>`}
 /* armadietto: figura al centro, DPI appesi ai lati come oggetti da prendere */
-function ppeGuideSets(){if(typeof guided!=='function'||!guided()||MODE==='exam')return [];const s=ST[SIM.stepI],g=s?guideState(s):null,q=g&&g.cur>=0?g.L[g.cur]:null;return [...new Set([...(gmWayPpe||[]),...(q&&q.ppeSet?[q.ppeSet]:[])])].filter(k=>PPERQ[k])}
+function ppeGuideSets(){if(typeof guided!=='function'||!guided()||MODE==='exam')return [];const s=ST[SIM.stepI],g=s?guideState(s):null,prior=g?g.L.slice(0,g.cur<0?g.L.length:g.cur+1):[];return [...new Set([...(gmWayPpe||[]),...prior.map(q=>q.ppeSet).filter(Boolean)])].filter(k=>PPERQ[k])}
 /* Product illustrations are supplemental; the original safety pictograms stay unchanged. */
 function ppeProductArt(k){const a=typeof ASSET!=='undefined'&&ASSET['bio_ppe_'+k];return typeof a==='string'&&a.startsWith('data:image/webp;base64,')?a:glyURL(k)}
 cardPPE=function(){const SETS=['base','mani','det','polveri','corrosivi'],required=ppeGuideSets(),missing=()=>ppeMissingKeys(required),ready=()=>required.every(ppeHas);
