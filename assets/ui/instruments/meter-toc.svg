@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="300" viewBox="0 0 120 300">
+<!-- BIO instrument face: TOC bar meter 0-1000 ppb, MAX 500
+     Coordinate system: viewBox 0 0 120 300. Bar track x=62..84, y=258 (value = min = 0) up to y=48 (value = max = 1000), height 210.
+     y(v) = 258 - (v - min) / (max - min) * 210
+     #fill  : rect anchored at the bottom -> set height = 258 - y(v) and y = y(v).
+     #limit : group drawn at y=0 -> set transform="translate(0, y(limit))". Current limit 500 ppb.
+     #zone-ok / #zone-bad : rects beside the track (min..limit green, limit..max red).
+     Ids: #fill #limit #zone-ok #zone-bad #ticks (lines + #numerals) #label #unit. See README-instruments.md. -->
+<defs>
+ <linearGradient id="fr" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eef1f2"/><stop offset=".45" stop-color="#b3bac0"/><stop offset=".7" stop-color="#8d969c"/><stop offset="1" stop-color="#d3d8db"/></linearGradient>
+ <linearGradient id="fc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#f1f1ed"/></linearGradient>
+ <linearGradient id="tr" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#c9ced1"/><stop offset=".35" stop-color="#e9ecec"/><stop offset="1" stop-color="#d4d8da"/></linearGradient>
+ <linearGradient id="fl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2c5673"/><stop offset=".38" stop-color="#5b8fb2"/><stop offset=".7" stop-color="#3b6d8f"/><stop offset="1" stop-color="#27506c"/></linearGradient>
+</defs>
+<rect x=".5" y=".5" width="119" height="299" rx="11" fill="url(#fr)" stroke="#5d666c"/>
+<rect x="6.5" y="6.5" width="107" height="287" rx="7" fill="#2b3135"/>
+<rect x="7.5" y="7.5" width="105" height="285" rx="6" fill="url(#fc)"/>
+<text id="label" x="60" y="31" fill="#15191c" font-family="Archivo, Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle">TOC</text>
+<g id="ticks" stroke="#15191c" stroke-linecap="butt"><line x1="46" y1="258" x2="58" y2="258" stroke-width="1.8"/><line x1="52" y1="247.5" x2="58" y2="247.5" stroke-width="1"/><line x1="46" y1="237" x2="58" y2="237" stroke-width="1.8"/><line x1="52" y1="226.5" x2="58" y2="226.5" stroke-width="1"/><line x1="46" y1="216" x2="58" y2="216" stroke-width="1.8"/><line x1="52" y1="205.5" x2="58" y2="205.5" stroke-width="1"/><line x1="46" y1="195" x2="58" y2="195" stroke-width="1.8"/><line x1="52" y1="184.5" x2="58" y2="184.5" stroke-width="1"/><line x1="46" y1="174" x2="58" y2="174" stroke-width="1.8"/><line x1="52" y1="163.5" x2="58" y2="163.5" stroke-width="1"/><line x1="46" y1="153" x2="58" y2="153" stroke-width="1.8"/><line x1="52" y1="142.5" x2="58" y2="142.5" stroke-width="1"/><line x1="46" y1="132" x2="58" y2="132" stroke-width="1.8"/><line x1="52" y1="121.5" x2="58" y2="121.5" stroke-width="1"/><line x1="46" y1="111" x2="58" y2="111" stroke-width="1.8"/><line x1="52" y1="100.5" x2="58" y2="100.5" stroke-width="1"/><line x1="46" y1="90" x2="58" y2="90" stroke-width="1.8"/><line x1="52" y1="79.5" x2="58" y2="79.5" stroke-width="1"/><line x1="46" y1="69" x2="58" y2="69" stroke-width="1.8"/><line x1="52" y1="58.5" x2="58" y2="58.5" stroke-width="1"/><line x1="46" y1="48" x2="58" y2="48" stroke-width="1.8"/><line x1="58" y1="48" x2="58" y2="258" stroke-width="1"/>
+ <g id="numerals" stroke="none" fill="#15191c" font-family="Archivo, Arial, sans-serif" font-size="11.5" font-weight="700" text-anchor="end"><text x="43" y="262">0</text><text x="43" y="241">100</text><text x="43" y="220">200</text><text x="43" y="199">300</text><text x="43" y="178">400</text><text x="43" y="157">500</text><text x="43" y="136">600</text><text x="43" y="115">700</text><text x="43" y="94">800</text><text x="43" y="73">900</text><text x="43" y="52">1000</text></g></g>
+<rect id="zone-ok" x="88" y="153" width="4" height="105" fill="#2e8540"/>
+<rect id="zone-bad" x="88" y="48" width="4" height="105" fill="#c62828"/>
+<rect x="61" y="47" width="24" height="212" rx="2" fill="#5f686e"/>
+<rect x="62" y="48" width="22" height="210" fill="url(#tr)"/>
+<rect id="fill" x="62" y="220.2" width="22" height="37.8" fill="url(#fl)"/>
+<rect x="65" y="49" width="2.5" height="208" fill="#fff" opacity=".35"/>
+<g id="limit" transform="translate(0 153)"><line x1="58" y1="0" x2="93" y2="0" stroke="#c62828" stroke-width="2.5"/><rect x="92.5" y="-7" width="17" height="14" rx="2" fill="#c62828"/><text x="101" y="3.1" fill="#fff" font-family="Archivo, Arial, sans-serif" font-size="8.2" font-weight="800" text-anchor="middle" letter-spacing=".2">MAX</text></g>
+<text id="unit" x="60" y="281" fill="#3c4449" font-family="Archivo, Arial, sans-serif" font-size="12.5" font-weight="600" text-anchor="middle">ppb</text>
+</svg>
