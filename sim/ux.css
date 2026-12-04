@@ -42,36 +42,11 @@
 .app.ux-g .hsm.todo span{background:var(--acc);color:#171b1f;font-weight:700}
 @keyframes uxhs{50%{box-shadow:0 0 0 9px rgba(242,194,0,.16)}}
 
-/* ---------- tablet: un vero tablet industriale ---------- */
-#brw{width:440px;background:linear-gradient(150deg,#333b43 0%,#1c2126 34%,#101417 100%);border-radius:30px;padding:26px 15px 46px;box-shadow:0 34px 90px rgba(0,0,0,.6),0 4px 0 #0a0c0e,inset 0 0 0 1.5px #49535d,inset 0 2px 1px rgba(255,255,255,.14),inset 0 -3px 6px rgba(0,0,0,.5)}
-#brw::before,#brw::after{left:-7px;width:20px;height:96px;border-radius:10px 3px 3px 10px;background:linear-gradient(90deg,#c79f00,#f2c200 55%,#b89300);box-shadow:inset 0 0 0 1px rgba(0,0,0,.28),0 3px 8px rgba(0,0,0,.4)}
-#brw::before{top:22px}#brw::after{bottom:22px}
-#brw .ux-bump{position:absolute;right:-7px;width:20px;height:96px;border-radius:3px 10px 10px 3px;background:linear-gradient(270deg,#c79f00,#f2c200 55%,#b89300);box-shadow:inset 0 0 0 1px rgba(0,0,0,.28),0 3px 8px rgba(0,0,0,.4);z-index:-1}
-#brw .ux-bump.t{top:22px}#brw .ux-bump.b{bottom:22px}
-#brw .ux-cam{position:absolute;left:50%;top:9px;width:9px;height:9px;margin-left:-4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#4d6a86,#0b1016 62%);box-shadow:0 0 0 2px #0d1114,0 0 0 3px #39424b}
-#brw .ux-mark{position:absolute;right:26px;top:8px;font:700 8.5px/1 Archivo,system-ui,sans-serif;letter-spacing:.1em;color:#7f8b95}
-#brw .ux-led{position:absolute;left:26px;top:11px;width:5px;height:5px;border-radius:50%;background:#3ddc84;box-shadow:0 0 6px #3ddc84}
-#brw .scr{border-radius:10px;box-shadow:0 0 0 2px #06080a,0 0 0 3px #2b333a;position:relative}
-#brw .scr::after{content:'';position:absolute;inset:0;pointer-events:none;border-radius:10px;background:linear-gradient(125deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,0) 26%)}
-#ux-sb{flex:none;display:flex;align-items:center;gap:9px;padding:5px 12px;background:#12171c;color:#dfe6eb;font:600 11.5px/1 Archivo,system-ui,sans-serif;letter-spacing:.02em}
-#ux-sb b{font-weight:700;font-variant-numeric:tabular-nums}#ux-sb .sp{flex:1}#ux-sb svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}#ux-sb .bat{display:flex;align-items:center;gap:3px}
-#ux-ab{flex:none;display:flex;align-items:center;gap:10px;padding:9px 12px;background:#1d4f8f;color:#fff}
-#ux-ab i{flex:none;width:30px;height:30px;border-radius:8px;background:#fff;color:#1d4f8f;font:900 12px/30px Archivo,system-ui,sans-serif;font-style:normal;text-align:center}
-#ux-ab b{display:block;font:700 13.5px/1.15 Archivo,system-ui,sans-serif}#ux-ab small{display:block;font:500 11px/1.2 Archivo,system-ui,sans-serif;color:#cfe0f4}
-#ux-nav{position:absolute;left:0;right:0;bottom:9px;display:flex;justify-content:center;gap:10px}
-#ux-nav button{display:flex;align-items:center;gap:7px;border:1px solid #47515a;background:#1b2126;color:#cdd6dc;border-radius:999px;padding:5px 13px;font:600 11.5px/1 Archivo,system-ui,sans-serif;cursor:pointer}
-#ux-nav button:hover{border-color:var(--acc);color:#fff}#ux-nav kbd{font:800 10px/1 Archivo,system-ui,sans-serif;background:#39424b;color:#fff;border-radius:4px;padding:3px 5px}
-#ttabs{background:#e7ecf0}#ttabs button{padding:11px 2px 9px;font-size:12px}
-.tpan{padding:12px 12px 16px;scroll-behavior:smooth}
+/* ---------- tablet: device frame, OS and documents moved to sim/tablet.css (V3.1) ---------- */
 .app.tab-on #hudbl{left:466px}
-.app:not(.tab-on) #brw{transform:translate(-18px,calc(100% + 40px)) rotate(-5deg);transform-origin:0 100%}
 .sheet{transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .2s ease}
-/* nel tablet la prima cosa è «cosa fare adesso»; il resto della riga sotto */
-#step{display:flex;flex-direction:column}#step>.phn{order:-4}#step>h2{order:-3}#step>.guide{order:-2;margin-top:6px}
-#step>.guide{border-color:#1d4f8f;box-shadow:0 3px 12px rgba(29,79,143,.16)}
 #phases:not(.all) li:not(.cur):not(.ux-more){display:none}
 #phases li.ux-more{display:block;padding:2px 0 0}#phases li.ux-more button{border:0;background:none;color:#1d5fb0;font:600 12px Archivo,system-ui,sans-serif;cursor:pointer;padding:3px 4px}
-.ux-ord{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fffdf6}.ux-ord h3{margin:0 0 6px;font-size:17px}.ux-ord p{margin:0 0 12px;font-size:13.5px;line-height:1.5}.ux-ord .okt{margin:12px 0 0;color:var(--ok);font-weight:600}
 /* il tablet riposto si vede: spunta dal bordo in basso a sinistra */
 #uxtab{position:absolute;left:14px;bottom:-8px;z-index:4;width:176px;height:70px;border:0;padding:9px 9px 0;border-radius:18px 18px 0 0;background:linear-gradient(160deg,#333b43,#14181c);box-shadow:0 -6px 22px rgba(0,0,0,.4),inset 0 0 0 1.5px #49535d,inset 0 2px 1px rgba(255,255,255,.14);cursor:pointer;text-align:left;transition:transform .2s ease}
 #uxtab[hidden]{display:none}#uxtab:hover{transform:translateY(-6px)}
@@ -86,7 +61,7 @@
 /* ---------- barra in alto: su finestre strette restano raggiungibili tutti i tasti ---------- */
 @media(max-width:1240px){#day{display:none}#spd button[data-sp="5"],#spd button[data-sp="20"]{display:none}#top{gap:6px;padding:10px 8px}.hc{padding:0 9px}}
 @media(max-width:1000px){#loc{display:none}#uxo{left:12px;transform:none;max-width:calc(100% - 290px)}#spd button[data-sp="1"]{display:none}}
-@media(max-width:860px){#uxo{top:58px;max-width:calc(100% - 24px)}#fieldprogress{display:none}#uxtab{display:none}.app:not(.tab-on) #hudbl{left:12px}#brw{padding:20px 9px 40px;border-radius:22px 22px 0 0}#brw::before,#brw::after,#brw .ux-bump{display:none}.app.tab-on #uxo,.app.dcs-on #uxo{display:none}#uxb{bottom:120px}}
+@media(max-width:860px){#uxo{top:58px;max-width:calc(100% - 24px)}#fieldprogress{display:none}#uxtab{display:none}.app:not(.tab-on) #hudbl{left:12px}.app.tab-on #uxo,.app.dcs-on #uxo{display:none}#uxb{bottom:120px}}
 @media(max-height:620px){#uxb{bottom:84px}#uxb span{font-size:13.5px}}
 @media(prefers-reduced-motion:reduce){#uxcm,#uxcl,#uxtab.pulse,.app.ux-g .hsm.todo i,#uxo.k-wait .ic svg{animation:none}.sheet{transition:none}}
 
