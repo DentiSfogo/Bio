@@ -12,4 +12,9 @@ assert.ok(!r('chars.js').includes('function chrGesture('),'no incompatible proce
 const npc=r('world.js').split('\n').find(l=>l.startsWith('function npcGo('));const ctx={NPC:{trainer:{x:0,y:0,z:0,fl:0},op2:{x:0,y:0,z:0,fl:0}},route:()=>[{x:19,y:0,z:0,fl:0}],routeLen:()=>19};
 vm.createContext(ctx);vm.runInContext(npc,ctx);assert.ok(vm.runInContext("npcGo('trainer',{},0)<10",ctx));assert.equal(vm.runInContext("npcGo('op2',{},0)",ctx),10);
 assert.ok(r('gta.js').includes('Kein KI-Modelltraining im Spiel'));assert.ok(r('learn.css').includes('.pg3-path'));
+// Academy actions must never inherit the compact alarm .pri marker dimensions.
+assert.ok(r('lesson.js').includes('class="pg3-b pg3-primary" id="pg3-l1"'));
+assert.ok(!r('lesson.js').includes('class="pg3-b pri"'));
+assert.ok(r('learn.css').includes('.pg3-b.pg3-primary{'));
+assert.ok(!r('learn.css').includes('.pg3-b.pri{'));
 console.log('PASS demo UX: localisation, local-only speech, NPC pace and UI anchors');

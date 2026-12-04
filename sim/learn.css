@@ -298,7 +298,7 @@
 .pg3-b:hover:not(:disabled){border-color:#f2c200}
 .pg3-b:focus-visible{outline:3px solid #f2c200;outline-offset:2px}
 .pg3-b:disabled{opacity:.38;cursor:not-allowed}
-.pg3-b.pri{background:#f2c200;color:#171b1f;border-color:#f2c200;min-height:44px;font-size:14.5px;padding:8px 16px}
+.pg3-b.pg3-primary{background:#f2c200;color:#171b1f;border-color:#f2c200;min-height:44px;font-size:14.5px;padding:8px 16px}
 .pg3-b.sec{border-color:#5b7a95;color:#cfe3f5}
 .pg3-b.exam{border-color:#7a3a33;color:#ffc9c2}
 @media (max-width:900px){.pg3-hero{grid-template-columns:auto 1fr}.pg3-pre{grid-column:1/-1;border-left:0;padding-left:0}}
