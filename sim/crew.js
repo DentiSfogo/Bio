@@ -245,7 +245,7 @@ const crewReq=m=>m.kind==='verify'||m.kind==='look';
 const crewMsgEqs=m=>m.ref.eqs||(m.ref.eq?[m.ref.eq]:(m.ref.recs||[]).map(r=>(crewRec(r)||{}).eq).filter(Boolean));
 const crewMyVerify=()=>crewPlant()?taskBoard().filter(x=>x.kind==='verify'&&crewIsMe(x.assignee||'')&&['open','reserved','active'].includes(x.state)):[];
 function crewAnswer(id,a){const S=crewS(),m=S.msgs.find(x=>x.id===id);if(!m||!crewReq(m)||m.st==='done')return false;
- if(a==='now'){m.st='accepted';m.tAcc=crewNow();if(typeof toast==='function')toast(m.kind==='verify'?xL('Seconda verifica: vai all’apparecchio e apri il cartellino di stato','Zweitkontrolle: geh zur Anlage und öffne das Statusschild')+' ('+crewMsgEqs(m).join(', ')+')':xL('Vai a vedere: ','Schau es dir an: ')+crewMsgEqs(m).join(', '));return true}
+ if(a==='now'){m.st='accepted';m.tAcc=crewNow();if(typeof MODE!=='undefined'&&MODE==='guided'){S.focus={eqs:crewMsgEqs(m),id:m.id};if(typeof gmSave==='function')gmSave();}if(typeof toast==='function')toast(m.kind==='verify'?xL('Seconda verifica: vai all’apparecchio e apri il cartellino di stato','Zweitkontrolle: geh zur Anlage und öffne das Statusschild')+' ('+crewMsgEqs(m).join(', ')+')':xL('Vai a vedere: ','Schau es dir an: ')+crewMsgEqs(m).join(', '));return true}
  m.st='later';m.n++;m.due=crewNow()+12;S.score.later++;if(m.n>=3)crewEscalate(m);return true}
 function crewEscalate(m){const S=crewS();m.st='done';S.score.esc++;
  if(m.kind==='verify'){const open=crewMyVerify().filter(x=>(m.ref.recs||[]).includes(x.rec)&&x.state==='open'&&!x.reservedBy),moved=open.filter(x=>crewReassign(x,'SL1'));
