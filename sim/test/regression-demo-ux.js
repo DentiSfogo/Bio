@@ -10,6 +10,6 @@ for(const [file,fn] of [['corp.js','cpVoice'],['voices.js','sprVoice']]){
 }
 assert.ok(!r('chars.js').includes('function chrGesture('),'no incompatible procedural arm rotations');
 const npc=r('world.js').split('\n').find(l=>l.startsWith('function npcGo('));const ctx={NPC:{trainer:{x:0,y:0,z:0,fl:0},op2:{x:0,y:0,z:0,fl:0}},route:()=>[{x:19,y:0,z:0,fl:0}],routeLen:()=>19};
-vm.createContext(ctx);vm.runInContext(npc,ctx);assert.ok(vm.runInContext("npcGo('trainer',{},0)<10",ctx));assert.equal(vm.runInContext("npcGo('op2',{},0)",ctx),10);
+vm.createContext(ctx);vm.runInContext(npc,ctx);assert.equal(vm.runInContext("npcGo('trainer',{},0)",ctx),19/1.35);assert.equal(vm.runInContext("npcGo('op2',{},0)",ctx),19/1.35);assert.equal(vm.runInContext("npcGo('op2',{},1)",ctx),19/1.35);
 assert.ok(r('gta.js').includes('Kein KI-Modelltraining im Spiel'));assert.ok(r('learn.css').includes('.pg3-path'));
 console.log('PASS demo UX: localisation, local-only speech, NPC pace and UI anchors');
