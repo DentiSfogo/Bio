@@ -310,11 +310,11 @@ function hsTick(){const el=$('#hsl');if(VIEW!=='fp'||PL.sg){W3.foc=null;$('#prom
 const hsReach=h=>{const q=hsPos(h);return Math.hypot(q.x-PL.x,q.z-PL.z)<(h.npc?3.2:2.5)&&Math.abs(q.y-PL.y-1.2)<2.6};
 /* dove mettersi davanti a un oggetto: un punto libero a un passo, nella stessa stanza, il più vicino a dove sei.
    Restituisce anche lo sguardo: girati verso l'oggetto, non verso il muro. */
-function hsSpot(h){const q=hsPos(h),fl=h.fl,rq=fl===0?roomOf({x:q.x,z:q.z,fl}):'prod',same=PL.fl===fl&&(fl>0||roomOf(PL)===rq);let best=null,bs=1e9;
- for(const strict of[true,false]){if(best)break;for(const r of[1.7,1.4,2.0,1.1,2.25,.9])for(let k=0;k<16;k++){const a=k*Math.PI/8,cx=q.x+Math.sin(a)*r,cz=q.z+Math.cos(a)*r,p=collide(cx,cz,fl),mv=Math.hypot(p[0]-cx,p[1]-cz),d=Math.hypot(p[0]-q.x,p[1]-q.z);
+function hsSpot(h,accept){const q=hsPos(h),fl=h.fl,rq=fl===0?roomOf({x:q.x,z:q.z,fl}):'prod',same=PL.fl===fl&&(fl>0||roomOf(PL)===rq);let best=null,bs=1e9;
+ for(const strict of[true,false]){if(best)break;const candidates=[];for(const r of[1.7,1.4,2.0,1.1,2.25,.9])for(let k=0;k<16;k++){const a=k*Math.PI/8,cx=q.x+Math.sin(a)*r,cz=q.z+Math.cos(a)*r,p=collide(cx,cz,fl),mv=Math.hypot(p[0]-cx,p[1]-cz),d=Math.hypot(p[0]-q.x,p[1]-q.z);
    if(mv>.12||d<.55||d>2.4)continue;if(strict&&fl===0&&roomOf({x:p[0],z:p[1],fl})!==rq)continue;
-   const sc=(same?Math.hypot(p[0]-PL.x,p[1]-PL.z)*.35:0)+Math.abs(d-1.7)*1.4;if(sc<bs){bs=sc;best=p}}}
- if(!best)best=collide(q.x,q.z,fl);
+   const sc=(same?Math.hypot(p[0]-PL.x,p[1]-PL.z)*.35:0)+Math.abs(d-1.7)*1.4;if(accept)candidates.push({p,sc});else if(sc<bs){bs=sc;best=p}}if(accept){candidates.sort((a,b)=>a.sc-b.sc);const seen=new Set();for(const {p} of candidates){const key=p.map(v=>v.toFixed(3)).join(',');if(seen.has(key))continue;seen.add(key);if(accept({x:p[0],z:p[1],fl})){best=p;break}}}}
+ if(!best){if(accept)return null;best=collide(q.x,q.z,fl)}
  const dx=q.x-best[0],dz=q.z-best[1];return {x:best[0],z:best[1],fl,ry:Math.atan2(-dx,-dz),pt:clamp(Math.atan2(q.y-(FLY[fl]+PL.eye),Math.max(.4,Math.hypot(dx,dz))),-.28,.4)}}
 /* tocco su un segnaposto lontano: ci vai e lo usi, senza cercare il punto giusto a mano (in esame si cammina) */
 function hsGo(h){if((typeof MODE!=='undefined'&&MODE==='exam')||h.fl!==PL.fl||PL.lift||PL.sg)return false;const s=hsSpot(h);$('#fade').classList.add('on');

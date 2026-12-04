@@ -21,7 +21,7 @@ const {open}=require('./harness');
   await shot('document-comparison-readable');await visible('#card #cx');await wait(()=>js('document.querySelector("#card").hidden'),'document close',5000);
   // The document exercise does not equip PPE. Complete the actual locker controls before the production-entry fixture.
   await js('cardPPE();true');await visible('#card [data-cb="0"]');await visible('#card [data-cb="1"]');
-  assert.equal(await js('ppeHas("base")'),true,'base PPE actually equipped');
+  assert.equal(await js('SIMDBG.ppeHas("base")'),true,'base PPE actually equipped');
   await wait(()=>js('document.querySelector("#card").hidden'),'locker closed',10000);
   if(!await js('document.querySelector("#app").classList.contains("tab-on")'))await visible('[data-dock="tablet"]');
   assert.equal(await js('document.querySelector("#app").classList.contains("tab-on")'),true,'reproduce with tablet visible');

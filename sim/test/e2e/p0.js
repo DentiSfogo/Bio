@@ -8,7 +8,7 @@ try{
  const objText=()=>js('(()=>{const vis=e=>e&&e.getBoundingClientRect().width>2&&e.getBoundingClientRect().height>2;const a=document.querySelector("#mhud .mh-obj"),b=document.querySelector("#mhud .mh-more"),w=document.querySelector("#way");const tx=vis(a)?a.textContent+" "+(vis(b)?b.textContent:""):vis(w)?w.textContent:"";return tx.replace(/\\s+/g," ").trim()})()');
  const norm=x=>String(x).toLowerCase().replace(/[^a-z0-9àèéìòù]+/g,' ').trim();
  /* the LMRA card appears on the first entry into production: answer it like a player would, with real taps */
- const lmra=async()=>{if(!(await js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .lm")')))return;const n=await js('document.querySelectorAll("#card .lmq").length');for(let q=1;q<=n;q++)await tap('#card .lmq:nth-child('+q+')');await sleep(200);await tap('#card [data-cb="0"]');await sleep(700)};
+ const lmra=async()=>{if(await js('SIMDBG.roomOf(SIMDBG.PL)==="prod"&&(!CORPDBG.CP.lmra||CORPDBG.CP.lmraPend)')){await wait(()=>js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .lm")'),'production entry safety review',20000);for(const k of ['task','ppe','exit','chg']){const s='#card [data-lm="'+k+'"]';if(!await js('document.querySelector('+JSON.stringify(s)+').classList.contains("on")'))await tap(s)}await tap('#card [data-cb="0"]');await wait(()=>js('!CORPDBG.CP.lmraPend&&document.querySelector("#card").hidden'),'entry safety completed',10000)}};
  const full=()=>js('(()=>{const s=SIMDBG.ST[SIMDBG.SIM.stepI],g=SIMDBG.guideState(s),q=g.cur>=0?g.L[g.cur]:null;return q?q.it.replace(/\\s+/g," ").trim():""})()');
  const place=id=>js('(()=>{const s=GTADBG.spot(SIMDBG.HSI['+JSON.stringify(id)+']);SIMDBG.teleport({x:s.x,z:s.z,fl:s.fl},s.ry);SIMDBG.PL.pt=s.pt;return true})()');
  const grab=id=>js('(()=>{if(window.HXDBG&&HXDBG.xy)return HXDBG.xy('+JSON.stringify(id)+');const e=SIMDBG.HSI['+JSON.stringify(id)+'].el,r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
@@ -81,7 +81,7 @@ try{
  await shot('p0-06-touch-hud');
 
  /* --- objective text is complete (mission 2 starts with a long DCS instruction) --- */
- await h.viewport(1440,900);await h.load(false);await tap('#gt-mis');await sleep(400);await tap('[data-mid="m2"]');await wait(()=>js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'m2 start',30000);await sleep(1500);
+ await h.viewport(1440,900);await h.load(false);await tap('#gt-mis');await sleep(400);await tap('[data-mid="m2"]');await wait(()=>js('SIMDBG.GM.started&&SIMDBG.GM.mis?.id==="m2"&&document.querySelector("#app").dataset.view==="fp"'),'m2 start',30000).catch(async e=>{console.log('m2 diagnostic',JSON.stringify({errors:h.errors,state:await js('({started:SIMDBG.GM.started,mission:SIMDBG.GM.mis?.id,view:document.querySelector("#app").dataset.view,modal:document.querySelector("#modal").textContent.slice(0,160)})')}));throw e});await sleep(1500);
  await check('objective text is not truncated',async()=>{const f=await full(),o=await objText();console.log('   full:',f.slice(0,90),'| hud:',o.slice(0,90));return f.length>40&&norm(o).includes(norm(f))});
  await shot('p0-07-m2-objective');
  await check('no browser errors, no external requests',()=>{if(h.errors.length)console.log('   errors',h.errors.slice(0,3).join(' | ').slice(0,400));return h.errors.length===0&&h.external.length===0});

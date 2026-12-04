@@ -2,7 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const dir=fs.existsSync(path.join(__dirname,'nav.js'))?__dirname:path.resolve(__dirname,'..');
 const src=fs.readFileSync(path.join(dir,'nav.js'),'utf8');
-const f=src.slice(src.indexOf('function navPath()'),src.indexOf('/* verifica di tutte le mete'));
+const f=src.slice(src.indexOf('function navRouteValid('),src.indexOf('/* verifica di tutte le mete'));
 const fixture=`let goal={x:2,z:0,fl:0},ok=true,clear=true;const PL={x:0,z:0,fl:0},NV={pts:[1,2],len:2,goal};const navGoal=()=>goal,navFree=()=>true,navClear=()=>clear,navCompute=()=>({ok,R:[{x:0,z:0,y:0,fl:0},{x:2,z:0,y:0,fl:0}]});`;
 const checks=`navPath();assert.equal(NV.pts.length,2);ok=false;navPath();assert.equal(NV.pts.length,0,'no unverified fallback trail');assert.equal(NV.goal,null);ok=true;clear=false;navPath();assert.equal(NV.pts.length,0,'no blocked segment rendered');clear=true;navPath();assert.equal(NV.pts.length,2);goal=null;navPath();assert.equal(NV.goal,null,'clear stale goal');console.log('PASS navigation trail: valid route shown, blocked/invalid routes suppressed');`;
 vm.runInNewContext(fixture+'\n'+f+'\n'+checks,{assert,console});
@@ -12,3 +12,7 @@ const search=src.slice(src.indexOf('const NG='),src.indexOf('/* dove porta la sc
 const edgeFixture=`const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));const NAV=[{b:[-.3,1.3,-.3,1.3]}];function collide(x,z){const dx=x-.125,dz=z-.125,d=Math.hypot(dx,dz),r=.11;if(d>=r)return [x,z];return d?[.125+dx*r/d,.125+dz*r/d]:[.235,.125]}`;
 const edgeChecks=`const a={x:0,z:0},b={x:.25,z:.25};assert.equal(navClear(a,b,0),false);assert.equal(navFree(0,.25,0),true);const p=navLeg(a,b,0);assert.ok(p,'must recover with a walkable detour instead of dropping the route');assert.ok(p.length>=3);assert.ok(p.every((x,i)=>i===0||navClear(p[i-1],x,0)));console.log('PASS detour around obstacle between grid nodes');`;
 vm.runInNewContext([edgeFixture,search,edgeChecks].join(String.fromCharCode(10)),{assert,console});
+
+/* Alternate stance is considered only when the first route is invalid, with the same segment validation. */
+vm.runInNewContext(`const navFree=()=>true,navClear=()=>true;let candidates=0;const from={x:0,z:0,fl:0};function navCompute(a,b){return {ok:b.x===2,R:[a,b]}}function hsSpot(h,accept){candidates++;const q={x:2,z:0,fl:0};return accept(q)?q:null}`+f+`const x=navFind(from,{x:1,z:0,fl:0,h:{}});assert.equal(x.g.x,2);assert.equal(navRouteValid(x.r),true);assert.equal(candidates,1);navFind(from,{x:2,z:0,fl:0,h:{}});assert.equal(candidates,1,'valid route must not do an alternate search');`,{assert});
+console.log('PASS alternative reachable interaction stance');

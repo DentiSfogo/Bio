@@ -91,7 +91,9 @@ function vxEmit(phase,me,reason){if(phase==='start'){if(me.started||me.ended)ret
  const d={phase,speaker:me.speaker,npc:me.npc,code:me.code,chan:me.chan,seconds:Math.round((me.dur||0)*100)/100,reason:phase==='end'?(reason||'ended'):undefined,at:Math.round(performance.now())};
  VX.trace.push(d);if(VX.trace.length>80)VX.trace.shift();try{window.dispatchEvent(new CustomEvent('bio:talk',{detail:d}))}catch(e){}
  try{const spk=vxSpk(me.speaker);if(window.BIO){if(phase==='start')BIO.emit('voice:start',{code:me.code,kind:me.kind,speaker:spk,text:me.text||'',dur:d.seconds});else BIO.emit('voice:end',{code:me.code,speaker:spk,reason:VXR[d.reason]||'stopped'})}}catch(e){}}
-function vxStop(fast,reason){const v=VX.cur;if(!v)return;VX.cur=null;vxEmit('end',v,reason||'cancel');try{v.g.gain.cancelScheduledValues(0);v.g.gain.setTargetAtTime(0,SFX.ctx.currentTime,fast?.025:.08);v.src.stop(SFX.ctx.currentTime+(fast?.1:.3))}catch(e){}}
+/* The audio clock advances independently of the 3D render loop. Update ducking at voice lifecycle boundaries, not only on the next frame. */
+function vxDuck(on){if(typeof mxDuckSet==='function')mxDuckSet(on)}
+function vxStop(fast,reason){const v=VX.cur;if(!v)return;VX.cur=null;vxDuck(false);vxEmit('end',v,reason||'cancel');try{v.g.gain.cancelScheduledValues(0);v.g.gain.setTargetAtTime(0,SFX.ctx.currentTime,fast?.025:.08);v.src.stop(SFX.ctx.currentTime+(fast?.1:.3))}catch(e){}}
 /* o: {code, kind:'alex'|'radio'|'pa', open:false = no key-press click (the caller already played one), delay:seconds}; true = accepted */
 /* o: {code, kind:'alex'|'radio'|'pa', speaker?:cast key (alex, OP2 ...), npc?:NPC id that speaks (trainer, op2 ...), chan?:comms channel,
        open:false = no key-press click (the caller already played one), delay:seconds}; true = accepted */
@@ -108,9 +110,9 @@ function vxStart(o,kind,buf){const c=SFX.ctx,dest=(typeof MX!=='undefined'&&MX.v
  else if(kind==='pa'){const hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),pk=c.createBiquadFilter(),d=c.createDelay(.3),fb=c.createGain(),wet=c.createGain();hp.type='highpass';hp.frequency.value=260;lp.type='lowpass';lp.frequency.value=4600;pk.type='peaking';pk.frequency.value=1300;pk.gain.value=3;pk.Q.value=.8;d.delayTime.value=.09;fb.gain.value=.24;wet.gain.value=.2;
   src.connect(hp);hp.connect(lp);lp.connect(pk);pk.connect(g);pk.connect(d);d.connect(fb);fb.connect(d);d.connect(wet);wet.connect(g);nodes.push(hp,lp,pk,d,fb,wet)}
  else src.connect(g);
- g.connect(dest);const me={src,g,kind,code:o.code,t:performance.now(),speaker:o.speaker||vxWho(o.code)||kind,npc:o.npc||null,chan:o.chan||kind,text:o.text||"",dur:buf.duration};VX.cur=me;VX.n=(VX.n||0)+1;(VX.log||(VX.log=[])).push({code:o.code,kind,speaker:me.speaker});if(VX.log.length>40)VX.log.shift();
+ g.connect(dest);const me={src,g,kind,code:o.code,t:performance.now(),speaker:o.speaker||vxWho(o.code)||kind,npc:o.npc||null,chan:o.chan||kind,text:o.text||"",dur:buf.duration};VX.cur=me;vxDuck(true);VX.n=(VX.n||0)+1;(VX.log||(VX.log=[])).push({code:o.code,kind,speaker:me.speaker});if(VX.log.length>40)VX.log.shift();
  const lead=Math.max(0,(t0+pre-c.currentTime)*1000);setTimeout(()=>{if(VX.cur===me)vxEmit('start',me)},lead);
- src.onended=()=>{[].concat(nodes,extra).forEach(n=>{try{n.disconnect()}catch(e){}});extra.forEach(n=>{try{n.stop()}catch(e){}});if(VX.cur===me){VX.cur=null;vxEmit('end',me,'ended');if(kind==='radio'&&o.open!==false&&typeof sndPlay==='function')sndPlay('radio_squelch',{v:.5});const q=VX.q;VX.q=null;if(q&&performance.now()-q.t<9000)setTimeout(()=>vxPlay(q.o),350)}};
+ src.onended=()=>{[].concat(nodes,extra).forEach(n=>{try{n.disconnect()}catch(e){}});extra.forEach(n=>{try{n.stop()}catch(e){}});if(VX.cur===me){VX.cur=null;vxDuck(false);vxEmit('end',me,'ended');if(kind==='radio'&&o.open!==false&&typeof sndPlay==='function')sndPlay('radio_squelch',{v:.5});const q=VX.q;VX.q=null;if(q&&performance.now()-q.t<9000)setTimeout(()=>vxPlay(q.o),350)}};
  src.start(t0+pre);return true}
 /* ---- voce ---- */
 function sprVoice(){try{const vs=speechSynthesis.getVoices().filter(v=>v.localService===true);return vs.find(v=>/^de[-_]CH/i.test(v.lang))||vs.find(v=>/^de/i.test(v.lang))||null}catch(e){return null}}

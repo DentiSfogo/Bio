@@ -31,8 +31,8 @@ function navAstar(a,b,fl,strict=false){const G=navGrid(fl),s=NG.s,S=navCell(G,a.
 /* Same-floor route: fast search first; if a grid edge crosses a collision boundary, retry with continuous edge validation. Never render an invalid leg. */
 function navLeg(a,b,fl){if(navClear(a,b,fl))return [{x:a.x,z:a.z},{x:b.x,z:b.z}];const valid=p=>p&&p.every((x,i)=>i===0||navClear(p[i-1],x,fl));let p=navAstar(a,b,fl);if(valid(p))return p;p=navAstar(a,b,fl,true);return valid(p)?p:null}
 /* dove porta la scia: il punto libero da cui l'oggetto si usa, oppure il montacarichi del piano se il carrello è pesante */
-function navGoal(){const h=W3.way?HSI[W3.way]:null;if(!h)return null;const q=hsPos(h);if(h.fl!==PL.fl&&typeof cartHeavy==='function'&&cartHeavy()){const l=HSI['lift:'+PL.fl];if(l){const p=hsPos(l),sp=hsSpot(l);return {x:sp.x,z:sp.z,fl:PL.fl,bx:p.x,bz:p.z}}}
- const sp=hsSpot(h);return {x:sp.x,z:sp.z,fl:h.fl,bx:q.x,bz:q.z}}
+function navGoal(){const h=W3.way?HSI[W3.way]:null;if(!h)return null;const q=hsPos(h);if(h.fl!==PL.fl&&typeof cartHeavy==='function'&&cartHeavy()){const l=HSI['lift:'+PL.fl];if(l){const p=hsPos(l),sp=hsSpot(l);return {x:sp.x,z:sp.z,fl:PL.fl,bx:p.x,bz:p.z,h:l}}}
+ const sp=hsSpot(h);return {x:sp.x,z:sp.z,fl:h.fl,bx:q.x,bz:q.z,h}}
 /* percorso completo da un punto a una meta: ogni tratto in piano è validato, le scale restano quelle di route() */
 function navCompute(from,g){const Y=f=>FLY[f],R=[{x:from.x,z:from.z,fl:from.fl,y:Y(from.fl)}];let ok=true;
  const leg=(a,b,fl)=>{const L=navLeg(a,b,fl);if(!L){ok=false;R.push({x:b.x,z:b.z,fl,y:Y(fl)});return}for(const p of L.slice(1))R.push({x:p.x,z:p.z,fl,y:Y(fl)})};
@@ -41,9 +41,12 @@ function navCompute(from,g){const Y=f=>FLY[f],R=[{x:from.x,z:from.z,fl:from.fl,y
  /* di route() si tengono solo le rampe (tratti che cambiano piano); in mezzo si cammina sulla griglia */
  let cur={x:from.x,z:from.z,fl:from.fl};for(let i=0;i<W.length;i++){const p=W[i];if(p.fl!==cur.fl){const prev=i?W[i-1]:cur;if(prev.fl===cur.fl&&(Math.abs(prev.x-cur.x)>.05||Math.abs(prev.z-cur.z)>.05)){const c=collide(prev.x,prev.z,cur.fl),near={x:c[0],z:c[1]};leg(cur,near,cur.fl);if(Math.hypot(near.x-prev.x,near.z-prev.z)>.05)R.push({x:prev.x,z:prev.z,fl:cur.fl,y:Y(cur.fl),st:1})/* imbocco della rampa: non è pavimento */}R.push({x:p.x,z:p.z,fl:p.fl,y:Y(p.fl),st:1});cur={x:p.x,z:p.z,fl:p.fl};const c2=collide(cur.x,cur.z,cur.fl);if(Math.hypot(c2[0]-cur.x,c2[1]-cur.z)>.05){/* in cima alla rampa: primo punto calpestabile */const nx=W[i+1];if(nx&&nx.fl===cur.fl){R.push({x:nx.x,z:nx.z,fl:nx.fl,y:Y(nx.fl),st:1});cur={x:nx.x,z:nx.z,fl:nx.fl};i++}}}}
  leg(cur,g,g.fl);return {R,ok}}
-function navPath(){const g=navGoal();NV.pts=[];NV.len=0;NV.goal=null;if(!g)return;const {R,ok}=navCompute({x:PL.x,z:PL.z,fl:PL.fl},g);
+/* The closest usable stance can be separated by a wall or a narrow aisle. Try other actual interaction stances before giving up. */
+function navRouteValid(r){if(!r||!r.ok||!r.R||r.R.length<2)return false;for(let i=1;i<r.R.length;i++){const a=r.R[i-1],b=r.R[i];if(a.fl!==b.fl||b.st||a.st&&!navFree(a.x,a.z,a.fl))continue;if(!navClear(a,b,b.fl))return false}return true}
+function navFind(from,g){let r=navCompute(from,g);if(navRouteValid(r)||!g.h)return {g,r};const sp=hsSpot(g.h,p=>{if(!navFree(p.x,p.z,p.fl))return false;const next=navCompute(from,p);if(!navRouteValid(next))return false;r=next;return true});return {g:sp?{...g,x:sp.x,z:sp.z}:g,r}}
+function navPath(){let g=navGoal();NV.pts=[];NV.len=0;NV.goal=null;if(!g)return;const found=navFind({x:PL.x,z:PL.z,fl:PL.fl},g);g=found.g;const R=found.r.R;
  /* Never present the straight-line error fallback as a valid walking route. */
- if(!ok||!R||R.length<2)return;for(let i=1;i<R.length;i++){const a=R[i-1],b=R[i];if(a.fl!==b.fl||b.st||a.st&&!navFree(a.x,a.z,a.fl))continue;if(!navClear(a,b,b.fl))return}
+ if(!navRouteValid(found.r))return;
  /* punti cumulati lungo il percorso */
  const P=[];let L=0;for(let i=0;i<R.length;i++){if(i){const d=Math.hypot(R[i].x-R[i-1].x,R[i].z-R[i-1].z,R[i].y-R[i-1].y);if(d<.02)continue;L+=d}P.push({x:R[i].x,y:R[i].y,z:R[i].z,l:L})}NV.pts=P;NV.len=L;NV.goal=g}
 /* verifica di tutte le mete: da una griglia di punti di partenza, ogni tratto in piano deve essere libero e la
@@ -51,9 +54,9 @@ function navPath(){const g=navGoal();NV.pts=[];NV.len=0;NV.goal=null;if(!g)retur
 function navAudit(){const keep={x:PL.x,z:PL.z,fl:PL.fl,y:PL.y,ry:PL.ry,pt:PL.pt,st:PL.st},out={paths:0,blocked:0,far:0,ex:[]};
  try{for(let fl=0;fl<4;fl++){const G=navGrid(fl),seen=new Uint8Array(G.w*G.h),A=fl?{x:HUBS[fl][0],z:HUBS[fl][1]}:{x:15.4,z:9.2},q=[navCell(G,A.x,A.z)],starts=[];if(q[0]>=0)seen[q[0]]=1;
    /* punti di partenza: solo dove si può stare davvero, cioè raggiungibili a piedi dall'ingresso o dalla testa della scala */
-   while(q.length){const k=q.pop(),i=k%G.w,j=(k-i)/G.w;for(const [di,dj] of[[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=G.w||nj>=G.h)continue;const nk=nj*G.w+ni;if(G.f[nk]&&!seen[nk]){seen[nk]=1;q.push(nk)}}}
+   while(q.length){const k=q.pop(),i=k%G.w,j=(k-i)/G.w;for(const [di,dj] of[[1,0],[-1,0],[0,1],[0,-1]]){const ni=i+di,nj=j+dj;if(ni<0||nj<0||ni>=G.w||nj>=G.h)continue;const nk=nj*G.w+ni;if(G.f[nk]&&!seen[nk]&&navClear({x:G.x0+i*NG.s,z:G.z0+j*NG.s},{x:G.x0+ni*NG.s,z:G.z0+nj*NG.s},fl)){seen[nk]=1;q.push(nk)}}}
    const st=fl?8:7;for(let j=1;j<G.h;j+=st)for(let i=1;i<G.w;i+=st)if(seen[j*G.w+i])starts.push({x:G.x0+i*NG.s,z:G.z0+j*NG.s,fl});out.starts=(out.starts||0)+starts.length;
-   for(const h of HS){if(h.dyn||h.npc)continue;for(const st of starts){if(st.fl!==h.fl&&(out.paths%7))continue;PL.x=st.x;PL.z=st.z;PL.fl=st.fl;PL.y=FLY[st.fl];PL.st=null;const sp=hsSpot(h),q=hsPos(h),g={x:sp.x,z:sp.z,fl:h.fl},r=navCompute(st,g);out.paths++;let bad=!r.ok;
+   for(const h of HS){if(h.dyn||h.npc)continue;for(const st of starts){if(st.fl!==h.fl&&(out.paths%7))continue;PL.x=st.x;PL.z=st.z;PL.fl=st.fl;PL.y=FLY[st.fl];PL.st=null;const sp=hsSpot(h),q=hsPos(h),found=navFind(st,{x:sp.x,z:sp.z,fl:h.fl,h}),g=found.g,r=found.r;out.paths++;let bad=!r.ok;
      for(let i=1;i<r.R.length&&!bad;i++){const a=r.R[i-1],c=r.R[i];if(a.fl!==c.fl||c.st||a.st&&!navFree(a.x,a.z,a.fl))continue;if(!navClear(a,c,c.fl))bad=true}
      if(bad){out.blocked++;if(out.ex.length<8)out.ex.push(h.id+' ← '+st.x.toFixed(1)+','+st.z.toFixed(1)+' p'+st.fl)}
      if(Math.hypot(g.x-q.x,g.z-q.z)>2.5){out.far++;if(out.ex.length<8)out.ex.push('lontano '+h.id)}}}}}
