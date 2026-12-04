@@ -61,17 +61,19 @@ function tqDoc(box,I){const guided=MODE==='guided',F=I.facts(),X=TQX.doc;box.cla
  box.querySelector('.cbd').innerHTML=`<div class="tq-les"><div><small>${acL('Cosa controllo','Was prüfe ich?')}</small><p>${esc(X.what)}</p></div><div class="tq-rule"><small>${acL('Criterio','Kriterium')}</small><p>${esc(X.rule)}</p></div></div>
   <div class="tq-paper2"><article class="tq-paper"><header><small>${acL('Ordine di produzione','Produktionsauftrag')}</small><b>PO-4471</b></header>${fld(0,P[0].a)}${fld(1,P[1].a)}${fld(2,P[2].a)}<footer>${acL('Pianificazione · rilasciato','Planung · freigegeben')}</footer></article>
    <article class="tq-paper br"><header><small>Batch Record · ${acL('frontespizio','Deckblatt')}</small><b>MBR-SIM-APAP-001</b></header>${fld(0,P[0].b)}${fld(1,P[1].b)}${fld(2,ver(P[2].b))}${fld(3,P[3].b)}<footer>${acL('Pagina','Seite')} 1 / 14</footer></article></div>
-  <button class="b tq-zoombtn" type="button">${acL('Modalità lettura','Lesemodus')}</button>
+  <div class="tq-doc-actions"><button class="b tq-zoombtn" type="button" aria-pressed="false">${acL('Modalità lettura','Lesemodus')}</button><span id="tq-doc-count" role="status">0 / ${P.length} ${acL('controllati','geprüft')}</span></div>
   <ol class="tq-rows tq-pairs">${P.map((p,i)=>`<li class="tq-r" data-i="${i}"><div class="tq-rh"><span>${esc(p.k)}</span><strong>${esc(p.a==='—'?p.b:p.a+'  ↔  '+(i===2?ver(p.b):p.b))}</strong></div>${guided?`<p class="tq-tip">${esc(p.tip)}</p>`:''}
    <div class="tq-ch"><button class="b tq-y" data-tq="1">${i===3?acL('Completo','Vollständig'):acL('Coincide','Stimmt überein')}</button><button class="b tq-n" data-tq="0">${i===3?acL('Manca qualcosa','Fehlt etwas'):acL('Diverso','Weicht ab')}</button></div><p class="tq-fb" aria-live="polite"></p></li>`).join('')}</ol>
   <details class="tq-nc"${guided?' open':''}><summary>${acL('Se qualcosa non coincide','Wenn etwas nicht übereinstimmt')}</summary><p>${acL('Non iniziare e non correggere a mano. «Non conforme», poi avvisa la pianificazione (T).','Nicht beginnen und nicht von Hand korrigieren. «Nicht konform», dann die Planung informieren (T).')}</p></details>`;
- const fin=[...box.querySelectorAll('.cft button[data-cb]')];fin.forEach(b=>b.disabled=true);const st={ans:{}};
- box.querySelector('.tq-zoombtn').onclick=()=>box.classList.toggle('tq-zoom');
+ const fin=[...box.querySelectorAll('.cft button[data-cb]')],st={ans:{}};
+ const footer=box.querySelector('.cft'),hint=document.createElement('span');hint.className='tq-doc-hint';hint.setAttribute('role','status');footer.prepend(hint);
+ const sync=()=>{const n=Object.keys(st.ans).length,ready=n===P.length;fin.forEach(b=>b.disabled=!ready);box.querySelector('#tq-doc-count').textContent=n+' / '+P.length+' '+acL('controllati','geprüft');hint.textContent=ready?acL('Decidi per l’insieme.','Gesamtentscheid treffen.'):acL('Valuta tutte le righe.','Alle Angaben beurteilen.');hint.classList.toggle('ready',ready)};sync();
+ const zoom=box.querySelector('.tq-zoombtn');zoom.onclick=()=>zoom.setAttribute('aria-pressed',String(box.classList.toggle('tq-zoom')));
  box.querySelectorAll('.tq-r').forEach(li=>{const i=+li.dataset.i;li.addEventListener('pointerenter',()=>box.querySelectorAll(`.tq-df[data-p="${i}"]`).forEach(x=>x.classList.add('hl')));li.addEventListener('pointerleave',()=>box.querySelectorAll('.tq-df.hl').forEach(x=>x.classList.remove('hl')));
   li.querySelectorAll('.tq-ch button').forEach(b=>b.onclick=()=>{const v=b.dataset.tq==='1';st.ans[i]=v;li.querySelectorAll('.tq-ch button').forEach(x=>x.classList.toggle('on',x===b));li.classList.remove('tq-good','tq-bad');
    box.querySelectorAll('.tq-df.hl').forEach(x=>x.classList.remove('hl'));box.querySelectorAll(`.tq-df[data-p="${i}"]`).forEach(x=>x.classList.add('hl'));
    const fb=li.querySelector('.tq-fb');if(guided){const ok=v===P[i].ok;li.classList.add(ok?'tq-good':'tq-bad');fb.textContent=ok?acL('Giusto.','Richtig.'):acL('Guarda di nuovo i due documenti: ','Schau beide Dokumente nochmals an: ')+P[i].tip}else fb.textContent='';
-   if(Object.keys(st.ans).length===P.length)fin.forEach(x=>x.disabled=false)})});
+   sync()})});
  fin.forEach(b=>b.addEventListener('click',()=>{let r=0;P.forEach((p,i)=>{if(st.ans[i]===p.ok)r++});TQ.log.doc={right:r,n:P.length,mode:MODE,t:SIM.t};FLD.tq=TQ.log},true))}
 function tqRender(id){const I=INSP[id];if(!I||MODE==='exam'||FLD.judged[id])return;const box=$('#card .cbox');if(!box)return;
  if(id==='doc')return tqDoc(box,I);if(id==='util')box.classList.add('tq-hmi');

@@ -415,7 +415,8 @@ function buildEnv(){
  // pavimento del capannone davanti all'impianto
  const fl=mk(new THREE.PlaneGeometry(35,9.6),EPX,-.5,.004,9.6);fl.rotation.x=-Math.PI/2;fl.castShadow=false;
  const line=(x,z,w,d,c)=>{const m=mk(new THREE.PlaneGeometry(w,d),sm(c,{roughness:.5}),x,.007,z);m.rotation.x=-Math.PI/2;m.castShadow=false;return m};
- line(-.5,6.1,34,.1,0x2e9e57);line(-.5,6.9,34,.1,0x2e9e57);for(let x=-17;x<16;x+=1.2)line(x,6.5,.5,.6,0x2e9e57);
+ /* Keep permanent pedestrian-lane boundaries, but avoid broad green blocks competing with guidance. */
+ line(-.5,6.1,34,.065,0x2e9e57);line(-.5,6.9,34,.065,0x2e9e57);
  // ---- MAGAZZINO MATERIE PRIME ----
  const hz=cvT(128,32,(x,w,h)=>{x.fillStyle='#f2c200';x.fillRect(0,0,w,h);x.fillStyle='#111';for(let i=-32;i<w+32;i+=32){x.beginPath();x.moveTo(i,h);x.lineTo(i+16,h);x.lineTo(i+32,0);x.lineTo(i+16,0);x.fill()}});hz.wrapS=THREE.RepeatWrapping;hz.repeat.set(6,1);
  const zone=(x0,z0,x1,z1,col,tex)=>{for(const [a,b,w,d] of[[ (x0+x1)/2,z0,x1-x0,.12],[(x0+x1)/2,z1,x1-x0,.12],[x0,(z0+z1)/2,.12,z1-z0],[x1,(z0+z1)/2,.12,z1-z0]]){const m=mk(new THREE.PlaneGeometry(w,d),tex?new THREE.MeshStandardMaterial({map:tex,roughness:.6}):sm(col),a,.008,b);m.rotation.x=-Math.PI/2;m.castShadow=false}};
@@ -462,6 +463,14 @@ function buildEnv(){
  // ---- SALA CONTROLLO (vetrata verso l'impianto, aperta verso chi guarda) ----
  {const x0=4.2,x1=11.2,z0=7.6,z1=12.2,xc=(x0+x1)/2;bx(x1-x0,.012,z1-z0,sm(0x55606a,{roughness:.8}),xc,.007,(z0+z1)/2);bx(x1-x0,.25,.1,sm(0xe7ebee),xc,.13,z1);
   const gw=mk(new THREE.PlaneGeometry(x1-x0,2.0),GLS,xc,2.0,z0);gw.castShadow=false;bx(x1-x0,1.0,.1,sm(0xe7ebee),xc,.5,z0);bx(x1-x0,.1,.08,GRY,xc,3,z0);
+  /* Closed, wall-mounted illustrative fire-hose cabinet. The opaque structural bay supports it;
+     it does not project across the glass or obstruct the marked pedestrian lane. */
+  bx(.96,2.0,.12,sm(0xdce0e2,{roughness:.82}),7.0,2.0,z0);
+  const hc=new THREE.Group();hc.name='corridor-fire-hose-cabinet';hc.position.set(7.0,1.26,7.465);scene.add(hc);
+  const red=sm(0xa9252b,{roughness:.72,metalness:.06}),edge=sm(0x6e2025,{roughness:.8});
+  bx(.66,.68,.15,edge,0,0,0,hc);bx(.62,.64,.025,red,0,0,-.086,hc);
+  bx(.026,.12,.018,sm(0x222a30,{roughness:.7}),.245,-.02,-.11,hc);
+  const hs=signTex('LÖSCHSCHLAUCH','#a9252b','#ffffff',512,128);plane(hs,.46,.115,0,.19,-.104,Math.PI,hc);
   bx(.1,3,z1-z0,sm(0xe7ebee),x0,1.5,(z0+z1)/2);const s2=mk(new THREE.PlaneGeometry(z1-z0,3),GLS,x1,1.5,(z0+z1)/2);s2.rotation.y=Math.PI/2;s2.castShadow=false;bx(.08,3,.08,GRY,x1,1.5,z0);bx(.08,3,.08,GRY,x0,1.5,z0);
   const big=plane(screenTex(0),2.8,1.1,x0+.07,1.9,(z0+z1)/2,Math.PI/2);
   /* desks grouped (ARTP.salaDesk) so the art pass can swap them for the Tripo console (art-equip.js artEnv3) */

@@ -9,6 +9,16 @@ const {open}=require('./harness');
   await h.viewport(1440,900);await h.load(true);
   await tap('#gt-go');await wait(()=>js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'start',120000);
   await sleep(1000);
+  /* Direct fixture for the document comparison; use real pointer clicks for each answer. */
+  await js('gmDoc();true');await wait(()=>js('!!document.querySelector("#card .tq-docs #tq-doc-count")'),'document comparison',20000);
+  assert.ok(await js('[...document.querySelectorAll("#card .cft [data-cb]")].every(b=>b.disabled)'),'document decisions blocked before observations');
+  await visible('#card .tq-r[data-i="0"] [data-tq="1"]');
+  assert.ok(await js('document.querySelector("#tq-doc-count").textContent.startsWith("1 / 4")'),'document observation progress');
+  const contrast=await js(`(()=>{const rgb=c=>c.match(/[\\d.]+/g).slice(0,3).map(v=>+v/255),lum=c=>rgb(c).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((s,v,i)=>s+v*[.2126,.7152,.0722][i],0),cr=(fg,bg)=>{const a=lum(fg),b=lum(bg);return(Math.max(a,b)+.05)/(Math.min(a,b)+.05)};const fb=document.querySelector("#card .tq-fb"),row=fb.closest(".tq-r"),nc=document.querySelector("#card .tq-nc");return [cr(getComputedStyle(fb).color,getComputedStyle(row).backgroundColor),cr(getComputedStyle(nc.querySelector("p")).color,getComputedStyle(nc).backgroundColor)]})()`);
+  assert.ok(contrast.every(v=>v>=4.5),'document feedback and warning contrast: '+contrast);
+  for(let i=1;i<4;i++)await visible('#card .tq-r[data-i="'+i+'"] [data-tq="1"]');
+  assert.ok(await js('[...document.querySelectorAll("#card .cft [data-cb]")].every(b=>!b.disabled)'),'document decision unlocked after all observations');
+  await shot('document-comparison-readable');await visible('#card #cx');await wait(()=>js('document.querySelector("#card").hidden'),'document close',5000);
   if(!await js('document.querySelector("#app").classList.contains("tab-on")'))await visible('[data-dock="tablet"]');
   assert.equal(await js('document.querySelector("#app").classList.contains("tab-on")'),true,'reproduce with tablet visible');
   await js('(()=>{closeCard();const s=GTADBG.spot(SIMDBG.HSI["tag:WB1"]);SIMDBG.teleport({x:s.x,z:s.z,fl:s.fl},s.ry);SIMDBG.PL.pt=s.pt;return true})()');

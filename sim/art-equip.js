@@ -130,7 +130,7 @@ function artSigns(){const G=new THREE.Group();G.name='art-signs';(W3.props.fpOnl
 /* V3 load time (Integration): GLB props are queued and built only after the first playable first-person frames, one every ~120 ms,
    so they never delay the click -> first-person step. Shared geometry/materials between clones (artPlace clones). */
 /* off by default for the release: prop appearance after the queue is not yet browser-verified; set ARTQ.off=false to enable */
-const ARTQ={off:true,q:[],fr:0,t:0,first:['prop_sink','prop_floorscale','prop_eyewash','prop_hosereel']};
+const ARTQ={off:true,q:[],fr:0,t:0,first:['prop_sink','prop_floorscale','prop_eyewash']};
 function artGlb(key,cb){if(typeof ASSET==='undefined'||!ASSET[key]||!THREE.GLTFLoader||typeof chrBytes!=='function'){ART.glb[key]='absent';return}if(ARTQ.off){artGlbNow(key,cb);return}ART.glb[key]='queued';ARTQ.q.push({key,cb})}
 function artGlbPump(){if(!ARTQ.q.length)return;const fp=typeof GM!=='undefined'&&GM.started&&typeof VIEW!=='undefined'&&VIEW==='fp';if(!fp){ARTQ.fr=0;return}if(++ARTQ.fr<3)return;
  const now=performance.now();if(now-ARTQ.t<120)return;ARTQ.t=now;let i=ARTQ.q.findIndex(e=>ARTQ.first.includes(e.key));if(i<0)i=0;const e=ARTQ.q.splice(i,1)[0];artGlbNow(e.key,e.cb)}
@@ -176,8 +176,8 @@ function artBuild(){
 /* ---------- environment props, Tripo batch 2 (assets/props/*.glb, task ids in manifest): corridor safety equipment,
    changing-room wash basin, warehouse pallet jack. Each one only if its GLB is present. ---------- */
 function artEnv2(){const W=(k,f)=>{if(typeof ASSET!=='undefined'&&ASSET[k])artGlb(k,f)};
- /* corridor, control-room wall (corridor face z 7.55): fire hose reel and eyewash, facing the corridor (-z) */
- W('prop_hosereel',(src,bb)=>{const r=artPlaceFacing(src,bb,.85,7.0,7.5,0,-1,scene);r.g.position.y=.75;r.g.position.z=7.55-r.d/2});
+ /* The fire-hose cabinet is now built closed in scene.js, with a solid wall mounting bay. */
+ /* Corridor eyewash, facing the corridor (-z). */
  W('prop_eyewash',(src,bb)=>{const r=artPlaceFacing(src,bb,1.7,9.6,7.5,0,-1,scene);artBlock(0,9.6-r.w/2,7.55-r.d,9.6+r.w/2,7.55);r.g.position.z=7.55-r.d/2});
  /* changing room east wall (inner face x 17.15): wash basin facing west */
  W('prop_sink',(src,bb)=>{src.traverse(n=>{const m=n.isMesh&&n.material;if(m){m.metalness=Math.min(m.metalness,.3);m.roughness=Math.max(m.roughness,.35);m.envMapIntensity=.9;if(m.color)m.color.setRGB(Math.max(m.color.r,.8),Math.max(m.color.g,.8),Math.max(m.color.b,.82))}});const r=artPlaceFacing(src,bb,1.5,17.0,9.2,-1,0,scene);r.g.position.y=.45;r.g.position.x=17.15-r.d/2});
