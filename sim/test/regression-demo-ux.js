@@ -18,3 +18,6 @@ for(const key of ['wb','reac','hydro','filt','cent','nut','dry','sieve','dose'])
 console.log('PASS demo UX: localisation, local-only speech, NPC pace and UI anchors');
 
 for(const key of ['safety','records','investigation','verification','progress']){const a=fs.readFileSync(path.join(__dirname,'..','..','assets','bio_award_'+key+'.webp'));assert.equal(a.toString('ascii',0,4),'RIFF',key);assert.equal(a.toString('ascii',8,12),'WEBP',key);assert.ok(a.length<150000,key+' compact award asset')}
+
+for(const key of [...['tuta','scarpe','casco','occhiali','guanti','gasdet','mono','resp','papr','guanti2','visiera','gchim','grembiule'].map(k=>'bio_ppe_'+k),'bio_item_phone']){const a=fs.readFileSync(path.join(__dirname,'..','..','assets',key+'.webp'));assert.equal(a.toString('ascii',0,4),'RIFF',key);assert.equal(a.toString('ascii',8,12),'WEBP',key);assert.ok(a.length<150000,key+' compact asset')}
+assert.ok(r('gear.js').includes('ppeProductArt(p.k)'));assert.ok(r('gear.js').includes('glyURL(k)'));
