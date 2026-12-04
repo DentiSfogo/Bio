@@ -80,8 +80,8 @@ const PG3_SVG={
  full:'<path d="M8 50V28l12 8V28l12 8V28l12 8V16h12v34z"/><path d="M48 16V8h4v8"/>'};
 const PG3_PRE_I={gmp:'GMP',safety:'SIC',ppe:'PSA',hyg:'HYG',doc:'DOK',dev:'ABW',orient:'ORT'};
 function pg3Pic(mid){if(PG3_IMG[mid])return `<img src="${PG3_IMG[mid]}" alt="${PG3_IMG.alt}">`;return `<svg viewBox="0 0 64 64" aria-hidden="true">${PG3_SVG[mid]||PG3_SVG.full}</svg>`}
-function pg3Steps(mm,mid){const l1=mid==='m1'&&typeof L1!=='undefined'&&L1.done;const S=[['Lektion',mid!=='m1'||l1],['Geführt',!!mm.guided],['Selbständig',!!mm.indep],['Prüfung',!!mm.passedAt]];
- const cur=S.findIndex(s=>!s[1]);return `<ol class="pg3-steps">${S.map((s,i)=>`<li class="${s[1]?'done':i===cur?'now':''}"><i>${s[1]?'✓':i+1}</i><span>${s[0]}</span></li>`).join('')}</ol>`}
+function pg3Steps(mm,mid,locked){const S=[['Geführt',!!mm.guided],['Selbständig',!!mm.indep],['Prüfung',!!mm.passedAt]];
+ const cur=S.findIndex(s=>!s[1]);return `<ol class="pg3-steps">${S.map((s,i)=>`<li class="${s[1]?'done':!locked&&i===cur?'now':''}"><i>${s[1]?'✓':i+1}</i><span>${s[0]}</span></li>`).join('')}</ol>`}
 pgOperator=function(S,me){const r=pgRec(S,me.id),f=pgFacility(S,me.id),mods=S.cfg.mods.filter(m=>!me.assigned||me.assigned.includes(m.id));
  const preOk=PG_PRE.filter(p=>r.pre[p.id]).length;
  const nextM=mods.find(m=>{const st=pgState(S,me.id,m.id).state;return st!=='Bestanden'})||null,nst=nextM?pgState(S,me.id,nextM.id):null;
@@ -92,7 +92,7 @@ pgOperator=function(S,me){const r=pgRec(S,me.id),f=pgFacility(S,me.id),mods=S.cf
   <div class="pg3-pre" title="Allgemeine Grundausbildung (extern, durch Trainer bestätigt)"><small>Grundausbildung ${preOk}/${PG_PRE.length}</small><div>${PG_PRE.map(p=>`<span class="${r.pre[p.id]?'ok':''}" title="${esc(p.n)}${r.pre[p.id]?' · bestätigt':' · ausstehend'}">${PG3_PRE_I[p.id]||'•'}</span>`).join('')}</div></div></section>`;
  const cards=mods.map((m,i)=>{const st=pgState(S,me.id,m.id),mm=r.mod[m.id]||{},locked=['Gesperrt','Voraussetzungen ausstehend'].includes(st.state),now=nextM&&m.id===nextM.id;
   return `<article class="pg3-mod ${locked?'lock':''} ${now?'now':''} ${st.state==='Bestanden'?'passed':''}"><div class="pg3-pic">${pg3Pic(m.mission)}<i>${String(i+1).padStart(2,'0')}</i>${locked?'<em class="pg3-lockic" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></em>':''}</div>
-   <div class="pg3-body"><header><b>${esc(m.n)}</b>${pgChip(st.state)}</header><small class="pg3-eq">${esc(m.eq)}</small><p class="pg3-goal">${esc(m.goal)}</p>${pg3Steps(mm,m.mission)}
+   <div class="pg3-body"><header><b>${esc(m.n)}</b>${pgChip(st.state)}</header><small class="pg3-eq">${esc(m.eq)}</small><p class="pg3-goal">${esc(m.goal)}</p>${pg3Steps(mm,m.mission,locked)}
    ${locked&&st.why.length?`<p class="pg3-why">${esc(st.why[0])}${st.why.length>1?' (+'+(st.why.length-1)+')':''}</p>`:''}
    <div class="pg3-act">${b(m,'0|demo','Vorführung','sec')}${b(m,0,'Geführt')}${b(m,1,'Selbständig')}${b(m,2,'Prüfung','exam')}</div></div></article>`}).join('');
  const fac=`<article class="pg3-mod pg3-fac ${f.ok?'':'lock'}"><div class="pg3-pic">${pg3Pic('full')}<i>★</i></div><div class="pg3-body"><header><b>Gesamte Anlage</b><span class="pg-chip ${f.ok?'s2':'s0'}">${f.ok?'Freigeschaltet':'Gesperrt'}</span></header><p class="pg3-goal">Die ganze Charge, von der Einwaage bis zum Sieben.</p>
