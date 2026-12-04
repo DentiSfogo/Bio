@@ -48,7 +48,8 @@ function gmTodoHS(){const o={};if(MODE==='exam'||!FLD.on)return o;const s=ST[SIM
 let gmCurQ=null,gmWayPpe=null,gmWaySet=null;function gmGuideWay(){if(!FLD.on||!guided()){return}const s=ST[SIM.stepI];if(!s)return;const g=guideState(s),q=g.cur>=0?g.L[g.cur]:null;
  if(gmWayPpe){if(W3.way==='ppe'&&gmWayPpe.some(st=>!ppeHas(st)))return;gmWayPpe=null;gmCurQ=undefined}
  if(q===gmCurQ&&(W3.way||null)===gmWaySet)return;gmCurQ=q;const a=q&&q.a?q.a:'';
- if(a.startsWith('hs:')&&!a.startsWith('hs:tab:'))wayTo(a.slice(3));else if(q&&q.eq&&!canOperate(q.eq))wayTo(gmHmiWay(q.eq));else if(q&&q.a&&!/^(sg[OV]|ent|smp)$/.test(a)&&q.eq&&!$('#app').classList.contains('dcs-on'))wayTo(gmHmiWay(q.eq));else wayTo(null);gmWaySet=W3.way||null}
+ if(s.id==='A2'&&a.startsWith('hs:tag:')&&typeof plGuideWaiting==='function'&&plGuideWaiting(a.slice(7)))wayTo(null);
+ else if(a.startsWith('hs:')&&!a.startsWith('hs:tab:'))wayTo(a.slice(3));else if(q&&q.eq&&!canOperate(q.eq))wayTo(gmHmiWay(q.eq));else if(q&&q.a&&!/^(sg[OV]|ent|smp)$/.test(a)&&q.eq&&!$('#app').classList.contains('dcs-on'))wayTo(gmHmiWay(q.eq));else wayTo(null);gmWaySet=W3.way||null}
 /* HMI di un apparecchio: pannello locale accanto ad esso oppure stazione DCS in sala controllo. Si indica quello sul piano
    più vicino a dove sei (a parità, il pannello locale), così non si sale o si scende solo per aprire una schermata. */
 function gmHmiWay(eq){const pn=PANELS.includes(eq)?'pan:'+eq:eq==='D1'?'pan:R1':null,c=[pn,'dcs'].filter(id=>id&&HSI[id]);if(!c.length)return null;return c.reduce((b,id)=>Math.abs(HSI[id].fl-PL.fl)<Math.abs(HSI[b].fl-PL.fl)?id:b,c[0])}

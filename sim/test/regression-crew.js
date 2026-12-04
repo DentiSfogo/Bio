@@ -133,4 +133,9 @@ for(const fault of ['stale-reservation','missing-task','safety-lock']){
  const v=S.eqView('HY1'),ver=v.verification;
  ok(finished&&ver&&ver.by!=='OP1'&&S.OPS[ver.by].quals.includes('verify')&&Object.keys(v.inspected[ver.by]||{}).length===10&&P(S).ver.filter(x=>x.rec===rid).length===1,'recovery '+fault+': all 10 evidence checks and one independent second signature')
 }
+/* Interrupted row requests must remain actionable and never generate a self signature. */
+{const S=load();S.crewStart({err:null});const s=S.ST.find(x=>x.id==='A1');s.op1={by:'OP1'};s.ver=true;s.done=false;
+ C(S).loc.push({id:'CT-CANCELLED',kind:'verify-row',step:s.id,state:'cancelled',prio:9,local:1});
+ S.crewVerifyRow(s);ok(C(S).loc.some(t=>t.step===s.id&&!['cancelled','done'].includes(t.state)),'cancelled row check can be requested again');
+ const t=C(S).loc.find(t=>t.step===s.id&&!['cancelled','done'].includes(t.state));ok(!!t,'one live replacement request exists')}
 console.log(bad?'\nFALLITI: '+bad:'\nTUTTO OK');process.exit(bad?1:0);

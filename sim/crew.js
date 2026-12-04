@@ -133,7 +133,9 @@ function crewRecoverVerify(r){if(!crewPlant()||!r||r.status!=='awaiting-v2'||!cr
  return tk}
 function crewRequestVerify(id){const r=eqView(id)?.record;if(!crewOn()||!crewRecoverVerify(r))return {ok:false,msg:xL('Nessuna seconda verifica propria in sospeso','Keine eigene Zweitkontrolle ausstehend')};
  if(!SIM.paused)crewSchedule();return {ok:true,msg:SIM.paused?xL('Richiesta registrata. Riprendi il tempo.','Anfrage erfasst. Zeit fortsetzen.'):!crewSafe(id)?xL('Richiesta registrata. Attendi la messa in sicurezza.','Anfrage erfasst. Sicherheitsfreigabe abwarten.'):xL('Richiesta registrata: verifica indipendente del collega.','Anfrage erfasst: unabhängige Zweitkontrolle durch Kollegen.')}}
-function crewSchedule(){const S=crewS();if(crewPlant())for(const r of FLD.plant.rec)if(r.status==='awaiting-v2'&&crewIsMe(r.by))crewRecoverVerify(r);crewOrphans();
+/* Reconcile NPC reservations from interrupted jobs/saves, including row checks. Never release a player's reservation. */
+function crewRecoverReservations(){const S=crewS();for(const tk of crewTasks()){const by=tk.reservedBy;if(!by||crewIsMe(by)||!['open','reserved','active'].includes(tk.state))continue;const o=S.ops[by];if(o&&o.st==='task'&&o.task===tk.id&&crewCan(by,tk))continue;crewRelease(tk,by);if(tk.reservedBy===by)tk.reservedBy=null;if(tk.state==='reserved'||tk.state==='active')tk.state='open';crewNote('released orphan '+tk.id)}}
+function crewSchedule(){const S=crewS();crewRecoverReservations();if(crewPlant())for(const r of FLD.plant.rec)if(r.status==='awaiting-v2'&&crewIsMe(r.by))crewRecoverVerify(r);crewOrphans();
  /* wer am wenigsten zugeteilt hat und am wenigsten vorbereiten kann, nimmt zuerst (Prüfende entlasten die Vorbereitenden) */
  const ids=crewIds().slice().sort((a,b)=>crewLoad(a)-crewLoad(b)||OPS[a].quals.length-OPS[b].quals.length||(a<b?-1:1));
  for(const id of ids){const o=S.ops[id];if(!o||o.st!=='idle'||o.mv)continue;for(const c of crewCands(id)){const r=crewReserve(c,id);if(r&&r.ok!==false){crewBegin(o,c);break}}}
@@ -229,8 +231,8 @@ function crewRowCheck(s){/* zuerst, was im Record fehlt (VCHK), dann der Abgleic
  if(s.id==='A1'&&INSP.doc&&!INSP.doc.ok()&&FLD.judged.doc==='ok')return ['l’ordine chiede una versione del batch record diversa da quella stampata','Der Auftrag verlangt eine andere Version des Batch Records als die gedruckte'];return null}
 function crewVerifyRow(s){if(!crewOn()||!s||!s.ver||s.done)return false;
  if(!s.op1){toast(xL('Prima firma tu la riga: il collega verifica dopo','Zuerst visierst du den Schritt: geprüft wird danach'));return false}
- const S=crewS(),cur=S.loc.find(x=>x.kind==='verify-row'&&x.step===s.id&&x.state!=='done');
- if(cur){const o=cur.reservedBy?S.ops[cur.reservedBy]:null;toast(o?(o.mv?xL(crewName(o.id)+' sta arrivando per la verifica',crewName(o.id)+' ist unterwegs zur Zweitkontrolle'):xL(crewName(o.id)+' sta verificando',crewName(o.id)+' prüft gerade')):xL('Verifica richiesta: la prossima persona libera la prende','Zweitkontrolle angefragt: die nächste freie Person übernimmt'));return false}
+ const S=crewS(),cur=S.loc.find(x=>x.kind==='verify-row'&&x.step===s.id&&!['done','cancelled'].includes(x.state));
+ if(cur){if(!SIM.paused)crewSchedule();const o=cur.reservedBy?S.ops[cur.reservedBy]:null;toast(o?(o.mv?xL(crewName(o.id)+' sta arrivando per la verifica',crewName(o.id)+' ist unterwegs zur Zweitkontrolle'):xL(crewName(o.id)+' sta verificando',crewName(o.id)+' prüft gerade')):xL('Verifica richiesta: la prossima persona libera la prende','Zweitkontrolle angefragt: die nächste freie Person übernimmt'));return false}
  crewLocAdd({kind:'verify-row',step:s.id,eq:s.eq,prio:9,excl:s.opBy||crewMe()});if(typeof log==='function')log('info',xL('Seconda verifica richiesta per ','Zweitkontrolle angefragt für ')+s.id);crewSchedule();return false}
 function crewRowDone(o,tk){const S=crewS(),s=ST[SIM.stepI];crewDone(tk,o.id);
  if(!s||s.id!==tk.step||s.done||!s.op1){crewNote('row '+tk.step+' obsolete');return}
@@ -243,7 +245,7 @@ function crewRowDone(o,tk){const S=crewS(),s=ST[SIM.stepI];crewDone(tk,o.id);
  tk.result='signed';S.score.rows++;crewSay(o.id,tk.step+' controllato, secondo visto messo.',tk.step+' kontrolliert, zweites Visum gesetzt.','info',{task:tk.id,step:tk.step});
  if(typeof updateUI==='function')try{updateUI()}catch(e){}if(typeof saveNow==='function')try{saveNow()}catch(e){}}
 function crewRowObjective(s){if(!crewOn()||!s||!s.ver||!s.op1||s.done)return null;const S=crewS();
- const tk=S.loc.filter(x=>x.kind==='verify-row'&&x.step===s.id).pop(),act=tk&&tk.state!=='done';
+ const tk=S.loc.filter(x=>x.kind==='verify-row'&&x.step===s.id).pop(),act=tk&&!['done','cancelled'].includes(tk.state);
  if(!act){const rej=tk&&tk.result==='rejected';return {k:'act',ic:'npc',fn:typeof uxVerify==='function'?uxVerify:()=>crewVerifyRow(s),title:rej?xL('Correggi e richiedi di nuovo la seconda verifica','Korrigieren und Zweitkontrolle erneut anfragen'):xL('Chiedi la seconda verifica a un collega','Zweitkontrolle bei einer Kollegin, einem Kollegen anfragen'),
   sub:rej?acL(tk.why[0],tk.why[1]):xL('Una persona qualificata va sul posto, controlla e mette il suo visto','Eine qualifizierte Person prüft vor Ort und setzt ihr Visum')}}
  const o=tk.reservedBy?S.ops[tk.reservedBy]:null;

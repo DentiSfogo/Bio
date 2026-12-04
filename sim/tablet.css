@@ -124,3 +124,13 @@ body:has(> #card[hidden]) #app.tab-on:not(.dcs-on) #ixchip{display:none!importan
  #app.tab-on :is(#uxb,#spr,#crewr,#pa){overflow-wrap:anywhere}
 }
 @media(max-width:860px){#app.tab-on #hudbl{display:none}}
+
+/* Stable, readable equipment work list; do not confuse first-check progress with release. */
+#brw .pu-equip-card{padding:11px;gap:7px}
+#brw .pu-equip-card .pu-badge{font-size:11px;letter-spacing:0;text-transform:none;line-height:1.25;overflow-wrap:normal;word-break:normal}
+#brw .pu-equip-next{color:#c7e5ff;background:#253f53;border-left:3px solid #74c5ef;border-radius:4px;padding:7px 8px;font-size:11px;line-height:1.4;overflow-wrap:break-word}
+#brw .pu-equip-summary{background:#253b4b;color:#edf6ff;font-size:12px;font-weight:700;border-radius:8px;padding:10px 12px;margin:8px 0}
+#brw .pu-equip-name{overflow-wrap:break-word;word-break:normal}
+#brw #ttabs.tos-dock button span{overflow-wrap:normal!important;word-break:normal;hyphens:auto}
+#brw #ttabs.tos-dock button[data-tt="dev"] span{font-size:9.5px;letter-spacing:-.15px}
+#brw .pu-equip-card .s-checked{background:#8bc9f4;color:#102b40}

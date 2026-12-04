@@ -24,6 +24,9 @@ function uxObjective(){
  if(typeof gmWayPpe!=='undefined'&&gmWayPpe&&gmWayPpe.some(k=>!ppeHas(k))&&HSI.ppe)return {k:'go',ic:'go',h:HSI.ppe,title:gmWayPpe.filter(k=>!ppeHas(k)).map(ppeTaskText).join(' · ')};
  const g=guideState(s),q=g.cur>=0?g.L[g.cur]:null;if(!q)return {k:'row',ic:'tab',tab:1,title:s.id+' · '+t(s.op)};
  const a=q.a||'',full=L2(q.it,q.de),dcs=$('#app').classList.contains('dcs-on');
+ if(s.id==='A2'&&a.startsWith('hs:tag:')&&typeof plGuideWaiting==='function'&&plGuideWaiting(a.slice(7))){const id=a.slice(7),n=plantNext(id),v=eqView(id),w=typeof puWaitState==='function'?puWaitState(id,n,v.record,v):null;
+  const detail=w?(w.paused?acL('Simulazione in pausa','Simulation pausiert'):w.safety?acL('Attendi la messa in sicurezza','Behebung / LOTO abwarten'):w.who+' · '+(w.stage==='queue'?acL('Richiesta in coda','Anfrage in Warteschlange'):w.stage==='travel'?acL('In arrivo','Unterwegs'):acL('Controlla sul posto','Prüft vor Ort'))+' · '+w.count+'/'+w.total):full;
+  return {k:'wait',ic:w?'npc':'wait',title:w?id+' · '+acL('Seconda verifica','Zweitkontrolle'):id+' · '+acL('In attesa','Wartet'),sub:detail,pct:w&&w.total?w.count/w.total:undefined,fn:()=>plantPanel(id,'tab')}}
  if(a==='sgV'){const o=FLD.op2,d=npcDist('op2');
   if(o.for===s.id&&o.st==='coming')return {k:'wait',ic:'npc',title:acL('OP2 sta arrivando per la verifica a 4 occhi','OP2 kommt zur 4-Augen-Kontrolle'),sub:(d<1e8?Math.max(1,Math.round(d))+' m · ':'')+acL('quando è da te controlla la riga e firma','bei dir angekommen prüft er den Schritt und visiert')};
   return {k:'act',ic:'npc',fn:uxVerify,title:acL('Chiama il collega OP2 per la verifica a 4 occhi','Kollegen OP2 zur 4-Augen-Kontrolle rufen'),sub:acL('Viene da te, controlla e firma con le sue credenziali','Er kommt zu dir, prüft und visiert mit seinen Zugangsdaten')}}
@@ -49,6 +52,7 @@ function uxRender(){const el=uxEl('button','uxo'),o=UX.o,on=!!o&&VIEW==='fp'&&!P
   else{sub=where;key=uxTouch()?'':'Q';go=MODE==='exam'?'':acL('Portami lì','Bring mich hin')}
   ang=Math.atan2(dx,-dz)+PL.ry;
   if(df!==0){const lf=cartHeavy()?HSI['lift:'+PL.fl]:null;if(lf)ang=Math.atan2(lf.x-PL.x,-(lf.z-PL.z))+PL.ry;else{const S=STAIRS[df>0?PL.fl:PL.fl-1];if(S){const z=df>0?S.za-S.dir*.5:S.zb+S.dir*.5;ang=Math.atan2(S.sx-PL.x,-(z-PL.z))+PL.ry}}}}
+ else if(o.k==='wait'&&o.fn){key=uxTouch()?'':'Q';go=acL('Dettagli','Details')}
  else if(o.k==='act'){key=uxTouch()?'':'Q';go=acL('Chiama','Rufen')}
  else if(o.k==='hmi'){key=uxTouch()?'':'Q';go=acL('Mostrami','Zeig mir')}
  else if(o.tab&&!tabOn){key=uxTouch()?'':'Tab';go='Tablet'}

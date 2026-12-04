@@ -374,7 +374,9 @@ function plRecovery(id){const flags=FLD.flags||{},fix=FLD.fix||{},keys=new Set(O
  for(const q of plItems(id))if(plSt(id,q.key).st==='ko'&&q.it.rk){const k=q.it.rk(id);if(k&&flags['req:'+k])keys.add(k)}
  const all=[...keys],need=all.filter(k=>!fix[k]),waiting=all.filter(k=>fix[k]&&fix[k].st!=='done'),devs=typeof DV!=='undefined'?DV.filter(d=>String(d.msg).startsWith(id+':')):[],pending=devs.find(d=>d.st==='aperta');
  return {need,waiting,pending,documented:devs.length>0&&!pending}}
-const plActionable=id=>{const n=plantNext(id);if(!n)return false;if(n.act==='blocked'){const r=plRecovery(id);return !!(r.need.length||r.pending)}return ['prep','sign','verify','correct','commission','impact'].includes(n.act)};
+const plActionable=id=>{const n=plantNext(id);if(!n)return false;if(n.act==='blocked'){const r=plRecovery(id);return !!(r.need.length||r.pending||!r.waiting.length)}return ['prep','sign','verify','correct','commission','impact'].includes(n.act)};
+/* Waiting is not a physical task. Both HUD and waypoint use this predicate. */
+function plGuideWaiting(id){const n=plantNext(id);return !!n&&(n.act==='wait'||n.act==='blocked'&&!plActionable(id))}
 {const s=ST.find(x=>x.id==='A2');if(s){s.req=PLROUTE.map(id=>{const it=id+': pronto e in uso',de=id+': bereit und in Gebrauch';if(typeof DE!=='undefined'&&DE[it]==null)DE[it]=de;return [it,()=>!FLD.on||!plOn()||plantInUse(id)]})}}
 FTASK.A2={pre:PLROUTE.map(id=>({get it(){return plOn()?plGuideText(id):id},ok:()=>!plOn()||plantInUse(id),hs:'tag:'+id,fld:1}))};
 /* ---------- Route (Wunsch des Owners, P0): alles, was im aktuellen Stock nötig ist, zuerst erledigen; kein Auf und Ab.
@@ -388,8 +390,8 @@ const plPlFl=()=>typeof PL!=='undefined'&&PL&&PL.fl!=null?PL.fl:0;
 const plDist=h=>{if(!h)return 1e6;const fl=plPlFl();let d=Math.abs((h.fl||0)-fl)*1000;if(h.fl===fl&&h.x!=null&&PL.x!=null){const q=typeof hsPos==='function'?hsPos(h):h;d+=Math.hypot(q.x-PL.x,q.z-PL.z)}return d};
 {const gfp=guideFloorPick;guideFloorPick=function(s,L,cur){if(!s||cur<0||typeof HSI==='undefined')return gfp(s,L,cur);
   if(s.id==='A2'&&plOn()){const fl=plPlFl(),me=plantMe(),idx=id=>L.findIndex((q,i)=>!s.gdn[i]&&q.a==='hs:tag:'+id);
-   const focus=FLD.crew&&FLD.crew.focus;if(focus&&Array.isArray(focus.eqs)){for(const id of focus.eqs){if(EQ[id]&&idx(id)>=0&&plActionable(id))return idx(id)}}
    for(const id of PLROUTE){const n=plantNext(id,me);if(n&&n.act==='wait'&&n.why==='v2'&&idx(id)>=0)return idx(id)}
+   const focus=FLD.crew&&FLD.crew.focus;if(focus&&Array.isArray(focus.eqs)){for(const id of focus.eqs){if(EQ[id]&&idx(id)>=0&&plActionable(id))return idx(id)}}
    let best=-1,bd=1e12,stay=-1;
    L.forEach((q,i)=>{if(s.gdn[i]||!q.a||!q.a.startsWith('hs:tag:'))return;const id=q.a.slice(7);if(!EQ[id])return;
     if(!plActionable(id)){if(EQ[id].fl===fl&&stay<0){const n=plantNext(id,me);if(n&&n.act==='wait')stay=i}return}
@@ -403,7 +405,7 @@ const plDist=h=>{if(!h)return 1e6;const fl=plPlFl();let d=Math.abs((h.fl||0)-fl)
 const PL_FLWHY={B1:['le materie prime sono in magazzino','die Rohstoffe liegen im Lager'],B3:['si pesa nella cabina WB1','gewogen wird in der Wägekabine WB1'],B5:['il fusto è alla stazione fusti','das Fass steht an der Fassstation'],
  B6:['CS1 e CS2 aspettano il materiale pesato','CS1 und CS2 warten auf das gewogene Material'],A2:['qui non resta niente dell’elenco attrezzatura','hier ist auf der Ausrüstungsliste nichts mehr offen'],
  IDR3:['CS1 aspetta il carico','CS1 wartet auf die Beschickung'],E3:['CS2 aspetta il carico','CS2 wartet auf die Beschickung'],J5:['gli apparecchi usati vanno messi DA PULIRE','die benutzten Anlagen sind auf ZU REINIGEN zu setzen']};
-function plFloorWhy(s,q){const h=plHsOf(q),fl=plPlFl();if(!h||h.fl===fl)return null;const w=PL_FLWHY[s.id]||['qui non resta niente da fare per questa riga','hier ist für diese Zeile nichts mehr zu tun'];
+function plFloorWhy(s,q){if(s.id==='A2'&&q?.a?.startsWith('hs:tag:')&&plGuideWaiting(q.a.slice(7)))return null;const h=plHsOf(q),fl=plPlFl();if(!h||h.fl===fl)return null;const w=PL_FLWHY[s.id]||['qui non resta niente da fare per questa riga','hier ist für diese Zeile nichts mehr zu tun'];
  const fn=f=>plT(FLOORN[f]);return [`Avanti al ${fn(h.fl)}: ${w[0]}`,`Weiter im ${fn(h.fl)}: ${w[1]}`]}
 {const gs0=guideState;guideState=function(s){const g=gs0(s);if(g.cur<0)return g;const q=g.L[g.cur],w=plFloorWhy(s,q);if(!w)return g;
   const it=q.it,de=q.de,o=Object.assign(Object.create(Object.getPrototypeOf(q)),q,{it:w[0]+' · '+it,de:w[1]+' · '+de,floorWhy:w});const L=g.L.slice();L[g.cur]=o;return {L,cur:g.cur}}}
