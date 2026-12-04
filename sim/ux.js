@@ -122,9 +122,14 @@ function uxSayNext(){const l=UX.q.shift(),el=uxEl('div','uxb');el.setAttribute('
 
 /* ---------- tablet: scheda «Ordine», si apre sulla riga in corso, le altre operazioni a richiesta ---------- */
 function uxOrd(){const el=$('#tt-ord');if(!el)return;const j=FLD.judged.doc,dn=j!=null;
- el.innerHTML=`<div class="ux-ord"><h3>${acL('Ordine di produzione','Produktionsauftrag')}</h3><p>${acL('Prima di iniziare si confrontano ordine, numero di lotto e versione del batch record: si lavora solo con documenti in vigore.','Vor dem Start werden Auftrag, Chargennummer und Version des Batch Records verglichen: gearbeitet wird nur mit gültigen Dokumenten.')}</p>
+ /* the production order as the paper it is (invariant header data only; the line-by-line comparison happens in gmDoc) */
+ const f=(l,v,m)=>`<div class="pp-f"><small>${l}</small><b${m?' class="mono"':''}>${v}</b></div>`;
+ el.innerHTML=`<div class="ux-ord"><article class="pp-doc"><header class="pp-hd"><div><small>${acL('Ordine di produzione','Produktionsauftrag')}</small><b class="mono">PO-4471</b></div><span class="pp-pg">${acL('Pagina','Seite')} 1 / 1</span></header>
+  <div class="pp-g">${f(acL('Prodotto','Produkt'),acL('Paracetamolo (APAP)','Paracetamol (APAP)'))}${f(acL('Lotto','Charge'),'SIM-0001',1)}${f(acL('Emesso da','Ausgestellt von'),acL('Pianificazione · rilasciato','Planung · freigegeben'))}</div>
+  <footer class="pp-ft">${acL('Documento didattico simulato','Simuliertes Lerndokument')}</footer></article>
+  <section class="ux-ord-act"><p>${acL('Prima di iniziare si confrontano ordine, numero di lotto e versione del batch record: si lavora solo con documenti in vigore.','Vor dem Start werden Auftrag, Chargennummer und Version des Batch Records verglichen: gearbeitet wird nur mit gültigen Dokumenten.')}</p>
   <button class="b big ${dn?'':'acc'}" id="ux-doc">${dn?acL('Rivedi il confronto','Vergleich ansehen'):acL('Confronta ordine e batch record','Auftrag und Batch Record vergleichen')}</button>
-  ${dn?`<p class="okt">✓ ${acL('Controllo registrato','Kontrolle erfasst')}: ${t(j==='ok'?'Conforme':'Non conforme')}</p>`:''}</div>`;$('#ux-doc').onclick=()=>gmDoc()}
+  ${dn?`<p class="okt">✓ ${acL('Controllo registrato','Kontrolle erfasst')}: ${t(j==='ok'?'Conforme':'Non conforme')}</p>`:''}</section></div>`;$('#ux-doc').onclick=()=>gmDoc()}
 function uxPhases(){const ul=$('#phases');if(!ul||ul.querySelector('.ux-more'))return;ul.classList.toggle('all',UX.allPh);const li=document.createElement('li');li.className='ux-more';li.innerHTML=`<button type="button">${UX.allPh?acL('Solo l’operazione in corso','Nur die laufende Operation'):acL('Tutte le operazioni del lotto','Alle Operationen der Charge')} ${UX.allPh?'▴':'▾'}</button>`;li.firstChild.onclick=()=>{UX.allPh=!UX.allPh;li.remove();uxPhases()};ul.appendChild(li)}
 
 /* ---------- agganci al gioco esistente ---------- */
@@ -170,23 +175,30 @@ window.UXDBG={UX,uxObjective,uxWalkTo,uxDo};
    solo dispositivi certificati: gruppo IIC), barra di stato con ora e operatore, intestazione dell'applicazione.
    Riposto, spunta dal bordo in basso a sinistra: si vede sempre dov'è. */
 {const br=$('#brw'),scr=br.querySelector('.scr');
- for(const c of['ux-cam','ux-led','ux-bump t','ux-bump b']){const i=document.createElement('i');i.className=c;br.appendChild(i)}
- const mk=document.createElement('b');mk.className='ux-mark';mk.textContent='Ex ib IIC T4';br.appendChild(mk);
+ /* rugged hardware (V3.1, all decorative, aria-hidden): moulded corner guards with Torx screws, side keys, hand-strap webbing,
+    camera + light sensor + power LED in the front glass, Ex marking plate on the lower bezel. Drawn here, styled in tablet.css. */
+ const G='<svg viewBox="0 0 72 72" aria-hidden="true" focusable="false"><path class="g" d="M0 70V40A40 40 0 0 1 40 0h30a6.5 6.5 0 0 1 0 13H42A29 29 0 0 0 13 42v28a6.5 6.5 0 0 1-13 0z"/><path class="hl" d="M1.5 66V40A38.5 38.5 0 0 1 40 1.5h26"/><path class="rd" d="M11.9 26.9L5.6 23.9M26.9 11.9L23.9 5.6"/><circle class="sc" cx="15.6" cy="15.6" r="3.6"/><path class="tx" d="M15.6 13.6v4M13.6 15.6h4"/></svg>';
+ br.insertAdjacentHTML('beforeend',`<i class="dv-strap" aria-hidden="true"></i>${['tl','tr','bl','br'].map(k=>`<span class="dv-g dv-${k}" aria-hidden="true">${G}</span>`).join('')}<i class="dv-key dv-pw" aria-hidden="true"></i><i class="dv-key dv-vol" aria-hidden="true"></i><i class="dv-key dv-pk" aria-hidden="true"></i><i class="ux-cam" aria-hidden="true"></i><i class="dv-als" aria-hidden="true"></i><i class="ux-led" aria-hidden="true"></i><span class="ux-mark" aria-hidden="true"><b>Ex</b><span>ib IIC T4 Gb</span></span>`);
  const sb=document.createElement('div');sb.id='ux-sb';scr.insertBefore(sb,scr.firstChild);const ab=document.createElement('div');ab.id='ux-ab';scr.insertBefore(ab,sb.nextSibling);
  const nv=document.createElement('div');nv.id='ux-nav';nv.innerHTML='<button type="button" id="ux-put"></button>';br.appendChild(nv);$('#ux-put').onclick=()=>gmTablet(false);
  const pk=uxEl('button','uxtab');pk.hidden=true;pk.onclick=()=>gmTablet(true)}
 function uxChrome(){const s=ST[SIM.stepI],on=GM.started&&!GM.over,pk=$('#uxtab');pk.hidden=!on;if(!on)return;
- const bat=Math.max(23,Math.round(96-SIM.t/60*1.6)),who=F.login||F.sig.op||'',sig=[$('#clk').textContent,who,bat,LANG,s?s.id:''].join('|');if(sig===UX.chromeSig)return;UX.chromeSig=sig;
- $('#ux-sb').innerHTML=`<b>${esc($('#clk').textContent)}</b><span>${esc(dts(SIM.t).slice(0,10))}</span><span class="sp"></span><span>${esc(who)}</span><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/></svg><span class="bat"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M22 11v3"/><path d="M5 10.5v4M8 10.5v4M11 10.5v4${bat>60?'M14 10.5v4':''}"/></svg>${bat}%</span>`;
- $('#ux-ab').innerHTML=`<i>eBR</i><div><b>${acL('Batch record elettronico','Elektronischer Batch Record')}</b><small>MBR-SIM-APAP-001 · ${acL('Lotto','Charge')} SIM-0001</small></div>`;
- $('#ux-put').innerHTML=`${acL('Riponi il tablet','Tablet wegstecken')} <kbd>Esc</kbd>`;
+ const n=k=>{const e=$('#'+k);return e&&!e.hidden?(+e.textContent||0):0},dv=n('devn'),sm=n('smpn');
+ const bat=Math.max(23,Math.round(96-SIM.t/60*1.6)),who=F.login||F.sig.op||'',sig=[$('#clk').textContent,who,bat,LANG,s?s.id:'',dv,sm].join('|');if(sig===UX.chromeSig)return;UX.chromeSig=sig;
+ /* status bar: time, date, notifications (open deviations, samples on the way), user, network, battery. The app header (#ux-ab) belongs to the Tablet OS (coach.js tosHead). */
+ const I=p=>`<svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>`,K=(id,p)=>typeof tosIco==='function'?tosIco(id):I(p),bw=Math.round(clamp(bat,0,100)/100*12);
+ /* device clock = time of day, the same clock the batch record timestamps use (top bar #clk is elapsed process time) */
+ $('#ux-sb').innerHTML=`<b class="sb-t">${esc(dts(SIM.t).slice(11))}</b><span class="sb-d">${esc(dts(SIM.t).slice(0,10))}</span><span class="sp"></span>${dv?`<span class="sb-n w" title="${acL('Deviazioni aperte','Offene Abweichungen')}">${K('i-warnung','<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17v.5"/>')}${dv}</span>`:''}${sm?`<span class="sb-n" title="${acL('Campioni','Proben')}">${K('i-proben','<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/>')}${sm}</span>`:''}<span class="sb-u">${I('<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>')}${esc(who)}</span>${I('<path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><path d="M12 19.5v.5"/>')}<span class="bat">${I(`<rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><rect class="lv" x="4" y="9" width="${bw}" height="6" rx="1"/>`)}${bat}%</span>`;
+ $('#ux-put').innerHTML=`${I('<path d="M12 3v8"/><path d="M6.3 6.6a8 8 0 1 0 11.4 0"/>')}<span>${acL('Riponi il tablet','Tablet wegstecken')}</span><kbd>Esc</kbd>`;
  pk.innerHTML=`<span><div>Tablet<small>${s?esc(s.id)+' · ':''}Batch Record</small></div>${uxTouch()?'':'<kbd>Tab</kbd>'}</span>`;pk.setAttribute('aria-label',acL('Apri il tablet','Tablet öffnen'))}
 /* quale comando evidenziare adesso */
 function uxSpotTarget(){const o=UX.o;if(!o||!GM.started||GM.over||!guided()||VIEW!=='fp')return null;const tabOn=$('#app').classList.contains('tab-on'),here=acL('Clicca qui','Hier klicken');
  if(!$('#card').hidden){if(o.k==='go'&&o.h&&o.h.id==='ppe'){const b=[...$$('#card .cft button')].find(x=>x.textContent.trim()===t('Indossa i DPI di base'));if(b&&!ppeHas('base'))return {el:b,tx:here};const f=[...$$('#card .cft button')].find(x=>x.textContent.trim()===t('Fatto'));if(f&&ppeHas('base'))return {el:f,tx:here}}return null}
  if(gmBlocked())return null;
  if(o.tab){if(!tabOn){const d=document.querySelector('[data-dock="tablet"]');return {el:d&&d.offsetParent?d:$('#tabbtn'),tx:acL('Apri il tablet','Tablet öffnen')}}
-  const want=o.tt||'br';if(GM.tt!==want)return {el:$('#ttabs [data-tt="'+want+'"]'),tx:acL('Apri questa scheda','Diesen Reiter öffnen')};
+  const want=o.tt||'br';if(GM.tt!==want){const d=$('#ttabs [data-tt="'+want+'"]');if(d&&d.offsetParent)return {el:d,tx:acL('Apri questa app','Diese App öffnen')};
+   /* apps that live on the home screen only (Abweichungen, Proben, Handbuch): first «Start», then the app icon */
+   if(GM.tt!=='home')return {el:$('#ttabs [data-tt="home"]'),tx:acL('Apri «Start»','«Start» öffnen')};return {el:$('#tt-home [data-app="'+want+'"]'),tx:acL('Apri questa app','Diese App öffnen')}}
   if(want==='ord')return {el:$('#ux-doc'),tx:here};
   if(o.focus){let el=$(o.focus);if(o.focus==='#step .chk'){const c=[...$$('#step .chk input')].find(x=>!x.checked&&!x.disabled);el=c?c.closest('li'):el}return el&&!el.disabled?{el,tx:here}:null}}
  return null}

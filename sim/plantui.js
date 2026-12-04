@@ -63,16 +63,31 @@ function puBind(id){const me=plantMe(),re=()=>plantPanel(id);
 /* offenes Panel folgt der Welt (Kollege bestätigt, Punkt läuft ab, man geht weg) */
 function puTick(){if(!PUI.id||$('#card').hidden||!$('#card .cbox.pu')){if($('#card').hidden)PUI.id=null;return}if(document.activeElement&&document.activeElement.id==='pu-note')return;const s=puSig(PUI.id);if(s!==PUI.sig)plantPanel(PUI.id)}
 
-/* ---------- Tablet: Reiter «Anlagen» (Ausrüstungsliste) ---------- */
-function puList(){const el=$('#tt-eqp');if(!el)return;if(!plOn()){el.innerHTML='';return}const me=plantMe();
- el.innerHTML=`<div class="pu-list"><h3>${xL('Elenco dell’attrezzatura · PO-4471','Ausrüstungsliste · PO-4471')}</h3><p class="qs">${xL('Un apparecchio alla volta: tutti i controlli in una visita, visto, seconda verifica, messa in uso.','Eine Anlage nach der anderen: alle Prüfpunkte in einem Besuch, Visum, Zweitkontrolle, Inbetriebnahme.')}</p><table class="pu-eql"><thead><tr><th>${xL('Apparecchio','Anlage')}</th><th>${xL('Eseguito','Durchgeführt')}</th><th>${xL('Verificato','Geprüft')}</th><th>${xL('Stato','Status')}</th></tr></thead><tbody>`+
-  plantRow().map(r=>`<tr data-eqp="${r.id}"><td><b>${r.id}</b> <small>${esc(t(FLOORN[r.fl]))}</small></td><td>${r.done?esc(opInfo(r.done.by).initials)+' · '+puT(r.done.t):'–'}</td><td>${r.ver?(r.ver.res==='rejected'?'✗ ':'')+esc(opInfo(r.ver.by).initials)+' · '+puT(r.ver.t):'–'}</td><td><span class="pu-badge s-${r.status}">${puSt(r.status)}</span></td></tr>`).join('')+'</tbody></table></div>';
- $$('#tt-eqp [data-eqp]').forEach(tr=>tr.onclick=()=>plantPanel(tr.dataset.eqp,'tab'))}
+/* ---------- Tablet: App «Anlagen» (Ausrüstungsliste, V3.1: Karten mit Vorschau statt Tabelle) ----------
+   Vorschau je Anlagentyp: Strich-Piktogramm im Stil der Dock-Icons (2 px, runde Enden). PU_IMG nimmt die Freisteller von Graphics/Tripo
+   (cut-hy1-reactor, cut-filter, cut-centrifuge, cut-wb1-booth …) als data-URI auf, sobald sie geliefert sind; bis dahin gilt das Piktogramm. */
+const PU_IMG={};
+const PU_PIC={reac:'<path d="M14 13h20v17c0 5-4.5 8-10 8s-10-3-10-8z"/><path d="M14 13c0-3 4.5-5 10-5s10 2 10 5M24 3v28M19 31h10M10 17v13M38 17v13M17 42l2-4M31 42l-2-4"/>',
+ filt:'<path d="M15 9h18v26l-9 7-9-7z"/><path d="M15 9c0-2 4-4 9-4s9 2 9 4M20 13v18M24 13v20M28 13v18M24 42v4"/>',
+ cent:'<rect x="8" y="14" width="32" height="22" rx="3"/><ellipse cx="24" cy="25" rx="9" ry="6"/><path d="M24 25l6-3M12 40h24M24 8v6"/>',
+ nut:'<path d="M9 15h30v11c0 6-7 10-15 10S9 32 9 26z"/><path d="M12 25h24" stroke-dasharray="3 3"/><path d="M24 36v8M24 6v9"/>',
+ dry:'<path d="M12 11h24l-7 22h-10z"/><path d="M24 33v7M17 42h14M24 4v7M8 20h4M36 20h4"/>',
+ sieve:'<rect x="9" y="12" width="30" height="12" rx="2"/><path d="M12 18h24" stroke-dasharray="2 3"/><path d="M15 24l-2 16M33 24l2 16M13 40h22M24 4v8"/>',
+ wb:'<path d="M6 42V11h36v31"/><path d="M6 11l6-5h24l6 5"/><path d="M14 15v7M24 15v7M34 15v7" stroke-dasharray="2 3"/><rect x="15" y="31" width="18" height="5" rx="1"/><path d="M12 36h24M20 31v-3h8v3"/>',
+ dose:'<rect x="14" y="7" width="20" height="25" rx="6"/><path d="M24 32v6M14 42h20M17 38l-3 4M31 38l3 4M10 20h4"/>'};
+const puPic=id=>{const c=(EQ[id]||{}).cls;return PU_IMG[c]?`<img src="${PU_IMG[c]}" alt="">`:`<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">${PU_PIC[c]||PU_PIC.reac}</svg>`};
+const puName=id=>String(t((EQ[id]||{}).name||id)).replace(id,'').replace(/\s+/g,' ').replace(/^[\s·-]+|[\s·-]+$/g,'')||id;
+const puVis=x=>x?esc(opInfo(x.by).initials)+' · '+puT(x.t):'–';
+function puList(){const el=$('#tt-eqp');if(!el)return;if(!plOn()){el.innerHTML='';return}
+ el.innerHTML=`<div class="pu-list"><p class="pu-lead">${xL('Un apparecchio alla volta: tutti i controlli in una visita, visto, seconda verifica, messa in uso.','Eine Anlage nach der anderen: alle Prüfpunkte in einem Besuch, Visum, Zweitkontrolle, Inbetriebnahme.')}</p><ul class="pu-cards">`+
+  plantRow().map(r=>`<li><button type="button" class="pu-card s-${r.status}" data-eqp="${r.id}"><span class="pu-pic">${puPic(r.id)}</span><span class="pu-main"><b>${r.id}</b><span>${esc(puName(r.id))}</span><small>${esc(t(FLOORN[r.fl]))}</small></span><span class="pu-badge s-${r.status}">${puSt(r.status)}</span>
+   <span class="pu-sg"><span><small>${xL('Eseguito','Durchgeführt')}</small>${puVis(r.done)}</span><span><small>${xL('Verificato','Geprüft')}</small>${r.ver&&r.ver.res==='rejected'?'✗ ':''}${puVis(r.ver)}</span></span></button></li>`).join('')+'</ul></div>';
+ $$('#tt-eqp [data-eqp]').forEach(b=>b.onclick=()=>plantPanel(b.dataset.eqp,'tab'))}
 
-/* ---------- Batch Record Zeile A2: Durchgeführt / Geprüft je Anlage ---------- */
+/* ---------- Batch Record Zeile A2: Durchgeführt / Geprüft je Anlage (Formularraster, keine Tabelle) ---------- */
 function puRow(){const s=ST[SIM.stepI],box=$('#step');if(!s||s.id!=='A2'||!box||!plOn())return;let tb=$('#pu-a2');
- const html=`<thead><tr><th>${xL('Apparecchio','Anlage')}</th><th>${xL('Eseguito (visto)','Durchgeführt (Visum)')}</th><th>${xL('Verificato (visto)','Geprüft (Visum)')}</th><th>${xL('Stato','Status')}</th></tr></thead><tbody>`+plantRow().map(r=>`<tr data-eqp="${r.id}"><td><b>${r.id}</b></td><td>${r.done?esc(opInfo(r.done.by).initials)+' '+puT(r.done.t):''}</td><td>${r.ver?(r.ver.res==='rejected'?'✗ ':'')+esc(opInfo(r.ver.by).initials)+' '+puT(r.ver.t):''}</td><td><span class="pu-badge s-${r.status}">${puSt(r.status)}</span></td></tr>`).join('')+'</tbody>';
- if(!tb){const ul=box.querySelector('ul.req');tb=document.createElement('table');tb.id='pu-a2';tb.className='pu-eql';if(ul)ul.replaceWith(tb);else{const p=box.querySelector('.par');(p||box.firstChild).after(tb)}}
+ const html=`<div class="pu-rh" aria-hidden="true"><span>${xL('Apparecchio','Anlage')}</span><span>${xL('Eseguito (visto)','Durchgeführt (Visum)')}</span><span>${xL('Verificato (visto)','Geprüft (Visum)')}</span><span>${xL('Stato','Status')}</span></div>`+plantRow().map(r=>`<button type="button" class="pu-r" data-eqp="${r.id}"><b>${r.id}</b><span>${r.done?esc(opInfo(r.done.by).initials)+' '+puT(r.done.t):''}</span><span>${r.ver?(r.ver.res==='rejected'?'✗ ':'')+esc(opInfo(r.ver.by).initials)+' '+puT(r.ver.t):''}</span><span><i class="pu-badge s-${r.status}">${puSt(r.status)}</i></span></button>`).join('');
+ if(!tb){const ul=box.querySelector('ul.req');tb=document.createElement('div');tb.id='pu-a2';tb.className='pu-rows';if(ul)ul.replaceWith(tb);else{const p=box.querySelector('.par');(p||box.firstChild).after(tb)}}
  if(tb.dataset.h!==html){tb.dataset.h=html;tb.innerHTML=html;tb.querySelectorAll('[data-eqp]').forEach(tr=>tr.onclick=()=>plantPanel(tr.dataset.eqp,'tab'))}}
 
 /* ---------- Anschlüsse an das Spiel ---------- */

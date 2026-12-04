@@ -47,4 +47,10 @@ L.rec.OP1.mod.m1.passedAt=1;ok(P.pgTampered(L,'OP1')&&P.pgState(L,'OP1','m1').st
 let T=P.pgFresh();for(const m of T.cfg.mods){P.pgConfirm(T,'TR1','DEMO','eq',m.id)}
 for(const [i,m] of T.cfg.mods.entries()){P.pgRecord(T,'DEMO',m.mission,0,'a'+i,{complete:true});P.pgRecord(T,'DEMO',m.mission,1,'b'+i,{complete:true});ok(P.pgCanStart(T,'DEMO',m.mission,2).ok,'Demo: Prüfung '+m.id+' möglich');P.pgRecord(T,'DEMO',m.mission,2,'c'+i,{pass:true})}
 ok(P.pgFacility(T,'DEMO').ok,'alle Pflichtmodule bestanden: Gesamtanlage freigeschaltet');
+/* Demo-Profil: Übungen jedes Moduls frei (Vorführung), Prüfung behält ihre Voraussetzungen; echte Lernende bleiben gesperrt */
+{const D=P.pgFresh();ok(P.pgCanStart(D,'DEMO','m2',0).ok&&P.pgCanStart(D,'DEMO','m4',1).ok,'Demo: Geführte und Selbstständige Übung in jedem Modul frei');
+ ok(!P.pgCanStart(D,'DEMO','m2',2).ok&&!P.pgCanStart(D,'DEMO','m1',2).ok,'Demo: Prüfung weiterhin nur mit Voraussetzungen');
+ ok(P.pgState(D,'DEMO','m3').demo&&!P.pgState(D,'DEMO','m1').demo,'Demo-Hinweis nur bei vorgezogenen Modulen');
+ ok(!P.pgCanStart(D,'OP1','m2',0).ok,'Lernender: Folgemodul bleibt gesperrt');
+ ok(!P.pgFacility(D,'DEMO').ok,'Demo: Gesamtanlage erst nach allen Prüfungen')}
 console.log(bad?'\nFEHLER: '+bad:'\nTUTTO OK');process.exit(bad?1:0);

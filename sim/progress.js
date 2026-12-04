@@ -35,20 +35,23 @@ const pgUser=(S,id)=>S.users[id]||null;
 const pgIsStaff=u=>!!u&&(u.role==='instructor'||u.role==='admin');
 const pgRec=(S,id)=>S.rec[id]||(S.rec[id]=pgRecNew());
 /* Zustand eines Moduls für einen Operator – deterministisch aus den Datensätzen */
+const PG_DEMO_NOTE='Demo-Profil: Module frei zum Vorführen',pgIsDemo=(S,uid)=>uid==='DEMO';
 function pgState(S,uid,mid){const u=pgUser(S,uid),m=pgMod(S,mid);if(!u||!m)return {state:'Gesperrt',why:['Unbekanntes Modul'],next:null};
  if(pgIsStaff(u))return {state:'Freigeschaltet',why:[],next:null,staff:true};
  const r=pgRec(S,uid);if(pgTampered(S,uid))return {state:'Gesperrt',why:['Datensatz inkonsistent: bitte Trainer kontaktieren'],next:'Trainer kontaktieren'};
  const mm=r.mod[mid]||{},why=[];
  if(mm.passedAt){const days=(pgNow()-mm.passedAt)/864e5;if(days>S.cfg.refreshDays)return {state:'Auffrischung erforderlich',why:['Letzte bestandene Prüfung älter als '+S.cfg.refreshDays+' Tage (simuliert)'],next:'Selbstständige Übung wiederholen, dann Prüfung',allowPractice:true};return {state:'Bestanden',why:[],next:null,allowPractice:true}}
- const pend=m.after.filter(a=>!(r.mod[a]&&r.mod[a].passedAt));if(pend.length)return {state:'Gesperrt',why:pend.map(a=>'Zuerst bestehen: '+(pgMod(S,a)?pgMod(S,a).n:a)),next:'Modul «'+pgMod(S,pend[0]).n+'» abschliessen',need:'module'};
+ const pend=m.after.filter(a=>!(r.mod[a]&&r.mod[a].passedAt));if(pend.length&&!pgIsDemo(S,uid))return {state:'Gesperrt',why:pend.map(a=>'Zuerst bestehen: '+(pgMod(S,a)?pgMod(S,a).n:a)),next:'Modul «'+pgMod(S,pend[0]).n+'» abschliessen',need:'module'};
+ /* Demo-Profil (Integration/Owner 2026-12-04): Übungen jedes Moduls frei zum Vorführen; die Prüfung behält ihre Voraussetzungen */
+ const dm=pend.length?{demo:PG_DEMO_NOTE,demoPend:pend}:{};
  for(const p of m.pre.filter(p=>!r.pre[p]))why.push('Grundausbildung nicht bestätigt: '+(PG_PRE.find(x=>x.id===p)||{n:p}).n);
  if(!r.eq[mid])why.push('Anlagenspezifische Unterweisung nicht bestätigt: '+m.eq);
- if(why.length)return {state:'Voraussetzungen ausstehend',why,next:'Bestätigung durch einen Trainer einholen (Operatoren können sich nicht selbst freigeben)',need:'instructor'};
- if(mm.examOpen)return {state:'Prüfung ausstehend',why:[],next:'Prüfung abschliessen',examReady:true};
- if(mm.lastExam&&!mm.lastExam.pass&&!mm.practiceSince)return {state:'Nicht bestanden',why:['Letzte Prüfung nicht bestanden'+(mm.lastExam.note?': '+mm.lastExam.note:'')],next:'Selbstständige Übung wiederholen, danach neue Prüfung',allowPractice:true};
- if(mm.guided&&mm.indep)return {state:'Praxistraining abgeschlossen',why:[],next:'Praktische Prüfung ablegen',examReady:true,allowPractice:true};
- if(mm.guided||mm.indep||mm.started)return {state:'In Bearbeitung',why:[],next:mm.guided?'Selbstständige Übung durchführen':'Geführte Übung abschliessen',allowPractice:true};
- return {state:'Freigeschaltet',why:[],next:'Geführte Übung starten',allowPractice:true}}
+ if(why.length)return {...dm,state:'Voraussetzungen ausstehend',why,next:'Bestätigung durch einen Trainer einholen (Operatoren können sich nicht selbst freigeben)',need:'instructor'};
+ if(mm.examOpen)return {...dm,state:'Prüfung ausstehend',why:[],next:'Prüfung abschliessen',examReady:true};
+ if(mm.lastExam&&!mm.lastExam.pass&&!mm.practiceSince)return {...dm,state:'Nicht bestanden',why:['Letzte Prüfung nicht bestanden'+(mm.lastExam.note?': '+mm.lastExam.note:'')],next:'Selbstständige Übung wiederholen, danach neue Prüfung',allowPractice:true};
+ if(mm.guided&&mm.indep)return {...dm,state:'Praxistraining abgeschlossen',why:[],next:'Praktische Prüfung ablegen',examReady:true,allowPractice:true};
+ if(mm.guided||mm.indep||mm.started)return {...dm,state:'In Bearbeitung',why:[],next:mm.guided?'Selbstständige Übung durchführen':'Geführte Übung abschliessen',allowPractice:true};
+ return {...dm,state:'Freigeschaltet',why:[],next:'Geführte Übung starten',allowPractice:true}}
 /* Prüfung erst nach Geführter UND Selbstständiger Übung; nach Nichtbestehen erneut üben */
 function pgCanStart(S,uid,mid,lvl){const u=pgUser(S,uid);if(!u)return {ok:false,why:['Unbekannter Benutzer']};
  if(pgIsStaff(u))return {ok:true,preview:true,why:[]};
@@ -56,12 +59,13 @@ function pgCanStart(S,uid,mid,lvl){const u=pgUser(S,uid);if(!u)return {ok:false,
  const m=S.cfg.mods.find(x=>x.mission===mid);if(!m)return {ok:false,why:['Unbekanntes Modul']};const st=pgState(S,uid,m.id);
  if(['Gesperrt','Voraussetzungen ausstehend'].includes(st.state))return {ok:false,why:st.why,next:st.next};
  const mm=pgRec(S,uid).mod[m.id]||{};
- if(lvl===1&&!mm.guided)return {ok:false,why:['Zuerst die Geführte Übung abschliessen'],next:'Geführte Übung starten'};
+ if(lvl===2&&st.demoPend)return {ok:false,why:st.demoPend.map(a=>'Zuerst bestehen: '+(pgMod(S,a)?pgMod(S,a).n:a)),next:'Vorheriges Modul abschliessen'};
+ if(lvl===1&&!mm.guided&&!pgIsDemo(S,uid))return {ok:false,why:['Zuerst die Geführte Übung abschliessen'],next:'Geführte Übung starten'};
  if(lvl===2&&st.state!=='Bestanden'&&!(mm.guided&&mm.indep&&!(mm.lastExam&&!mm.lastExam.pass&&!mm.practiceSince)))return {ok:false,why:['Die Prüfung setzt Geführte und Selbstständige Übung voraus'+(mm.lastExam&&!mm.lastExam.pass?' (nach nicht bestandener Prüfung erneut üben)':'')],next:'Üben'};
  return {ok:true,why:[]}}
 /* gesamte Anlage: alle Pflichtmodule bestanden */
 function pgFacility(S,uid){const u=pgUser(S,uid);if(pgIsStaff(u))return {ok:true,preview:true,why:[]};const r=pgRec(S,uid);const miss=S.cfg.mods.filter(m=>m.req&&!(r.mod[m.id]&&r.mod[m.id].passedAt));
- return miss.length?{ok:false,why:miss.map(m=>'Prüfung nicht bestanden: '+m.n),next:'Pflichtmodule abschliessen'}:{ok:true,why:[]}}
+ return miss.length?{ok:false,why:miss.map(m=>'Zuerst die Prüfung bestehen: '+m.n),next:'Pflichtmodule abschliessen'}:{ok:true,why:[]}}
 const pgAllowed=(S,actor,perm)=>{const u=pgUser(S,actor);if(!u)return false;return perm==='confirm'||perm==='assign'?pgIsStaff(u):(perm==='config'||perm==='users')?u.role==='admin':false};
 /* Bestätigungen: nur Trainer/Administrator, nie für sich selbst */
 function pgConfirm(S,actor,target,kind,id){if(!pgAllowed(S,actor,'confirm'))return {ok:false,err:'Keine Berechtigung'};if(actor===target)return {ok:false,err:'Selbstfreigabe nicht erlaubt'};
