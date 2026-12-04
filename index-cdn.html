@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-<meta name="bio-build" content="030f2d9 2026-12-04 03:05 UTC">
+<meta name="bio-build" content="01bf8f7 2026-12-04 03:11 UTC">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Operator Training</title>
@@ -9854,9 +9854,9 @@ const PG3_ART_ALT='Renderings der Anlagen für die Module',PG3_ART={m1:'data:ima
 function pg3Pic(mid){if(PG3_IMG[mid])return `<img src="${PG3_IMG[mid]}" alt="${PG3_IMG.alt}">`;return `<svg viewBox="0 0 64 64" aria-hidden="true">${PG3_SVG[mid]||PG3_SVG.full}</svg>`}
 /* Stufen-Wähler: der Fortschrittsbalken IST die Auswahl (keine Button-Reihen). Klassen pg-mod/pg-act/pg-pri/pg-ko bleiben für die e2e-Tests (demo.js, roles.js). */
 function pg3Steps(S,uid,m,mm,locked){const mid=m.mission,l1=typeof L1!=='undefined'&&L1.done,can=lv=>pgCanStart(S,uid,mid,lv);
- const st=[mid==='m1'?{k:'l1',n:'Lektion',d:l1,ok:true}:{k:'0|demo',n:'Vorführung',d:!!mm.guided,lv:0},{k:'0',n:'Geführte Übung',d:!!mm.guided,lv:0},{k:'1',n:'Selbständige Übung',d:!!mm.indep,lv:1},{k:'2',n:'Prüfung',d:!!mm.passedAt,lv:2,ko:1}];
+ const st=[mid==='m1'?{k:'l1',n:'Lektion',d:l1,ok:true,opt:true}:{k:'0|demo',n:'Vorführung',d:!!mm.guided,lv:0},{k:'0',n:'Geführte Übung',d:!!mm.guided,lv:0},{k:'1',n:'Selbständige Übung',d:!!mm.indep,lv:1},{k:'2',n:'Prüfung',d:!!mm.passedAt,lv:2,ko:1}];
  st.forEach(x=>{if(x.ok===undefined){const c=can(x.lv);x.ok=c.ok;x.why=(c.why||[]).join(' · ')}if(locked)x.d=false});
- const cur=locked?-1:st.findIndex(x=>!x.d);
+ const cur=locked?-1:st.findIndex(x=>!x.d&&!x.opt);/* die 2-Minuten-Lektion ist freiwillig (Angebot im Kopfbereich), sie blockiert die Vorführung nicht */
  const li=st.map((x,i)=>`<li class="${x.d?'done':i===cur?'now':''}"><button type="button" class="pg3-st${x.ko?' pg-ko':''}" ${x.k==='l1'?'data-pg3l1="1"':`data-pgs="${mid}|${x.k}"`} ${x.ok&&!locked?'':'disabled'} title="${esc(x.ok?x.n:x.why||'')}"><i>${x.d?'✓':i+1}</i><span>${x.n}</span></button></li>`).join('');
  let cta='';if(!locked&&cur>=0){const x=st[cur];if(x.ok)cta=x.k==='l1'?`<button type="button" class="pg3-b pri" data-pg3l1="1">Lektion starten<small>2 Min.</small></button>`:`<button type="button" class="pg3-b pri pg-pri" data-pgs="${mid}|${x.k==='0'?'0|demo':x.k}">${x.k==='0'||x.k==='0|demo'?'Alex führt vor<small>dann geführt</small>':x.k==='1'?'Selbständig üben':'Zur Prüfung'}</button>`}
  else if(!locked&&cur<0)cta=`<button type="button" class="pg3-b sec" data-pgs="${mid}|1">Wiederholen</button>`;
