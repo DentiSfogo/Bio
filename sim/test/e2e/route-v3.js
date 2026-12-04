@@ -38,7 +38,14 @@ try{await h.viewport(W,H);
  const ok=wrong===0;  /* like the learner: a pair that does not match makes the order check nonconforming */await tap(ok?'#card .cft .b.ok':'#card .cft .b.ko');await sleep(1200);
  await check('order check recorded with line evidence',"!!SIMDBG.FLD.judged.doc&&!!(SIMDBG.FLD.tq&&SIMDBG.FLD.tq.doc)");
  /* first Visum on A1: tick the items not yet ticked (the on-site document check already ticks its own), sign */
- if(!(await js('document.querySelector("#app").classList.contains("tab-on")'))){await key('Tab');await sleep(800)}
+ /* Basis-PSA first (A1's guide starts in the Garderobe): tablet away, «Q» walks to the objective, «E» at the locker, real taps */
+ if(await js('document.querySelector("#app").classList.contains("tab-on")')){await key('Tab');await sleep(900)}
+ await key('KeyQ');let lk=false;for(let i=0;i<30&&!lk;i++){await sleep(2000);await key('KeyE');await sleep(700);lk=await js('!document.querySelector("#card").hidden&&!!document.querySelector(\'#card [data-cb="0"]\')&&/PSA|DPI/.test(document.querySelector("#card").innerText)')}
+ if(!lk)throw new Error('PSA locker card not reached with Q + E');
+ await tap('#card [data-cb="0"]');await sleep(500);await shot('v3-03a-psa-locker');await tap('#card [data-cb="1"]');await sleep(900);
+ await check('Basis-PSA put on at the locker (real input)',"(()=>{const P=SIMDBG.FLD.ppe||{};return ['tuta','scarpe','casco','occhiali'].every(k=>P[k])})()");
+ await key('Tab');await wait(()=>js('document.querySelector("#app").classList.contains("tab-on")'),'tablet again',30000);await sleep(900);
+ await wait(()=>js('(()=>{const b=document.querySelector(\'#ttabs [data-tt="br"]\');if(!b)return false;const r=b.getBoundingClientRect();return r.width>0&&r.top>=0&&r.bottom<=innerHeight})()'),'record app in view',30000);
  await tap('#ttabs [data-tt="br"]');await sleep(900);
  const cks=await js('[...document.querySelectorAll("#step .chk input[type=checkbox]:not(:disabled):not(:checked)")].map(x=>x.id)');
  for(const id of cks){await js(`document.getElementById('${id}').scrollIntoView({block:'center'});true`);await sleep(120);await tap('#'+id);await sleep(200)}
