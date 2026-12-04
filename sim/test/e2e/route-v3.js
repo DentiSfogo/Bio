@@ -37,10 +37,10 @@ try{await h.viewport(W,H);
  await check('every line rated right in guided mode',"document.querySelectorAll('#card .tq-r.tq-good').length===document.querySelectorAll('#card .tq-r').length");
  const ok=wrong===0;  /* like the learner: a pair that does not match makes the order check nonconforming */await tap(ok?'#card .cft .b.ok':'#card .cft .b.ko');await sleep(1200);
  await check('order check recorded with line evidence',"!!SIMDBG.FLD.judged.doc&&!!(SIMDBG.FLD.tq&&SIMDBG.FLD.tq.doc)");
- /* first Visum on A1: tick the three items, sign */
+ /* first Visum on A1: tick the items not yet ticked (the on-site document check already ticks its own), sign */
  if(!(await js('document.querySelector("#app").classList.contains("tab-on")'))){await key('Tab');await sleep(800)}
  await tap('#ttabs [data-tt="br"]');await sleep(900);
- const cks=await js('[...document.querySelectorAll("#step .chk input[type=checkbox]:not(:disabled)")].map(x=>x.id)');
+ const cks=await js('[...document.querySelectorAll("#step .chk input[type=checkbox]:not(:disabled):not(:checked)")].map(x=>x.id)');
  for(const id of cks){await js(`document.getElementById('${id}').scrollIntoView({block:'center'});true`);await sleep(120);await tap('#'+id);await sleep(200)}
  const sg=await js('(()=>{const b=document.querySelector("#sgO");return b?{dis:b.disabled}:null})()');console.log('   sgO',JSON.stringify(sg),'ticked',cks.length);
  if(sg&&!sg.dis){await js('document.querySelector("#sgO").scrollIntoView({block:"center"});true');await sleep(200);await tap('#sgO');await wait(()=>js('!document.querySelector("#dlg").hidden&&!!document.querySelector("#esp")'),'Visum dialog',20000);
