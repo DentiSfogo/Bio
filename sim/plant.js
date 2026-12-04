@@ -366,10 +366,15 @@ const plantAllInUse=()=>plOn()&&PLROUTE.every(id=>plantInUse(id));
 function plGuideText(id){const n=plantNext(id)||{},fl=plT(FLOORN[EQ[id].fl]),w=n.who?opName(n.who):xL('un collega','ein Kollege');
  const A={prep:['controlla l’apparecchio: tutti i punti in una sola visita','Anlage prüfen: alle Prüfpunkte in einem Besuch'],sign:['metti il visto simulato (eseguito)','Visum (simuliert) setzen: durchgeführt'],
   verify:['seconda verifica della registrazione di '+w,'Zweitkontrolle der Aufzeichnung von '+w],correct:['correzione: ricontrolla i punti respinti','Korrektur: abgelehnte Punkte neu prüfen'],
-  commission:['messa in uso per il lotto SIM-0001 (cartellino IN USO)','Inbetriebnahme für Charge SIM-0001 (Statusschild IN GEBRAUCH)'],done:['in uso','in Gebrauch'],impact:['valuta l’impatto dello strumento scaduto','Auswirkung des abgelaufenen Instruments bewerten'],blocked:['bloccato: '+(n.why||''),'gesperrt: '+(n.why||'')],
+  commission:['messa in uso per il lotto SIM-0001 (cartellino IN USO)','Inbetriebnahme für Charge SIM-0001 (Statusschild IN GEBRAUCH)'],done:['in uso','in Gebrauch'],impact:['valuta l’impatto dello strumento scaduto','Auswirkung des abgelaufenen Instruments bewerten'],blocked:(()=>{const r=plRecovery(id);return r.need.length?['richiedi l’intervento dal pannello','Behebung über das Anlagen-Panel anfordern']:r.pending?['compila la deviazione e invia a QA','Abweichung ausfüllen und an QA senden']:r.waiting.length?['intervento richiesto: attendi la notifica','Behebung angefordert: Abschlussmeldung abwarten']:['bloccato: '+(n.why||''),'gesperrt: '+(n.why||'')]})(),
   wait:n.why==='v2'||n.why==='v2-other'?['seconda verifica di '+w+' in corso','Zweitkontrolle durch '+w+' läuft']:n.why==='after-demo'?['lo controllano i colleghi dopo la tua dimostrazione a '+n.dep,'prüfen Kollegen nach deinem Nachweis an '+n.dep]:n.why==='correct'?['correzione di '+w+' in corso','Korrektur durch '+w+' läuft']:['lo controlla '+w,w+' prüft die Anlage']};
  const a=A[n.act]||A.prep;return id+' · '+fl+': '+xL(a[0],a[1])}
-const plActionable=id=>{const n=plantNext(id);return !!n&&['prep','sign','verify','correct','commission','impact'].includes(n.act)};
+/* Derive recovery from recorded requests and deviations, not from transient toasts. */
+function plRecovery(id){const flags=FLD.flags||{},fix=FLD.fix||{},keys=new Set(Object.keys(flags).filter(k=>k.startsWith('req:')&&k.endsWith('@'+id)).map(k=>k.slice(4)));
+ for(const q of plItems(id))if(plSt(id,q.key).st==='ko'&&q.it.rk){const k=q.it.rk(id);if(k&&flags['req:'+k])keys.add(k)}
+ const all=[...keys],need=all.filter(k=>!fix[k]),waiting=all.filter(k=>fix[k]&&fix[k].st!=='done'),devs=typeof DV!=='undefined'?DV.filter(d=>String(d.msg).startsWith(id+':')):[],pending=devs.find(d=>d.st==='aperta');
+ return {need,waiting,pending,documented:devs.length>0&&!pending}}
+const plActionable=id=>{const n=plantNext(id);if(!n)return false;if(n.act==='blocked'){const r=plRecovery(id);return !!(r.need.length||r.pending)}return ['prep','sign','verify','correct','commission','impact'].includes(n.act)};
 {const s=ST.find(x=>x.id==='A2');if(s){s.req=PLROUTE.map(id=>{const it=id+': pronto e in uso',de=id+': bereit und in Gebrauch';if(typeof DE!=='undefined'&&DE[it]==null)DE[it]=de;return [it,()=>!FLD.on||!plOn()||plantInUse(id)]})}}
 FTASK.A2={pre:PLROUTE.map(id=>({get it(){return plOn()?plGuideText(id):id},ok:()=>!plOn()||plantInUse(id),hs:'tag:'+id,fld:1}))};
 /* ---------- Route (Wunsch des Owners, P0): alles, was im aktuellen Stock nötig ist, zuerst erledigen; kein Auf und Ab.
@@ -383,6 +388,7 @@ const plPlFl=()=>typeof PL!=='undefined'&&PL&&PL.fl!=null?PL.fl:0;
 const plDist=h=>{if(!h)return 1e6;const fl=plPlFl();let d=Math.abs((h.fl||0)-fl)*1000;if(h.fl===fl&&h.x!=null&&PL.x!=null){const q=typeof hsPos==='function'?hsPos(h):h;d+=Math.hypot(q.x-PL.x,q.z-PL.z)}return d};
 {const gfp=guideFloorPick;guideFloorPick=function(s,L,cur){if(!s||cur<0||typeof HSI==='undefined')return gfp(s,L,cur);
   if(s.id==='A2'&&plOn()){const fl=plPlFl(),me=plantMe(),idx=id=>L.findIndex((q,i)=>!s.gdn[i]&&q.a==='hs:tag:'+id);
+   const focus=FLD.crew&&FLD.crew.focus;if(focus&&Array.isArray(focus.eqs)){for(const id of focus.eqs){if(EQ[id]&&idx(id)>=0&&plActionable(id))return idx(id)}}
    for(const id of PLROUTE){const n=plantNext(id,me);if(n&&n.act==='wait'&&n.why==='v2'&&idx(id)>=0)return idx(id)}
    let best=-1,bd=1e12,stay=-1;
    L.forEach((q,i)=>{if(s.gdn[i]||!q.a||!q.a.startsWith('hs:tag:'))return;const id=q.a.slice(7);if(!EQ[id])return;
