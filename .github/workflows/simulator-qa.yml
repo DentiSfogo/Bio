@@ -1,48 +1,13 @@
 name: Simulator QA
 on:
   push:
-    branches: [feature/reparto-formazione-audio, claude/sweet-heisenberg-7kaj68, demo/ot-review-2026-12-04]
+    branches: [feature/reparto-formazione-audio, claude/sweet-heisenberg-7kaj68]
   pull_request:
 permissions:
   contents: read
+concurrency:
+  group: bio-qa-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
-  regression:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Model, field, training, safety, shift and build
-        run: node tools/quality-gate.js --no-browser
-  browser:
-    # Real mouse, keyboard and touch input against the built index.html in headless Chrome.
-    # A failing browser check fails the workflow: it blocks the release like any other regression.
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Tool versions (the harness needs Node 22 or newer and Chrome)
-        run: |
-          node -v
-          google-chrome --version
-      - name: Offline and CDN build
-        run: node build.js
-      - name: Browser gates
-        run: |
-          node tools/quality-gate.js browser-hud-compact browser-p0 browser-audio
-
-  wb1:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Focused lifecycle regression
-        run: node sim/test/regression-plant-panel.js
-      - name: Build
-        run: node build.js
-      - name: Real pointer checks
-        run: node tools/quality-gate.js browser-wb1-criteria
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
-        with:
-          name: wb1-evidence
-          path: wb1-evidence/
+  verify:
+    uses: ./.github/workflows/simulator-gates.yml
