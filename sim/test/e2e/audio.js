@@ -20,6 +20,13 @@ try{await h.viewport(1280,800);await h.load(true);
  await check('synthetic voice lines are embedded and found by the hash of the German text',()=>js('(()=>{const V=VXDBG;return V.vxHave("start_1")&&V.vxKind("start_1")==="radio"&&V.vxHave(V.vxCode("Stimmtest. Eins, zwei, drei."))&&V.vxKind(V.vxCode("Stimmtest. Eins, zwei, drei."))==="alex"&&V.vxCode("B3 · Hallo")===V.vxCode("Hallo")})()'));
  await check('Alex welcome line (real game start, guided) is spoken with the built-in voice, not the device voice',async()=>{await wait(()=>js('VXDBG.VX.log&&VXDBG.VX.log.some(l=>l.kind==="alex")||document.querySelector("#uxb.on")==null&&false'),'alex voice',20000);const l=await js('VXDBG.VX.log.filter(l=>l.kind==="alex").map(l=>l.code)');console.log('   alex voice clips played',JSON.stringify(l));return l.length>=1});
  await check('listener and zone follow the player (walking with the keyboard)',async()=>{const a=await js('(()=>{const s=SNDDBG.snapshot(),p=SIMDBG.PL;return {s:s.listener,p:{x:p.x,z:p.z},zone:s.zone}})()');await key('KeyW','down');await sleep(2500);await key('KeyW','up');await sleep(900);const b=await js('(()=>{const s=SNDDBG.snapshot(),p=SIMDBG.PL;return {s:s.listener,p:{x:p.x,z:p.z},zone:s.zone}})()');console.log('   start',JSON.stringify(a),'after',JSON.stringify(b));return a.s&&b.s&&Math.abs(b.s.x-b.p.x)<.6&&Math.abs(b.s.z-b.p.z)<.6&&Math.hypot(b.s.x-a.s.x,b.s.z-a.s.z)>.2});
+ /* Complete genuine entry safety controls before diagnostic teleports, so a pending LMRA cannot cover the menu. */
+ await js('cardPPE();true');await tap('#card [data-cb="0"]');await tap('#card [data-cb="1"]');
+ await wait(()=>js('ppeHas("base")&&document.querySelector("#card").hidden'),'base PPE and closed locker',10000);
+ await js('SIMDBG.teleport({x:-6,z:2,fl:0},0);true');
+ await wait(()=>js('!!document.querySelector("#card .lm")&&!document.querySelector("#card").hidden'),'entry safety review',20000);
+ for(const k of ['task','ppe','exit','chg'])await tap('#card [data-lm="'+k+'"]');
+ await tap('#card [data-cb="0"]');await wait(()=>js('!CORPDBG.CP.lmraPend&&document.querySelector("#card").hidden'),'entry safety completed',10000);
  /* DIAGNOSTIC from here: the player is placed with the game's own teleport() and a machine state is set, to put sources at known distances. */
  await check('DIAGNOSTIC: running unit is a positional source; level falls with distance and through walls; stops when the unit stops',async()=>{
   await js('(()=>{const E=SIMDBG.E;E.WB1.hood=true;SIMDBG.teleport({x:E.WB1.x+3,z:E.WB1.z+1.5,fl:0},0);return true})()');await wait(()=>js('!!SNDDBG.SND.loops["f:WB1"]'),'WB1 hood loop',15000);await sleep(2500);

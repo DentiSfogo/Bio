@@ -25,7 +25,7 @@ function puEvidence(facts){return '<div class="pu-evidence">'+facts.map(f=>`<div
 function puPhases(v,act){const r=v.record,verified=!!(v.verification&&v.verification.result==='confirmed'&&r&&r.status==='verified'),done=v.status==='in-use',n=v.items.filter(i=>i.st==='ok').length;
  const stages=[[xL('Controlli','Prüfpunkte'),n===v.items.length],[xL('Visto','Visum'),!!r],[xL('Seconda verifica','Zweitkontrolle'),verified||(!v.v2&&!!r)],[xL('In uso','In Gebrauch'),done]];
  const active=stages.findIndex(s=>!s[1]);return '<div class="pu-phase-rail">'+stages.map((s,i)=>`<div class="${s[1]?'done':i===active?'active':''}"><i>${s[1]?'✓':i+1}</i><span>${s[0]}</span></div>`).join('')+'</div>'}
-function plantPanel(id,from){if(!plOn()||!EQ[id])return false;PUI.from=from||PUI.from||'world';if(PUI.id!==id){PUI.id=id;PUI.sel=null;PUI.disc={};PUI.note='';PUI.feedback=null}
+function plantPanel(id,from){if(!plOn()||!EQ[id])return false;/* A pending entry safety card must not be replaced by a fresh local equipment panel. */if(!puOwn(id)&&puNear(id)&&typeof cpRequireEntryReview==='function'&&cpRequireEntryReview())return false;PUI.from=from||PUI.from||'world';if(PUI.id!==id){PUI.id=id;PUI.sel=null;PUI.disc={};PUI.note='';PUI.feedback=null}
  const v=eqView(id),me=plantMe(),n=plantNext(id,me)||{},here=puNear(id),exam=MODE==='exam',sc=$('#card .cbd')?$('#card .cbd').scrollTop:0;
  const ok=v.items.filter(i=>i.st==='ok').length,act=n.act,can=here&&!gmBlockedExceptCard();
  if(PUI.sel&&(!['prep','correct','sign'].includes(act)||!v.items.some(i=>i.key===PUI.sel&&i.st==='open')))PUI.sel=null;

@@ -80,10 +80,11 @@ function cpLmra(){CP.lmra=true;CP.lmraPend=true;CP.lmraAt=performance.now();sfx(
 /* ---- ritmo degli annunci e momento della LMRA ---- */
 function cpArm(){const now=performance.now()/1000;CP.lmraPend=false;CP.first=true;CP.h2=false;CP.paNext=now+9;CP.lmra=typeof MODE!=='undefined'&&MODE==='exam'}
 {const a0=gmStart;gmStart=function(){const r=a0.apply(this,arguments);try{cpArm()}catch(e){}return r};const b0=gmResume;gmResume=function(){const r=b0.apply(this,arguments);try{cpArm();CP.first=false;CP.paNext+=60}catch(e){}return r}}
+/* Resolve first-entry safety before starting a competing equipment interaction. Read the current position, not the previous frame's room. */
+function cpEntryReviewDue(){return GM.started&&!GM.over&&VIEW==='fp'&&!PL.sg&&!PL.lift&&roomOf(PL)==='prod'&&(!CP.lmra||CP.lmraPend)}
+function cpRequireEntryReview(){if(!cpEntryReviewDue())return false;if(!gmBlocked())cpLmra();return true}
 function cpTick(){if(!GM.started||GM.over||gmBlocked())return;const now=performance.now()/1000;
- if(!CP.lmra&&FLD.loc==='prod'&&VIEW==='fp'&&!PL.sg&&!PL.lift){cpLmra();return}
- /* una scheda di sicurezza senza risposta non si perde: se è sparita (chiusa con ×/Esc o coperta da un'altra scheda) torna, dopo una pausa */
- if(CP.lmraPend&&FLD.loc==='prod'&&VIEW==='fp'&&!PL.sg&&!PL.lift&&performance.now()-CP.lmraAt>CP.lmraWait){CP.lmraBack=(CP.lmraBack||0)+1;cpLmra();return}
+ if(cpEntryReviewDue()&&(!CP.lmra||performance.now()-CP.lmraAt>CP.lmraWait)){if(CP.lmraPend)CP.lmraBack=(CP.lmraBack||0)+1;cpLmra();return}
  if(E.HY1&&E.HY1.h2On&&!CP.h2){CP.h2=true;CP.paNext=now+150+Math.random()*90;cpPA('Idrogenazione in corso in HY1. Vietati fiamme libere e lavori a caldo in tutta l’area.','Hydrierung in HY1 läuft. Offenes Feuer und Heissarbeiten im ganzen Bereich verboten.');return}
  if(now<CP.paNext)return;CP.paNext=now+170+Math.random()*120;
  if(CP.first){CP.first=false;cpPA('Buon turno a tutti. Prima di entrare in reparto: DPI completi e controllo dei rischi.','Gute Schicht allerseits. Vor dem Betreten des Betriebs: vollständige PSA und Risikocheck.');return}
