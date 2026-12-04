@@ -194,7 +194,8 @@ function artEnv3(){const W=(k,f)=>{if(typeof ASSET!=='undefined'&&ASSET[k])artGl
  W('prop_labbench',(src,bb)=>{src.traverse(n=>{const m=n.isMesh&&n.material;if(m){m.metalness=Math.min(m.metalness,.25);m.roughness=Math.max(m.roughness,.45)}});
   const r=artFit(src,bb,3.4,1.65,.75,11.6,0,-1,scene);r.g.position.z=11.95-r.d/2;if(P.labBench)P.labBench.visible=false});
  /* warehouse: one IBC by the rack end */
- W('prop_ibc',(src,bb)=>{const r=artFit(src,bb,1.15,1.2,-9.1,11.55,1,0,scene);artBlock(0,-9.1-r.d/2,11.55-r.w/2,-9.1+r.d/2,11.55+r.w/2)})}
+ /* front-west corner of the warehouse, beside the sack pallets: off the ZURÜCKGEWIESEN approach (lot DIT-2310), the cage access strip and the exit route */
+ W('prop_ibc',(src,bb)=>{const X=-16.85,Z=8.7,r=artFit(src,bb,1.15,1.2,X,Z,1,0,scene);artBlock(0,X-r.d/2,Z-r.w/2,X+r.d/2,Z+r.w/2)})}
 {const wi=worldInit;worldInit=function(){wi();try{artEnv3()}catch(e){console.warn('art env3',e)}}}
 /* Audio contract (bio-audio): 'equip:near' {id,kind,x,y,z,near} for equipment that hums without process state.
    near:true within 10 m of the player, near:false beyond 14 m (hysteresis), one event per transition, stable ids.
