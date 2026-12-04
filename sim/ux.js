@@ -172,7 +172,7 @@ window.UXDBG={UX,uxObjective,uxWalkTo,uxDo};
 {const br=$('#brw'),scr=br.querySelector('.scr');
  if(typeof ASSET!=='undefined'&&typeof ASSET.bio_tablet_frame==='string'&&ASSET.bio_tablet_frame.startsWith('data:image/webp;base64,')){br.style.setProperty('--bio-tablet-frame','url("'+ASSET.bio_tablet_frame+'")');br.classList.add('bio-skin')}
  for(const c of['ux-cam','ux-led','ux-bump t','ux-bump b']){const i=document.createElement('i');i.className=c;br.appendChild(i)}
- const mk=document.createElement('b');mk.className='ux-mark';mk.textContent='BIO · SIM';br.appendChild(mk);
+ const mk=document.createElement('b');mk.className='ux-mark';const revision=(document.querySelector('meta[name="bio-build"]')?.content||'local').split(' ')[0];mk.textContent='BIO · '+revision;mk.title='BIO build '+revision;br.appendChild(mk);
  const sb=document.createElement('div');sb.id='ux-sb';scr.insertBefore(sb,scr.firstChild);const ab=document.createElement('div');ab.id='ux-ab';scr.insertBefore(ab,sb.nextSibling);
  const nv=document.createElement('div');nv.id='ux-nav';nv.innerHTML='<button type="button" id="ux-put"></button>';br.appendChild(nv);$('#ux-put').onclick=()=>gmTablet(false);
  const pk=uxEl('button','uxtab');pk.hidden=true;pk.onclick=()=>gmTablet(true)}

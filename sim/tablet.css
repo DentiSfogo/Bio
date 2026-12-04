@@ -78,3 +78,49 @@
  #app.tab-on :is(#uxb,#pa,#spr,#crewr){left:auto!important;right:20px!important;bottom:100px!important;transform:none!important;width:max-content!important;max-width:min(640px,calc(100% - clamp(332px,27vw,430px) - 48px))!important}
  #app.tab-on :is(#uxb,#pa,#spr,#crewr)>div{min-width:0;overflow-wrap:anywhere}
 }
+
+/* Unified tablet software palette. Paper/eBR surfaces keep their own paired
+   foreground and background; the dark shell never inherits light-paper text. */
+#brw .scr{--pn:#141f28;--ink:#eef4f8;--mute:#b9cbd6;--line:#405461;--soft:#22323e}
+#brw .tpan{color:var(--ink);background:var(--pn)}
+#brw .ux-ord{background:#1c2b36;color:#eef4f8}
+#brw .ux-ord :is(h3,p){color:inherit}
+#brw .ux-ord p{color:#c7d5df}
+#brw .ux-ord .okt{color:#9de0b6}
+#brw .ck{color:var(--ink);padding:4px 0 10px}
+#brw :is(.ck-par,.ck-note,.ck-empty,.ck-row){color:var(--ink)}
+#brw :is(.ck-ref,.ck-ctx,.ck-f b,.ck-s em){color:var(--mute)}
+#brw .ck-lvl{color:#eef4f8;background:#344b5d}
+#brw .ck-s{background:#20313d;color:#eef4f8}
+#brw .ck-done span{color:#b9cbd6}
+#brw .ck-active{background:#3e3622;color:#fff0be}
+#brw .ck-active em{color:#f4d886}
+#brw .ck-blocked em{color:#ffd38a}
+#brw .ck-f{background:#21323e;color:#e8f1f7}
+#brw .ck-f.ck-why{border-left-color:#79b9e7}
+#brw .ck-f.ck-ok{border-left-color:#72cfa1}
+#brw .ck-f.ck-bad{border-left-color:#f0be65}
+#brw .tpan :is(.mlist button,.ck-act .b,.ck-cta){min-height:44px;background:#263b4b;color:#eef4f8;border:1px solid #526b7a}
+#brw .tpan .ck-act .b.acc{background:#f2c200;color:#171b1f;border-color:#f2c200}
+#brw .tpan .note :is(b,strong,p,small,span,a){color:inherit}
+#brw .tpan .b:not(:disabled):focus-visible,#brw .tpan .mlist button:focus-visible{outline:3px solid #f4d886;outline-offset:2px}
+#brw #ttabs.tos-dock button{font-size:10.5px!important}
+#brw #ttabs.tos-dock button span{hyphens:auto;word-break:normal}
+#brw .ux-mark{font-variant-numeric:tabular-nums;letter-spacing:.04em}
+/* Single interaction focus. The physical tablet has its own close button.
+   Keep modal/cart controls intact when a different overlay is active. */
+body:has(> #card[hidden]) #app.tab-on:not(.dcs-on) #ixchip{display:none!important}
+#app.tab-on #mini{visibility:hidden}
+#app.tab-on #prompt,#app.tab-on #hsl{visibility:hidden;pointer-events:none}
+#app.tab-on #hsl *{pointer-events:none}
+#brw #ux-put{min-height:34px}
+@media(min-width:861px){
+ #app.tab-on #hudbl{left:calc(clamp(332px,27vw,430px) + 28px);bottom:12px}
+ #app.tab-on #ixchip{right:20px;left:auto;bottom:12px;transform:none}
+ #app.tab-on :is(#uxb,#spr,#crewr){right:20px!important;left:auto!important;top:auto!important;bottom:76px!important;max-width:min(520px,calc(100% - clamp(332px,27vw,430px) - 56px))!important}
+ #app.tab-on #spr{bottom:190px!important}
+ #app.tab-on #crewr{bottom:306px!important}
+ #app.tab-on #pa.on{display:flex;right:20px!important;left:auto!important;top:auto!important;bottom:420px!important;max-width:min(460px,calc(100% - clamp(332px,27vw,430px) - 56px))!important}
+ #app.tab-on :is(#uxb,#spr,#crewr,#pa){overflow-wrap:anywhere}
+}
+@media(max-width:860px){#app.tab-on #hudbl{display:none}}

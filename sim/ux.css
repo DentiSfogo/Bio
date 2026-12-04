@@ -71,7 +71,7 @@
 #step>.guide{border-color:#1d4f8f;box-shadow:0 3px 12px rgba(29,79,143,.16)}
 #phases:not(.all) li:not(.cur):not(.ux-more){display:none}
 #phases li.ux-more{display:block;padding:2px 0 0}#phases li.ux-more button{border:0;background:none;color:#1d5fb0;font:600 12px Archivo,system-ui,sans-serif;cursor:pointer;padding:3px 4px}
-.ux-ord{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fffdf6}.ux-ord h3{margin:0 0 6px;font-size:17px}.ux-ord p{margin:0 0 12px;font-size:13.5px;line-height:1.5}.ux-ord .okt{margin:12px 0 0;color:var(--ok);font-weight:600}
+.ux-ord{border:1px solid var(--line);border-radius:14px;padding:14px;background:var(--soft);color:var(--ink)}.ux-ord h3{margin:0 0 6px;font-size:17px}.ux-ord p{margin:0 0 12px;font-size:13.5px;line-height:1.5}.ux-ord .okt{margin:12px 0 0;color:var(--ok);font-weight:600}
 /* il tablet riposto si vede: spunta dal bordo in basso a sinistra */
 #uxtab{position:absolute;left:14px;bottom:-8px;z-index:4;width:176px;height:70px;border:0;padding:9px 9px 0;border-radius:18px 18px 0 0;background:linear-gradient(160deg,#333b43,#14181c);box-shadow:0 -6px 22px rgba(0,0,0,.4),inset 0 0 0 1.5px #49535d,inset 0 2px 1px rgba(255,255,255,.14);cursor:pointer;text-align:left;transition:transform .2s ease}
 #uxtab[hidden]{display:none}#uxtab:hover{transform:translateY(-6px)}

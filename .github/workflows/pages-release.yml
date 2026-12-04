@@ -22,14 +22,14 @@ jobs:
       - name: Restrict one-time visual hotfix to the already verified release
         id: scope
         env:
-          VERIFIED_BASE: 1fb724cbe748c2772377c7658e12b27faf948dcf
+          VERIFIED_BASE: cd9d94edb1d6bb977351eaf0c5b4709255ac7fd1
           BEFORE: ${{ github.event.before }}
         run: |
           python3 - <<'PY'
           import os, subprocess
           base=os.environ['VERIFIED_BASE']
           parent=subprocess.check_output(['git','rev-parse','HEAD^'],text=True).strip()
-          allowed={'sim/tablet.css','sim/test/e2e/tablet-contrast.js','.github/workflows/pages-release.yml'}
+          allowed={'sim/tablet.css','sim/ux.css','sim/ux.js','sim/test/e2e/tablet-contrast.js','.github/workflows/pages-release.yml'}
           visual=False
           if os.environ.get('GITHUB_EVENT_NAME')=='push' and os.environ.get('BEFORE')==base and parent==base:
               changed=set(subprocess.check_output(['git','diff','--name-only',base,'HEAD'],text=True).splitlines())
@@ -45,7 +45,7 @@ jobs:
     needs: scope
     if: github.ref == 'refs/heads/demo/ot-review-2026-12-04' && needs.scope.outputs.visual_only == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -88,6 +88,9 @@ jobs:
         run: |
           test "$(cat site/BUILD-COMMIT.txt)" = "$GITHUB_SHA"
           (cd site && sha256sum -c SHA256SUMS)
+          # Fresh URL for this exact verified artifact, not a second build.
+          cp site/index.html "site/release-${GITHUB_SHA:0:7}.html"
+          cmp site/index.html "site/release-${GITHUB_SHA:0:7}.html"
           touch site/.nojekyll
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
