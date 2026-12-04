@@ -241,6 +241,15 @@
         "node",
         "sim/test/regression-input-routing.js"
       ]
+    },
+    {
+      "name": "browser-workstation",
+      "browser": true,
+      "timeoutMinutes": 10,
+      "command": [
+        "node",
+        "sim/test/e2e/workstation.js"
+      ]
     }
   ]
 }

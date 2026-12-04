@@ -11,6 +11,41 @@
 const MH={el:null,dock:null,sig:'',q:null,qt:0,stage:0,ck:null,ckStep:-1,ckN:0,foc:null,expanded:false};
 const MH_ICO={tablet:'<rect x="5" y="2.5" width="14" height="19" rx="2.5"/><path d="M9 8h6M9 12h6M9 16h3"/>',map:'<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/>',radio:'<rect x="7" y="8" width="10" height="13" rx="2"/><path d="M10 8V3M10 12h4M10 16h4"/>',help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.6 2.2c-.7.4-1.1.9-1.1 1.8M12 17h.01"/>'};
 const mhTouch=()=>typeof gtaTouch==='function'?gtaTouch():matchMedia('(pointer:coarse)').matches;
+
+/* Focused workstation chrome. Move the existing communication nodes (including
+   actionable crew messages) rather than creating a second message/voice system. */
+function mhWorkstation(){
+ const app=$('#app'),stage=$('#stage'),top=$('#top'),scr=$('#brw .scr');
+ if(!app||!stage||!top||!scr||$('#bio-status-toggle'))return;
+ const toggle=document.createElement('button');toggle.id='bio-status-toggle';toggle.type='button';toggle.className='hc';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','clkw');top.dataset.bioExpanded='false';
+ top.insertBefore(toggle,$('#clkw'));
+ const setLabel=()=>{const expanded=top.dataset.bioExpanded==='true';toggle.textContent=acL('Stato','Status')+(expanded?' −':' +');toggle.setAttribute('aria-label',expanded?acL('Riduci dettagli di stato','Statusdetails einklappen'):acL('Mostra dettagli di stato','Statusdetails ausklappen'));toggle.setAttribute('aria-expanded',String(expanded))};
+ toggle.onclick=()=>{top.dataset.bioExpanded=String(top.dataset.bioExpanded!=='true');setLabel()};
+ setLabel();MH.statusLabel=setLabel;
+ const meter=document.createElement('div');meter.id='bio-tab-progress';meter.hidden=true;
+ const label=document.createElement('span');label.id='bio-tab-progress-label';
+ const progress=document.createElement('progress');progress.max=1;progress.value=0;progress.setAttribute('aria-labelledby',label.id);
+ meter.append(label,progress);scr.insertBefore(meter,scr.querySelector('.tpan'));MH.tabletMeter={meter,label,progress};
+ const rail=document.createElement('div');rail.id='bio-comms';rail.setAttribute('aria-label',acL('Comunicazioni e feedback','Kommunikation und Rückmeldungen'));
+ stage.appendChild(rail);
+ const narrow=matchMedia('(max-width:860px)');
+ const adopt=()=>{const inTablet=app.classList.contains('tab-on')&&(narrow.matches||app.classList.contains('dcs-on'));const dest=inTablet?scr:stage;
+  if(rail.parentNode!==dest)dest.appendChild(rail);
+  for(const id of ['crewr','crewq','pa','uxb','spr','toast','pop']){const e=document.getElementById(id);if(e&&e.parentNode!==rail)rail.appendChild(e)}
+ };
+ const layout=()=>{const end=(e,fallback)=>e&&!e.hidden&&e.getBoundingClientRect().height>0?Math.ceil(e.getBoundingClientRect().bottom):fallback;
+  const topEnd=end(top,56),dockEnd=end(MH.dock,topEnd+48),hudEnd=end(MH.el,dockEnd+58);
+  const vars={'--bio-top-end':topEnd,'--bio-mission-top':dockEnd+6,'--bio-hud-end':hudEnd};
+  for(const [k,v] of Object.entries(vars)){const value=v+'px';if(app.style.getPropertyValue(k)!==value)app.style.setProperty(k,value)}
+ };
+ const change=()=>{adopt();layout()};
+ new MutationObserver(adopt).observe(stage,{childList:true});
+ new MutationObserver(change).observe(app,{attributes:true,attributeFilter:['class']});
+ narrow.addEventListener('change',change);
+ const ro=new ResizeObserver(layout);[top,MH.el,MH.dock].forEach(e=>{if(e)ro.observe(e)});
+ adopt();layout();
+}
+
 function mhInit(){if(MH.el)return;const st=$('#stage'),app=$('#app');
  const h=document.createElement('div');h.id='mhud';h.hidden=true;h.setAttribute('role','status');h.setAttribute('aria-live','polite');
  h.innerHTML='<button class="mh-main" type="button" aria-controls="mh-expanded" aria-expanded="false"><span class="mh-heading"><span class="mh-k"></span><span class="mh-obj"></span></span><span class="mh-chevron" aria-hidden="true">⌄</span></button><div class="mh-expandable" id="mh-expanded" hidden><p class="mh-full"></p><span class="mh-more"></span><div class="mh-row"><span class="mh-dest"></span><span class="mh-ctl"></span><button class="mh-action" type="button"></button></div><div class="mh-foot"><span class="mh-prog"></span><i class="mh-bar"><b></b></i><button class="mh-go" type="button" hidden></button></div><p class="mh-tip" hidden></p></div><i class="mh-mini-bar" aria-hidden="true"><b></b></i>';
@@ -24,8 +59,8 @@ function mhInit(){if(MH.el)return;const st=$('#stage'),app=$('#app');
  h.querySelector('.mh-go').addEventListener('click',e=>{gmGoWay();if(e.detail>0)e.currentTarget.blur()});
   h.querySelector('.mh-action').addEventListener('click',e=>{mhPrimary();if(e.detail>0)e.currentTarget.blur()});
   window.addEventListener('resize',()=>requestAnimationFrame(()=>{if(MH.el&&!MH.el.hidden){MH.sig='';mhTick(0)}}));
- mhLabels()}
-function mhLabels(){if(!MH.dock)return;const L={tablet:'Tablet',map:acL('Mappa','Karte'),radio:acL('Radio','Funk'),help:acL('Aiuto','Hilfe')};MH.dock.querySelectorAll('[data-dock]').forEach(b=>{b.querySelector('b').textContent=L[b.dataset.dock];b.setAttribute('aria-label',L[b.dataset.dock]+' ('+b.querySelector('kbd').textContent+')')});MH.sig=''}
+ mhWorkstation();mhLabels()}
+function mhLabels(){if(!MH.dock)return;const L={tablet:'Tablet',map:acL('Mappa','Karte'),radio:acL('Radio','Funk'),help:acL('Aiuto','Hilfe')};MH.dock.querySelectorAll('[data-dock]').forEach(b=>{b.querySelector('b').textContent=L[b.dataset.dock];b.setAttribute('aria-label',L[b.dataset.dock]+' ('+b.querySelector('kbd').textContent+')')});if(MH.statusLabel)MH.statusLabel();MH.sig=''}
 function mhRadio(){const n=typeof SHIFT!=='undefined'&&SHIFT&&SHIFT.radio?SHIFT.radio.filter(m=>!m.read).length:0;if(n&&typeof shiftInbox==='function')shiftInbox();else gmPhone()}
 function mhFocusTab(){if($('#app').classList.contains('tab-on')){const f=$('#brw button:not([disabled]),#brw input,#brw select');if(f&&document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#dock'))return;}}
 /* Tab: apre il tablet da qualunque punto (anche con un pulsante dell'HUD a fuoco); dentro tablet e HMI
@@ -58,7 +93,7 @@ function mhState(){const s=ST[SIM.stepI],app=$('#app'),touch=mhTouch(),R=mhRows(
  o.tab=true;o.dest=app.classList.contains('tab-on')?acL('Tablet aperto','Tablet offen'):'Tablet';
  o.ctl=app.classList.contains('tab-on')?(a==='sgO'||a==='sgV'?acL('Premi il pulsante di firma','Visum-Taste drücken'):acL('Fallo sul tablet','Auf dem Tablet erledigen')):(touch?acL('Tocca Tablet','Tablet antippen'):acL('Tab · apri il tablet','Tab · Tablet öffnen'));return o}
 function mhPrimary(){const o=MH.o;if(!o)return;if(o.tab){gmTablet(true);return}const h=W3.way?HSI[W3.way]:null;if(h&&h.fl===PL.fl&&hsReach(h)){if(typeof HXM!=='undefined'&&HXM[h.id]){if(typeof hxHint==='function')hxHint(h.id)}else gmUse(h.id);return}if(h&&typeof gtaFace==='function')gtaFace(8);toast(o.ctl)}
-function mhTick(dt){if(!MH.el)return;const on=GM.started&&!GM.over,app=$('#app');MH.dock.hidden=!on;MH.el.hidden=!on||!!PL.sg;if(!on){MH.expanded=false;MH.sig='';return}
+function mhTick(dt){if(!MH.el)return;const on=GM.started&&!GM.over,app=$('#app');MH.dock.hidden=!on;MH.el.hidden=!on||!!PL.sg;if(!on){if(MH.tabletMeter)MH.tabletMeter.meter.hidden=true;MH.expanded=false;MH.sig='';return}
  const o=MH.o=mhState(),key=o.obj+'|'+SIM.stepI;if(key!==MH.q){MH.q=key;MH.qt=0;MH.stage=0}else if(!gmBlocked()&&document.visibilityState!=='hidden'&&typeof speed!=='undefined')MH.qt+=dt;
  /* aiuto progressivo: più resti fermo sullo stesso obiettivo, più l'HUD ti dice */
  const st=guided()?(MH.qt>110?3:MH.qt>55?2:MH.qt>22?1:0):0;if(st!==MH.stage){MH.stage=st;if(st===2&&typeof cpSpeak==='function'&&typeof CP!=='undefined'&&CP.vox)try{cpSpeak(o.obj,1)}catch(e){}}
@@ -66,6 +101,7 @@ function mhTick(dt){if(!MH.el)return;const on=GM.started&&!GM.over,app=$('#app')
  const n=typeof SHIFT!=='undefined'&&SHIFT&&SHIFT.radio?SHIFT.radio.filter(m=>!m.read).length:0,sig=[o.k,o.obj,o.more,o.dest,o.ctl,o.prog,o.bar.toFixed(3),o.go,st,tip,n,app.classList.contains('tab-on'),VIEW,LANG,MH.expanded].join('|');
  if(matchMedia('(max-width:700px)').matches){const top=$('#top');if(top)app.style.setProperty('--bio-dock-top',Math.ceil(top.getBoundingClientRect().bottom+6)+'px');app.style.setProperty('--bio-mission-top',Math.ceil(MH.dock.getBoundingClientRect().bottom+6)+'px')}
  if(sig===MH.sig)return;MH.sig=sig;const E=MH.el,Q=c=>E.querySelector(c);
+ if(MH.tabletMeter){const R=mhRows(),m=MH.tabletMeter;m.meter.hidden=false;m.label.textContent=R.d+' / '+R.tot+' '+acL('righe firmate','Schritte visiert');m.progress.max=R.tot;m.progress.value=R.d}
  Q('.mh-k').textContent=o.k;Q('.mh-obj').textContent=o.obj;Q('.mh-full').textContent=o.obj;Q('.mh-more').textContent=o.more;Q('.mh-more').hidden=!o.more;
   E.dataset.expanded=String(MH.expanded);Q('.mh-expandable').hidden=!MH.expanded;Q('.mh-main').setAttribute('aria-expanded',String(MH.expanded));Q('.mh-main').setAttribute('aria-label',(MH.expanded?acL('Chiudi i dettagli della missione','Auftragsdetails schliessen'):acL('Mostra i dettagli della missione','Auftragsdetails anzeigen'))+': '+o.obj);
  Q('.mh-dest').textContent=o.dest;Q('.mh-ctl').textContent=o.ctl;Q('.mh-prog').textContent=o.prog;Q('.mh-bar b').style.width=Math.round(o.bar*100)+'%';Q('.mh-mini-bar b').style.width=Math.round(o.bar*100)+'%';
