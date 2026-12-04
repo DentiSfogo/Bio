@@ -1,0 +1,75 @@
+name: BIO reusable quality gates
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      browser_matrix: ${{ steps.matrix.outputs.browser_matrix }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Discover every browser gate from the project contract
+        id: matrix
+        run: |
+          node -e 'const fs=require("node:fs"),c=require("./quality-gate.json").checks,n=c.map(x=>x.name),b=c.filter(x=>x.browser).map(x=>x.name);if(new Set(n).size!==n.length||!b.length||c.filter(x=>x.name==="build"&&!x.browser).length!==1)throw Error("Invalid quality contract");fs.appendFileSync(process.env.GITHUB_OUTPUT,"browser_matrix="+JSON.stringify({check:b})+"\n")'
+      - name: Run all non-browser gates and build exactly once
+        run: node tools/quality-gate.js --no-browser
+      - name: Package development preview from this exact commit
+        run: |
+          mkdir -p bio-site
+          cp index.html index-cdn.html index-offline.html bio-site/
+          cp -r assets bio-site/
+          cp docs/PRIVACY.md bio-site/
+          git rev-parse HEAD > bio-site/BUILD-COMMIT.txt
+          (cd bio-site && sha256sum index.html index-cdn.html index-offline.html BUILD-COMMIT.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: BIO-preview
+          path: bio-site/
+          if-no-files-found: error
+          overwrite: true
+          retention-days: 7
+  browser:
+    name: ${{ matrix.check }}
+    needs: regression
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.regression.outputs.browser_matrix) }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: BIO-preview
+          path: bio-site
+      - name: Verify build provenance and use the shared artifact
+        run: |
+          test "$(cat bio-site/BUILD-COMMIT.txt)" = "$GITHUB_SHA"
+          (cd bio-site && sha256sum -c SHA256SUMS)
+          cp bio-site/index.html bio-site/index-cdn.html bio-site/index-offline.html .
+          cp -a bio-site/assets/. assets/
+          node -v
+          google-chrome --version
+      - name: Real input browser gate
+        env:
+          BIO_CHECK: ${{ matrix.check }}
+        run: node tools/quality-gate.js "$BIO_CHECK"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-${{ matrix.check }}
+          path: |
+            wb1-evidence/
+            visual-audit/
+            demo-visual-evidence/
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 7
