@@ -47,3 +47,9 @@ body:has(#card:not([hidden])) :is(#prompt,#mhud,#uxskip){visibility:hidden!impor
 /* Stable controls above the scrollable content; hidden/disabled state remains authoritative. */
 #card .chd,#card .cft{position:relative;z-index:2;flex-shrink:0}#card [data-card-close]:not([hidden]){position:relative;z-index:3;pointer-events:auto;flex:0 0 42px;min-width:42px;min-height:42px;touch-action:manipulation}
 #card .cbd{position:relative;z-index:0;overflow:auto;min-height:0}#card [hidden]{display:none!important}
+
+/* Keep equipment actions readable, including lift floors and charging stations. */
+#card .cft{display:flex;flex-wrap:wrap;gap:8px;max-width:100%;box-sizing:border-box}
+#card .cft>button.b:not([data-card-close]){flex:0 0 auto;width:auto;min-width:min(96px,100%);max-width:100%;height:auto;min-height:44px;padding:10px 14px;white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-align:center;overflow:visible}
+#card .cft>button[data-card-close]:not([hidden]){flex:0 0 auto;min-width:96px;width:auto;padding:10px 14px;white-space:normal}
+@media(max-width:480px){#card .cft>button.b:not([data-card-close]){flex:1 1 130px}#card .cft>button[data-card-close]:not([hidden]){flex:1 1 130px}}
