@@ -9,7 +9,7 @@ try{
  const norm=x=>String(x).toLowerCase().replace(/[^a-z0-9àèéìòù]+/g,' ').trim();
  /* the LMRA card appears on the first entry into production: answer it like a player would, with real taps */
  const lmra=async()=>{if(!(await js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .lm")')))return;const n=await js('document.querySelectorAll("#card .lmq").length');for(let q=1;q<=n;q++)await tap('#card .lmq:nth-child('+q+')');await sleep(200);await tap('#card [data-cb="0"]');await sleep(700)};
- const full=()=>js('(()=>{const s=SIMDBG.ST[SIMDBG.SIM.stepI],g=SIMDBG.guideState(s),q=g.cur>=0?g.L[g.cur]:null;return q?q.it.replace(/\\s+/g," ").trim():""})()');
+ const full=()=>js('(()=>{const s=SIMDBG.ST[SIMDBG.SIM.stepI],g=SIMDBG.guideState(s),q=g.cur>=0?g.L[g.cur]:null;return q?(SIMDBG.t?SIMDBG.t(q.it):q.it).replace(/\\s+/g," ").trim():""})()');
  const place=id=>js('(()=>{const s=GTADBG.spot(SIMDBG.HSI['+JSON.stringify(id)+']);SIMDBG.teleport({x:s.x,z:s.z,fl:s.fl},s.ry);SIMDBG.PL.pt=s.pt;return true})()');
  const grab=id=>js('(()=>{if(window.HXDBG&&HXDBG.xy)return HXDBG.xy('+JSON.stringify(id)+');const e=SIMDBG.HSI['+JSON.stringify(id)+'].el,r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');
  const ctr=sel=>js('(()=>{const e=document.querySelector('+JSON.stringify(sel)+');if(!e)return null;const r=e.getBoundingClientRect();return r.width>1?{x:r.x+r.width/2,y:r.y+r.height/2}:null})()');

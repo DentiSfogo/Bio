@@ -249,6 +249,7 @@ function gmBoot(){$('#shift-radio').onclick=()=>{if(!gmBlocked())shiftInbox()};$
  let sv=null;try{const d=JSON.parse(localStorage.getItem(SK3)||'null');if(d&&d.GM)sv=`${t('Riprendi il turno')} · ${(ST[JSON.parse(d.s).SIM.stepI]||{}).id||''}`}catch(e){}
  gmMenu(sv);if(ok3d){setView('orbit');W3.spin=true}
  window.SIMDBG={trGate,trProfile,trAssess,E,ST,SIM,ACT,F,W,CHD,FAULT,ALM,FLD,DV,ISP,EVS,PL,GM,HS,HSI,NPC,advance,sign,stepReady,quality,QSPEC,gmStart,gmUse,teleport,autoRun,fieldTasks,guideState};
+ window.SIMDBG.t=t;  /* read-only for browser tests: the text the player sees in the current language */
  let last=performance.now(),acc=0,sacc=0;function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const run=GM.started&&!GM.over&&$('#modal').hidden;
   if(run&&!SIM.paused&&!SIM.ended){advance(dt*SIM.speed);const s=ST[SIM.stepI];if(s)F.stats.real[s.ph]=(F.stats.real[s.ph]||0)+dt;
    if(SIM.ffw&&s){ffwRun(s,60);if(ISP.st!=='off')SIM.ffw=false}}
