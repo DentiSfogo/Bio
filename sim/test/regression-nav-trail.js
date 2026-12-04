@@ -21,3 +21,8 @@ console.log('PASS alternative reachable interaction stance');
 const cross=src.slice(src.indexOf('function navCompute('),src.indexOf('/* The closest usable stance'));
 vm.runInNewContext(`const FLY=[0,4.5],STAIRS=[{sx:0,dir:1}];const route=()=>[{x:0,z:0,fl:0},{x:0,z:2,fl:1},{x:0,z:2.55,fl:1}];const collide=(x,z,fl)=>z===0&&fl===0?[1,0]:[x,z];const navLeg=(a,b,fl)=>b.x===1?null:[a,b];`+cross+`const r=navCompute({x:-1,z:-1,fl:0},{x:2,z:3,fl:1});assert.equal(r.ok,true);assert.ok(r.R.some(p=>p.fl===0&&p.x===0&&p.z===-.55));`,{assert});
 console.log('PASS stair approach uses the actual reachable ramp entrance');
+
+/* Actual stair rectangle geometry and boundary: the nominal down-ramp exit (4.1) is outside the floor (4.0). */
+const world=fs.readFileSync(path.join(dir,'world.js'),'utf8'),stairs=world.slice(world.indexOf('function buildNav('),world.indexOf(' const c=(f,x,z,r)'))+'}',collision=world.slice(world.indexOf('function collide('),world.indexOf('const LOCN=')),routes=world.slice(world.indexOf('function chain0('),world.indexOf('const routeLen='));
+vm.runInNewContext(`const NAV={},STAIRS=[],FLY=[0,4.5,9,13.5],AISLE=3.85,HUBS=[[-16,3.85],[-14.4,3.95],[-14.6,3.85],[-16,3.85]],clamp=(n,a,b)=>Math.max(a,Math.min(b,n));`+stairs+collision+routes+search+cross+`buildNav();const from={x:-15.15,z:-3.75,fl:2},g={x:-5,z:2,fl:1};assert.equal(navFree(-15.85,4.1,1),false);assert.equal(navFree(-15.85,4,1),true);const r=navCompute(from,g);assert.equal(r.ok,true);assert.ok(r.R.some(p=>p.fl===1&&Math.abs(p.z-4)<1e-7));assert.ok(r.R.every((b,i)=>{if(!i)return true;const a=r.R[i-1];return a.fl!==b.fl||b.st||a.st&&!navFree(a.x,a.z,a.fl)||navClear(a,b,b.fl)}));`,{assert});
+console.log('PASS descending stair exit lands on the real walkable floor');

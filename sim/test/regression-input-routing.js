@@ -33,3 +33,9 @@ vm.runInNewContext(`const GM={started:true,over:false},PL={sg:null,lift:null},CP
 const gestureClock=pick(read('hands.js'),'function hxGestureDt(','function hxTick(');
 vm.runInNewContext(`const HX={tickAt:1000};`+gestureClock+`assert.equal(hxGestureDt(1050),.05);assert.equal(hxGestureDt(1250),.2);assert.equal(hxGestureDt(10000),1);assert.equal(hxGestureDt(10000),0);`,{assert});
 console.log('PASS gesture clock uses elapsed held time, not simulation-frame time');
+
+/* Immediate canonical restoration avoids a second grasp of a clamp still flying back to its hook. */
+const restore=pick(hands,'function hxRestore(','function hxRelease(');
+vm.runInNewContext(`const FLD={gnd:{DRUM:false}},mvOpen=()=>true;const home={x:0},to={x:1};let drawn=null;const g={hold:true,home,to,a:{},cl:{position:{x:.7,copy(p){this.x=p.x}}},ln:{geometry:{setFromPoints(p){drawn=p[1].x},attributes:{position:{}}}}};const v={hold:true,dir:'h',a:1,lv:{rotation:{z:1}}};`+restore+`hxRestore({g,k:'DRUM'});assert.equal(g.cl.position.x,0);assert.equal(drawn,0);assert.equal(g.hold,false);FLD.gnd.DRUM=true;hxRestore({g,k:'DRUM'});assert.equal(g.cl.position.x,1);hxRestore({v,k:'V'});assert.equal(v.lv.rotation.z,0);assert.equal(v.hold,false);`,{assert});
+assert.ok(hands.includes("+(via==='ptr'?'':' auto')+' pre'"),'affordances start hidden until a real projected target is available');
+console.log('PASS immediate manual object restoration and initial affordance visibility');

@@ -26,9 +26,9 @@ function hxInit(){if(typeof THREE==='undefined')return;HXV.a=V3(0,0,0);HXV.b=V3(
 function hxSnd(k){try{if(typeof aPlay==='function'&&aPlay(k))return;if(typeof sfx==='function')sfx(k==='valve'?'valve':'click')}catch(e){}}
 /* punto di presa nel mondo */
 function hxGrab(m,out){out=out||V3(0,0,0);if(m.kind==='lever'){m.v.lv.updateWorldMatrix(true,false);return out.set(.26,0,0).applyMatrix4(m.v.lv.matrixWorld)}if(m.kind==='clamp')return out.copy(m.g.cl.position);return out.copy(m.pos)}
-function hxScr(v){const w=R3D.domElement.clientWidth,h=R3D.domElement.clientHeight,r=R3D.domElement.getBoundingClientRect(),p=HXV.d.copy(v).project(cam);return {x:r.left+(p.x+1)/2*w,y:r.top+(1-p.y)/2*h,z:p.z}}
+function hxScr(v){cam.updateMatrixWorld(true);const w=R3D.domElement.clientWidth,h=R3D.domElement.clientHeight,r=R3D.domElement.getBoundingClientRect(),p=HXV.d.copy(v).project(cam);return {x:r.left+(p.x+1)/2*w,y:r.top+(1-p.y)/2*h,z:p.z}}
 function hxNear(m){const p=hxGrab(m,HXV.a);return Math.hypot(p.x-PL.x,p.z-PL.z)<2.6&&Math.abs(p.y-PL.y-1.2)<2.6&&hsVisible(HSI[m.id])}
-function hxPick(x,y,touch){let best=null,bd=touch?54:40;for(const id in HXM){const m=HXM[id];if(!hxNear(m))continue;const s=hxScr(hxGrab(m,HXV.a));if(s.z>1)continue;const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=m}}return best}
+function hxPick(x,y,touch){let best=null,bd=touch?54:40;for(const id in HXM){const m=HXM[id];if(!hxNear(m))continue;const s=hxScr(hxGrab(m,HXV.a));if(s.z>1||s.z< -1)continue;const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=m}}return best}
 function hxFree(){return HX.mode==='idle'&&VIEW==='fp'&&GM.started&&!GM.over&&!gmBlocked()&&!PL.sg&&!PL.lift&&PL.st==null&&!$('#app').classList.contains('dcs-on')}
 /* ---- ingressi: tela, segnaposto, tastiera, pulsante d'azione ---- */
 function hxDown(e,id){if(HX.mode!=='idle')return VIEW==='fp';/* un secondo dito non gira la visuale mentre tieni qualcosa */if(!hxFree())return false;const m=id?HXM[id]:hxPick(e.clientX,e.clientY,e.pointerType==='touch');if(!m||!hxNear(m))return false;return hxBegin(m,'ptr',e)}
@@ -54,9 +54,11 @@ function hxBegin(m,via,e){if(!hxFree())return false;if(!hxGate(m.id))return true
  if(m.kind==='lever'){const v=m.v,on=mvOpen(m.k);v.hold=true;m.a0=(v.dir==='v'?Math.PI/2:0)+(on?0:Math.PI/2);m.a1=(v.dir==='v'?Math.PI/2:0)+(on?Math.PI/2:0);m.to=!on}
  else if(m.kind==='clamp'){const g=m.g,on=!!FLD.gnd[m.k];g.hold=true;m.from=(on?g.to:g.home).clone();m.dst=(on?g.home:g.to).clone();m.to=!on;m.len=Math.max(g.a.distanceTo(g.to),g.a.distanceTo(g.home))*1.12+.05;m.ok=false}
  if(e&&e.target&&e.target.setPointerCapture)try{e.target.setPointerCapture(e.pointerId)}catch(x){}
- hxArm();HX.ui.hidden=false;HX.ui.className=m.kind+(via==='ptr'?'':' auto');hxSnd('glove');return true}
+ hxArm();HX.ui.className=m.kind+(via==='ptr'?'':' auto')+' pre';HX.ui.hidden=false;hxSnd('glove');return true}
 function hxMove(S,dt,T){S.k=Math.min(1,S.k+dt/T);const e=S.k*S.k*(3-2*S.k);PL.x=S.x0+(S.x1-S.x0)*e;PL.z=S.z0+(S.z1-S.z0)*e;PL.ry=S.ry0+(S.ry1-S.ry0)*e;PL.eye=S.e0+(S.e1-S.e0)*e;const want=clamp(Math.atan2(S.G.y-(PL.y+PL.eye),Math.max(.35,Math.hypot(S.G.x-PL.x,S.G.z-PL.z))),-1,.9);PL.pt=S.pt0+(want-S.pt0)*e;if(VIEW==='fp'){cam.position.set(PL.x,PL.y+PL.eye,PL.z);cam.rotation.set(PL.pt,PL.ry,0)}}
-function hxRelease(){const m=HX.m;if(m){if(m.v)m.v.hold=false;if(m.g)m.g.hold=false;if(HX.st)HX.near={id:m.id,eye:HX.st.k>=1&&HX.mode==='manip'&&HX.via!=='ptr'||HX.mode==='approach'?HX.st.e1:PL.eye,x:PL.x,z:PL.z}}HX.mode='idle';HX.m=null;HX.ptr=null;HX.just=performance.now();if(HX.ui)HX.ui.hidden=true}
+/* Restore authoritative plant state immediately on release/cancel, including before the next pointer input. */
+function hxRestore(m){if(m.v){const v=m.v;v.hold=false;v.a=(v.dir==='v'?Math.PI/2:0)+(mvOpen(m.k)?0:Math.PI/2);v.lv.rotation.z=v.a}if(m.g){const g=m.g;g.hold=false;g.cl.position.copy(FLD.gnd[m.k]?g.to:g.home);g.ln.geometry.setFromPoints([g.a,g.cl.position]);g.ln.geometry.attributes.position.needsUpdate=true}}
+function hxRelease(){const m=HX.m;if(m){hxRestore(m);if(HX.st)HX.near={id:m.id,eye:HX.st.k>=1&&HX.mode==='manip'&&HX.via!=='ptr'||HX.mode==='approach'?HX.st.e1:PL.eye,x:PL.x,z:PL.z}}HX.mode='idle';HX.m=null;HX.ptr=null;HX.just=performance.now();if(HX.ui)HX.ui.hidden=true}
 function hxCommit(){const m=HX.m;if(!m)return;if(m.kind==='lever'){m.v.a=m.a1;m.v.lv.rotation.z=m.a1}else if(m.kind==='clamp')m.g.cl.position.copy(m.dst);
  /* lo stato cambia passando dalla stessa catena di ogni altra azione (SiFo, registro, audit trail, suono) */
  HX.pass=m.id;try{gmUse(m.id)}finally{HX.pass=null}
