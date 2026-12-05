@@ -34,3 +34,16 @@ closeCard();assert.equal(PUI.id,null,'real close clears selection');assert.equal
 plantPanel('WB1','world');assert.equal(items.filter(i=>i.st==='ok').length,2,'reopen does not lose records');assert.ok($$('#card [data-pk]').some(b=>b.dataset.pk==='wb-std.area'));
 console.log('WB1 panel lifecycle PASS: selection, stale UI recovery, blocked overlay, wrong answer, two checks, back/reopen');`;
 vm.runInNewContext(fixture+hook+'\n'+panel+'\n'+checks,{assert,console});
+
+/* Waiting and second-check evidence show real progress, not fake timed percentages. */
+vm.runInNewContext(fixture+panel+`
+const wait=puWaitHTML({who:'Reto',stage:'inspect',count:2,total:5,fast:true,mine:true,paused:false,safety:false});
+assert.ok(wait.includes('Prüfung läuft'));assert.ok(wait.includes('aria-valuenow="2"'));assert.ok(wait.includes('aria-valuemax="5"'));assert.ok(wait.includes('width:40%'));
+const paused=puWaitHTML({who:'Reto',stage:'travel',count:0,total:5,fast:true,mine:true,paused:true,safety:false});
+assert.ok(paused.includes('Pausiert'));assert.ok(paused.includes('pu-v2-resume'));
+const blocked=puWaitHTML({who:'Reto',stage:'queue',count:0,total:5,fast:false,mine:true,paused:false,safety:true});
+assert.ok(blocked.includes('Sicherheitsstopp'));assert.ok(!blocked.includes('pu-v2-request'));
+const r={values:{'wb-std.ident':{recorded:'ok',by:'OP2',t:1,facts:[['Soll','Ist']]}}};
+const unopened=puVerifyRows(v,r,{},true);assert.ok(unopened.includes('data-pi="wb-std.ident"'));assert.ok(!unopened.includes('data-pd='));
+const inspected=puVerifyRows(v,r,{'wb-std.ident':{obs:[['Soll','Ist']]}},true);assert.ok(inspected.includes('data-pd="wb-std.ident"'));assert.ok(inspected.includes('aria-valuenow="1"'));
+console.log('PASS live verification phases, actual evidence progress and safety states');`,{assert,console});

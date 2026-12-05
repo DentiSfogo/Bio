@@ -96,11 +96,20 @@ function crewOnEvent(ev,x){const S=crewS();if(!S||!FLD.on)return;
 /* ---------- Bewegung ---------- */
 function crewNpc(o){const id=CREW_LOOK[o.id].npc;return typeof NPC!=='undefined'&&NPC[id]?NPC[id]:null}
 function crewPlace(eq,op){const p=PLACES[eq]||PLACES.sala,off=(CREW_LOOK[op]||{}).off||0;return {x:p.x+off,z:p.z,fl:p.fl}}
+function crewTravelSpeed(distance,urgent){
+ const base=crewDemoFast()?1.8:1.35;
+ return crewDemoFast()&&urgent&&Number.isFinite(distance)?Math.max(base,Math.min(10,distance/4.5)):base;
+}
+function crewSetTravelSpeed(o,n){
+ if(!n.crewTrip)return;
+ const urgent=[o.task,o.pre].some(id=>{const k=id&&crewTask(id)?.kind;return k==='verify'||k==='verify-row'});
+ n.v=crewTravelSpeed(n.crewTrip.distance,urgent);
+}
 function crewGo(o,to){o.dest={x:to.x,z:to.z,fl:to.fl};o.mv=1;o.arr=0;const n=crewNpc(o);
- if(n&&typeof npcGo==='function'){n.look=false;npcGo(n.id,o.dest,0,()=>{o.arr=1});o.eta=null}
+ if(n&&typeof npcGo==='function'){n.look=false;const seconds=npcGo(n.id,o.dest,0,()=>{o.arr=1});n.crewTrip={distance:seconds*n.v};crewSetTravelSpeed(o,n);o.eta=null}
  else o.eta=(Math.abs(to.x-o.x)+Math.abs(to.z-o.z)+Math.abs(to.fl-o.fl)*22)/1.9;if(crewDemoFast()&&o.eta!=null)o.eta=Math.min(o.eta,3.2)}
 function crewMoveTick(o,rdt){if(!o.mv)return;const n=crewNpc(o);
- if(n&&o.eta==null){o.x=n.x;o.z=n.z;o.fl=n.fl;if(o.arr||!n.path.length){o.mv=0;o.arr=0;o.ja=1}return}
+ if(n&&o.eta==null){crewSetTravelSpeed(o,n);o.x=n.x;o.z=n.z;o.fl=n.fl;if(o.arr||!n.path.length){o.mv=0;o.arr=0;o.ja=1;delete n.crewTrip}return}
  if(o.eta==null)o.eta=0;o.eta-=rdt;if(o.eta<=0){o.mv=0;o.ja=1;o.x=o.dest.x;o.z=o.dest.z;o.fl=o.dest.fl}}
 const crewAt=(o,p)=>!o.mv&&Math.abs(o.x-p.x)<.6&&Math.abs(o.z-p.z)<.6&&o.fl===p.fl;
 /* Sicherheit: nie an einer Anlage unter LOTO, in Instandhaltung oder in einer Alarmzone */

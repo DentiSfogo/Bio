@@ -7,3 +7,13 @@ const fixture=`let GM={started:true,over:false},MODE='guided',SIM={paused:false}
 const code=pick(crew,'function crewDemoFast()','/* Arbeitszeit je Prüfpunkt')+pick(world,'function npcGo(','function npcTick(');
 vm.runInNewContext(fixture+code+`
 assert.equal(crewDemoFast(),true);assert.ok(Math.abs(crewWorkDelta(0,.1)-.3)<1e-9);assert.equal(crewWorkDelta(.2,0),0);assert.equal(npcGo('op2',{},0),20);assert.equal(NPC.op2.v,1.8);assert.equal(npcGo('op2',{},1),20);assert.equal(crewAbsenceSeconds(20),3);SIM.paused=true;assert.equal(crewWorkDelta(0,.1),0);SIM.paused=false;MODE='exam';assert.equal(crewDemoFast(),false);assert.equal(crewWorkDelta(.2,0),.2);assert.equal(npcGo('op2',{},0),36/1.35);assert.equal(NPC.op2.v,1.35);GM.demoFast=false;MODE='guided';assert.equal(crewDemoFast(),false);assert.equal(crewWorkDelta(.2,0),.2);console.log('PASS demo pacing, normal/exam unchanged, pause honoured');`,{assert,console});
+
+/* Only urgent crew travel is accelerated; every route is still traversed. */
+vm.runInNewContext(fixture+pick(crew,'function crewDemoFast()','/* Arbeitszeit je Prüfpunkt')+pick(crew,'function crewTravelSpeed(','function crewGo(')+`
+assert.equal(crewTravelSpeed(36,true),8);
+assert.equal(crewTravelSpeed(100,true),10);
+assert.equal(crewTravelSpeed(4,true),1.8);
+assert.equal(crewTravelSpeed(36,false),1.8);
+MODE='exam';assert.equal(crewTravelSpeed(36,true),1.35);
+MODE='guided';GM.demoFast=false;assert.equal(crewTravelSpeed(36,true),1.35);
+console.log('PASS guided urgent travel speed; normal/exam unaffected');`,{assert,console});

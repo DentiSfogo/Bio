@@ -108,3 +108,54 @@ body:has(#card:not([hidden])) :is(#prompt,#mhud,#uxskip){visibility:hidden!impor
 
 /* Persistent LMRA feedback: one reserved status region, no timed layout shift. */
 #card #lmn[data-bio-feedback]{margin:12px 0 0;min-height:44px;box-sizing:border-box;line-height:1.4}
+
+/* BIO equipment control console: actual evidence progress, quiet hierarchy and responsive comparison cards. */
+#card .pu .pu-live-v2{padding:20px;background:#132632;border:1px solid #426478;border-radius:14px}
+#card .pu .pu-live-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+#card .pu .pu-live-top>div{display:grid;gap:5px;min-width:0}
+#card .pu .pu-live-top small{font:700 10px/1.4 system-ui;letter-spacing:.10em;color:#97bacd}
+#card .pu .pu-live-top h4{font:700 clamp(19px,2.2vw,27px)/1.18 system-ui;margin:0;color:#f1f8fb}
+#card .pu .pu-live-top>div>span{font-size:13px;color:#b5d0df}
+#card .pu .pu-live-tag{border:1px solid #486b80;border-radius:999px;padding:6px 10px;font-size:11px;color:#c0dcec;white-space:nowrap}
+#card .pu .pu-live-phases{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0}
+#card .pu .pu-live-phases>div{display:flex;align-items:center;gap:8px;padding:10px 8px;border:1px solid #345060;border-radius:9px;color:#8ca8b9;font-size:12px;font-weight:600;min-width:0}
+#card .pu .pu-live-phases i{width:23px;height:23px;flex:none;border-radius:50%;display:grid;place-items:center;background:#243d4b;color:#bad4e1;font:700 12px system-ui}
+#card .pu .pu-live-phases .active{background:#254456;border-color:#74badc;color:#f1f9ff}
+#card .pu .pu-live-phases .active i{background:#79c8ec;color:#092334}
+#card .pu .pu-live-phases .done i{background:#29795d;color:#f1fff8}
+#card .pu .pu-live-counter{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+#card .pu .pu-live-counter strong{font:700 34px/1 system-ui;font-variant-numeric:tabular-nums;color:#ecf7fd}
+#card .pu .pu-live-counter em{font:500 20px/1 system-ui;color:#9bb7c8}
+#card .pu .pu-live-counter>span{color:#b8d1e2;font-size:12px}
+#card .pu .pu-live-v2 .pu-wait-progress,#card .pu .pu-verify-summary .pu-wait-progress{height:10px;border-radius:6px;background:#263e4c;margin:12px 0;overflow:hidden}
+#card .pu .pu-live-v2 .pu-wait-progress i,#card .pu .pu-verify-summary .pu-wait-progress i{display:block;height:100%;background:#6cc9a2;border-radius:6px}
+#card .pu .pu-live-v2 .pu-live-help{font-size:14px;line-height:1.5;color:#d7e7ef}
+#card .pu .pu-live-v2 .pu-live-foot{margin-top:10px;color:#8fabbd;font-size:12px}
+#card .pu .pu-live-v2.blocked{border-color:#ad6660;background:#34252a}
+#card .pu .pu-live-v2.paused{border-color:#a18b45}
+#card .pu .pu-live-v2 .pu-act{justify-content:flex-start;margin-top:14px}
+#card .pu .pu-live-v2 .pu-act .b{min-height:44px}
+#card .pu .pu-verify-summary{padding:14px 16px;border:1px solid #3c5d70;background:#142733;border-radius:12px;margin:12px 0}
+#card .pu .pu-verify-summary>div:first-child{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#card .pu .pu-verify-summary strong{font-size:24px;font-variant-numeric:tabular-nums}
+#card .pu .pu-verify-summary span{font-size:12px;color:#bbd2df}
+#card .pu .pu-verify-grid{display:grid;gap:10px;margin-bottom:16px}
+#card .pu .pu-verify-item{border:1px solid #3b5667;background:#192a36;border-radius:12px;padding:14px}
+#card .pu .pu-verify-item.seen{border-color:#4f806c}
+#card .pu .pu-verify-item.discrepancy{border-color:#b56d64;background:#33272d}
+#card .pu .pu-verify-item header{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+#card .pu .pu-verify-index{display:grid;place-items:center;width:30px;height:30px;flex:none;border-radius:8px;background:#2c4351;font:700 12px system-ui;color:#c3dbe9}
+#card .pu .pu-verify-item header b{flex:1;min-width:0;overflow-wrap:anywhere}
+#card .pu .pu-verify-status{font-size:11px;color:#b9d2e0;font-weight:700}
+#card .pu .pu-compare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#card .pu .pu-compare>div{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:12px;border:1px solid #3e5969;border-radius:9px;background:#10212b}
+#card .pu .pu-compare>div>small{font:700 10px/1.4 system-ui;letter-spacing:.045em;text-transform:uppercase;color:#9fbccd}
+#card .pu .pu-compare>div>span{font-size:11px;color:#a6bfcc}
+#card .pu .pu-compare .facts{width:100%;table-layout:fixed;margin:0;font-size:12px}
+#card .pu .pu-compare .facts td{overflow-wrap:anywhere;white-space:normal}
+#card .pu .pu-view-evidence{width:100%;min-height:44px;white-space:normal}
+#card .pu .pu-verify-item .pu-dc{display:flex;align-items:center;gap:9px;margin-top:10px;min-height:38px;font-size:13px}
+#card .pu .pu-verify-item .pu-dc input{width:18px;height:18px;accent-color:#d9997d}
+#card .pu .pu-block-checks>summary{cursor:pointer;padding:12px 0;color:#b6d2e2;font-weight:600}
+@media(max-width:580px){#card .pu .pu-live-v2{padding:14px}#card .pu .pu-live-phases{gap:4px}#card .pu .pu-live-phases>div{padding:8px 5px;gap:4px;font-size:11px;overflow-wrap:anywhere}#card .pu .pu-live-phases i{width:19px;height:19px}#card .pu .pu-compare{grid-template-columns:1fr}#card .pu .pu-live-top{gap:8px}#card .pu .pu-live-tag{white-space:normal;text-align:center}}
+@media(prefers-reduced-motion:reduce){#card .pu .pu-live-v2 .pu-wait-progress i{transition:none}}
