@@ -239,18 +239,32 @@ const UXD={run:null,steps:{
  m3:[['tag:R1','Reaktor R1: Statusschild lesen, dann erst dosieren.'],['mv:V-1501','Das ist das Handventil V-1501 für die Dosierung. Ist es zu, fliesst nichts, auch wenn die Steuerung dosieren will.'],['insp:Z1','An der Zentrifuge Z1 prüfst du Tuch und Deckel, bevor du startest.']],
  m4:[['tag:R2','Reaktor R2 für die Rekristallisation: zuerst das Statusschild.'],['insp:F1','Am Heissfilter F1 prüfst du die Kerzen.'],['seed','Hier an R3 gibst du die Impfkristalle zu, im richtigen Temperaturfenster.']],
  m5:[['insp:N1','Nutsche N1: Filterboden und Austragstür kontrollieren.'],['mv:V-2101','Ventil V-2101 öffnest du, bevor du die Suspension auf die Nutsche gibst.'],['insp:S1','Das Sieb S1 kontrollierst du vor und nach der Benutzung.']]}};
-function uxDemoStop(){const r=UXD.run;if(!r)return;clearInterval(r.iv);UXD.run=null;const n=NPC.trainer;if(n){n.path=[];}wayTo(null);const b=document.getElementById('uxdskip');if(b)b.hidden=true}
-function uxDemoStart(mid){const list=(UXD.steps[mid]||[]).filter(s=>HSI[s[0]]);if(!list.length||!NPC.trainer)return false;uxDemoStop();const n=NPC.trainer;n.vis=true;
- const b=uxEl('button','uxdskip');b.hidden=false;b.textContent=acL('Vorführung überspringen','Vorführung überspringen')+' ➜';b.onclick=uxDemoStop;
- const r=UXD.run={i:-1,list,t:0,phase:'idle',iv:null};
- const next=()=>{r.i++;if(r.i>=list.length){uxSay('Jetzt bist du dran. Ich bleibe in der Nähe und helfe dir, wenn du nicht weiterweisst.','Jetzt bist du dran. Ich bleibe in der Nähe und helfe dir, wenn du nicht weiterweisst.');uxDemoStop();return}
-  const h=HSI[list[r.i][0]],sp=hsSpot(h);r.h=h;r.sp=sp;r.phase='walk';r.t=0;npcGo('trainer',{x:sp.x+Math.sin(sp.ry)*.9,z:sp.z+Math.cos(sp.ry)*.9,fl:sp.fl},0,null)};
- r.iv=setInterval(()=>{if(!UXD.run||gmBlocked())return;r.t+=.2;
-  if(r.phase==='walk'){if(!n.path.length){wayTo(r.h.id);if(PL.fl!==r.sp.fl||Math.hypot(PL.x-n.x,PL.z-n.z)>3){r.t=0;return}const q=hsPos(r.h);n.ry=Math.atan2(q.x-n.x,q.z-n.z);r.phase='say';r.t=0;wayTo(r.h.id);uxSay(list[r.i][1],list[r.i][1],{ms:7000});if(typeof sfx==='function')sfx('click')}}
-  else if(r.phase==='say'){const q=hsPos(r.h);if(PL.fl===r.h.fl){if(typeof fpLookHint==='function')fpLookHint(n.x,n.z);else{const dx=n.x-PL.x,dz=n.z-PL.z;PL.ry+=uxWrap(Math.atan2(-dx,-dz)-PL.ry)*.12}}if(r.t>7.2&&!UX.say&&!UX.q.length&&PL.fl===r.sp.fl&&Math.hypot(PL.x-n.x,PL.z-n.z)<=3)next()}},200);
- next();return true}
-{const cs0=uxTick;uxTick=function(){cs0();if(UXD.run&&guided())wayTo(UXD.run.h?UXD.run.h.id:null)}}
-{const ga1=gtaAfter;gtaAfter=function(fresh){ga1(fresh);uxDemoStop();if(fresh&&guided()&&GM.pg&&GM.pg.demo)setTimeout(()=>uxDemoStart(GM.mis.id),typeof crewDemoFast==='function'&&crewDemoFast()?350:2500)}}
+function uxAlexActive(){return GM.started&&!GM.over&&guided()&&!!NPC.trainer}
+function uxAlexDist(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
+function uxAlexNear(a,b,limit=2.8){return a.fl===b.fl&&uxAlexDist(a,b)<=limit&&navClear(a,b,b.fl)}
+function uxAlexHalt(n){n.path=[];n.to=null;n.cb=null;n.face=null;if(n.m){n.m.LL.rotation.x=n.m.LR.rotation.x=n.m.AR.rotation.x=0;if(!n.clip)n.m.AL.rotation.x=0}}
+function uxAlexStances(n){const p=PL,out=[];for(const radius of[1.65,1.05,2.25])for(const k of[0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8]){const a=p.ry+k*Math.PI/8,q={x:p.x+Math.sin(a)*radius,z:p.z+Math.cos(a)*radius,fl:p.fl};if(navFree(q.x,q.z,q.fl)&&navClear(p,q,q.fl))out.push(q)}return n?out.sort((a,b)=>uxAlexDist(n,a)-uxAlexDist(n,b)):out}
+function uxAlexReset(){if(!uxAlexActive())return false;const n=NPC.trainer,q=uxAlexStances(null)[0];uxAlexHalt(n);if(!q)return false;Object.assign(n,{x:q.x,z:q.z,fl:q.fl,y:FLY[q.fl],ry:Math.atan2(PL.x-q.x,PL.z-q.z),turn:false,vis:true});return true}
+function uxAlexTick(){const n=NPC.trainer;if(!n)return;if(!uxAlexActive()){if(n.path.length)uxAlexHalt(n);return}n.vis=true;
+ // Never replan while a ramp or its landing is being traversed.
+ if(n.path.length&&(n.path[0].st||Math.abs(n.y-FLY[n.fl])>.06||!navFree(n.x,n.z,n.fl)))return;
+ if(gmBlocked()||VIEW!=='fp'||PL.st!=null||PL.lift||PL.sg){if(n.path.length)uxAlexHalt(n);return}
+ if(uxAlexNear(n,PL)){if(n.path.length)uxAlexHalt(n);return}
+ if(n.path.length&&n.to&&uxAlexNear(n.to,PL,3.0))return;
+ uxAlexHalt(n);const from={x:n.x,z:n.z,fl:n.fl};for(const q of uxAlexStances(n).slice(0,5)){const r=navCompute(from,q);if(!navRouteValid(r))continue;n.path=r.R.slice(1);n.to=q;n.v=2.95;return}
+ // No unvalidated straight-line fallback: keep still until a safe path exists.
+}
+function uxDemoStop(){clearTimeout(UXD.pending);UXD.pending=null;UXD.run=null;const b=document.getElementById('uxdskip');if(b)b.hidden=true;wayTo(UX.o&&UX.o.k==='go'&&UX.o.h?UX.o.h.id:null)}
+function uxDemoNext(r){r.i++;if(r.i>=r.list.length){uxDemoStop();uxSay('Ora tocca a te. Rimango vicino e ti aiuto.','Jetzt bist du dran. Ich bleibe in der Nähe und helfe dir.');return}r.h=HSI[r.list[r.i][0]];r.phase='walk';wayTo(r.h.id)}
+function uxDemoStart(mid){const list=(UXD.steps[mid]||[]).filter(s=>HSI[s[0]]);if(!list.length||!uxAlexActive()||GM.mis.id!==mid)return false;uxDemoStop();const b=uxEl('button','uxdskip');b.hidden=false;b.textContent=acL('Salta dimostrazione','Vorführung überspringen')+' ➜';b.onclick=uxDemoStop;const r=UXD.run={mid,i:-1,list,phase:'idle',h:null};uxDemoNext(r);return true}
+function uxDemoTick(){const r=UXD.run;if(!r)return;if(!uxAlexActive()||GM.mis.id!==r.mid){uxDemoStop();return}if(gmBlocked()||VIEW!=='fp'||PL.st!=null||PL.lift||PL.sg)return;wayTo(r.h.id);const n=NPC.trainer;
+ if(r.phase==='walk'){if(PL.fl!==r.h.fl||!hsReach(r.h)||!uxAlexNear(n,PL,3)||n.path.length||UX.say||UX.q.length)return;const q=hsPos(r.h);n.ry=Math.atan2(q.x-n.x,q.z-n.z);r.phase='say';uxSay(r.list[r.i][1],r.list[r.i][1],{ms:7000});return}
+ if(r.phase==='say'&&!UX.say&&!UX.q.length)uxDemoNext(r);
+}
+{const at0=teleport;teleport=function(p,ry){at0(p,ry);if(uxAlexActive())uxAlexReset()}}
+{const cs0=uxTick;uxTick=function(){cs0();uxAlexTick();uxDemoTick()}}
+{const gw0=gmWayText;gmWayText=function(){return UXD.run&&UXD.run.h?acL('Dimostrazione · ','Vorführung · ')+UXD.run.h.lbl():gw0()}}
+{const ga1=gtaAfter;gtaAfter=function(fresh){ga1(fresh);uxDemoStop();if(uxAlexActive())uxAlexReset();if(fresh&&guided()&&GM.pg&&GM.pg.demo){const mid=GM.mis.id;UXD.pending=setTimeout(()=>{UXD.pending=null;if(uxAlexActive()&&GM.mis.id===mid&&GM.pg&&GM.pg.demo)uxDemoStart(mid)},typeof crewDemoFast==='function'&&crewDemoFast()?350:2500)}}}
 window.UXDBG.UXD=UXD;
 
 /* ================= KENNZEICHNUNG: ENTWICKLUNGSVORSCHAU, BUILD ================= */

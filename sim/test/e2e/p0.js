@@ -47,6 +47,7 @@ try{
 
  await check('boot: title screen, no script errors','!!document.querySelector("#gt-go")&&!!window.SIMDBG');
  await tap('#gt-go');await wait(()=>js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'first-person start',30000);await sleep(1500);
+ await check('Alex: near player on guided mission start',async()=>{await wait(()=>js('(()=>{const n=SIMDBG.NPC.trainer,p=SIMDBG.PL;return n.vis&&n.fl===p.fl&&Math.hypot(n.x-p.x,n.z-p.z)<=3&&NAVDBG.navFree(n.x,n.z,n.fl)})()'),'Alex nearby on walkable floor',12000);return true});
  const t0=Date.now();
 
  /* --- access: Tablet, Map, Radio, Help always discoverable, by pointer and by key --- */

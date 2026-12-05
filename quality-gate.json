@@ -280,6 +280,13 @@
         "node",
         "sim/test/regression-browser-harness.js"
       ]
+    },
+    {
+      "name": "alex-guide-regression",
+      "command": [
+        "node",
+        "sim/test/regression-alex-guide.js"
+      ]
     }
   ]
 }
