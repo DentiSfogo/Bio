@@ -184,12 +184,9 @@ function artEnv2(){const W=(k,f)=>{if(typeof ASSET!=='undefined'&&ASSET[k])artGl
  /* warehouse: pallet jack parked next to the pallets */
  W('prop_palletjack',(src,bb)=>{const w=artPlace(src,bb,1.2,-15.3,0,11.2,-.35,scene);w.userData.art=1;artBlock(0,-15.9,10.5,-14.7,11.9)})}
 {const wi=worldInit;worldInit=function(){wi();try{artEnv2()}catch(e){console.warn('art env2',e)}}}
-/* ---------- V3 Tripo batch: control-room consoles, QC lab bench, IBC (each only if its GLB is present) ---------- */
+/* ---------- V3 Tripo batch: QC lab bench and IBC (each only if its GLB is present) ---------- */
 function artFit(src,bb,w,hMax,x,z,dx,dz,parent){const r=artPlaceFacing(src,bb,1,x,z,dx,dz,parent);let k=w/r.w;if(k>hMax)k=hMax;r.g.scale.setScalar(k);return {g:r.g,w:r.w*k,d:r.d*k}}
 function artEnv3(){const W=(k,f)=>{if(typeof ASSET!=='undefined'&&ASSET[k])artGlb(k,f)},P=window.ARTP||{};
- /* Leitwarte: two rows of two consoles replace the box desks (ARTP.salaDesk); screens face +z, operators sit on the +z side looking at the plant glass (-z) */
- W('prop_dcsconsole',(src,bb)=>{src.traverse(n=>{const m=n.isMesh&&n.material;if(m){m.metalness=Math.min(m.metalness,.3);m.roughness=Math.max(m.roughness,.5)}});
-  for(const dz of[8.7,10.5])for(const dx of[-1.3,1.3]){const r=artFit(src,bb,2.5,1.45,8.0+dx,dz,0,-1,scene),kz=Math.min(1,1.0/r.d);r.g.scale.z*=kz;r.g.position.z=dz-.45+r.d*kz/2}if(P.salaDesk)P.salaDesk.visible=false});
  /* IPC-Labor: QC bench with HPLC and balance replaces the box bench (ARTP.labBench), facing the lab door (-z) */
  W('prop_labbench',(src,bb)=>{src.traverse(n=>{const m=n.isMesh&&n.material;if(m){m.metalness=Math.min(m.metalness,.25);m.roughness=Math.max(m.roughness,.45)}});
   const r=artFit(src,bb,3.4,1.65,.75,11.6,0,-1,scene);r.g.position.z=11.95-r.d/2;if(P.labBench)P.labBench.visible=false});

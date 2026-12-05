@@ -13,14 +13,57 @@ const LVL=[[_('Apprendista'),_('Guidato passo per passo, nessuna anomalia nascos
 function card(o){const c=$('#card'),same=cardSame(o);if(!same)cardPrepareInput();cardInstallClose(c);const header=`<h3>${esc(o.title)}</h3>${o.sub?`<p>${esc(o.sub)}</p>`:''}`,footer=(o.btns||[]).map((b,i)=>`<button type="button" class="b ${b.c||''}" data-cb="${i}">${esc(t(b.l))}</button>`).join('');
  if(same){const box=c.firstElementChild,h=box.querySelector('.chd>div'),body=box.querySelector('.cbd'),f=box.querySelector('.cft');if(h.innerHTML!==header)h.innerHTML=header;if(box.bioBody!==(o.body||''))body.innerHTML=o.body||'';if(f.innerHTML!==footer)f.innerHTML=footer}
  else{c.innerHTML=`<div class="cbox ${o.wide?'wide':''}"><div class="chd"><div>${header}</div><button type="button" class="b x" id="cx" data-card-close aria-label="${t('Chiudi')}">×</button></div><div class="cbd">${o.body||''}</div><div class="cft">${footer}</div></div>`;if(o.refreshKey)c.firstElementChild.dataset.refreshKey=o.refreshKey}
+ const menu=$('#modal');
+ if(c.hidden&&menu&&!menu.hidden&&!GM.started){
+   c.bioMenuFocus=document.activeElement;
+   menu.inert=true;
+ }
  c.hidden=false;
  /* The shell and close control survive a refresh; a new logical card gets a new shell. */
- const box=c.firstElementChild;box.bioBody=o.body||'';$('#cx').onclick=()=>{if(c.firstElementChild===box)closeCard()};$$('#card [data-cb]').forEach(el=>el.onclick=()=>{if(el.disabled||c.firstElementChild!==box)return;const b=o.btns[+el.dataset.cb];const r=b.fn?b.fn():null;if(typeof r==='string'){toast(r);return}if(!b.keep&&c.firstElementChild===box)closeCard()});if(o.after)o.after();if(!same&&SIM.speed>1&&!(typeof crewDemoFast==='function'&&crewDemoFast()))setSpeed(.1667)}
+ const box=c.firstElementChild;box.bioBody=o.body||'';$('#cx').onclick=()=>{if(c.firstElementChild===box)closeCard()};$$('#card [data-cb]').forEach(el=>el.onclick=()=>{if(el.disabled||c.firstElementChild!==box)return;const b=o.btns[+el.dataset.cb];const r=b.fn?b.fn():null;if(typeof r==='string'){toast(r);return}if(!b.keep&&c.firstElementChild===box)closeCard()});if(o.after)o.after();
+ if(c.bioMenuFocus){
+   c.setAttribute('role','dialog');
+   c.setAttribute('aria-modal','true');
+   c.setAttribute('aria-label',o.title);
+   if(!c.contains(document.activeElement))c.focus({preventScroll:true});
+ }
+ if(!same&&SIM.speed>1&&!(typeof crewDemoFast==='function'&&crewDemoFast()))setSpeed(.1667)}
 /* Close is owned by the stable overlay, not by an equipment redraw. A hidden close
    (mandatory inspection response) remains non-actionable. */
-function cardInstallClose(root){if(!root.addEventListener||root.bioCloseBound)return;root.bioCloseBound=true;root.addEventListener('click',e=>{const b=e.target?.closest?.('[data-card-close]');if(!b||root.hidden||b.hidden||b.disabled||!root.contains(b))return;e.preventDefault();e.stopPropagation();closeCard()},true)}
+function cardInstallClose(root){if(!root.addEventListener||root.bioCloseBound)return;root.bioCloseBound=true;root.addEventListener('click',e=>{const b=e.target?.closest?.('[data-card-close]');if(!b||root.hidden||b.hidden||b.disabled||!root.contains(b))return;e.preventDefault();e.stopPropagation();closeCard()},true);root.addEventListener('keydown',cardMenuKey)}
 function cardPrepareInput(){if(typeof fpcRelease==='function')fpcRelease();if(typeof KEYS!=='undefined')for(const k in KEYS)delete KEYS[k];if(typeof W3!=='undefined'&&W3.joy)W3.joy.x=W3.joy.y=0;if(typeof HX!=='undefined'&&['approach','manip'].includes(HX.mode)&&typeof hxCancel==='function')hxCancel('ui')}
-function closeCard(){const c=$('#card');c.hidden=true;c.innerHTML=''}
+function closeCard(){
+ const c=$('#card'),previous=c.bioMenuFocus;
+ c.hidden=true;
+ c.innerHTML='';
+ if(previous){
+   c.bioMenuFocus=null;
+   c.removeAttribute('role');
+   c.removeAttribute('aria-modal');
+   c.removeAttribute('aria-label');
+   $('#modal').inert=false;
+   if(previous.isConnected)previous.focus({preventScroll:true});
+ }
+}
+function cardMenuKey(e){
+ const c=e.currentTarget;
+ if(!c.bioMenuFocus)return;
+ if(e.key==='Escape'){
+   e.preventDefault();
+   e.stopPropagation();
+   closeCard();
+   return;
+ }
+ if(e.key!=='Tab'||e.ctrlKey||e.altKey||e.metaKey)return;
+ const focusable=[...c.querySelectorAll('button,select,input,textarea,a[href],[tabindex]')]
+   .filter(el=>!el.disabled&&el.tabIndex>=0&&el.getClientRects().length&&getComputedStyle(el).visibility==='visible');
+ const edge=e.shiftKey?focusable.at(-1):focusable[0];
+ const opposite=e.shiftKey?focusable[0]:focusable.at(-1);
+ if(document.activeElement===c||document.activeElement===opposite){
+   e.preventDefault();
+   edge?.focus();
+ }
+}
 function cardSame(o){const c=$('#card');return !!(o&&o.refreshKey&&!c.hidden&&c.firstElementChild?.dataset?.refreshKey===o.refreshKey)}
 const gmBlocked=()=>!$('#card').hidden||!$('#dlg').hidden||!$('#modal').hidden||!$('#brdoc').hidden;
 function gmEsc(){if(typeof hxCancel==='function'&&hxCancel('esc'))return;if(ISP.st==='ask'&&ISP.q&&!$('#card').hidden&&$('#cx')?.hidden)return;if(PL.sg){sightOut();return}if(!$('#dlg').hidden){const b=$('#dno');if(b)b.click();return}if(!$('#card').hidden){closeCard();return}if(!$('#brdoc').hidden){$('#brdoc').hidden=true;return}if($('#app').classList.contains('dcs-on')){dcsClose();return}if($('#app').classList.contains('tab-on'))gmTablet(false)}
@@ -257,7 +300,10 @@ function gmDoomTick(dt){if(!GM.started||GM.over)return;const s=ST[SIM.stepI];if(
 saveNow=gmSave;
 
 /* ---------- avvio e ciclo ---------- */
-function setLang(l){LANG=l;document.documentElement.lang=l;$$('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));$('#sect').textContent=t('Sezione')+': '+(SECT?t('sì'):t('no'));$('#lbt').textContent=t('Etichette')+': '+($('#labels').classList.contains('off')?t('no'):t('sì'));lastStep=-1;logDirty=true;$$('#spd button')[0].textContent=t('Pausa');if(typeof renderChem==='function'&&GM.started){updateUI(true);renderChem()}for(const h of HS)if(h.el)h.el.lastChild.textContent=''}
+const webglHelp=()=>acL(
+ 'La grafica 3D non è disponibile. Attiva l’accelerazione grafica del browser e ricarica la pagina. Le lezioni senza 3D restano accessibili.',
+ 'Die 3D-Grafik ist nicht verfügbar. Aktiviere die Grafikbeschleunigung im Browser und lade die Seite neu. Lektionen ohne 3D bleiben verfügbar.');
+function setLang(l){LANG=l;document.documentElement.lang=l;$('#c').setAttribute('aria-label',acL('Reparto in 3D','Betrieb in 3D'));if(!W3.ok&&$('#load'))$('#load').textContent=webglHelp();$$('[data-i18n]').forEach(el=>el.textContent=t(el.dataset.i18n));$('#sect').textContent=t('Sezione')+': '+(SECT?t('sì'):t('no'));$('#lbt').textContent=t('Etichette')+': '+($('#labels').classList.contains('off')?t('no'):t('sì'));lastStep=-1;logDirty=true;$$('#spd button')[0].textContent=t('Pausa');if(typeof renderChem==='function'&&GM.started){updateUI(true);renderChem()}for(const h of HS)if(h.el)h.el.lastChild.textContent=''}
 function gmMenuBtn(){card({title:t('Menu'),body:`<div class="opts"><button class="opt" id="shift-hand">Schichtübergabe</button>${GM.training?'':'<button class="opt" id="shift-visit">'+acL('Avvia visita','Besuch starten')+'</button>'}${GM.lvl<2?'<button class="opt" id="shift-trainer">Fachtrainer</button>':''}<button class="opt" id="m1"><span>${t('Batch record completo (documento)')}</span></button><button class="opt" id="m2"><span>${t('Vista in sezione degli apparecchi')}: <b>${t(SECT?'sì':'no')}</b></span></button><button class="opt" id="m3"><span>${t('Lingua')}: <b>${LANG==='it'?'Italiano':'Deutsch'}</b></span></button><button class="opt" id="m5"><span>${t('Audio')}: <b>${t(typeof SFX!=='undefined'&&SFX.on?'sì':'no')}</b></span></button><button class="opt" id="m4"><span>${t('Chiudi il turno e vedi la valutazione')}</span></button></div><p class="qs">${t('Tasti')}: W A S D · ${t('frecce')} · E · Tab · M · T · Esc</p>`,btns:[{l:'Chiudi',c:'big'}],
  after:()=>{$('#shift-hand').onclick=()=>{closeCard();shiftHandover()};if($('#shift-visit'))$('#shift-visit').onclick=()=>{closeCard();shiftVisitMenu()};if($('#shift-trainer'))$('#shift-trainer').onclick=()=>{closeCard();shiftTrainer()};$('#m1').onclick=()=>{closeCard();delete $('#brdoc').dataset.scrolled;brDoc()};$('#m2').onclick=()=>{setSection(!SECT);closeCard()};$('#m3').onclick=()=>{setLang(LANG==='it'?'de':'it');closeCard()};$('#m4').onclick=()=>{closeCard();gmReport()};$('#m5').onclick=()=>{if(typeof SFX!=='undefined'){sfxToggle()}closeCard()}}})}
 function gmBoot(){$('#shift-radio').onclick=()=>{if(!gmBlocked())shiftInbox()};$('#tabbtn').onclick=()=>gmTablet();$('#dcsx').onclick=dcsClose;$('#phone').onclick=gmPhone;$('#mapbtn').onclick=()=>setView(VIEW==='fp'?'orbit':'fp');$('#menubtn').onclick=gmMenuBtn;$('#ppechip').onclick=()=>toast(ppeHas('base')?t('DPI di base indossati'):t('I DPI si indossano nello spogliatoio'));$('#cartchip').onclick=cardCart;
@@ -267,15 +313,21 @@ function gmBoot(){$('#shift-radio').onclick=()=>{if(!gmBlocked())shiftInbox()};$
  $('#ovw').onclick=()=>{if(cam)camTween={t0:performance.now(),a:ctl.target.clone(),b:new THREE.Vector3(-.5,7,0),pa:cam.position.clone(),pb:new THREE.Vector3(9,16,42)}};
  $('#brclose').onclick=()=>{$('#brdoc').hidden=true};$('#brprint').onclick=()=>{renderDoc();window.print()};$('#brcur').onclick=()=>{const c=$('#brpaper .cu');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})};
  const lg0=onLog;onLog=(type,msg)=>{lg0(type,msg);if(FLD.on&&(type==='dev'||type==='alarm'))dvFromLog(msg);if(typeof sfx==='function'){if(type==='alarm'||type==='palm'){sfx('alarm');shiftAlarm()}else if(type==='ilk')sfx('deny');else if(type==='ok')sfx('ok')}};
- follow=false;SECT=false;let ok3d=!!(window.THREE&&THREE.OrbitControls);if(ok3d){try{init3D();setSection(false);worldInit();$('#load').remove()}catch(e){ok3d=false;W3.ok=false;console.error('WebGL initialization failed',e)}}if(!ok3d)$('#load').textContent='WebGL / 3D unavailable · Reload with graphics acceleration enabled';
+ follow=false;SECT=false;let ok3d=!!(window.THREE&&THREE.OrbitControls);if(ok3d){try{init3D();setSection(false);worldInit();$('#load').remove()}catch(e){ok3d=false;W3.ok=false;console.error('WebGL initialization failed',e)}}if(!ok3d)$('#load').textContent=webglHelp();
  let sv=null;try{const d=JSON.parse(localStorage.getItem(SK3)||'null');if(d&&d.GM)sv=`${t('Riprendi il turno')} · ${(ST[JSON.parse(d.s).SIM.stepI]||{}).id||''}`}catch(e){}
  gmMenu(sv);if(ok3d){setView('orbit');W3.spin=true}
  window.SIMDBG={trGate,trProfile,trAssess,E,ST,SIM,ACT,F,W,CHD,FAULT,ALM,FLD,DV,ISP,EVS,PL,GM,HS,HSI,NPC,advance,sign,stepReady,quality,QSPEC,gmStart,gmUse,teleport,autoRun,fieldTasks,guideState,ppeHas,roomOf,L2};
- let last=performance.now(),acc=0,sacc=0;function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const run=GM.started&&!GM.over&&$('#modal').hidden;
+ let last=performance.now(),acc=0,sacc=0,titleBackdrop=null,titleWidth=0,titleHeight=0;function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;const run=GM.started&&!GM.over&&$('#modal').hidden;
   if(run&&!SIM.paused&&!SIM.ended){advance(dt*SIM.speed);const s=ST[SIM.stepI];if(s)F.stats.real[s.ph]=(F.stats.real[s.ph]||0)+dt;
    if(SIM.ffw&&s){ffwRun(s,60);if(ISP.st!=='off')SIM.ffw=false}}
   if(run){fieldTick(0,dt);try{gmDoomTick(dt)}catch(e){console.error('doom',e)}ispTick(dt);if(ISP.st==='ask'&&ISP.q&&!gmBlocked())cardIspQ();if((SIM.stepI>=GM.end||SIM.ended)&&ISP.st==='off'){gmReport()}}
   if(W3.spin&&!GM.started&&cam){const a=now/14000;cam.position.set(Math.sin(a)*30+2,15,Math.cos(a)*18+30);ctl.target.set(-.5,6.5,0)}else if(W3.spin&&GM.started){W3.spin=false;setView('fp')}
-  recTrend();if(ok3d)render3D(dt);sfxSync();acc+=dt;sacc+=dt;if(acc>.25){acc=0;if(GM.started){updateUI();hudTick();shiftHud();gmGuideWay();if(!$('#brdoc').hidden&&SIM.stepI!==window._bri){window._bri=SIM.stepI;renderDoc()}if(tab==='chem'&&$('#app').classList.contains('dcs-on'))renderChem()}}
+  /* Title menus have a static backdrop. Render again when the view or viewport changes. */
+  const title=!GM.started&&!$('#modal').hidden?$('#modal .gt'):null;
+  const titleChanged=title!==titleBackdrop||titleWidth!==innerWidth||titleHeight!==innerHeight;
+  recTrend();
+  if(ok3d&&(!title||(titleChanged&&!title.classList.contains('home'))))render3D(dt);
+  titleBackdrop=title;titleWidth=innerWidth;titleHeight=innerHeight;
+  sfxSync();acc+=dt;sacc+=dt;if(acc>.25){acc=0;if(GM.started){updateUI();hudTick();shiftHud();gmGuideWay();if(!$('#brdoc').hidden&&SIM.stepI!==window._bri){window._bri=SIM.stepI;renderDoc()}if(tab==='chem'&&$('#app').classList.contains('dcs-on'))renderChem()}}
   if(sacc>8){sacc=0;gmSave()}requestAnimationFrame(frame)}requestAnimationFrame(frame)}
 function cardCart(){const it=[...FLD.cart.map(c=>`<tr><td>${esc(t(c.k==='crude'?'Grezzo umido':MATS.find(m=>m.k===c.k).n))}</td><td>${c.kind==='lot'?t('da pesare')+' · '+c.lot:fx(c.kg,2)+' kg · '+(c.lab?t('etichettato'):t('SENZA ETICHETTA'))}</td></tr>`),...FLD.smp.filter(x=>x.st==='cart').map(x=>`<tr><td>${t('Campione')} ${x.step}</td><td>${t(x.lab?'etichettato':'SENZA ETICHETTA')}</td></tr>`)].join('');card({title:t('Carrello'),body:it?`<table class="facts">${it}</table>`:`<p>${t('Vuoto.')}</p>`,btns:[{l:'Chiudi',c:'big'}]})}

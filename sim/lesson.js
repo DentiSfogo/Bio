@@ -32,7 +32,7 @@ function pgScreen(tab){const S=pgS(),me=pgMe();tab=tab||(pgStaff()?'ops':'me');
  const head=`<div class="pg-top"><label>Benutzer (simuliert) <select id="pg-user">${Object.values(S.users).map(u=>`<option value="${u.id}" ${u.id===PGU.uid?'selected':''}>${esc(u.name)} · ${PG_ROLES[u.role]}</option>`).join('')}</select></label><span class="pg-role">${PG_ROLES[me.role]}</span></div>`;
  let body='';
  if(me.role==='operator')body=pgOperator(S,me);else body=`<div class="pg-tabs"><button data-pt="ops" class="${tab==='ops'?'on':''}">Operatoren</button><button data-pt="play" class="${tab==='play'?'on':''}">Inhalte und Vorschau</button>${me.role==='admin'?`<button data-pt="cfg" class="${tab==='cfg'?'on':''}">Lehrplan</button><button data-pt="log" class="${tab==='log'?'on':''}">Protokoll</button>`:''}</div>`+(tab==='play'?pgPlay():tab==='cfg'&&me.role==='admin'?pgCfg(S):tab==='log'&&me.role==='admin'?pgLogView(S):pgOps(S,me));
- card({title:'Training',sub:'Dein Weg von der Grundausbildung zur Anlage',wide:true,body:head+body+pgDisc(),btns:[{l:'Schliessen',c:'big'}],after:()=>pgBind(tab)})}
+ card({title:'Training',sub:'Dein Weg von der Grundausbildung zur Anlage',wide:true,body:head+(W3.ok?'':`<p class="gt-warn" role="status">${esc(webglHelp())}</p>`)+body+pgDisc(),btns:[{l:'Schliessen',c:'big'}],after:()=>pgBind(tab)})}
 function pgOperator(S,me){const r=pgRec(S,me.id),f=pgFacility(S,me.id);
  const gen=`<section class="pg-sec"><h4>1 · Allgemeine Grundausbildung <small>extern absolviert, durch einen Trainer bestätigt</small></h4><div class="pg-pre">${PG_PRE.map(p=>`<span class="${r.pre[p.id]?'ok':''}">${r.pre[p.id]?'✓':'○'} ${esc(p.n)}</span>`).join('')}</div>${PG_PRE.some(p=>!r.pre[p.id])?'<p class="pg-hint">Fehlende Bestätigungen kann nur ein Trainer erfassen. Du kannst dich nicht selbst freigeben.</p>':''}</section>`;
  const mods=S.cfg.mods.filter(m=>!me.assigned||me.assigned.includes(m.id)).map((m,i)=>{const st=pgState(S,me.id,m.id),c0=pgCanStart(S,me.id,m.mission,0),c1=pgCanStart(S,me.id,m.mission,1),c2=pgCanStart(S,me.id,m.mission,2),mm=r.mod[m.id]||{},locked=['Gesperrt','Voraussetzungen ausstehend'].includes(st.state);
@@ -56,7 +56,15 @@ function pgBind(tab){const S=pgS(),again=t=>setTimeout(()=>pgScreen(t||tab),20);
  $('#pg-user').onchange=e=>{const id=e.target.value,u=S.users[id];if(pgIsStaff(u)){const p=prompt('Zugangscode für '+u.name+' (Prototyp-Schutz, keine echte Authentifizierung):');if(p!==PGPIN[id]){toast('Zugangscode falsch');again();return}}PGU.uid=id;try{localStorage.setItem(PGU.k,id)}catch(x){}again(pgIsStaff(u)?'ops':'me')};
  $$('#card [data-pt]').forEach(b=>b.onclick=()=>again(b.dataset.pt));
  $$('#card [data-pgc]').forEach(b=>b.onclick=()=>{const [k,u,id]=b.dataset.pgc.split('|'),r=pgConfirm(S,PGU.uid,u,k,id);if(!r.ok)toast(r.err);pgPersist();again()});
- $$('#card [data-pgs]').forEach(b=>b.onclick=()=>{const [mid,lv,dm]=b.dataset.pgs.split('|');closeCard();PGU.demo=dm==='demo';gtaStart(mid,+lv)});
+ $$('#card [data-pgs]').forEach(b=>{
+   if(!W3.ok){b.disabled=true;return}
+   b.onclick=()=>{
+     const [mid,lv,dm]=b.dataset.pgs.split('|');
+     closeCard();
+     PGU.demo=dm==='demo';
+     try{gtaStart(mid,+lv)}finally{PGU.demo=false}
+   };
+ });
  $$('#card [data-pgreq]').forEach(b=>b.onchange=()=>{const r=pgSetCfg(S,PGU.uid,b.dataset.pgreq,{req:b.checked});if(!r.ok)toast(r.err);pgPersist();again()});
  $$('#card [data-pgaft]').forEach(b=>b.onchange=()=>{const [m,a]=b.dataset.pgaft.split('|'),mod=pgMod(S,m),next=b.checked?[...mod.after,a]:mod.after.filter(x=>x!==a),r=pgSetCfg(S,PGU.uid,m,{after:next});if(!r.ok)toast(r.err);pgPersist();again()});
  if($('#pg-nadd'))$('#pg-nadd').onclick=()=>{const r=pgAddUser(S,PGU.uid,$('#pg-nid').value,$('#pg-nrole').value,'');if(!r.ok)toast(r.err);pgPersist();again()}}
@@ -64,7 +72,10 @@ function pgBind(tab){const S=pgS(),again=t=>setTimeout(()=>pgScreen(t||tab),20);
 /* ---------- Titelbildschirm: Benutzer und Training ---------- */
 function pgTitle(){const m=$('#modal'),act=m.querySelector('.gt-act');if(!act||m.querySelector('#pg-bar'))return;const me=pgMe();
  const bar=document.createElement('div');bar.id='pg-bar';bar.innerHTML=`<button id="pg-open" class="b"><b>Mein Training</b><small>${esc(me.name)} · ${PG_ROLES[me.role]}</small></button>`;act.insertBefore(bar,act.querySelector('.gt-links'));
- $('#pg-open').onclick=()=>pgScreen()}
+ $('#pg-open').onclick=event=>{
+   event.currentTarget.focus({preventScroll:true});
+   pgScreen();
+ }}
 new MutationObserver(()=>{try{pgTitle()}catch(e){}}).observe($('#modal'),{childList:true});
 window.PGDBG={PGU,pgScreen};
 

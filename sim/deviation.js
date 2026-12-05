@@ -28,7 +28,7 @@ function dvtPick(){card({title:'Abweichungstraining',sub:'Wähle ein Szenario. D
   return `<div class="note i"><b>Abweichungstraining: ${esc(sc.n)}</b><p><b>Lernziel:</b> ${esc(sc.goal)}</p><p><b>Erwartete Reaktion:</b> ${esc(sc.expect)}</p><p><b>Dein Lauf:</b> ${f?(done?'Abweichung erkannt, eskaliert und behoben.':'Abweichung erkannt und eskaliert, Behebung noch offen.'):'Abweichung nicht eskaliert.'}${FLD.viol.length?' Sicherheitsverstösse: '+FLD.viol.length+'.':''}${DV.length?' Dokumentierte Abweichungen: '+DV.length+'.':''}</p><p>Dieser Lauf verändert deinen Trainingsstand nicht. Szenario als Lehrbeispiel, keine Standort-SOP.</p></div>`}}
 {const gr0=gmReport;gmReport=function(){gr0();DVT.active=null}}
 /* Schaltfläche in der Trainingsübersicht: Operator (Anlage freigeschaltet) sowie Trainer/Administratoren */
-new MutationObserver(()=>{const c=$('#card');if(!c||c.hidden||!c.querySelector('.pg-mod,.pg-sec'))return;
+new MutationObserver(()=>{const c=$('#card');if(!W3.ok||!c||c.hidden||!c.querySelector('.pg-mod,.pg-sec'))return;
  for(const b of c.querySelectorAll('button[disabled]'))if(/^Abweichungstraining/.test(b.textContent.trim())){b.disabled=false;b.title='';b.textContent='Abweichungstraining';b.onclick=dvtPick}
  if(!c.querySelector('#dvt-staff')&&pgStaff()&&c.querySelector('[data-pgs="full|0"]')){const row=c.querySelector('[data-pgs="full|0"]').parentNode;const x=document.createElement('button');x.id='dvt-staff';x.className='b';x.textContent='Abweichungstraining';x.onclick=dvtPick;row.appendChild(x)}}).observe($('#card'),{childList:true,subtree:true});
 window.DVTDBG={DVT,DVT_SC,dvtPick};
