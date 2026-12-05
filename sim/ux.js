@@ -63,13 +63,18 @@ function uxRender(){const el=uxEl('button','uxo'),o=UX.o,on=!!o&&VIEW==='fp'&&!P
 function uxDo(){const o=UX.o;if(!o||gmBlocked()||VIEW!=='fp')return;if(UX.walk){uxWalkStop();return}
  if(o.k==='go'&&o.h){if(hsReach(o.h)){UX.auto=0;gmUse(o.h.id)}else uxWalkTo(o.h,false);return}
  if(o.fn){o.fn();return}if(o.k==='hmi'){if(o.q)showMe(o.q);return}if(o.tab)uxTablet(o)}
-function uxTablet(o){gmTablet(true);ttab((o&&o.tt)||'br');requestAnimationFrame(()=>{const el=o&&o.focus?$(o.focus):$('#step');if(!el)return;try{el.scrollIntoView({block:o&&o.focus?'center':'start'})}catch(e){}if(o&&o.focus){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2600)}})}
+/* Only explicit navigation may select a tablet tab. Deferred focus is scoped to the visible panel. */
+function uxFocusTablet(k,selector,flash=false){requestAnimationFrame(()=>{
+ if(!GM.started||GM.over||GM.tt!==k||!$('#app').classList.contains('tab-on'))return;
+ const panel=$('#tt-'+k),el=$(selector);if(!panel||panel.hidden||!el||!panel.contains(el))return;
+ try{el.scrollIntoView({block:flash?'center':'start'})}catch(e){}if(flash){el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),2600)}})}
+function uxTablet(o){const k=(o&&o.tt)||'br',focus=o&&o.focus;gmTablet(true);ttab(k);if(focus||k==='br')uxFocusTablet(k,focus||'#step',!!focus)}
 
 /* ---------- ogni quarto di secondo: obiettivo, scia, sguardo, collega ---------- */
 function uxTick(){const app=$('#app');app.classList.toggle('ux-g',GM.started&&!GM.over&&guided());UX.o=uxObjective();const o=UX.o;
  if(GM.started&&!GM.over&&guided())wayTo(o&&o.k==='go'&&o.h?o.h.id:null);
  if(UX.face)uxFace();
- if(GM.started&&!GM.over){const s=ST[SIM.stepI],id=s?s.id:'-';if(UX.step!==id){const first=UX.step==null;UX.step=id;if(!first&&s&&guided())uxStepIntro(s);if(app.classList.contains('tab-on'))uxTablet(null)}uxIdle(o)}else UX.step=null}
+ if(GM.started&&!GM.over){const s=ST[SIM.stepI],id=s?s.id:'-';if(UX.step!==id){const first=UX.step==null;UX.step=id;if(!first&&s&&guided())uxStepIntro(s);if(!first&&s&&app.classList.contains('tab-on')&&GM.tt==='br')uxFocusTablet('br','#step')}uxIdle(o)}else UX.step=null}
 function uxStepIntro(s){const w=typeof WHY!=='undefined'?WHY[s.id]:null;uxSay(s.id+' · '+t(s.op)+(w?'. '+w[0]:''),s.id+' · '+(LANG==='de'?t(s.op):s.op)+(w?'. '+w[1]:''))}
 /* fermo da un po' davanti allo stesso obiettivo: il collega ricorda come proseguire (una volta per obiettivo) */
 function uxIdle(o){if(!o||!guided()||gmBlocked()||UX.walk||o.k==='wait'){UX.idle=0;return}const key=o.k+'|'+o.title,p=UX.lastPos,moved=!p||Math.hypot(PL.x-p.x,PL.z-p.z)>.4||Math.abs(uxWrap(PL.ry-p.ry))>.5;
@@ -140,7 +145,7 @@ function uxPhases(){const ul=$('#phases');if(!ul||ul.querySelector('.ux-more'))r
  const tt0=ttab;ttab=function(k){if(k!=='ord'){$('#tt-ord').hidden=true;tt0(k);return}GM.tt='ord';$$('#ttabs button').forEach(b=>b.classList.toggle('on',b.dataset.tt==='ord'));for(const q of['br','dev','smp','man'])$('#tt-'+q).hidden=true;$('#tt-ord').hidden=false;uxOrd()};
  const sl0=setLang;setLang=function(l){sl0(l);bt.textContent=acL('Ordine','Auftrag');UX.sig='';if(GM.tt==='ord')uxOrd()};
  const rb0=renderBR;renderBR=function(){rb0();try{uxPhases()}catch(e){}};
- const gt0=gmTablet;gmTablet=function(on){const a=$('#app'),was=a.classList.contains('tab-on');gt0(on);if(!was&&a.classList.contains('tab-on')&&GM.started)requestAnimationFrame(()=>{const el=$('#step');if(el&&GM.tt==='br')try{el.scrollIntoView({block:'start'})}catch(e){}});UX.sig=''};
+ const gt0=gmTablet;gmTablet=function(on){const a=$('#app'),was=a.classList.contains('tab-on');gt0(on);if(!was&&a.classList.contains('tab-on')&&GM.started&&GM.tt==='br')uxFocusTablet('br','#step');UX.sig=''};
  /* Esc: prima schede e pannelli (come prima), poi il tragitto, poi il tablet */
  const e0=gmEsc;gmEsc=function(){const a=$('#app');if(gmBlocked()||PL.sg||a.classList.contains('dcs-on')){e0();return}if(UX.walk){uxWalkStop();return}if(a.classList.contains('tab-on')){gmTablet(false);return}e0()};
  /* un clic col puntatore non deve lasciare il fuoco sul tasto: altrimenti Tab e Spazio non arrivano più al gioco */

@@ -259,6 +259,13 @@
         "node",
         "sim/test/e2e/tablet-focus.js"
       ]
+    },
+    {
+      "name": "tablet-navigation-regression",
+      "command": [
+        "node",
+        "sim/test/regression-tablet-navigation.js"
+      ]
     }
   ]
 }

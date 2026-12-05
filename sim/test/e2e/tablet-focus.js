@@ -4,7 +4,8 @@ const {open}=require('./harness');
 (async()=>{
  const h=await open({out:'demo-visual-evidence'}),{js,wait,tap,at,shot,sleep}=h;let failure;
  const click=async s=>{await wait(async()=>{const p=await at(s);return p&&p.hit&&!p.off},s+' clickable',20000);await tap(s)};
- const ready=async()=>{if(await js('!document.querySelector("#card").hidden'))await click('#card #cx');await wait(()=>js('document.querySelector("#card").hidden'),'intro closed',20000);if(!await js('document.querySelector("#app").classList.contains("tab-on")'))await click('[data-dock="tablet"]');await click('#ttabs [data-tt="task"]')};
+ const taskActive=()=>js(`(()=>{const p=document.querySelector("#tt-task"),b=document.querySelector('#ttabs [data-tt="task"]');return !!(GM.tt==="task"&&document.querySelector("#app").classList.contains("tab-on")&&p&&!p.hidden&&p.offsetWidth>0&&p.offsetHeight>0&&b?.classList.contains("on")&&b.getAttribute("aria-selected")==="true")})()`);
+ const ready=async()=>{if(await js('!document.querySelector("#card").hidden'))await click('#card #cx');await wait(()=>js('document.querySelector("#card").hidden'),'intro closed',20000);if(!await js('document.querySelector("#app").classList.contains("tab-on")'))await click('[data-dock="tablet"]');await click('#ttabs [data-tt="task"]');await wait(taskActive,'Aufgabe selected and visible',10000)};
  try{
   await h.viewport(1440,900);await h.load(true);await click('#gt-go');
   await wait(()=>js('SIMDBG.GM.started&&!document.querySelector("#mhud").hidden'),'mission started',60000);
@@ -13,17 +14,24 @@ const {open}=require('./harness');
   await wait(()=>js('!!document.querySelector("#tt-task .ck-task-progress")'),'live task progress',20000);
   for(const [w,height] of [[1440,900],[1024,768],[390,844]]){
    await h.viewport(w,height,w<600);await sleep(500);
+   assert.ok(await taskActive(),'Aufgabe remains selected and visible after resize to '+w);
    const s=await js(`(()=>{const p=document.querySelector("#tt-task"),bar=p.querySelector(".ck-task-progress"),c=CKDBG.ckCur(),m=document.querySelector("#bio-tab-progress progress"),details=p.querySelector(".ck-row"),box=p.getBoundingClientRect(),task=p.querySelector(".ck-now").getBoundingClientRect(),act=p.querySelector(".ck-act").getBoundingClientRect();return {value:bar.value,max:bar.max,expected:c.L.filter((x,i)=>x.ok&&c.s.gdn&&c.s.gdn[i]&&i!==c.cur).length,total:c.tot,mission:m.value/m.max,actual:HUDDBG.MH.o.bar,collapsed:!details.open,ordered:act.top>=task.bottom-1,inside:task.left>=box.left-1&&task.right<=box.right+1,sim:document.querySelector("#ux-sb").textContent.includes("SIMULATION"),fakeBattery:!!document.querySelector("#ux-sb .bat")}})()`);
    console.log('task workspace',w,JSON.stringify(s));
    assert.equal(s.value,s.expected);assert.equal(s.max,Math.max(1,s.total));assert.ok(Math.abs(s.mission-s.actual)<1e-9,'mission progress remains separate');
    assert.ok(s.collapsed&&s.ordered&&s.inside&&s.sim&&!s.fakeBattery,'task hierarchy and honest status '+w);
    await shot('tablet-focus-'+w);
+   assert.ok(await taskActive(),'Aufgabe stays selected throughout screenshot capture at '+w);
   }
   await h.viewport(1440,900);await sleep(300);
+  assert.ok(await taskActive(),'Aufgabe remains visible on desktop return');
+  // Explicit navigation must still work in both directions.
+  await click('#ttabs [data-tt="br"]');
+  await wait(()=>js('GM.tt==="br"&&!document.querySelector("#tt-br").hidden&&document.querySelector("#tt-br").offsetHeight>0'),'explicit Batch Record navigation',10000);
+  await click('#ttabs [data-tt="task"]');await wait(taskActive,'explicit Aufgabe navigation',10000);
   await js('document.querySelector("#tt-task .ck-row summary").scrollIntoView({block:"center",behavior:"instant"});true');
   await click('#tt-task .ck-row summary');
   await sleep(500);
-  assert.ok(await js('document.querySelector("#tt-task .ck-row").open'),'disclosure stays open during live ticks');
+  assert.ok(await taskActive(),'guide ticks preserve selected task tab');assert.ok(await js('document.querySelector("#tt-task .ck-row").open'),'disclosure stays open during live ticks');
   await shot('tablet-focus-expanded');
   await click('#ux-put');
   await wait(()=>js('!document.querySelector("#app").classList.contains("tab-on")'),'tablet closed',10000);
