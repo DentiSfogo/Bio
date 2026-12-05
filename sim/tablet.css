@@ -288,3 +288,55 @@ body:has(>#card:not([hidden])) #app #bio-comms{visibility:hidden}
 #card .bio-radio-hub .cr-b{display:flex;gap:8px;flex-wrap:wrap}
 #card .bio-radio-hub .cr-b button{min-height:42px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--pn);color:var(--ink);font:700 13px system-ui;cursor:pointer}
 #card .bio-radio-hub .cr-b button.acc{background:#f2c200;color:#17212a;border-color:#f2c200}
+
+/* BIO focused workstation — real simulation indicators and responsive task hierarchy */
+#app #top{background:#101b24f2;border-bottom:1px solid #364956;padding-inline:14px}
+#app #bio-live-identity{display:flex;align-items:center;gap:9px;flex:none;color:#eaf3f6;padding-right:10px;border-right:1px solid #455664;pointer-events:none}
+#bio-live-identity>b{font:850 22px/1 system-ui;letter-spacing:-.055em;border-left:4px solid #82d7b2;padding-left:8px}
+#bio-live-mode{font:600 11px/1.2 system-ui;color:#c8d9e2;white-space:nowrap}
+@media(min-width:1180px){#app #top[data-bio-expanded="false"] #loc{display:inline-flex;max-width:210px}}
+@media(max-width:1179px){#app #bio-live-identity{display:none}}
+#app #mhud{background:#12202a;border:1px solid #4c6370;border-left:3px solid #e4bd39;box-shadow:0 5px 18px #0005}
+#app #mhud .mh-obj{font-size:14px}
+#app #mhud .mh-brief{font-size:11px}
+#brw #ux-sb{background:#101b24;color:#d8e5ec;gap:8px;font-size:11px;flex-wrap:wrap}
+#brw .bio-tablet-brand{font-size:14px;letter-spacing:-.04em;border-left:3px solid #82d7b2;padding-left:6px;color:#f1f7fa}
+#brw .bio-sim-mark{font-size:9px;letter-spacing:.08em;color:#b9cbd6}
+#brw #ux-ab.tos-ab{background:#192b36;border-color:#435865;padding:9px 12px}
+#brw #ux-ab.tos-ab i{background:#2d4853;color:#eaf5f4;border:1px solid #536d78}
+#brw #ux-ab.tos-ab i svg{stroke:#d8ecea}
+#brw #ttabs.tos-dock button.on{background:#8ad8bd!important;color:#112923!important;box-shadow:inset 0 0 0 1px #c0f1df}
+#brw #ttabs.tos-dock button .tos-i{width:21px;height:21px}
+#brw .ck-focused{gap:10px;padding:2px 0 12px}
+#brw .ck-focused .ck-ctx{font-size:12px;color:#c0d2dc}
+#brw .ck-workspace{display:grid;min-width:0;gap:10px}
+#brw .ck-main{display:flex;flex-direction:column;gap:10px;min-width:0}
+#brw .ck-focused .ck-now{background:#192f38;border:1px solid #63827f;border-left:3px solid #8ad8bd;padding:13px 14px}
+#brw .ck-focused .ck-now small{color:#a7ebd2;font-size:11px;letter-spacing:.04em}
+#brw .ck-focused .ck-t{font:750 clamp(16px,1.4vw,21px)/1.25 system-ui;margin:10px 0;color:#f0f6f8;overflow-wrap:break-word}
+#brw .ck-focused progress{appearance:none;display:block;width:100%;height:6px;border:0;border-radius:5px;background:#3a515e;accent-color:#8ad8bd;margin:7px 0;overflow:hidden}
+#brw .ck-focused progress::-webkit-progress-bar{background:#3a515e;border-radius:5px}
+#brw .ck-focused progress::-webkit-progress-value{background:#8ad8bd;border-radius:5px}
+#brw .ck-focused progress::-moz-progress-bar{background:#8ad8bd;border-radius:5px}
+#brw .ck-focused .ck-chip{font-size:12px;background:#263d48;color:#e0ecf2;padding:6px 8px;line-height:1.35}
+#brw .ck-focused .ck-ctl{flex:1 1 180px}
+#brw .ck-focused .ck-act{gap:7px}
+#brw .ck-focused .ck-act .b.acc{background:#8ad8bd;color:#102923;border-color:#8ad8bd;min-height:46px;font-size:14px}
+#brw .ck-focused .ck-act .b:not(.acc){background:#263c49;color:#edf5f7;min-height:46px}
+#brw .ck-focused .ck-f{background:#1c2d38;padding:10px 12px;border:1px solid #415864;border-left:3px solid #698d9c}
+#brw .ck-focused .ck-f b{font-size:11px;letter-spacing:.03em;color:#c0d3dd}
+#brw .ck-focused .ck-f p{font:500 13.5px/1.45 system-ui;color:#e8f1f5}
+#brw .ck-equipment{display:flex;flex-direction:column;align-self:start;gap:8px;min-width:0;padding:13px;background:#1b2c36;border:1px solid #4a626e;border-radius:10px;color:#e9f3f6;font:600 12px/1.4 system-ui}
+#brw .ck-equipment>small{font:650 11px/1.4 system-ui;color:#bdd2dc}
+#brw .ck-equipment>strong{font:750 16px/1.3 system-ui;overflow-wrap:anywhere}
+#brw .ck-equipment>div>b{font:750 23px/1 system-ui;color:#eff7f8}
+#brw .ck-equipment .b{min-height:44px;background:#29414e;color:#eef4f8;border:1px solid #597381}
+#brw .ck-focused :is(.ck-more,.ck-row){border:1px solid #435966;border-radius:9px;background:#1b2a34;min-width:0}
+#brw .ck-focused :is(.ck-more,.ck-row)>summary{cursor:pointer;padding:11px 12px;min-height:44px;box-sizing:border-box;font:650 13px/1.45 system-ui;color:#e6eff3;overflow-wrap:anywhere}
+#brw .ck-focused :is(.ck-more,.ck-row)>summary:focus-visible{outline:2px solid #b4e8d7;outline-offset:-2px;border-radius:8px}
+#brw .ck-disclosure-count{float:right;font-variant-numeric:tabular-nums;color:#b8d2dc}
+#brw .ck-detail-body{display:grid;gap:8px;padding:0 10px 10px}
+#brw .ck-focused .ck-steps{padding:0 10px 10px;margin:0}
+#brw .ck-focused .ck-s{font-size:12px;line-height:1.4}
+@media(min-width:1180px){#app:not(.dcs-on) #brw .ck-workspace.has-equipment{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}}
+@media(max-width:860px){#app #top{padding-inline:8px}#app #mhud .mh-obj{font-size:12.5px}#brw .ck-focused .ck-act .b{flex-basis:135px}#brw .ck-focused .ck-t{font-size:17px}}

@@ -110,7 +110,7 @@ const ckRow=s=>s.id+' · '+t(s.op);
  }catch(e){}return o}}
 
 /* ---- tablet tab «Aufgabe»: the current action as an operator checklist, separate from the batch record ---- */
-const CKT={sig:'',open:{}};
+const CKT={sig:'',viewKey:''};
 function ckTabInit(){const tabs=$('#ttabs');if(!tabs||$('#tt-task'))return;
  const b=document.createElement('button');b.dataset.tt='task';b.textContent=acL('Compito','Aufgabe');b.className='ck-tabbtn';tabs.prepend(b);b.onclick=()=>ttab('task');
  const p=document.createElement('div');p.className='tpan';p.id='tt-task';p.hidden=true;p.setAttribute('aria-live','polite');$('#tt-br').before(p)}
@@ -118,31 +118,48 @@ function ckTabInit(){const tabs=$('#ttabs');if(!tabs||$('#tt-task'))return;
   GM.tt='task';$$('#ttabs button').forEach(b=>b.classList.toggle('on',b.dataset.tt==='task'));for(const q of['br','dev','smp','man','ord','eqp'])if($('#tt-'+q))$('#tt-'+q).hidden=true;$('#tt-task').hidden=false;CKT.sig='';ckRender()}}
 function ckState(c,i){const x=c.L[i];if(!x.ok)return 'info';if(c.s.gdn&&c.s.gdn[i]&&i!==c.cur)return 'done';if(i===c.cur)return 'active';if((x.a==='sgO'||x.a==='sgV')&&!c.s.op1)return 'blocked';return 'pending'}
 const CK_STL={done:['fatto','erledigt'],active:['adesso','jetzt'],pending:['in attesa','offen'],blocked:['bloccato','gesperrt'],info:['nota','Hinweis'],na:['n/a','N/A']};
+/* Read recorded checks, not hidden truth. Never equate inspection count with release. */
+function ckEquipment(c){
+ if(!c||MODE!=='guided'||!c.h||typeof plOn!=='function'||!plOn())return null;
+ const m=String(c.h.id).match(/^(?:tag|cal|saf):(.+)$/),id=m&&m[1];
+ if(!id||!EQ[id]||!plP().eqs[id])return null;
+ const states=plItems(id).map(x=>plSt(id,x.key).st);
+ return {id,name:t(EQ[id].name),total:states.length,ok:states.filter(x=>x==='ok').length,ko:states.filter(x=>x==='ko').length};
+}
 function ckRender(){const el=$('#tt-task');if(!el||el.hidden)return;const c=ckCur();
- const sig=c?[c.s.id,c.cur,c.kind,LANG,MODE,!!(typeof HINT!=='undefined'&&HINT[c.s.id]),(c.s.gdn||[]).join(''),c.h&&typeof mhWhere==='function'?mhWhere(c.h):''].join('|'):'none|'+LANG;
- if(sig===CKT.sig)return;CKT.sig=sig;
+ const restricted=MODE==='exam'||(MODE==='auto'&&!(c&&typeof HINT!=='undefined'&&HINT[c.s.id]));
+ const equipment=restricted?null:ckEquipment(c),where=c&&(c.h&&typeof mhWhere==='function'?mhWhere(c.h):c.d.obj||'Tablet');
+ const viewKey=c?[GM.mis.id,GM.t0,c.s.id,restricted?'row':c.cur,LANG,MODE].join('|'):'none|'+LANG;
+ const same=CKT.viewKey===viewKey,scroll=same?el.scrollTop:0;
+ const open=same?[...el.querySelectorAll('details[data-ck-disclosure][open]')].map(x=>x.dataset.ckDisclosure):[];
+ const sig=!c||restricted?viewKey:[viewKey,c.kind,(c.s.gdn||[]).join(''),JSON.stringify(c.d),JSON.stringify(equipment)].join('|');
+ if(sig===CKT.sig){const w=el.querySelector('.ck-where');if(w&&where&&w.textContent!==where)w.textContent=where;return}
+ CKT.sig=sig;CKT.viewKey=viewKey;
  if(!c){el.innerHTML=`<div class="ck"><p class="ck-empty">${acL('Nessun compito aperto.','Keine offene Aufgabe.')}</p></div>`;return}
  const exam=MODE==='exam',auto=MODE==='auto',hinted=typeof HINT!=='undefined'&&HINT[c.s.id];
- const head=`<div class="ck-ctx"><span class="ck-lvl">${c.prep?acL('Preparazione','Vorbereitung'):acL('Riga del batch record','Zeile im Batch Record')}</span><span>${esc(c.prep?acL('prima di ','vor ')+ckRow(c.s):ckRow(c.s))}</span></div>`;
+ const head=`<div class="ck-ctx"><span class="ck-lvl">${!restricted&&c.prep?acL('Preparazione','Vorbereitung'):acL('Riga del batch record','Zeile im Batch Record')}</span><span>${esc(!restricted&&c.prep?acL('prima di ','vor ')+ckRow(c.s):ckRow(c.s))}</span></div>`;
  if(exam||(auto&&!hinted)){/* assessment / independent: the row goal only, no answer leakage; help on request is counted */
   el.innerHTML=`<div class="ck">${head}<h3 class="ck-t">${esc(t(c.s.op))}</h3><p class="ck-par">${esc(t(c.s.par||''))}</p>
    ${exam?`<p class="ck-note">${acL('Esame: nessun aiuto. Decidi tu passi e ordine.','Prüfung: keine Hilfen. Schritte und Reihenfolge bestimmst du.')}</p>`:`<p class="ck-note">${acL('Pratica autonoma: i passi restano nascosti. Se ti servono, l’aiuto viene registrato.','Selbständige Übung: die Schritte bleiben verborgen. Wenn du sie brauchst, wird die Hilfe erfasst.')}</p><button class="b ck-cta" id="ck-hint">${acL('Mostra i passi (aiuto registrato)','Schritte anzeigen (Hilfe wird erfasst)')}</button>`}
    <div class="ck-act"><button class="b" data-ck="br">${acL('Apri il batch record','Batch Record öffnen')}</button></div></div>`;
   ckBind(el,c);return}
- const d=c.d,q=c.q,where=c.h&&typeof mhWhere==='function'?mhWhere(c.h):d.obj||'Tablet';
+ const d=c.d,q=c.q,done=c.L.filter((x,i)=>ckState(c,i)==='done').length;
  const steps=c.L.map((x,i)=>{const st=ckState(c,i);if(st==='info')return '';return `<li class="ck-s ck-${st}"><i aria-hidden="true"></i><span>${esc(L2(x.it,x.de))}</span><em>${esc(acL(...CK_STL[st]))}</em></li>`}).join('');
  const field=(k,lbl,v,open)=>v?`<div class="ck-f ck-${k}"><b>${lbl}</b><p>${esc(v)}</p></div>`:'';
- el.innerHTML=`<div class="ck">${head}
-  ${q?`<div class="ck-now"><small>${c.prep?acL('Preparazione','Vorbereitung'):acL('Adesso','Jetzt')} · ${acL('passo','Schritt')} ${Math.min(c.tot,c.pos+1)} ${acL('di','von')} ${c.tot}</small><h3 class="ck-t">${esc(L2(q.it,q.de))}</h3>
+ const context=equipment?`<aside class="ck-equipment" aria-label="${acL('Controlli registrati','Erfasste Prüfpunkte')}"><small>${acL('Apparecchio','Anlage')} · ${esc(equipment.id)}</small><strong>${esc(equipment.name)}</strong><div><b>${equipment.ok+equipment.ko}</b> / ${equipment.total} ${acL('controlli registrati','Prüfpunkte erfasst')}</div><progress max="${Math.max(1,equipment.total)}" value="${equipment.ok+equipment.ko}" aria-label="${acL('Controlli registrati','Erfasste Prüfpunkte')}"></progress><span>${equipment.ok} ${acL('conformi registrati','konform erfasst')}</span><span>${equipment.ko} ${acL('non conformi registrati','nicht konform erfasst')}</span><small>${acL('Nessuna liberazione automatica.','Keine automatische Freigabe.')}</small><button type="button" class="b" data-ck="eqp">${acL('Elenco impianti','Anlagenliste')}</button></aside>`:'';
+ el.innerHTML=`<div class="ck ck-focused">${head}
+  <div class="ck-workspace${equipment?' has-equipment':''}"><section class="ck-main">
+  ${q?`<div class="ck-now"><small>${c.prep?acL('Preparazione','Vorbereitung'):acL('Adesso','Jetzt')} · ${acL('passo','Schritt')} ${Math.min(c.tot,c.pos+1)} ${acL('di','von')} ${c.tot} · ${done}/${c.tot} ${acL('eseguiti','erledigt')}</small><progress class="ck-task-progress" max="${Math.max(1,c.tot)}" value="${done}" aria-label="${acL('Avanzamento dei passi','Fortschritt der Teilschritte')}"></progress><h3 class="ck-t">${esc(L2(q.it,q.de))}</h3>
    <div class="ck-chips"><span class="ck-chip ck-where">${esc(where)}</span>${d.ctl?`<span class="ck-chip ck-ctl">${esc(d.ctl)}</span>`:''}</div></div>
-   ${field('look',acL('Cosa guardare','Worauf achten'),d.look)}${field('why',acL('Perché questo passo','Warum dieser Schritt'),d.why)}${field('ok',acL('Fatto quando','Erledigt, wenn'),d.ok)}
-   ${d.bad?`<details class="ck-f ck-bad"><summary>${acL('Se qualcosa non va','Wenn etwas nicht stimmt')}</summary><p>${esc(d.bad)}</p></details>`:''}
    <div class="ck-act">${d.cta?`<button class="b big acc" data-ck="${d.cta}">${d.cta==='ord'?acL('Apri «Ordine»','«Auftrag» öffnen'):acL('Al batch record','Zum Batch Record')}</button>`:c.h?`<button class="b big acc" data-ck="go">${acL('Mostrami la strada','Weg zeigen')}</button>`:''}${d.demo&&typeof uxSay==='function'?`<button class="b" data-ck="demo">${acL('Alex lo spiega','Alex erklärt es')}</button>`:''}</div>
+   ${field('look',acL('Cosa guardare','Worauf achten'),d.look)}
+   ${d.why||d.ok||d.bad?`<details class="ck-more" data-ck-disclosure="more"><summary>${acL('Spiegazione e risultato atteso','Erklärung und erwartetes Ergebnis')}</summary><div class="ck-detail-body">${field('why',acL('Perché questo passo','Warum dieser Schritt'),d.why)}${field('ok',acL('Fatto quando','Erledigt, wenn'),d.ok)}${field('bad',acL('Se qualcosa non va','Wenn etwas nicht stimmt'),d.bad)}</div></details>`:''}
    ${d.ref?`<p class="ck-ref">${acL('Riferimento','Grundlage')}: ${esc(d.ref)} · ${acL('contenuto didattico, non una SOP','Lerninhalt, keine SOP')}</p>`:''}`
   :`<div class="ck-now"><h3 class="ck-t">${acL('Riga pronta: firma sul batch record','Zeile erfüllt: im Batch Record visieren')}</h3></div><div class="ck-act"><button class="b big acc" data-ck="br">${acL('Al batch record','Zum Batch Record')}</button></div>`}
-  <details class="ck-row"${c.prep?'':' open'}><summary>${acL('Passi di questa riga','Schritte dieser Zeile')} · ${c.s.id}</summary><ol class="ck-steps">${steps}</ol></details></div>`;
- ckBind(el,c)}
+  </section>${context}</div><details class="ck-row" data-ck-disclosure="row"><summary>${acL('Passi di questa riga','Schritte dieser Zeile')} · ${esc(c.s.id)} <span class="ck-disclosure-count">${done}/${c.tot}</span></summary><ol class="ck-steps">${steps}</ol></details></div>`;
+ ckBind(el,c);for(const n of el.querySelectorAll('details[data-ck-disclosure]'))n.open=open.includes(n.dataset.ckDisclosure);el.scrollTop=scroll}
 function ckBind(el,c){el.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>{const k=b.dataset.ck;
+  if(k==='eqp'){ttab(k);return}
   if(k==='br'||k==='ord'){ttab(k);if(k==='br'){const sg=c.q&&(c.q.a==='sgO'||c.q.a==='sgV')?$('#'+c.q.a):null;if(sg){sg.scrollIntoView({block:'center',behavior:'smooth'});sg.classList.add('flash');setTimeout(()=>sg.classList.remove('flash'),2600)}}return}
   if(k==='go'&&c.q){showMe(c.q);gmTablet(false);return}
   if(k==='demo'&&c.d.why){uxSay(c.d.why.split(':')[0]+'.',c.d.why.split(':')[0]+'.',{ms:5000});uxSay(c.d.look,c.d.look);return}});
@@ -151,7 +168,7 @@ function ckBind(el,c){el.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>
 {const gs0=gmStart;gmStart=function(...a){const r=gs0(...a);try{ckTabInit();ttab('task')}catch(e){}return r}}
 {const gt0=gmTablet;gmTablet=function(on){const was=$('#app').classList.contains('tab-on');gt0(on);const now=$('#app').classList.contains('tab-on');if(now&&!was){try{ckTabInit();const c=ckCur();const k=c&&c.q&&(c.q.a==='sgO'||c.q.a==='sgV'||c.kind==='tick')?'br':c&&c.kind==='doc'?'task':GM.tt==='br'||!GM.tt?'task':GM.tt;ttab(k)}catch(e){}}}}
 {const ht0=hudTick;hudTick=function(...a){const r=ht0(...a);try{ckRender()}catch(e){console.error('coach',e)}return r}}
-window.CKDBG={ckCur,ckKind,CK};
+window.CKDBG={ckCur,ckKind,ckEquipment,CK};
 if(typeof module!=='undefined')module.exports={CK,ckKind,ckPpeSet};
 
 /* ---------- Tablet OS: app dock with icons + per-app header (V3) ----------

@@ -182,8 +182,8 @@ window.UXDBG={UX,uxObjective,uxWalkTo,uxDo};
  const nv=document.createElement('div');nv.id='ux-nav';nv.innerHTML='<button type="button" id="ux-put"></button>';br.appendChild(nv);$('#ux-put').onclick=()=>gmTablet(false);
  const pk=uxEl('button','uxtab');pk.hidden=true;pk.onclick=()=>gmTablet(true)}
 function uxChrome(){const s=ST[SIM.stepI],on=GM.started&&!GM.over,pk=$('#uxtab');pk.hidden=!on;if(!on)return;
- const bat=Math.max(23,Math.round(96-SIM.t/60*1.6)),who=F.login||F.sig.op||'',sig=[$('#clk').textContent,who,bat,LANG,s?s.id:''].join('|');if(sig===UX.chromeSig)return;UX.chromeSig=sig;
- $('#ux-sb').innerHTML=`<b>${esc($('#clk').textContent)}</b><span>${esc(dts(SIM.t).slice(0,10))}</span><span class="sp"></span><span>${esc(who)}</span><svg viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5.5 12.5a10 10 0 0 1 13 0M9 16a5 5 0 0 1 6 0"/><circle cx="12" cy="19" r="1"/></svg><span class="bat"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="17" height="9" rx="2"/><path d="M22 11v3"/><path d="M5 10.5v4M8 10.5v4M11 10.5v4${bat>60?'M14 10.5v4':''}"/></svg>${bat}%</span>`;
+ const who=F.login||F.sig.op||'',mode=typeof mhModeLabel==='function'?mhModeLabel():MODE,sig=[$('#clk').textContent,who,mode,LANG,s?s.id:''].join('|');if(sig===UX.chromeSig)return;UX.chromeSig=sig;
+ $('#ux-sb').innerHTML=`<b class="bio-tablet-brand">BIO</b><span class="bio-sim-mark">${acL('SIMULAZIONE','SIMULATION')}</span><span class="sp"></span><span>${esc(mode)}</span><span>${esc(who)}</span><b>${esc($('#clk').textContent)}</b>`;
  $('#ux-ab').innerHTML=`<i>eBR</i><div><b>${acL('Batch record elettronico','Elektronischer Batch Record')}</b><small>MBR-SIM-APAP-001 · ${acL('Lotto','Charge')} SIM-0001</small></div>`;
  $('#ux-put').innerHTML=`${acL('Riponi il tablet','Tablet wegstecken')} <kbd>Esc</kbd>`;
  pk.innerHTML=`<span><div>Tablet<small>${s?esc(s.id)+' · ':''}Batch Record</small></div>${uxTouch()?'':'<kbd>Tab</kbd>'}</span>`;pk.setAttribute('aria-label',acL('Apri il tablet','Tablet öffnen'))}

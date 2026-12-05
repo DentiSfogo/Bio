@@ -250,6 +250,15 @@
         "node",
         "sim/test/e2e/workstation.js"
       ]
+    },
+    {
+      "name": "browser-tablet-focus",
+      "browser": true,
+      "timeoutMinutes": 10,
+      "command": [
+        "node",
+        "sim/test/e2e/tablet-focus.js"
+      ]
     }
   ]
 }

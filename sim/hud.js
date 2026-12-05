@@ -17,6 +17,7 @@ const mhTouch=()=>typeof gtaTouch==='function'?gtaTouch():matchMedia('(pointer:c
 function mhWorkstation(){
  const app=$('#app'),stage=$('#stage'),top=$('#top'),scr=$('#brw .scr');
  if(!app||!stage||!top||!scr||$('#bio-status-toggle'))return;
+ const identity=document.createElement('div');identity.id='bio-live-identity';identity.innerHTML='<b>BIO</b><span id="bio-live-mode"></span>';top.insertBefore(identity,top.firstChild);MH.identity=identity;
  const toggle=document.createElement('button');toggle.id='bio-status-toggle';toggle.type='button';toggle.className='hc';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','clkw');top.dataset.bioExpanded='false';
  top.insertBefore(toggle,$('#clkw'));
  const setLabel=()=>{const expanded=top.dataset.bioExpanded==='true';toggle.textContent=acL('Stato','Status')+(expanded?' −':' +');toggle.setAttribute('aria-label',expanded?acL('Riduci dettagli di stato','Statusdetails einklappen'):acL('Mostra dettagli di stato','Statusdetails ausklappen'));toggle.setAttribute('aria-expanded',String(expanded))};
@@ -77,6 +78,7 @@ function gmTabKey(e){const app=$('#app');if(!GM.started||GM.over||gmBlocked())re
 
 /* ---- che cosa c'è da fare adesso: una frase intera, mai tagliata ---- */
 function mhSplit(tx){tx=String(tx||'').replace(/\s+/g,' ').trim();const m=tx.match(/^(.{18,150}?[.:!?])\s+(.+)$/);return m?[m[1].replace(/[:.]$/,''),m[2]]:[tx,'']}
+function mhModeLabel(){return MODE==='exam'?acL('Esame','Prüfung'):MODE==='auto'?acL('Pratica autonoma','Selbständige Übung'):acL('Operatore · guidato','Operator · Geführt')}
 function mhRows(){const start=ST.findIndex(x=>x.id===GM.mis.from),tot=Math.max(1,GM.end-start),d=Math.max(0,Math.min(tot,SIM.stepI-start));return {d,tot}}
 function mhWhere(h){const q=hsPos(h),r=roomOf({x:q.x,z:q.z,fl:h.fl}),nm=r==='prod'?FLOORN[h.fl]:LOCN[r],dist=Math.round(Math.hypot(q.x-PL.x,q.z-PL.z)),df=h.fl-PL.fl;
  return (h.id==='cart'?acL('Carrello materiali','Materialwagen')+' · ':'')+(df?(df>0?'▲ ':'▼ ')+t(FLOORN[h.fl])+' · '+(typeof cartHeavy==='function'&&cartHeavy()?t('montacarichi'):t('scale')):t(nm)+' · '+dist+' m')}
@@ -98,6 +100,7 @@ function mhState(){const s=ST[SIM.stepI],app=$('#app'),touch=mhTouch(),R=mhRows(
  o.ctl=app.classList.contains('tab-on')?(a==='sgO'||a==='sgV'?acL('Premi il pulsante di firma','Visum-Taste drücken'):acL('Fallo sul tablet','Auf dem Tablet erledigen')):(touch?acL('Tocca Tablet','Tablet antippen'):acL('Tab · apri il tablet','Tab · Tablet öffnen'));return o}
 function mhPrimary(){const o=MH.o;if(!o)return;if(o.tab){gmTablet(true);return}const h=W3.way?HSI[W3.way]:null;if(h&&h.fl===PL.fl&&hsReach(h)){if(typeof HXM!=='undefined'&&HXM[h.id]){if(typeof hxHint==='function')hxHint(h.id)}else gmUse(h.id);return}if(h&&typeof gtaFace==='function')gtaFace(8);toast(o.ctl)}
 function mhTick(dt){if(!MH.el)return;const on=GM.started&&!GM.over,app=$('#app');MH.dock.hidden=!on;MH.el.hidden=!on||!!PL.sg;if(!on){if(MH.tabletMeter)MH.tabletMeter.meter.hidden=true;MH.expanded=false;MH.sig='';return}
+ if(MH.identity){const mode=MH.identity.querySelector('#bio-live-mode'),label=mhModeLabel();if(mode.textContent!==label)mode.textContent=label;}
  const o=MH.o=mhState(),key=o.obj+'|'+SIM.stepI;if(key!==MH.q){MH.q=key;MH.qt=0;MH.stage=0}else if(!gmBlocked()&&document.visibilityState!=='hidden'&&typeof speed!=='undefined')MH.qt+=dt;
  /* aiuto progressivo: più resti fermo sullo stesso obiettivo, più l'HUD ti dice */
  const st=guided()?(MH.qt>110?3:MH.qt>55?2:MH.qt>22?1:0):0;if(st!==MH.stage){MH.stage=st;if(st===2&&typeof cpSpeak==='function'&&typeof CP!=='undefined'&&CP.vox)try{cpSpeak(o.obj,1)}catch(e){}}
