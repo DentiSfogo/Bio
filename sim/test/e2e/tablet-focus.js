@@ -9,6 +9,7 @@ const {open}=require('./harness');
   await h.viewport(1440,900);await h.load(true);await click('#gt-go');
   await wait(()=>js('SIMDBG.GM.started&&!document.querySelector("#mhud").hidden'),'mission started',60000);
   await ready();
+  assert.ok(await js('document.querySelector("#ux-sb [data-ux-sim]")?.textContent==="SIMULATION"&&document.querySelector("#ux-put").textContent.includes("Tablet wegstecken")&&document.querySelector("#ux-sb [data-ux-clock]")?.textContent===document.querySelector("#clk").textContent'),'tablet chrome initialized on open, including before the first guide tick');
   await wait(()=>js('!!document.querySelector("#tt-task .ck-task-progress")'),'live task progress',20000);
   for(const [w,height] of [[1440,900],[1024,768],[390,844]]){
    await h.viewport(w,height,w<600);await sleep(500);
@@ -33,6 +34,7 @@ const {open}=require('./harness');
    await click('#gt-mis');await click('[data-lvl="'+lvl+'"]');await click('[data-mid="m1"]');
    await wait(()=>js('SIMDBG.GM.started&&SIMDBG.GM.lvl==='+lvl+'&&SIMDBG.GM.pg?.preview'),'authorized mode '+lvl,40000);
    await ready();
+   assert.ok(await js('document.querySelector("#ux-sb [data-ux-mode]")?.textContent==='+JSON.stringify(lvl===1?'Selbständige Übung':'Prüfung')),'tablet mode reflects the actual training mode');
    assert.ok(await js('!document.querySelector("#tt-task .ck-task-progress,#tt-task .ck-equipment,#tt-task .ck-row,#tt-task .ck-more")'),'no unrequested guidance in mode '+lvl);
    assert.equal(await js('!!document.querySelector("#tt-task #ck-hint")'),lvl===1,'only independent practice offers recorded help');
    await shot('tablet-focus-mode-'+lvl);

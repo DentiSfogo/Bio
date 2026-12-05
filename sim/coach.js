@@ -167,7 +167,7 @@ function ckBind(el,c){el.querySelectorAll('[data-ck]').forEach(b=>b.onclick=()=>
 /* the tablet opens on the current task; the objective card's «Tab» goes to the place where the action happens */
 {const gs0=gmStart;gmStart=function(...a){const r=gs0(...a);try{ckTabInit();ttab('task')}catch(e){}return r}}
 {const gt0=gmTablet;gmTablet=function(on){const was=$('#app').classList.contains('tab-on');gt0(on);const now=$('#app').classList.contains('tab-on');if(now&&!was){try{ckTabInit();const c=ckCur();const k=c&&c.q&&(c.q.a==='sgO'||c.q.a==='sgV'||c.kind==='tick')?'br':c&&c.kind==='doc'?'task':GM.tt==='br'||!GM.tt?'task':GM.tt;ttab(k)}catch(e){}}}}
-{const ht0=hudTick;hudTick=function(...a){const r=ht0(...a);try{ckRender()}catch(e){console.error('coach',e)}return r}}
+{const ht0=hudTick;hudTick=function(...a){const r=ht0(...a);try{if($('#app').classList.contains('tab-on'))uxTabletStatus()}catch(e){console.error('tablet status',e)}try{ckRender()}catch(e){console.error('coach',e)}return r}}
 window.CKDBG={ckCur,ckKind,ckEquipment,CK};
 if(typeof module!=='undefined')module.exports={CK,ckKind,ckPpeSet};
 
@@ -192,4 +192,4 @@ function tosDock(){const tabs=$('#ttabs');if(!tabs)return;tabs.classList.add('to
 function tosHead(){const ab=$('#ux-ab');if(!ab)return;const k=GM.tt||'br',n=TOS_N[k]||TOS_N.br,sig=k+'|'+LANG;if(ab.dataset.tos===sig)return;
  ab.dataset.tos=sig;ab.className='tos-ab tos-'+k;ab.innerHTML=`<i>${tosArt(k)}</i><div><b>${acL(n[0],n[1])}</b><small>${acL(n[2],n[3])}</small></div>`}
 {const uc0=uxChrome;uxChrome=function(...a){const r=uc0(...a);try{const ab=$('#ux-ab');if(ab&&!ab.querySelector('svg,.tos-art'))ab.dataset.tos='';tosHead()}catch(e){}return r}}
-{const tt1=ttab;ttab=function(k){const r=tt1(k);try{tosDock();tosHead();$$('#ttabs button[data-tt]').forEach(b=>b.setAttribute('aria-selected',b.classList.contains('on')?'true':'false'))}catch(e){}return r}}
+{const tt1=ttab;ttab=function(k){const r=tt1(k);try{uxTabletStatus();tosDock();tosHead();$$('#ttabs button[data-tt]').forEach(b=>b.setAttribute('aria-selected',b.classList.contains('on')?'true':'false'))}catch(e){}return r}}

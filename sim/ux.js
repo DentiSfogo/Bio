@@ -181,12 +181,22 @@ window.UXDBG={UX,uxObjective,uxWalkTo,uxDo};
  const sb=document.createElement('div');sb.id='ux-sb';scr.insertBefore(sb,scr.firstChild);const ab=document.createElement('div');ab.id='ux-ab';scr.insertBefore(ab,sb.nextSibling);
  const nv=document.createElement('div');nv.id='ux-nav';nv.innerHTML='<button type="button" id="ux-put"></button>';br.appendChild(nv);$('#ux-put').onclick=()=>gmTablet(false);
  const pk=uxEl('button','uxtab');pk.hidden=true;pk.onclick=()=>gmTablet(true)}
-function uxChrome(){const s=ST[SIM.stepI],on=GM.started&&!GM.over,pk=$('#uxtab');pk.hidden=!on;if(!on)return;
- const who=F.login||F.sig.op||'',mode=typeof mhModeLabel==='function'?mhModeLabel():MODE,sig=[$('#clk').textContent,who,mode,LANG,s?s.id:''].join('|');if(sig===UX.chromeSig)return;UX.chromeSig=sig;
- $('#ux-sb').innerHTML=`<b class="bio-tablet-brand">BIO</b><span class="bio-sim-mark">${acL('SIMULAZIONE','SIMULATION')}</span><span class="sp"></span><span>${esc(mode)}</span><span>${esc(who)}</span><b>${esc($('#clk').textContent)}</b>`;
- $('#ux-ab').innerHTML=`<i>eBR</i><div><b>${acL('Batch record elettronico','Elektronischer Batch Record')}</b><small>MBR-SIM-APAP-001 · ${acL('Lotto','Charge')} SIM-0001</small></div>`;
- $('#ux-put').innerHTML=`${acL('Riponi il tablet','Tablet wegstecken')} <kbd>Esc</kbd>`;
- pk.innerHTML=`<span><div>Tablet<small>${s?esc(s.id)+' · ':''}Batch Record</small></div>${uxTouch()?'':'<kbd>Tab</kbd>'}</span>`;pk.setAttribute('aria-label',acL('Apri il tablet','Tablet öffnen'))}
+function uxTabletStatus(){
+ const sb=$('#ux-sb'),put=$('#ux-put');if(!sb||!put)return;
+ // Initialize on explicit UI events, not on process/guide ticks. Keep the nodes stable.
+ if(!sb.querySelector('[data-ux-clock]'))sb.innerHTML='<b class="bio-tablet-brand">BIO</b><span class="bio-sim-mark" data-ux-sim></span><span class="sp"></span><span data-ux-mode></span><span data-ux-operator></span><b data-ux-clock></b>';
+ const write=(node,value)=>{value=String(value??'');if(node&&node.textContent!==value)node.textContent=value};
+ const on=GM.started&&!GM.over;
+ write(sb.querySelector('[data-ux-sim]'),acL('SIMULAZIONE','SIMULATION'));
+ write(sb.querySelector('[data-ux-mode]'),on?(typeof mhModeLabel==='function'?mhModeLabel():MODE):'');
+ write(sb.querySelector('[data-ux-operator]'),on?(F.login||F.sig?.op||''):'');
+ write(sb.querySelector('[data-ux-clock]'),$('#clk')?.textContent||'—');
+ if(put.dataset.lang!==LANG||!put.textContent.trim()){put.innerHTML=`${acL('Riponi il tablet','Tablet wegstecken')} <kbd>Esc</kbd>`;put.dataset.lang=LANG}
+}
+function uxChrome(){uxTabletStatus();const s=ST[SIM.stepI],on=GM.started&&!GM.over,pk=$('#uxtab');if(!pk)return;pk.hidden=!on;if(!on){UX.chromeSig='';return}
+ const sig=[LANG,s?s.id:'',uxTouch()].join('|');if(sig===UX.chromeSig)return;
+ if(typeof tosHead!=='function')$('#ux-ab').innerHTML=`<i>eBR</i><div><b>${acL('Batch record elettronico','Elektronischer Batch Record')}</b><small>MBR-SIM-APAP-001 · ${acL('Lotto','Charge')} SIM-0001</small></div>`;
+ pk.innerHTML=`<span><div>Tablet<small>${s?esc(s.id)+' · ':''}Batch Record</small></div>${uxTouch()?'':'<kbd>Tab</kbd>'}</span>`;pk.setAttribute('aria-label',acL('Apri il tablet','Tablet öffnen'));UX.chromeSig=sig}
 /* quale comando evidenziare adesso */
 function uxSpotTarget(){const o=UX.o;if(!o||!GM.started||GM.over||!guided()||VIEW!=='fp')return null;const tabOn=$('#app').classList.contains('tab-on'),here=acL('Clicca qui','Hier klicken');
  if(!$('#card').hidden){if($('#card .ppe-locker')){const need=$('#card [data-ppe-needed="true"]');if(need)return {el:need,tx:acL('Indossa questo DPI','Diese PSA anziehen')};const done=$('#card [data-cb="1"]');if(done&&!done.disabled&&$('#card .locker-task.ready'))return {el:done,tx:acL('Continua con il prossimo passo','Weiter zum nächsten Schritt')}}return null}
