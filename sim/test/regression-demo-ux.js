@@ -21,3 +21,20 @@ for(const key of ['safety','records','investigation','verification','progress'])
 
 for(const key of [...['tuta','scarpe','casco','occhiali','guanti','gasdet','mono','resp','papr','guanti2','visiera','gchim','grembiule'].map(k=>'bio_ppe_'+k),'bio_item_phone']){const a=fs.readFileSync(path.join(__dirname,'..','..','assets',key+'.webp'));assert.equal(a.toString('ascii',0,4),'RIFF',key);assert.equal(a.toString('ascii',8,12),'WEBP',key);assert.ok(a.length<150000,key+' compact asset')}
 assert.ok(r('gear.js').includes('ppeProductArt(p.k)'));assert.ok(r('gear.js').includes('glyURL(k)'));
+
+// The tablet chrome must be usable before a guide tick, including in a paused mission.
+{
+ const src=r('ux.js'),start=src.indexOf('function uxTabletStatus(){'),end=src.indexOf('function uxChrome(){',start);
+ assert.ok(start>=0&&end>start,'tablet status renderer');
+ const nodes=Object.fromEntries(['[data-ux-sim]','[data-ux-mode]','[data-ux-operator]','[data-ux-clock]'].map(k=>[k,{textContent:''}]));
+ let initialized=false,created=0;
+ const sb={querySelector:k=>initialized?nodes[k]:null,set innerHTML(v){initialized=true;created++}};
+ const put={dataset:{},textContent:'',set innerHTML(v){this.textContent=v}};
+ const clock={textContent:'0:00'};
+ const ctx={GM:{started:true,over:false},F:{login:null,sig:{op:'OP1'}},LANG:'de',MODE:'guided',acL:(it,de)=>ctx.LANG==='de'?de:it,$:k=>({'#ux-sb':sb,'#ux-put':put,'#clk':clock}[k])};
+ vm.createContext(ctx);vm.runInContext(src.slice(start,end)+'\nuxTabletStatus()',ctx);
+ assert.equal(nodes['[data-ux-sim]'].textContent,'SIMULATION');assert.ok(put.textContent.includes('Tablet wegstecken'));assert.equal(nodes['[data-ux-clock]'].textContent,'0:00');
+ clock.textContent='0:23';ctx.MODE='exam';vm.runInContext('uxTabletStatus()',ctx);assert.equal(nodes['[data-ux-clock]'].textContent,'0:23');assert.equal(nodes['[data-ux-mode]'].textContent,'exam');assert.equal(created,1,'live update preserves DOM nodes');
+ assert.ok(r('coach.js').includes('try{uxTabletStatus();tosDock();tosHead();'),'explicit tablet open refreshes status');
+ console.log('PASS tablet chrome: paused initialization, live values, stable nodes and explicit tab refresh');
+}

@@ -8,7 +8,32 @@ try{
  const objText=()=>js('(()=>{const vis=e=>e&&e.getBoundingClientRect().width>2&&e.getBoundingClientRect().height>2;const a=document.querySelector("#mhud .mh-obj"),b=document.querySelector("#mhud .mh-more"),w=document.querySelector("#way");const tx=vis(a)?a.textContent+" "+(vis(b)?b.textContent:""):vis(w)?w.textContent:"";return tx.replace(/\\s+/g," ").trim()})()');
  const norm=x=>String(x).toLowerCase().replace(/[^a-z0-9àèéìòù]+/g,' ').trim();
  /* the LMRA card appears on the first entry into production: answer it like a player would, with real taps */
- const lmra=async()=>{if(await js('SIMDBG.roomOf(SIMDBG.PL)==="prod"&&(!CORPDBG.CP.lmra||CORPDBG.CP.lmraPend)')){await wait(()=>js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .lm")'),'production entry safety review',20000);if(await js('document.querySelectorAll("#card .lmq.on").length<4')){await tap('#card [data-cb="0"]');await wait(()=>js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .bio-inline-feedback")?.textContent&&CORPDBG.CP.lmraPend'),'invalid safety confirmation stays blocked with visible feedback',8000)}for(const k of ['task','ppe','exit','chg']){const s='#card [data-lm="'+k+'"]';if(!await js('document.querySelector('+JSON.stringify(s)+').classList.contains("on")'))await tap(s)}await tap('#card [data-cb="0"]');await wait(()=>js('!CORPDBG.CP.lmraPend&&document.querySelector("#card").hidden'),'entry safety completed',10000)}};
+ const lmra=async()=>{
+  if(!await js('SIMDBG.roomOf(SIMDBG.PL)==="prod"&&(!CORPDBG.CP.lmra||CORPDBG.CP.lmraPend)'))return;
+  await wait(()=>js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .lm")'),'production entry safety review',20000);
+  const submit='#card [data-cb="0"]';
+  if(await js('document.querySelectorAll("#card .lmq.on").length<4')){
+   await tap(submit);
+   await wait(()=>js('!document.querySelector("#card").hidden&&/Alle vier Punkte antippen|Tocca tutti e quattro i controlli/.test(document.querySelector("#card .bio-inline-feedback")?.textContent||"")&&CORPDBG.CP.lmraPend'),'invalid safety confirmation stays blocked with visible feedback',8000);
+  }
+  for(const k of ['task','ppe','exit','chg']){
+   const s='#card [data-lm="'+k+'"]';
+   if(!await js('document.querySelector('+JSON.stringify(s)+').classList.contains("on")'))await tap(s);
+   await wait(()=>js('document.querySelector('+JSON.stringify(s)+').getAttribute("aria-pressed")==="true"'),'recorded LMRA check '+k,5000);
+  }
+  await wait(()=>js('document.querySelectorAll("#card .lmq.on").length===4&&document.querySelector("#lmn").textContent.includes("4 / 4")'),'four confirmed safety checks',5000);
+  // Regress the old 6.5s feedback-removal race using real held pointer input.
+  // The confirmation target must not shift or disappear while the user presses it.
+  const before=await at(submit);if(!before||before.off||!before.hit)throw Error('LMRA confirmation not actionable');
+  await down(before.x,before.y);
+  try{
+   await sleep(6800);
+   const after=await at(submit);
+   if(!after||!after.hit||Math.abs(after.x-before.x)>1||Math.abs(after.y-before.y)>1)throw Error('LMRA confirmation shifted during pointer press');
+   if(!await js('CORPDBG.CP.lmraPend&&document.querySelectorAll("#card .lmq.on").length===4'))throw Error('LMRA changed without confirmation');
+  }finally{await up()}
+  await wait(()=>js('!CORPDBG.CP.lmraPend&&document.querySelector("#card").hidden'),'entry safety completed',10000);
+ };
  const full=()=>js('(()=>{const s=SIMDBG.ST[SIMDBG.SIM.stepI],g=SIMDBG.guideState(s),q=g.cur>=0?g.L[g.cur]:null;return q?SIMDBG.L2(q.it,q.de).replace(/\\s+/g," ").trim():""})()');
  const place=id=>js('(()=>{const s=GTADBG.spot(SIMDBG.HSI['+JSON.stringify(id)+']);SIMDBG.teleport({x:s.x,z:s.z,fl:s.fl},s.ry);SIMDBG.PL.pt=s.pt;return true})()');
  const grab=id=>js('(()=>{if(window.HXDBG&&HXDBG.xy)return HXDBG.xy('+JSON.stringify(id)+');const e=SIMDBG.HSI['+JSON.stringify(id)+'].el,r=e.getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}})()');

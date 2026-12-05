@@ -141,7 +141,7 @@ function l1Open(i,uid){uid=uid||(typeof PGU!=='undefined'?PGU.uid:null);i=i|0;co
 /* entry point: the task tab while the first row (A1) is current, in guided and practice mode */
 if(typeof ckRender==='function'){const r0=ckRender;ckRender=function(){r0();try{const el=$('#tt-task');if(!el||el.hidden||el.querySelector('.l1-entry'))return;const c=ckCur();if(!c||c.s.id!=='A1'||MODE==='exam')return;
   const b=document.createElement('button');b.className='b l1-entry'+(L1.done?'':' acc');b.textContent=(L1.done?'✓ ':'')+acL('Lezione breve: primo giorno (2 min)','Kurzlektion: Erster Tag (2 Min.)');b.onclick=()=>l1Open(0);
-  const ck=el.querySelector('.ck');if(ck)ck.prepend(b)}catch(e){}}}
+  const ck=el.querySelector('.ck');if(ck)ck.append(b)}catch(e){}}}
 if(typeof window!=='undefined')window.l1Open=l1Open;
 
 /* ---------- Academy V3: Alex as host, learning journey, illustrated modules ----------

@@ -257,8 +257,9 @@ function toast(m){
  if(typeof mhNote==='function')mhNote('feedback',m);
  const card=$('#card'),dlg=$('#dlg'),host=dlg&&!dlg.hidden?dlg.querySelector('.dbox'):card&&!card.hidden?card.querySelector('.cbox'):null;
  // Validation feedback must be readable on the form that rejected the action.
- // Do not replace an existing dialog error or dismiss its blocking state.
- if(host){let line=host.querySelector(':scope > .bio-inline-feedback');if(!line){line=document.createElement('div');line.className='bio-inline-feedback';line.setAttribute('role','status');line.setAttribute('aria-live','polite');const before=host.querySelector('.cft,.dbt');host.insertBefore(line,before||null)}line.textContent=m;clearTimeout(line.bioTimer);line.bioTimer=setTimeout(()=>line.remove(),6500);return}
+ // Modal validation feedback lasts until the next update or dismissal. A timed removal
+ // moves the footer and can discard a pointer press already in progress.
+ if(host){let line=host.querySelector('[data-bio-feedback]')||host.querySelector(':scope > .bio-inline-feedback');if(!line){line=document.createElement('div');line.className='bio-inline-feedback';line.setAttribute('role','status');line.setAttribute('aria-live','polite');const before=host.querySelector('.cft,.dbt');host.insertBefore(line,before||null)}line.textContent=m;clearTimeout(line.bioTimer);return}
  const tt=$('#toast'),d=document.createElement('div');d.className='ilk';d.textContent=m;tt.prepend(d);setTimeout(()=>d.remove(),5000)
 }
 function CTRL(e,k){const v=E[e]||{};return (v.type==='reac'&&['Ti','rpm','P'].includes(k))||(v.type==='dry'&&['Tj','P'].includes(k))||(v.type==='cent'&&k==='rpm')||(v.type==='nut'&&k==='P')}
