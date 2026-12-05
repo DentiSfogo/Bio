@@ -128,6 +128,13 @@
       ]
     },
     {
+      "name": "voice-import-coverage",
+      "command": [
+        "node",
+        "sim/test/regression-voice-import.js"
+      ]
+    },
+    {
       "name": "build",
       "command": [
         "node",
