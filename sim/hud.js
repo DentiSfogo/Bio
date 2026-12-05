@@ -19,7 +19,8 @@ function mhWorkstation(){
  if(!app||!stage||!top||!scr||$('#bio-status-toggle'))return;
  const identity=document.createElement('div');identity.id='bio-live-identity';identity.innerHTML='<b>BIO</b><span id="bio-live-mode"></span>';top.insertBefore(identity,top.firstChild);MH.identity=identity;
  const toggle=document.createElement('button');toggle.id='bio-status-toggle';toggle.type='button';toggle.className='hc';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','clkw');top.dataset.bioExpanded='false';
- top.insertBefore(toggle,$('#clkw'));
+ // Keep the first focusable status control anchored independently of live text and wrapping.
+ top.insertBefore(toggle,top.firstChild);
  const setLabel=()=>{const expanded=top.dataset.bioExpanded==='true';toggle.textContent=acL('Stato','Status')+(expanded?' −':' +');toggle.setAttribute('aria-label',expanded?acL('Riduci dettagli di stato','Statusdetails einklappen'):acL('Mostra dettagli di stato','Statusdetails ausklappen'));toggle.setAttribute('aria-expanded',String(expanded))};
  toggle.onclick=()=>{top.dataset.bioExpanded=String(top.dataset.bioExpanded!=='true');setLabel()};
  setLabel();MH.statusLabel=setLabel;

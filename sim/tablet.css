@@ -340,3 +340,8 @@ body:has(>#card:not([hidden])) #app #bio-comms{visibility:hidden}
 #brw .ck-focused .ck-s{font-size:12px;line-height:1.4}
 @media(min-width:1180px){#app:not(.dcs-on) #brw .ck-workspace.has-equipment{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}}
 @media(max-width:860px){#app #top{padding-inline:8px}#app #mhud .mh-obj{font-size:12.5px}#brw .ck-focused .ck-act .b{flex-basis:135px}#brw .ck-focused .ck-t{font-size:17px}}
+
+/* The Status control is a stable hit target. Clock/location text and expanded
+   flex items must never move it during pointer down/up or keyboard focus. */
+#app #top #bio-status-toggle{order:-100;flex:0 0 92px;width:92px;min-width:92px;max-width:92px;box-sizing:border-box;justify-content:center;align-self:flex-start;min-height:40px;height:40px;padding:0 6px;transition:none}
+@media(max-width:860px){#app #top #bio-status-toggle{flex-basis:78px;width:78px;min-width:78px;max-width:78px}}

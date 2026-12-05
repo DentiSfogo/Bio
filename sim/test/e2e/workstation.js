@@ -14,11 +14,22 @@ const {open}=require('./harness');
   await click('#card [data-cb="0"]');
   await wait(()=>js('!!document.querySelector("#card .phone-box")'),'phone accessible from radio hub',10000);
   await click('#card #cx');
-  await click('#bio-status-toggle');
-  assert.equal(await js('document.querySelector("#bio-status-toggle").getAttribute("aria-expanded")'),'true');
-  assert.equal(await js('getComputedStyle(document.querySelector("#spd button[data-sp=\\"20\\"]")).display!=="none"'),true,'expanded time controls available');
-  await click('#bio-status-toggle');
-  assert.equal(await js('document.querySelector("#bio-status-toggle").getAttribute("aria-expanded")'),'false');
+  const status='#bio-status-toggle';
+  const verifyStatus=async()=>{
+   const before=await at(status);
+   assert.ok(before&&before.hit&&!before.off,'status is reachable');
+   await click(status);
+   await wait(()=>js('document.querySelector("#bio-status-toggle").getAttribute("aria-expanded")==="true"'),'status expanded',5000);
+   assert.equal(await js('getComputedStyle(document.querySelector("#spd button[data-sp=\\"20\\"]")).display!=="none"'),true,'expanded time controls available');
+   const expanded=await at(status);
+   assert.ok(expanded&&expanded.hit&&!expanded.off,'expanded status reachable');
+   assert.ok(Math.abs(before.x-expanded.x)<=1&&Math.abs(before.y-expanded.y)<=1,'status stays anchored when details expand');
+   // Use real input across live ticks; no synthetic click or game-state manipulation.
+   await h.down(expanded.x,expanded.y);
+   try{await sleep(1000);const during=await at(status);assert.ok(during&&during.hit&&Math.abs(during.x-expanded.x)<=1&&Math.abs(during.y-expanded.y)<=1,'status remains under pointer during live update')}finally{await h.up()}
+   await wait(()=>js('document.querySelector("#bio-status-toggle").getAttribute("aria-expanded")==="false"'),'status collapsed',5000);
+  };
+  await verifyStatus();
   if(!await js('document.querySelector("#app").classList.contains("tab-on")'))await click('[data-dock="tablet"]');
   for(const [w,height] of [[1440,900],[1024,768],[390,844]]){
    await h.viewport(w,height,w<600);await sleep(650);
