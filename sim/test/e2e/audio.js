@@ -2,6 +2,7 @@
    Measured with an AnalyserNode on the master gain (headless Chrome is muted at the device, not in the graph).
    It proves signal presence and state-driven triggering; it cannot prove what a person hears on a given phone. */
 const {open}=require('./harness');
+const {hoodSample,hoodSilent}=require('./audio-state');
 (async()=>{const h=await open(),{js,wait,sleep,tap,tapXY,down,drag,up,key,check,lerp}=h;let code=0;
 try{await h.viewport(1280,800);await h.load(true);
  await check('no audio context is created before a user gesture','!SNDDBG.SFX.ctx');
@@ -29,12 +30,22 @@ try{await h.viewport(1280,800);await h.load(true);
  await tap('#card [data-cb="0"]');await wait(()=>js('!CORPDBG.CP.lmraPend&&document.querySelector("#card").hidden'),'entry safety completed',10000);
  /* DIAGNOSTIC from here: the player is placed with the game's own teleport() and a machine state is set, to put sources at known distances. */
  await check('DIAGNOSTIC: running unit is a positional source; level falls with distance and through walls; stops when the unit stops',async()=>{
-  await js('(()=>{const E=SIMDBG.E;E.WB1.hood=true;SIMDBG.teleport({x:E.WB1.x+3,z:E.WB1.z+1.5,fl:0},0);return true})()');await wait(()=>js('!!SNDDBG.SND.loops["f:WB1"]'),'WB1 hood loop',15000);await sleep(2500);
-  const near=await js('SNDDBG.snapshot()'),L1=near.loops['f:WB1'];console.log('   near',JSON.stringify({d:+L1.dist.toFixed(2),wall:L1.wall,lp:L1.lp,panner:L1.panner,zone:near.zone,vent:near.loops.vent&&+near.loops.vent.gain.toFixed(3)}));
-  await js('(()=>{const E=SIMDBG.E;SIMDBG.teleport({x:E.WB1.x+3,z:E.WB1.z+6.8,fl:0},0);return true})()');await sleep(3000);const mid=await js('SNDDBG.snapshot()'),L2=mid.loops['f:WB1']||{dist:0,wall:0,lp:0};
-  console.log('   corridor',JSON.stringify({d:+(L2.dist||0).toFixed(2),wall:L2.wall,lp:L2.lp,zone:mid.zone}));
-  await js('(()=>{SIMDBG.E.WB1.hood=false;return true})()');await sleep(6500);const off=await js('SNDDBG.snapshot()');const g=off.loops['f:WB1'];console.log('   hood off',JSON.stringify(g?{gain:g.gain}:'loop released'));
-  return L1.spatial&&L1.dist<8&&L1.wall>=.99&&L1.lp>10000&&(!L2.wall||(L2.dist>L1.dist&&L2.wall<L1.wall&&L2.lp<L1.lp))&&mid.zone==='corr'&&(!g||g.gain<.02)});
+  const snapshot=()=>js('SNDDBG.snapshot()');
+  // A teleport changes the world immediately, not the audio thread. Poll the actual
+  // measured AudioParams rather than treating a fixed wall-clock delay as settlement.
+  const settled=async(room,previous)=>wait(async()=>{const s=await snapshot();return hoodSample(s,room,previous)?s:null},'WB1 actual spatial graph settled in '+room,20000).catch(async e=>{console.log('   spatial timeout',room,JSON.stringify(await snapshot()));throw e});
+  let near,mid,off;
+  await js('(()=>{const E=SIMDBG.E;E.WB1.hood=true;SIMDBG.teleport({x:E.WB1.x+3,z:E.WB1.z+1.5,fl:0},0);return true})()');
+  try{
+   near=await settled('prod');const L1=near.loops['f:WB1'];
+   console.log('   near',JSON.stringify({d:L1.dist,wall:L1.wall,lp:L1.lp,panner:L1.panner,zone:near.zone,gain:L1.gain}));
+   await js('(()=>{const E=SIMDBG.E;SIMDBG.teleport({x:E.WB1.x+3,z:E.WB1.z+6.8,fl:0},0);return true})()');
+   mid=await settled('corr',near);const L2=mid.loops['f:WB1'];
+   console.log('   corridor',JSON.stringify({d:L2.dist,wall:L2.wall,lp:L2.lp,zone:mid.zone,gain:L2.gain}));
+  }finally{await js('(()=>{SIMDBG.E.WB1.hood=false;return true})()')}
+  off=await wait(async()=>{const s=await snapshot();return hoodSilent(s)?s:null},'WB1 hood actually silent',20000).catch(async e=>{console.log('   hood stop timeout',JSON.stringify(await snapshot()));throw e});
+  console.log('   hood off',JSON.stringify(off.loops['f:WB1']||'loop released'));
+  return hoodSample(near,'prod')&&hoodSample(mid,'corr',near)&&hoodSilent(off)});
  await check('DIAGNOSTIC: ambience zones differ: hall louder than control room; control room muffled',async()=>{
   await js('SIMDBG.teleport({x:-6,z:2,fl:0},0);true');
   const hall=await wait(()=>js('(()=>{const s=SNDDBG.snapshot();return s.zone==="prod"&&s.loops.vent?.gain>.30?s:null})()'),'production ambience settled',20000);

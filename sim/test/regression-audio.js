@@ -81,3 +81,17 @@ console.log('Audio mixer: distance, walls/floors, zones, ducking, user mix, voic
  const fixture=`const SFX={ctx:{currentTime:1}},events=[];const VX={cur:{g:{gain:{cancelScheduledValues(){},setTargetAtTime(){}}},src:{stop(){}}}};const mxDuckSet=x=>events.push(x),vxEmit=()=>{};`;
  vm.runInNewContext(fixture+f+`vxDuck(true);vxStop(true);assert.deepEqual(events,[true,false]);assert.equal(VX.cur,null);`,{assert});
  ok(v.includes('VX.cur=me;vxDuck(true)')&&v.includes("VX.cur=null;vxDuck(false);vxEmit('end',me,'ended')"),'voice start and natural end update mixer directly');}
+
+/* The browser diagnostic must fail on stale AudioParams or a missing running source. */
+{const {hoodSample,hoodSilent}=require('./e2e/audio-state');
+ const frame=(room,patch={})=>({state:'running',room,zone:room,loops:{'f:WB1':{spatial:true,panner:'HRTF',dist:room==='prod'?3.35:7.43,wall:room==='prod'?1:.55,lp:room==='prod'?18000:2600,gain:.176,...patch}}});
+ const near=frame('prod'),mid=frame('corr');
+ ok(hoodSample(near,'prod')&&hoodSample(mid,'corr',near),'settled same-room and corridor graph accepted');
+ ok(!hoodSample(frame('corr',{wall:1,lp:18000}),'corr',near),'stale graph rejected even after zone change');
+ ok(!hoodSample({...mid,loops:{}},'corr',near),'missing running loop rejected');
+ ok(!hoodSample(frame('corr',{wall:0}),'corr',near),'zero wall factor cannot bypass attenuation check');
+ ok(!hoodSample(frame('corr',{gain:0}),'corr',near),'muted running source rejected');
+ ok(!hoodSample(frame('corr',{dist:2}),'corr',near),'wrong distance rejected');
+ ok(!hoodSilent(mid)&&hoodSilent(frame('corr',{gain:.01}))&&hoodSilent({...mid,loops:{}}),'only silent or released loop passes stop');
+ ok(!hoodSilent({...mid,state:'suspended'})&&!hoodSilent({state:'running'}),'missing or suspended graph cannot prove silence');
+ console.log('Audio spatial diagnostic settlement: PASS (8 checks)');}
