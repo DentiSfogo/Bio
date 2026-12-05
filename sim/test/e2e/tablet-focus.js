@@ -4,7 +4,7 @@ const {open}=require('./harness');
 (async()=>{
  const h=await open({out:'demo-visual-evidence'}),{js,wait,tap,at,shot,sleep}=h;let failure;
  const click=async s=>{await wait(async()=>{const p=await at(s);return p&&p.hit&&!p.off},s+' clickable',20000);await tap(s)};
- const taskActive=()=>js(`(()=>{const p=document.querySelector("#tt-task"),b=document.querySelector('#ttabs [data-tt="task"]');return !!(GM.tt==="task"&&document.querySelector("#app").classList.contains("tab-on")&&p&&!p.hidden&&p.offsetWidth>0&&p.offsetHeight>0&&b?.classList.contains("on")&&b.getAttribute("aria-selected")==="true")})()`);
+ const taskActive=()=>js(`(()=>{const p=document.querySelector("#tt-task"),b=document.querySelector('#ttabs [data-tt="task"]');return !!(SIMDBG.GM.tt==="task"&&document.querySelector("#app").classList.contains("tab-on")&&p&&!p.hidden&&p.offsetWidth>0&&p.offsetHeight>0&&b?.classList.contains("on")&&b.getAttribute("aria-selected")==="true")})()`);
  const ready=async()=>{if(await js('!document.querySelector("#card").hidden'))await click('#card #cx');await wait(()=>js('document.querySelector("#card").hidden'),'intro closed',20000);if(!await js('document.querySelector("#app").classList.contains("tab-on")'))await click('[data-dock="tablet"]');await click('#ttabs [data-tt="task"]');await wait(taskActive,'Aufgabe selected and visible',10000)};
  try{
   await h.viewport(1440,900);await h.load(true);await click('#gt-go');
@@ -26,7 +26,7 @@ const {open}=require('./harness');
   assert.ok(await taskActive(),'Aufgabe remains visible on desktop return');
   // Explicit navigation must still work in both directions.
   await click('#ttabs [data-tt="br"]');
-  await wait(()=>js('GM.tt==="br"&&!document.querySelector("#tt-br").hidden&&document.querySelector("#tt-br").offsetHeight>0'),'explicit Batch Record navigation',10000);
+  await wait(()=>js('SIMDBG.GM.tt==="br"&&!document.querySelector("#tt-br").hidden&&document.querySelector("#tt-br").offsetHeight>0'),'explicit Batch Record navigation',10000);
   await click('#ttabs [data-tt="task"]');await wait(taskActive,'explicit Aufgabe navigation',10000);
   await js('document.querySelector("#tt-task .ck-row summary").scrollIntoView({block:"center",behavior:"instant"});true');
   await click('#tt-task .ck-row summary');

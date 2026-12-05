@@ -3,6 +3,22 @@
    Screenshots are written to files only (never to stdout). */
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),http=require('node:http'),{spawn}=require('node:child_process');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),root=path.resolve(__dirname,'../../..');
+/* A not-yet-true predicate is expected; a broken test expression is not.
+   Keep transient readiness/transport retries, but never disguise programming errors as timeouts. */
+function evaluationError(details){
+ const ex=details.exception,description=ex?.description||details.text||'Browser evaluation failed';
+ const e=new Error(description);e.name=ex?.className||description.match(/^(ReferenceError|SyntaxError|TypeError|AssertionError):/)?.[1]||'BrowserEvaluationError';return e
+}
+function fatalWaitError(e){return ['ReferenceError','SyntaxError','AssertionError'].includes(e?.name)||/^(ReferenceError|SyntaxError|AssertionError):/.test(e?.message||'')||e?.code==='ERR_ASSERTION'}
+async function wait(fn,desc,limit=60000){
+ const end=Date.now()+limit;let last;
+ while(Date.now()<end){
+  try{const r=await fn();if(r)return r}
+  catch(e){if(fatalWaitError(e))throw new Error('Test evaluation error: '+desc+' ('+e.message+')',{cause:e});last=e}
+  await sleep(200)
+ }
+ throw Error('Timeout: '+desc+(last?' ('+last.message+')':''))
+}
 const VK={Tab:9,Enter:13,Escape:27,Space:32,KeyE:69,KeyH:72,KeyM:77,KeyT:84,KeyW:87,KeyA:65,KeyS:83,KeyD:68,ShiftLeft:16,ArrowUp:38,ArrowDown:40,ArrowLeft:37,ArrowRight:39};
 async function open(o={}){const chrome=[process.env.CHROME_BIN,'/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium','/usr/bin/chromium-browser'].filter(Boolean).find(p=>fs.existsSync(p));assert.ok(chrome,'Chrome or Chromium required');assert.equal(typeof WebSocket,'function','Node 22+ required');
  const out=o.out||path.join(root,'visual-audit');fs.mkdirSync(out,{recursive:true});const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'bio-e2e-'));
@@ -14,13 +30,13 @@ async function open(o={}){const chrome=[process.env.CHROME_BIN,'/usr/bin/google-
  const url='http://127.0.0.1:'+server.address().port+'/index.html';
  const child=spawn(chrome,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--disable-background-networking','--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-first-run','--autoplay-policy=no-user-gesture-required','--mute-audio','--remote-debugging-port=0','--user-data-dir='+tmp,'about:blank'],{stdio:'ignore'});
  let seq=0;const pending=new Map(),errors=[],external=[],passed=[],failed=[];
- async function wait(fn,desc,limit=60000){const end=Date.now()+limit;let last;while(Date.now()<end){try{const r=await fn();if(r)return r}catch(e){last=e}await sleep(200)}throw Error('Timeout: '+desc+(last?' ('+last.message+')':''))}
+
  const port=await wait(()=>fs.existsSync(path.join(tmp,'DevToolsActivePort'))&&fs.readFileSync(path.join(tmp,'DevToolsActivePort'),'utf8').split('\n')[0],'Chrome launch');
  const target=await wait(async()=>{const r=await fetch('http://127.0.0.1:'+port+'/json/list');return (await r.json()).find(t=>t.type==='page')},'page target');
  const sock=new WebSocket(target.webSocketDebuggerUrl);await new Promise((r,j)=>{sock.addEventListener('open',r,{once:true});sock.addEventListener('error',j,{once:true})});
  sock.addEventListener('message',ev=>{const m=JSON.parse(ev.data);if(m.id){const p=pending.get(m.id);if(!p)return;pending.delete(m.id);m.error?p.reject(Error(m.error.message)):p.resolve(m.result)}else if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);else if(m.method==='Network.requestWillBeSent'){const u=m.params.request.url;if(/^https?:/.test(u)&&!u.startsWith(url.split('/index')[0]))external.push(u)}});
  function cdp(method,params={}){return new Promise((resolve,reject)=>{const id=++seq,t=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout: '+method))},45000);pending.set(id,{resolve:v=>{clearTimeout(t);resolve(v)},reject:e=>{clearTimeout(t);reject(e)}});sock.send(JSON.stringify({id,method,params}))})}
- async function js(expression){const r=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value}
+ async function js(expression){const r=await cdp('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw evaluationError(r.exceptionDetails);return r.result.value}
  let touch=false,mx=0,my=0;
  async function viewport(w,h,mobile=false){await cdp('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile});await cdp('Emulation.setTouchEmulationEnabled',mobile?{enabled:true,maxTouchPoints:5}:{enabled:false});touch=mobile;await sleep(300)}
  /* centre of a visible, enabled element that is really the topmost thing at that point (what a person could hit) */
@@ -40,4 +56,4 @@ async function open(o={}){const chrome=[process.env.CHROME_BIN,'/usr/bin/google-
  async function load(clean=true){await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Network.enable');if(clean){await cdp('Page.navigate',{url});await sleep(400);await js('try{localStorage.clear()}catch(e){};true')}await cdp('Page.navigate',{url});await wait(()=>js('!!window.SIMDBG&&!!document.querySelector("#gt-go")&&!document.querySelector("#load")'),'simulator boot',90000)}
  async function close(){try{sock.close()}catch(e){}try{child.kill()}catch(e){}server.close();try{fs.rmSync(tmp,{recursive:true,force:true})}catch(e){}}
  return {cdp,js,wait,sleep,viewport,at,move,down,drag,up,cancel,tap,tapXY,dragPath,lerp,key,shot,check,load,close,errors,external,passed,failed,out,url}}
-module.exports={open,sleep,root};
+module.exports={open,sleep,root,wait,evaluationError};

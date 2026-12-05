@@ -266,6 +266,13 @@
         "node",
         "sim/test/regression-tablet-navigation.js"
       ]
+    },
+    {
+      "name": "browser-harness-regression",
+      "command": [
+        "node",
+        "sim/test/regression-browser-harness.js"
+      ]
     }
   ]
 }
