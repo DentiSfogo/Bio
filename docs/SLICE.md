@@ -33,8 +33,12 @@ Paths are under `/home/bio-dev/bio-release/v5.1/`. UI system targets: `scenario-
 - Light: neutral 4000–4500 K, soft contact shadows, ACES tone mapping with exposure tuned per room against the target,
   no blown highlights, no coloured area light. Render recipe per references/render-recipe.md, in r128 terms.
 - Scale: eye height 1.65 m, doors 1.0–1.2 × 2.1 m, booth ≈ 1.6 × 0.9 × 2.4 m; no empty floor over ~4 m on foot.
-- People and PPE: hall and Garderobe dark-blue coverall with reflective bands, white helmet, safety glasses; WB1 white
-  coverall, mask, gloves. Simulated people labelled as simulated.
+- People and PPE: owner's character target `/home/bio-dev/bio-release/v5.1/slice/targets/characters-reference.png` (binding for Alex and all NPCs):
+  Alex (trainer, female): royal-blue coverall with reflective tape at chest, arms and legs, blue hard hat, clear safety glasses, hair in a low bun,
+  black safety boots. Operators (e.g. Marcel, male): dark-green coverall with reflective tape, yellow hard hat, safety glasses, grey work gloves,
+  black safety boots with yellow trim. Lab/QC technician: white lab coat, white trousers, glasses, blue nitrile gloves, tablet. In the WB1
+  dispensing room (HPAPI) everyone wears a white cleanroom coverall, mask and gloves over this. Realistic anatomy, fabric folds, faces with
+  expressions; validated in gameplay frames, never in isolated renders. Simulated people labelled as simulated.
 - UI: one design system. Tablet light (direction A), HUD/dialogs/radio/alarms as smoked graphite glass with enamel blue
   (#1e4fa0) primary; amber/red only for abnormal states (ISA-101); paper styling only for real paper documents
   (labels, printed batch record). Terminal: stainless indicator style, large tabular net weight, target/tolerance bar.
@@ -50,6 +54,11 @@ fidelity to any real company; third-party images are never uploaded to Scenario 
 Garderobe HVAC room tone, locker open/close, hanger/coverall rustle, helmet on, door + interlock buzz, hall ambience
 (pumps, ventilation, distant agitators), footsteps on epoxy, booth downflow loop, balance stable beep, feeder coarse/fine,
 key press, input rejected, label printer, scanner chirp, draft shield, alarm loop/ack, Alex and colleague voice lines.
+
+## One QA queue (owner 2026-12-09)
+Only the QA agent starts browser jobs (under the v51 lock). Every other specialist sends it a request: what to capture or check, on which
+build. QA batches the requests into one browser session per round and returns paths plus PASS/FAIL. No private browser scripts, no duplicate captures.
+Exception: none. Blender/Python jobs that need the lock also go through QA's queue order.
 
 ## Ownership inside the slice (no overlapping files)
 - World: room shells, lighting/render recipe, closed WB1 dispensing room + Marble hybrid (`sim/wb101-world.js`), envelope, per-room culling.
