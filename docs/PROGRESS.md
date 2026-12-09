@@ -1,22 +1,68 @@
-# Progress (2026-12-03)
-Integrated into demo/ot-review-2026-12-04: upstream P0 (hands, HUD, recorded sounds, gate), science/GMP fixes, softlock fixes (5/9), perf governor, UX guidance layer (ux.js/ux.css), German default.
-Backup: /home/bio-dev/bio-backup. Evidence: /home/bio-dev/bio-release.
-## Done (verified)
-Branches integrated; lab door/flush floor; German signage + verbs; progression engine (progress.js, 40 tests) and Training UI (lesson.js) with E2E.
+# Progress — BIO V5.1 (updated 2026-12-09, lead session)
+
+Branch `bio/professional-v5.1` · baseline `fe73c3b` (= commit deployed on the stable site) · tracker `docs/acceptance.json` · credits `bio-ops/CREDITS.md`.
+Evidence: text in `bio-ops/evidence/<milestone>/`, binaries (screenshots, logs, caches) in `/home/bio-dev/bio-release/v5.1/`.
+
+## Milestone state
+| Milestone | State |
+|---|---|
+| M0 inventory / baseline | ACTIVE |
+| M1 WB-101 weighing slice | ACTIVE: controller + runtime + 21-check regression done; UI, 3D, game integration in progress |
+| M2–M5 | not started (strict order) |
+
+## M0 — done so far (verified)
+- Environment: user bio-dev, 4 cores, 7.6 GB RAM, 96 GB free; Node 24.23, Python 3.12, Blender 4.0.2, Claude Code 2.1.341, gh authenticated (repo + workflow scopes).
+- Kit V5.1 qualified: its own gate 16 Python + 11 Node tests PASS; installer previewed, then applied (10 files, `bio-ops/web/`, byte-identical to the kit).
+- Contracts persisted: `CLAUDE.md` rewritten as pointer + rules (under 60 lines); obsolete directions listed there.
+- Baseline non-browser gate on untouched `fe73c3b`: 32/32 PASS (`/home/bio-dev/bio-release/v5.1/m0/baseline-gate-nobrowser.txt`).
+- Deployment: Pages is workflow-built from `demo/ot-review-2026-12-04`; live deployment SHA `fe73c3b` (deployment 8314967191, 2026-12-05). One Pages site per repo: a `/preview/` path can only exist inside the same deployment artifact as the stable files.
+- Scenario account: team `team_rZqyHvC61ybMMLbLnE2TtMgo`, project `proj_Ch82dfZBMBZkwDq7KB7ifWS5`, plan id `cu-pro-q3-25`, period 2026-12-09 → 2027-01-09, 0 CU consumed, no jobs. Plan allotment not exposed by the MCP (UNKNOWN until read from the web UI or the audit finds it).
+
+## M0 — results
+- Browser baseline on `fe73c3b` (7 checks, `…/m0/baseline-gate-browser.txt`): 6 PASS (hud-compact, p0 42/42, wb1-criteria, menu-visual, workstation, tablet-focus), 1 FAIL browser-audio 15/16 (timeout "WB1 actual spatial graph settled", machine under load; recheck later).
+- Scenario audit DONE, 0 CU, 0 jobs: `bio-ops/evidence/m0/scenario-audit.md`, cache `/home/bio-dev/bio-release/v5.1/scenario-cache/` (530-model index, quotes.json). Never repeat it.
+- Recovery audit DONE: `bio-ops/evidence/m0/recovery-audit.md` (top candidates: equipment-verification-console branch 21c6832, vo.js `.uxb`→`#uxb` bug, graphics-v2 art kit assets/ui, IBC/walk-grid fix 488478d, German drum verbs). At-risk Tripo GLBs copied (originals kept) to `/home/bio-dev/bio-release/v5.1/recovered/tripo/` (SHA256 verified).
+- Still open: QA product review with real input (running, "before" set → `bio-ops/evidence/m0/product-review.md`, screenshots `…/m0/review/`); tracker upgrade; GitHub issue.
+
+## Findings that shape M1 (from source inspection, to be confirmed in play)
+1. `sim/game.js` `cardWeigh`: the weighed mass is a local variable of the UI card, advanced by `setInterval` and `Math.random()`, with display jitter from `Math.random()`; tare is a UI flag; nothing is saved; pause does not stop it. Violates the one-state / no-random / no-timer contract → M1 replaces it with a controller.
+2. The engine already has one clock (`SIM.t`, minutes, `advance(dt*SIM.speed)`, sub-steps ≤ 0.2 min, stops on pause/modal) and state-derived row predicates (`req` in `sim/steps.js`), a guide that follows predicates (`sim/guide.js`), hotspots (`HS`/`gmUse`), plant records with Vier-Augen (`sim/plant.js`), cart (`sim/cart.js`), deviations, save/resume. M1 builds on these, no second engine.
+3. Content gap vs PRODUCT-SPEC: the legacy missions carry a real paracetamol route (named reagents, kg quantities, temperatures, molar masses in `sim/steps.js`). V5.1 requires synthetic, non-actionable content. WB-101 uses synthetic materials from the start; the legacy rows are tracked for M2–M4.
+4. Wrong label today = the operator picks one of three queued labels (`sim/safety.js` `cardLabel`, order shuffled with `Math.random()`); a wrong pick is only caught later at the charging station. There is no incoming-container label mismatch, no blocked use, no deviation → reviewer → retry chain at the balance.
+
+## Decisions
+- ECC plugin (v2.2.3, 328 skills, 28 hook commands per tool event): installed for `~/Bio` only and disabled for this worktree; its logs stop on 2026-12-03. Not enabled here: native auto-memory, compaction, subagents and the existing quality gate cover the same needs without a second framework. ECC metrics of 2026-12-03 (one day): 744.7 M cache-read tokens (98.6 % of input), 10.7 M cache-write, 3.76 M output, Bash = 73 % of tool calls.
+- Token rules (owner, 2026-12-09): raw catalog/pricing cached on disk with timestamps and processed with python/jq; deep inspection only for shortlisted models; quotes only for proposed operations; Sonnet/Haiku medium effort for inventories and deterministic work; lead reserved for architecture, hard implementation, final decisions; max two specialists.
+- Shared `browser.lock` is held since 2026-12-03 by an orphaned legacy process (`audit.hold` loop, PID 3109196) with three legacy tests queued behind it. Not touched. V5.1 uses its own lock file.
+- Built `index.html` / `index-cdn.html` in the working tree differ from the committed (stale, build `e4247f1`) copies; they are not committed during development.
+
+## Blockers / owner inputs needed
+- Scenario budget approval (plan in `bio-ops/CREDITS.md` once the audit is in).
+- `/preview/` publication needs the Pages artifact to carry stable + preview together → proposal before touching the stable workflow.
+- Voice for new Alex lines: existing approved voice is ElevenLabs "Lea Brandt"; V5.1 names Scenario as the only provider. Until decided, new lines ship with subtitles and are listed as missing audio.
+
+## M1 — state (2026-12-09 evening)
+- `sim/wb101.js` controller (oracle port + V5.1 rules), `sim/wb101-run.js` runtime (frame-gated via fieldTick wrap, bus events, save every command / 50 steps / gmSave, resume refuses corrupt saves), `sim/test/regression-wb101.js` 21 checks incl. live oracle parity → gate check `wb101-controller` PASS.
+- Registered in build.js + shell.html: WB101, WB101_RUN, WB101_UI, ART_WB101, WB101_CSS.
+- `docs/ART_DIRECTION.md` = binding art direction. Running specialists: QA product review (Opus), UI terminal + tokens (sim/wb101-ui.js, sim/wb101.css, sim/dev/wb101-terminal.html), 3D station (sim/art-wb101.js, sim/dev/wb101-station.html, optional tools/blender + assets/props/wb101_*). Lead next: mission entry, hotspots, guide/Alex, simulated colleagues, real-input E2E.
+- Six specialists running (2026-12-09 22:00): QA product review; UI terminal+tokens; 3D station; Gameplay integration (sim/wb101-game.js, sim/test/e2e/wb101.js, gate browser-wb101); Academy content (sim/wb101-text.js, sim/test/regression-wb101-text.js, gate wb101-text); World route look (gfx.js, art-rooms/shell/hall, decor.js, room shells in scene.js). Project agent files load only after a session restart; until then general-purpose agents read their .claude/agents/*.md.
+- Lead done: tracker upgraded (docs/acceptance.json), credit plan bio-ops/CREDITS.md (P1 = 2,128 CU awaiting approval), recovered vo.js #uxb fix ported (gate alex-guide/voice/training-audio PASS).
+- Preview: Pages environment allows deployments only from demo/ot-review-2026-12-04 and claude/sweet-heisenberg-7kaj68, one artifact per site → /Bio/preview/ needs owner approval (option A: stable workflow assembles stable + preview from a qualified tag; option B: separate repo).
+- Nothing committed yet for M1 (commit after the specialists deliver; stage by name; never commit .claude/settings.local.json or rebuilt index*.html).
+
+## Context setup (owner directives 2026-12-09)
+- Six project agents in `.claude/agents/` (bio-gameplay, bio-ui, bio-3d, bio-world, bio-academy, bio-qa) with model/effort/tools; use them instead of general-purpose; resume an agent for related follow-ups.
+- Path rules `.claude/rules/` (sim runtime, browser tests). Project-local `.claude/settings.local.json` (git-ignored): ECC enabled with ECC_HOOK_PROFILE=minimal, ECC_SESSION_START_MAX_CHARS=4000, no ECC hook disabled (none demonstrably redundant; v2.2.3 PreCompact hook is standard+ only, so not active under minimal); plugins elevenlabs, tripo-studio-mcp, lucid, exa, superpowers (full skill injected at every SessionStart) disabled for BIO only.
+- Still needs the owner (interactive `/mcp` only): disable for this project the claude.ai connectors (Gmail, Google Drive, Microsoft 365, IBKR, Figma, Canva, Alma, Recraft, Claude Docs, Elevenlabs MCP, ElevenLabs) and the servers tripo, ai-game-dev, elevencreative. Keep scenario and bio-chrome.
+
+## Live preview (owner authorisation 2026-12-09)
+- URL http://167.233.89.220:8088/ (plain HTTP; IPv6 [2a01:4f8:1c18:117f::1]:8088). NOT reachable from the internet: UFW is enabled with DEFAULT_INPUT_POLICY=DROP (check-host.net, 4 nodes, TCP timeout, 22:45 UTC). Owner must run `sudo ufw allow 8088/tcp comment 'BIO preview'` (and open TCP 8088 in a Hetzner Cloud Firewall if one is attached). The earlier 'reachable' claim came from a fetch proxy and was wrong.
+- Server: tools/preview/serve.js installed as /home/bio-dev/bio-preview/bin/serve.js, tmux session `bio-preview` (restart loop, unprivileged, nice 5), log /home/bio-dev/bio-preview/logs/server.log (no client IPs). Serves only /, /index.html, /build.json, /health from /home/bio-dev/bio-preview/current (symlink to releases/<id>).
+- Smoke: `flock /home/bio-dev/bio-release/v51-browser.lock node tools/preview/smoke.js` loads the served page with its CSP in Chromium.
+- Refresh: tools/quality-gate.js runs tools/preview/publish.js after a FULL gate passes (incl. build); publish refuses on sanitizer hits (paths, user, tokens, keys, e-mail, tailnet) or unparsable inline scripts; keeps 5 releases; rollback `node tools/preview/publish.js --rollback`. Disable with BIO_PREVIEW=off.
+- Not reboot-persistent (user lingering off; no crontab change made). After a reboot: `tmux new-session -d -s bio-preview "cd /home/bio-dev/bio-preview && while true; do nice -n 5 node bin/serve.js >> logs/server.log 2>&1; sleep 2; done"`.
+- GitHub Pages untouched.
+
 ## Next actions
-1. Wire Alex demonstration (Vorführung) + one vertical lesson (module 1) using the 8-stage structure.
-2. Exam E2E (fail then pass) and instructor/admin UI browser checks.
-3. Stairs geometry + corner softlock reproduction; floor-aware routing (nav.js).
-4. Remaining German: spoken audio check, textures.
-5. Perf numbers, offline release folder, recording.
-Blockers: no GitHub auth (push/publish), AI Game Developer enroll rejected, Tripo credits not approved.
-
-## WebKit (owner action, needs root)
-    sudo npx playwright-core install-deps webkit && npx playwright-core install webkit
-(or `sudo apt-get install libwoff1 libharfbuzz-icu0 libgstreamer-plugins-bad1.0-0 libenchant-2-2 libsecret-1-0 libhyphen0 libmanette-0.2-0 libgles2` first). Then run the e2e tests with a WebKit launcher; native MacBook Safari still required.
-
-## Agent task register
-Moved to docs/TEAM.md (rules + live register). Earlier agents: Explorer a047, Researcher a10e/a204, Reviewer aad5, Impl a4eb (2066fde), afdb (af181f5), ac0d (3e17311), Localization ae27 (merged ea683f8).
-
-### Model routing rule (owner, enforced from here on)
-Explicit `model` + `effort` on every Agent call: Sonnet high = implementation/gameplay/Academy/technical art; Haiku medium = research/inventories/terminology; Opus high = architecture, integration review, science, independent gameplay QA, adversarial testing; Fable high = exceptional engineering problems (usage permitting). Verify each agent's self-reported model ID against the assignment before integration. Agents ae26…, a6d9…, ae27… were dispatched before this rule (model set, effort not).
+1. Finish M0: browser baseline, real WB1 playthrough + screenshots + timings, tracker, issue.
+2. M1: `sim/wb101.js` controller (pure logic, oracle cases ported to Node tests) → station rows, HMI terminal, 3D bindings, Batch Record, Alex, guided/exam, save/resume → real-input E2E.

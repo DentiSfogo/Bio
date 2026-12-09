@@ -88,11 +88,13 @@ function sndSync(){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running')return;co
    if(a.drive>0||SND.loops['d:'+id]){const cen=v.type==='cent',nm=cen?'centrifuge_loop':v.type==='reac'||v.type==='nut'||v.type==='dry'?'agitator_loop':'pump_loop';sndLoop('d:'+id,nm,sfxClamp(a.drive,0,1)*(cen?.7:.6),cen?.7+r/2000:v.type==='reac'?.8+r/900:1,pos)}
    if(a.hiss>0||SND.loops['h:'+id])sndLoop('h:'+id,'gas_hiss',a.hiss*.9,1,pos);
    /* flow: liquid transfer, vacuum pump of the dryer; the extraction hood is an air movement, played with the ventilation recording (stand-in) */
-   if(a.flow>0||SND.loops['f:'+id]){const wb=v.type==='wb';sndLoop('f:'+id,wb?'vent_loop':v.type==='dry'?'pump_loop':'liquid_flow',a.flow*(wb?1.1:.8),wb?1.5:1,pos)}}
+   if(a.flow>0||SND.loops['f:'+id]){const wb=v.type==='wb';const dn=wb&&SND.buf.booth_downflow_loop;sndLoop('f:'+id,dn?'booth_downflow_loop':wb?'vent_loop':v.type==='dry'?'pump_loop':'liquid_flow',a.flow*(dn?2.2:wb?1.1:.8),wb&&!dn?1.5:1,pos)}}
   const cs=sndCartState();if(cs.v>.12||SND.loops.cart)sndLoop('cart','cart',cs.v>.12?.5*Math.pow(Math.min(1,cs.v/1.8),.8):0,Math.max(.8,Math.min(1.3,.82+cs.v*.16)),cs.pos,{bus:'sfx'});
   if(PL.lift||SND.loops.lift)sndLoop('lift','lift',PL.lift?.5:0,1,null,{bus:'sfx'});
   /* a door falls shut behind you when you change room */
   const rr=MX.room,shut=x=>x==='spog'||x==='sala'||x==='mag';if(SND.room&&rr!==SND.room&&(shut(rr)||shut(SND.room)))sndPlay('door',{v:.34*sc.step});SND.room=rr}
+ /* WB-101 station loops (sim/wb101-audio.js): kept alive from the controller state, same rules as the machine loops above */
+ if(act&&typeof wbaSync==='function'){try{wbaSync(now,act)}catch(e){console.error('wba sync',e)}}
  for(const k in SND.loops){const L=SND.loops[k];if(!L.live){L.g.gain.setTargetAtTime(0,now,.2);L.q++;if(L.q>25)sndKill(k)}}}
 /* ---- hooks: same names as before, with the recording when there is one ---- */
 {const s0=sfx,sync0=sfxSync,init0=sfxInit;

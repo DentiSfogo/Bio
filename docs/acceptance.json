@@ -1,55 +1,376 @@
 {
- "commit": "HEAD",
- "items": [
+ "schema": "requirement -> source -> milestone -> dependency -> owner -> acceptance -> evidence -> status (PASS/FAIL/BLOCKED/NOT RUN/ACTIVE)",
+ "updated": "2026-12-09",
+ "baseline": "fe73c3b",
+ "requirements": [
   {
-   "id": "P0-logic-suites",
-   "status": "pass",
-   "evidence": "node sim/test/run.js, field.js, regression-{safety,science,shift,softlocks,training}.js on a53bdd8"
+   "id": "M0-01",
+   "requirement": "Kit V5.1 installed and its own gate passes",
+   "source": "kit FIRST-TASK, QA.md",
+   "milestone": "M0",
+   "dependency": [],
+   "owner": "lead",
+   "acceptance": "16 Python + 11 Node kit tests pass; overlay byte-identical",
+   "evidence": "bio-ops/web/ (diff -r identical); session log 2026-12-09",
+   "status": "PASS"
   },
   {
-   "id": "P2-lessons-exams",
-   "status": "open"
+   "id": "M0-02",
+   "requirement": "Contracts persisted (CLAUDE.md pointer, tracker, progress)",
+   "source": "WORKING-CONTRACT",
+   "milestone": "M0",
+   "dependency": [
+    "M0-01"
+   ],
+   "owner": "lead",
+   "acceptance": "CLAUDE.md points to bio-ops/web contracts; this tracker exists",
+   "evidence": "CLAUDE.md, docs/PROGRESS.md, docs/acceptance.json",
+   "status": "PASS"
   },
   {
-   "id": "P3-perf-measurement",
-   "status": "partial",
-   "note": "governor merged; no real-device numbers"
+   "id": "M0-03",
+   "requirement": "Deployed SHA recorded",
+   "source": "owner brief §9",
+   "milestone": "M0",
+   "dependency": [],
+   "owner": "qa",
+   "acceptance": "github-pages deployment SHA = baseline",
+   "evidence": "fe73c3b (deployment 2026-12-05)",
+   "status": "PASS"
   },
   {
-   "id": "P1-roles-progression",
-   "status": "pass-partial",
-   "evidence": "sim/test/regression-progress.js (40 checks) + sim/test/e2e/roles.js (real clicks: denied start, trainer confirms, unlock, reload persists); screenshots roles-01..04",
-   "gaps": "role switch is a simulated selector with prototype codes; exam fail/pass flow only unit-tested, not E2E; admin UI untested in browser"
+   "id": "M0-04",
+   "requirement": "Baseline non-browser gate",
+   "source": "ACCEPTANCE.md",
+   "milestone": "M0",
+   "dependency": [],
+   "owner": "qa",
+   "acceptance": "32/32 PASS on fe73c3b",
+   "evidence": "/home/bio-dev/bio-release/v5.1/m0/baseline-gate-nobrowser.txt",
+   "status": "PASS"
   },
   {
-   "id": "P0-guidance-hud",
-   "status": "partial",
-   "evidence": "browser smoke on merged build: objective card, Alex subtitle, tablet with Auftrag tab; screenshots wip-01/02",
-   "gaps": "Q-walk, four-eyes auto-complete, click-here highlighter unverified"
+   "id": "M0-05",
+   "requirement": "Baseline browser gate",
+   "source": "ACCEPTANCE.md",
+   "milestone": "M0",
+   "dependency": [],
+   "owner": "qa",
+   "acceptance": "7 browser checks on fe73c3b",
+   "evidence": "/home/bio-dev/bio-release/v5.1/m0/baseline-gate-browser.txt (6 PASS, browser-audio 15/16)",
+   "status": "FAIL"
   },
   {
-   "id": "P0-lab-access",
-   "status": "pass",
-   "evidence": "diagnostic walk: lab was sealed (no door in collision/glass); door opening + flush floor added, player now reaches counter; control-room has rear entrance (unchanged)",
-   "gaps": "stairs geometry and corner softlocks not yet reproduced"
+   "id": "M0-06",
+   "requirement": "Actual guided/exam playthrough with screenshots and performance",
+   "source": "owner brief §9",
+   "milestone": "M0",
+   "dependency": [
+    "M0-04"
+   ],
+   "owner": "qa",
+   "acceptance": "real input, screenshots, FPS, console errors",
+   "evidence": "bio-ops/evidence/m0/product-review.md (running)",
+   "status": "ACTIVE"
   },
   {
-   "id": "P0-stairs-floor-transitions",
-   "status": "pass-partial",
-   "evidence": "sim/test/e2e/walk.js: guided walk ground->floor 2 over two flights reached HY1, no errors (screenshots stairs-b/c)",
-   "gaps": "only one route; other stairs, corners, lift not tested; owner's 'floating steps' visual not judged"
+   "id": "M0-07",
+   "requirement": "Legacy work recovered selectively, nothing lost",
+   "source": "owner brief §4",
+   "milestone": "M0",
+   "dependency": [],
+   "owner": "lead",
+   "acceptance": "audit + at-risk files copied",
+   "evidence": "bio-ops/evidence/m0/recovery-audit.md; /home/bio-dev/bio-release/v5.1/recovered/tripo/",
+   "status": "PASS"
   },
   {
-   "id": "P0-german",
-   "status": "partial",
-   "evidence": "runtime Italian scan of title/HUD/tablet/manual/menu: no hits; 3D signs and pipe markers translated",
-   "gaps": "spoken audio and textures not audio-verified; English not offered"
+   "id": "M0-08",
+   "requirement": "Scenario catalog audit + credit plan, read-only",
+   "source": "owner brief §5-6, SCENARIO.md",
+   "milestone": "M0",
+   "dependency": [],
+   "owner": "lead",
+   "acceptance": "0 CU spent; plan awaiting approval",
+   "evidence": "bio-ops/evidence/m0/scenario-audit.md, bio-ops/CREDITS.md",
+   "status": "PASS"
   },
   {
-   "id": "release-offline",
-   "status": "partial",
-   "evidence": "tools/release.js builds /home/bio-dev/bio-release/build/BIO-<date>-<commit>/ with checksum",
-   "gaps": "WebKit not installed (no root); native MacBook unverified; no gameplay recording; perf numbers only draw-call level"
+   "id": "M1-01",
+   "requirement": "One authoritative WB-101 controller (state, clock, events), no timers/random",
+   "source": "PRODUCT-SPEC machinery contract, WORKING-CONTRACT",
+   "milestone": "M1",
+   "dependency": [
+    "M0-02"
+   ],
+   "owner": "lead",
+   "acceptance": "regression-wb101: oracle parity, no wall clock/random",
+   "evidence": "sim/wb101.js, sim/test/regression-wb101.js (gate wb101-controller)",
+   "status": "PASS"
+  },
+  {
+   "id": "M1-02",
+   "requirement": "PPE + single pre-check (status, calibration, zero, extraction)",
+   "source": "ACCEPTANCE M1",
+   "milestone": "M1",
+   "dependency": [
+    "M1-01"
+   ],
+   "owner": "gameplay",
+   "acceptance": "missed defect critical; hood off voids pre-check; PPE from locker",
+   "evidence": "controller PASS; game binding pending",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-03",
+   "requirement": "Label identity check; wrong label rejected -> deviation -> simulated review -> replacement -> retry",
+   "source": "ACCEPTANCE M1",
+   "milestone": "M1",
+   "dependency": [
+    "M1-01"
+   ],
+   "owner": "gameplay+academy",
+   "acceptance": "controller + real-input E2E",
+   "evidence": "controller PASS; E2E pending",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-04",
+   "requirement": "Tare and actual measured weight (coarse/fine dosing, tolerance, stability)",
+   "source": "ACCEPTANCE M1",
+   "milestone": "M1",
+   "dependency": [
+    "M1-01"
+   ],
+   "owner": "gameplay+ui",
+   "acceptance": "weighed quantity comes from simulated load cell; out-of-tolerance acceptance critical",
+   "evidence": "controller PASS; HMI pending",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-05",
+   "requirement": "Distinct simulated second person (check + Visum), self-check critical",
+   "source": "ACCEPTANCE M1",
+   "milestone": "M1",
+   "dependency": [
+    "M1-01"
+   ],
+   "owner": "gameplay",
+   "acceptance": "actor simulated_second_operator only; NPC walks to booth",
+   "evidence": "controller PASS; NPC pending",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-06",
+   "requirement": "Sensor quality, alarm/ack, fail-closed, no auto-restart",
+   "source": "PRODUCT-SPEC machinery contract",
+   "milestone": "M1",
+   "dependency": [
+    "M1-01"
+   ],
+   "owner": "gameplay+ui",
+   "acceptance": "alarm stops feed; ack keeps cause; ---- when bad",
+   "evidence": "controller PASS; HMI pending",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-07",
+   "requirement": "Event-derived Batch Record and score; critical errors not offset",
+   "source": "ACCEPTANCE M1",
+   "milestone": "M1",
+   "dependency": [
+    "M1-01"
+   ],
+   "owner": "ui+academy",
+   "acceptance": "W1-W7 from events; passed=false with any critical",
+   "evidence": "controller PASS; views pending",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-08",
+   "requirement": "Guided and exam share runtime; exam without hints",
+   "source": "ACCEPTANCE M1",
+   "milestone": "M1",
+   "dependency": [
+    "M1-01"
+   ],
+   "owner": "gameplay+academy",
+   "acceptance": "hint null in exam; reasons visible",
+   "evidence": "controller PASS; game pending",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-09",
+   "requirement": "Pause, save/resume, corrupt save refused",
+   "source": "ACCEPTANCE M1",
+   "milestone": "M1",
+   "dependency": [
+    "M1-01"
+   ],
+   "owner": "gameplay",
+   "acceptance": "resume equals uninterrupted run",
+   "evidence": "controller+runtime PASS; reload E2E pending",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-10",
+   "requirement": "Premium HMI terminal + design tokens per ART_DIRECTION",
+   "source": "owner brief §8, ART_DIRECTION",
+   "milestone": "M1",
+   "dependency": [
+    "M1-01"
+   ],
+   "owner": "ui",
+   "acceptance": "non-modal, no overlap at 1920x1080/1280x800, real clicks",
+   "evidence": "sim/wb101-ui.js (in progress)",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-11",
+   "requirement": "State-driven 3D WB-101 station",
+   "source": "PRODUCT-SPEC, ART_DIRECTION",
+   "milestone": "M1",
+   "dependency": [
+    "M1-01"
+   ],
+   "owner": "3d",
+   "acceptance": "all moving parts bound to snapshot; budgets measured",
+   "evidence": "sim/art-wb101.js (in progress)",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-12",
+   "requirement": "Route environment (Garderobe -> WB1) to cleanroom look",
+   "source": "owner brief overhaul, ART_DIRECTION",
+   "milestone": "M1",
+   "dependency": [],
+   "owner": "world",
+   "acceptance": "before/after screenshots, walk gates pass",
+   "evidence": "in progress",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-13",
+   "requirement": "Training content: SOP, Alex lines, outcomes, exam/debrief (de-CH, synthetic)",
+   "source": "PRODUCT-SPEC Academy",
+   "milestone": "M1",
+   "dependency": [
+    "M1-01"
+   ],
+   "owner": "academy",
+   "acceptance": "text regression passes",
+   "evidence": "sim/wb101-text.js (in progress)",
+   "status": "ACTIVE"
+  },
+  {
+   "id": "M1-14",
+   "requirement": "Real-input E2E: guided wrong-label path, exam start, reload resume",
+   "source": "ACCEPTANCE M1",
+   "milestone": "M1",
+   "dependency": [
+    "M1-02",
+    "M1-03",
+    "M1-04",
+    "M1-05",
+    "M1-08",
+    "M1-09"
+   ],
+   "owner": "gameplay",
+   "acceptance": "browser-wb101 passes 10 consecutive full runs (target)",
+   "evidence": "sim/test/e2e/wb101.js (in progress)",
+   "status": "NOT RUN"
+  },
+  {
+   "id": "M1-15",
+   "requirement": "Independent black-box review of M1",
+   "source": "WORKING-CONTRACT",
+   "milestone": "M1",
+   "dependency": [
+    "M1-14"
+   ],
+   "owner": "qa",
+   "acceptance": "no critical findings open",
+   "evidence": "pending",
+   "status": "NOT RUN"
+  },
+  {
+   "id": "REL-01",
+   "requirement": "Qualified public preview at /Bio/preview/ without touching stable",
+   "source": "owner brief §11",
+   "milestone": "M1",
+   "dependency": [
+    "M1-15"
+   ],
+   "owner": "lead",
+   "acceptance": "stable files byte-identical; preview reachable; rollback documented",
+   "evidence": "Pages environment allows only demo/ot-review-2026-12-04 and claude/sweet-heisenberg-7kaj68; needs owner approval of the pipeline change",
+   "status": "BLOCKED"
+  },
+  {
+   "id": "CNT-01",
+   "requirement": "Legacy missions carry real chemistry (named reagents, kg, °C) visible on the public site",
+   "source": "PRODUCT-SPEC synthetic content",
+   "milestone": "M2",
+   "dependency": [],
+   "owner": "academy",
+   "acceptance": "replace with synthetic labels and quantities",
+   "evidence": "sim/steps.js, sim/game.js cardWeigh",
+   "status": "NOT RUN"
   }
- ]
+ ],
+ "legacy_p0": {
+  "commit": "HEAD",
+  "items": [
+   {
+    "id": "P0-logic-suites",
+    "status": "pass",
+    "evidence": "node sim/test/run.js, field.js, regression-{safety,science,shift,softlocks,training}.js on a53bdd8"
+   },
+   {
+    "id": "P2-lessons-exams",
+    "status": "open"
+   },
+   {
+    "id": "P3-perf-measurement",
+    "status": "partial",
+    "note": "governor merged; no real-device numbers"
+   },
+   {
+    "id": "P1-roles-progression",
+    "status": "pass-partial",
+    "evidence": "sim/test/regression-progress.js (40 checks) + sim/test/e2e/roles.js (real clicks: denied start, trainer confirms, unlock, reload persists); screenshots roles-01..04",
+    "gaps": "role switch is a simulated selector with prototype codes; exam fail/pass flow only unit-tested, not E2E; admin UI untested in browser"
+   },
+   {
+    "id": "P0-guidance-hud",
+    "status": "partial",
+    "evidence": "browser smoke on merged build: objective card, Alex subtitle, tablet with Auftrag tab; screenshots wip-01/02",
+    "gaps": "Q-walk, four-eyes auto-complete, click-here highlighter unverified"
+   },
+   {
+    "id": "P0-lab-access",
+    "status": "pass",
+    "evidence": "diagnostic walk: lab was sealed (no door in collision/glass); door opening + flush floor added, player now reaches counter; control-room has rear entrance (unchanged)",
+    "gaps": "stairs geometry and corner softlocks not yet reproduced"
+   },
+   {
+    "id": "P0-stairs-floor-transitions",
+    "status": "pass-partial",
+    "evidence": "sim/test/e2e/walk.js: guided walk ground->floor 2 over two flights reached HY1, no errors (screenshots stairs-b/c)",
+    "gaps": "only one route; other stairs, corners, lift not tested; owner's 'floating steps' visual not judged"
+   },
+   {
+    "id": "P0-german",
+    "status": "partial",
+    "evidence": "runtime Italian scan of title/HUD/tablet/manual/menu: no hits; 3D signs and pipe markers translated",
+    "gaps": "spoken audio and textures not audio-verified; English not offered"
+   },
+   {
+    "id": "release-offline",
+    "status": "partial",
+    "evidence": "tools/release.js builds /home/bio-dev/bio-release/build/BIO-<date>-<commit>/ with checksum",
+    "gaps": "WebKit not installed (no root); native MacBook unverified; no gameplay recording; perf numbers only draw-call level"
+   }
+  ]
+ }
 }

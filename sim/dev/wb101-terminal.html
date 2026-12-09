@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WB-101 Terminal (Entwicklungsseite, nicht Teil des Builds)</title>
+<!-- Dev page for sim/wb101-ui.js + sim/wb101.css. Serve the repo over http (node tools/qa/serve.js) and open /sim/dev/wb101-terminal.html
+     [?mode=exam&scn=wrong-label&speed=5&clean=1]. It takes the shell's real CSS and HUD markup from ../shell.html (no game code), loads the
+     controller + runtime + views, provides minimal stubs for $, $$, esc, card, closeCard, t and drives virtual time from a requestAnimationFrame loop
+     (dev page only; gated like the game: no time passes while a card is open). -->
+<style>body{margin:0;background:#0f1215}#wbdev{position:fixed;left:420px;bottom:64px;z-index:25;background:#fff;border:1px solid #888;border-radius:8px;padding:6px;font:12px system-ui,sans-serif;display:flex;flex-wrap:wrap;gap:4px;max-width:360px}#wbdev button{font:inherit;padding:3px 7px;min-height:26px}#wbdev b{width:100%;font-size:11px}body.clean #wbdev,body:has(#card:not([hidden])) #wbdev{display:none}</style>
+</head>
+<body>
+<script>
+/* ---- minimal stubs (copies of the game's helpers, reduced) ---- */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const t=s=>s;
+const SIM={paused:false,ended:false};
+function toast(m){const d=document.createElement('div');d.className='tst';d.textContent=m;$('#toast').appendChild(d)}
+function closeCard(){const c=$('#card');c.hidden=true;c.innerHTML=''}
+function card(o){const c=$('#card'),header=`<h3>${esc(o.title)}</h3>${o.sub?`<p>${esc(o.sub)}</p>`:''}`,footer=(o.btns||[]).map((b,i)=>`<button type="button" class="b ${b.c||''}" data-cb="${i}">${esc(t(b.l))}</button>`).join('');
+ c.innerHTML=`<div class="cbox ${o.wide?'wide':''}"><div class="chd"><div>${header}</div><button type="button" class="b x" id="cx" data-card-close aria-label="Schliessen">×</button></div><div class="cbd">${o.body||''}</div><div class="cft">${footer}</div></div>`;
+ c.hidden=false;const box=c.firstElementChild;$('#cx').onclick=closeCard;
+ $$('#card [data-cb]').forEach(el=>el.onclick=()=>{if(el.disabled)return;const b=o.btns[+el.dataset.cb],r=b.fn?b.fn():null;if(typeof r==='string'){toast(r);return}if(!b.keep&&c.firstElementChild===box)closeCard()});
+ if(o.after)o.after()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#card').hidden)closeCard()});
+const Q=new URLSearchParams(location.search),SPEED=+(Q.get('speed')||1);
+if(Q.get('clean'))document.body.classList.add('clean');
+const load=(src)=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error(src));document.body.appendChild(s)});
+(async()=>{
+ const html=await (await fetch('../shell.html')).text();
+ const css=[...html.matchAll(/<style>([\s\S]*?)<\/style>/g)].map(m=>m[1]).join('\n');
+ const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+ const body=html.slice(html.indexOf('<body>')+6,html.indexOf('<script src'));
+ const w=document.createElement('div');w.innerHTML=body;
+ while(w.firstChild)document.body.insertBefore(w.firstChild,document.body.firstChild);
+ $('#load').remove();$('#modal').hidden=true;$('#c').remove();
+ /* mock HUD content so overlaps are visible: objective, toast, prompt, chips, tablet open (as in the game) */
+ $('#loc').textContent='Wägekabine · WB-101';
+ const way=$('#way');way.hidden=false;way.innerHTML='<span>Weiter: Etikett des Gebindes prüfen, dann Zweitkontrolle anfordern</span><small>3 / 9</small>';
+ const pr=$('#prompt');pr.hidden=false;pr.innerHTML='<kbd>E</kbd><span>Wägeterminal bedienen<small>Waage WB-101</small></span>';
+ $('#toast').innerHTML='<div class="tst">Zielgebinde steht auf der Waage.</div>';
+ $('#ppechip').textContent='PSA: komplett';$('#cartchip').textContent='Wagen leer';
+ $('#brw .scr').innerHTML='<div style="padding:16px;font:600 14px system-ui">Tablet · Batch Record<br><small style="font-weight:400">(Platzhalter, Geometrie wie im Spiel)</small></div>';
+ const lk=document.createElement('link');lk.rel='stylesheet';lk.href='../wb101.css';document.head.appendChild(lk);
+ for(const s of ['../bus.js','../wb101.js','../wb101-text.js','../wb101-run.js','../wb101-ui.js'])await load(s);
+ /* dev control strip: the world/tablet actions the terminal does not own */
+ const dv=document.createElement('div');dv.id='wbdev';
+ const B=(l,fn,id)=>{const b=document.createElement('button');b.textContent=l;b.id=id||'';b.onclick=fn;dv.appendChild(b)};
+ const H=x=>{const e=document.createElement('b');e.textContent=x;dv.appendChild(e)};
+ H('Sitzung');for(const [l,m,s] of [['Normal','guided','normal'],['Etikett falsch','guided','wrong-label'],['Sensorstörung','guided','sensor-fault'],['Prüfung','exam','exam']])B(l,()=>{wbStart(m,s);wbTerminalClose()},'dv-'+s);
+ H('Welt (Operator)');B('PSA an',()=>wbCmd({action:'ppe',value:1}),'dv-ppe');
+ H('Simulierte Personen');B('Zweitkontrolle',()=>wbCmd({action:'secondCheck',actor:'simulated_second_operator'}),'dv-second');B('Zweites Visum',()=>wbCmd({action:'secondVisum',actor:'simulated_second_operator'}),'dv-visum');B('QA-Prüfung Abweichung',()=>wbCmd({action:'resolveDeviation',actor:'simulated_reviewer'}),'dv-qa');
+ H('Dialoge / Hotspots');B('Terminal',()=>wbTerminalOpen(),'dv-term');B('Vorkontrolle',()=>wbPrecheckOpen(),'dv-pre');B('Etikett',()=>wbLabelOpen(),'dv-lab');B('Abweichung',()=>wbDeviationOpen(),'dv-dev');B('Batch Record',()=>wbRecordOpen(),'dv-rec');B('Ergebnis',()=>wbResultOpen(),'dv-res');
+ document.body.appendChild(dv);
+ wbStart(Q.get('mode')||'guided',Q.get('scn')||'normal');
+ window.__cv=wbTerminalCanvas(1024,640); /* the CanvasTexture source for the 3D terminal; checked in the dev run */
+ let last=performance.now();
+ /* dev-only frame loop: virtual time = real time x speed, gated like the game (no time while a card is open) */
+ const loop=n=>{const dt=Math.min(.1,Math.max(0,(n-last)/1000))*SPEED;last=n;if($('#card').hidden&&$('#modal').hidden)wbFrame(dt);requestAnimationFrame(loop)};
+ requestAnimationFrame(loop);
+ if(Q.get('open')!=='0')wbTerminalOpen();
+ window.__wbready=true;
+})().catch(e=>{document.body.insertAdjacentHTML('beforeend','<pre style="color:#f88;position:fixed;top:0;left:0;z-index:99;background:#000;padding:8px">'+esc(e.message)+' (Seite über http ausliefern: node tools/qa/serve.js)</pre>');window.__wberr=String(e)});
+</script>
+</body>
+</html>

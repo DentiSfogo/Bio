@@ -1,0 +1,7 @@
+# Reference only — synthetic transfer
+
+Run `node --test transfer.test.mjs` in this directory (Node 22 tested). No dependencies or browser required. The model demonstrates shared state, bounded fixed steps, synthetic volume conservation, flow, derived progress, fault quality, stop/reset, event sequence and deterministic replay. Pressure, heat, filtration performance, physical equipment parameters, authentication, scoring, persistence and actual graphics are intentionally not implemented. Values are illustrative, not pharmaceutical operating instructions. The event ring is for demonstration, not a durable audit trail. No runtime installation or linking is automatic.
+
+For WB-101 also use the recovered historical weighing/HMI behavior oracles in the extracted kit legacy-reference (not installed or linked into runtime). See FOUNDATIONS.md for official references and licensing gates.
+
+In BIO integrate the semantics into the **existing** controller if needed. Drive fixed-step `step(1)` from the established game loop using an elapsed-time accumulator with capped catch-up; explicitly pause/reset accumulator on background suspend. Rendering reads snapshot, HMI reads `sensors`, animation/audio reads `running && !paused`, training evaluates actual events/conditions. An exam must not expose reference fault controls to users unless intended for the scenario. No use of reference code alone as a claim of actual integration or physical accuracy.

@@ -1,0 +1,287 @@
+/* ================= WB-101 GAME INTEGRATION (Gameplay specialist) =================
+   Makes the WB-101 weighing slice playable inside the real game: launcher wb101Launch(mode), dedicated mission start/resume, hotspots in the
+   booth, PPE from the locker, objective/HUD/Alex from wbSnap().next (guided only), simulated colleagues (OP2 walks to the booth,
+   QA1 answers after a fixed amount of VIRTUAL station time), tablet Batch Record, result, save/resume.
+   Academy card, prerequisites, locking and progress records are NOT here (sim/wb101-academy.js): they call wb101Launch(mode) and listen to
+   the bus event 'wb101:end' {score,mode,scenario,complete} that this module emits once when the Batch Record is closed.
+
+   The ONE authoritative state is the controller (sim/wb101.js) behind wbSnap()/wbCmd() (sim/wb101-run.js). This module holds only
+   game-side glue: which hotspot is where, who is walking, what the HUD shows. It never invents a process value.
+   While a WB-101 mission is active the legacy process clock does not advance (advance() is a no-op), legacy rows are hidden and
+   the station clock is the controller, gated by pause and #modal exactly like the process (wbFrame via fieldTick).
+   Time-based behaviour (QA answer, OP2 working) counts controller ticks, never setTimeout/Date.now.                              */
+const WBG={on:false,starting:false,lvl:0,endSent:false,key:null,opBusy:false,ppeCard:false,hs:null,finish:false,resultShown:false,syncSig:'',
+ op2:{task:null,phase:null,until:0,spot:null,retry:0},tabSig:'',KEY:'bio-wb101-game-v1'};
+const WBG_QA_TICKS=80,       /* QA1 answers 8.0 s of virtual station time after the report */
+ WBG_OP2_TICKS=30,           /* OP2 looks at the station for 3.0 s of virtual time before the Visum is sent */
+ WBG_MIS={id:'wb101',n:'Einwaage WB-101',d:'Einwaage an der Waage WB-101: Etikett, Vier-Augen-Prinzip, Batch Record.',from:'A1',to:null,dur:'10-15 min'};
+/* fallback hotspot positions = the existing WB1 booth coordinates (sim/world.js buildHS); WB3D.anchor overrides when the 3D station exists */
+const WBG_FB={terminal:[-13.5,1.2,-.5],plate:[-13.5,1.0,-.1],supply:[-14.1,1.0,-.3],printer:[-12.7,1.0,-.2],shield:[-13.5,1.2,.3],hood:[-12.25,1.4,.9],precheck:[-14.0,1.25,-.55]};
+const WBG_ANCH={precheck:'lamp'};
+const WBG_TARGET={ppe:'ppe',hood:'wb:hood',precheck:'wb:precheck',equipment:'wb:precheck',viewLabel:'wb:supply',label:'wb:supply',reportDeviation:'wb:supply',
+ secondCheck:'npc:op2',secondVisum:'npc:op2',placeContainer:'wb:plate',tare:'wb:terminal',start:'wb:terminal',confirmWeight:'wb:terminal',
+ dose:'wb:terminal',settle:'wb:terminal',remove:'wb:terminal',ack:'wb:terminal',clearCause:'wb:shield',applyLabel:'wb:printer'};
+/* only used when WBTXT.next lacks a key (the Academy file is the source of text) */
+const WBG_TXT={ppe:'PSA im Spind anlegen',hood:'Absaugung einschalten',precheck:'Vorkontrolle der Waage durchführen',equipment:'Vorkontrolle abschliessen',viewLabel:'Etikett des Gebindes ansehen',
+ label:'Etikett gegen den Wägeauftrag prüfen',reportDeviation:'Abweichung melden',awaitReview:'QA-Prüfung (simuliert) abwarten',secondCheck:'Zweitkontrolle durch die zweite Person anfordern',
+ placeContainer:'Zielgebinde auf die Waage stellen',tare:'Tarieren',start:'Wägung starten',dose:'Dosieren',remove:'Überschuss entnehmen',settle:'Anzeige stabil werden lassen',
+ confirmWeight:'Gewicht übernehmen',applyLabel:'Etikett drucken',secondVisum:'Zweites Visum anfordern',review:'Batch Record prüfen und abschliessen',ack:'Alarm quittieren',
+ clearCause:'Ursache beheben',done:'Einwaage abgeschlossen'};
+const wbgT=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const wbgSn=()=>WBG.on&&typeof wbActive==='function'&&wbActive()?wbSnap():null;
+function wbgText(key){const x=typeof WBTXT!=='undefined'&&WBTXT.next&&WBTXT.next[key];return x||{title:WBG_TXT[key]||key,alex:WBG_TXT[key]||'',hint:''}}
+
+/* ---------- cue layer: one event-driven sync API for 3D, Audio, characters, Alex and UI (pure-derived, no process state) ----------
+   Source = the controller event stream (bus 'wb101:event') plus edge detection on wbSnap() per frame (machine states). Nothing here has its own
+   timer: a cue is emitted in the same frame the controller changed, so every consumer animates from the same instant.
+   API   wbOnCue(fn)            all cues            -> returns unsubscribe()
+         wbOnCue('machine:',fn) prefix filter       ('operator:pointLabel' = exact name)
+         BIO.on('wb101:cue',fn) same cues on the bus
+   Cue   {name,data,seq,tick,t,actor}   seq = controller event seq (0 for snapshot-derived machine cues)
+   Names operator gestures:  operator:ppe  operator:checkScale  operator:pointLabel{container,ok}  operator:reportDeviation  operator:handleContainer{place}
+                             operator:tare  operator:start  operator:dose{rate}  operator:remove  operator:confirmWeight  operator:applyLabel  operator:review
+                             operator:shield{closed}  operator:hood{on}  ui:rejected{action,outcome}
+         colleagues:         op2:approveCheck  op2:approveVisum  qa:answer{replacement}
+         machine (snapshot): machine:feeder{state:'off'|'coarse'|'fine'}  machine:printer{netU}  machine:alarm{on}  machine:hood{on}  machine:shield{closed}
+                             machine:weight{inTolerance,stable} (edge of "stable and within tolerance": cue for the "watch the scale" gesture)
+   Late subscribers read wbSnap(); a cue is only an edge, never the only carrier of state.                                               */
+const WBCUE={subs:[],prev:null};
+function wbOnCue(a,b){const pre=typeof a==='string'?a:'',fn=typeof a==='function'?a:b;if(typeof fn!=='function')return ()=>{};const s={pre,fn};WBCUE.subs.push(s);
+ return ()=>{const i=WBCUE.subs.indexOf(s);if(i>=0)WBCUE.subs.splice(i,1)}}
+function wbCue(name,data,e,sn){const q={name,data:data||{},seq:e?e.seq:0,tick:e?e.tick:(sn?sn.tick:0),t:e?e.t:(sn?sn.seconds:0),actor:e?e.actor:'simulation'};
+ for(const s of WBCUE.subs.slice()){if(s.pre&&!(s.pre.endsWith(':')?name.startsWith(s.pre):name===s.pre))continue;try{s.fn(q)}catch(x){console.error('wb cue',x)}}
+ try{if(typeof BIO!=='undefined'&&BIO.emit)BIO.emit('wb101:cue',q)}catch(x){}return q}
+const WBCUE_MAP={ppe:'operator:ppe',precheck:'operator:checkScale',viewLabel:'operator:pointLabel',label:'operator:pointLabel',reportDeviation:'operator:reportDeviation',
+ tare:'operator:tare',start:'operator:start',stop:'operator:dose',remove:'operator:remove',confirmWeight:'operator:confirmWeight',applyLabel:'operator:applyLabel',
+ review:'operator:review',secondCheck:'op2:approveCheck',secondVisum:'op2:approveVisum',resolveDeviation:'qa:answer'};
+function wbCueEvent(e){if(!e||e.actor==='simulation'&&e.action!=='sensor_alarm')return;
+ if(e.action==='sensor_alarm'){wbCue('machine:alarm',{on:e.outcome==='active'},e);return}
+ if(e.action==='label'&&e.actor==='operator'&&e.outcome!=='role'){wbCue('operator:pointLabel',{container:e.container||null,ok:!!e.accepted,found:e.found||[]},e);if(!e.accepted)return}
+ if(!e.accepted){if(e.actor==='operator')wbCue('ui:rejected',{action:e.action,outcome:e.outcome},e);return}
+ const a=e.action;let n=WBCUE_MAP[a],d={};
+ if(a==='label')return;else if(a==='viewLabel'){d={container:e.container||null,ok:null}}
+ else if(a==='dose'){n='operator:dose';d={rate:e.outcome==='feed_off'?'off':e.outcome==='feed_fine'?'fine':'coarse'}}
+ else if(a==='placeContainer'||a==='removeContainer'){n='operator:handleContainer';d={place:a==='placeContainer'}}
+ else if(a==='shield'){n='operator:shield';d={closed:e.outcome!=='shield_open'}}
+ else if(a==='hood'){n='operator:hood';d={on:e.outcome!=='hood_off'}}
+ else if(a==='resolveDeviation')d={replacement:e.replacement||'G2'};
+ else if(a==='applyLabel')wbCue('machine:printer',{netU:e.netU},e);
+ if(n)wbCue(n,d,e)}
+function wbCueFrame(sn){if(!sn)return;const p=WBCUE.prev,cur={feed:sn.feed.actual,hood:sn.hood,shield:sn.shield,ok:!!(sn.stable&&sn.inTolerance&&sn.pan)};
+ if(p){if(cur.feed!==p.feed)wbCue('machine:feeder',{state:cur.feed||'off'},null,sn);
+  if(cur.hood!==p.hood)wbCue('machine:hood',{on:!!cur.hood},null,sn);if(cur.shield!==p.shield)wbCue('machine:shield',{closed:!!cur.shield},null,sn);
+  if(cur.ok!==p.ok)wbCue('machine:weight',{inTolerance:cur.ok,stable:cur.ok},null,sn)}WBCUE.prev=cur}
+if(typeof BIO!=='undefined'&&BIO.on){BIO.on('wb101:event',wbCueEvent);BIO.on('wb101:start',()=>{WBCUE.prev=null});BIO.on('wb101:end',()=>{WBCUE.prev=null})}
+if(typeof wbOnFrame==='function')wbOnFrame(wbCueFrame);
+
+/* ---------- legacy process stays frozen while the WB-101 mission runs ---------- */
+{const adv0=advance;advance=function(){if(WBG.on)return;return adv0.apply(this,arguments)};
+ const pc0=pgCanStart;pgCanStart=function(S,uid,mid,lvl){if(WBG.starting&&mid==='m1')return {ok:true,why:[]};return pc0.apply(this,arguments)};
+ const hv0=hsVisible;hsVisible=function(h){if(!WBG.on)return hv0(h);return !!h&&(String(h.id).startsWith('wb:')||h.id==='ppe'||h.id==='npc:op2')&&hv0(h)};
+ const gv0=gmVerb;gmVerb=function(id){if(!WBG.on)return gv0(id);
+  const m={'wb:terminal':'Wägeterminal bedienen','wb:precheck':'Vorkontrolle der Waage','wb:supply':'Etikett am Quellgebinde prüfen','wb:printer':'Etikett drucken',
+   'wb:hood':(wbgSn()&&wbgSn().hood)?'Absaugung ausschalten':'Absaugung einschalten','wb:shield':(wbgSn()&&wbgSn().shield)?'Windschutz öffnen':'Windschutz schliessen',
+   'wb:plate':(wbgSn()&&wbgSn().pan)?'Zielgebinde abnehmen':'Zielgebinde auflegen','npc:op2':'Zweite Person ansprechen','ppe':'Spind öffnen'};
+  return m[id]||gv0(id)};
+ const gt0=gmTodoHS;gmTodoHS=function(){if(!WBG.on)return gt0();const o={},n=WBG.now;if(n&&!n.exam&&n.target&&n.kind==='go')o[n.target]=1;return o};
+ const ppe0=cardPPE;cardPPE=function(){const r=ppe0.apply(this,arguments);if(WBG.on)WBG.ppeCard=true;return r};
+ const rep0=gmReport;gmReport=function(){if(WBG.on){wbgResult();return}return rep0.apply(this,arguments)};
+ const ud0=hudTick;hudTick=function(){const r=ud0.apply(this,arguments);if(WBG.on)try{wbgHud()}catch(e){console.error('wbg hud',e)}return r}}
+
+/* ---------- hotspots in the booth ---------- */
+function wbgBuildHS(){if(WBG.hs||typeof HS==='undefined')return;WBG.hs={};
+ const mk=(k,ic,lbl)=>{const id='wb:'+k,f=WBG_FB[k],h={id,fl:0,x:f[0],y:f[1],z:f[2],ic,lbl,vis:()=>WBG.on&&typeof wbActive==='function'&&wbActive()};HS.push(h);HSI[id]=h;WBG.hs[k]=h};
+ mk('terminal','dcs',()=>'Wägeterminal WB-101');
+ mk('precheck','cal',()=>'Vorkontrolle Waage');
+ mk('supply','tag',()=>{const s=wbgSn();return 'Etikett Quellgebinde'+(s?' '+s.source.id:'')});
+ mk('plate','scale',()=>{const s=wbgSn();return s&&s.pan?'Waagschale: Zielgebinde abnehmen':'Waagschale: Zielgebinde auflegen'});
+ mk('shield','sw',()=>{const s=wbgSn();return s&&s.shield?'Windschutz öffnen':'Windschutz schliessen'});
+ mk('printer','tag',()=>'Etikettendrucker');
+ mk('hood','sw',()=>{const s=wbgSn();return s&&s.hood?'Absaugung ausschalten':'Absaugung einschalten'})}
+function wbgHsSync(){if(!WBG.hs)return;const A=typeof WB3D!=='undefined'&&WB3D.anchor?WB3D.anchor:null;if(!A)return;
+ for(const k in WBG.hs){const a=A[WBG_ANCH[k]||k];if(a&&isFinite(a.x)&&isFinite(a.z)){const h=WBG.hs[k];h.x=a.x;h.y=a.y;h.z=a.z}}}
+{const wi0=worldInit;worldInit=function(){wi0();try{wbgBuildHS()}catch(e){console.error('wbg hs',e)}}}
+
+/* ---------- messages from commands sent by hotspots ---------- */
+function wbgFeedback(e){if(!e)return;const sn=wbSnap(),exam=sn&&sn.mode==='exam';if(e.accepted&&exam)return;
+ const m=typeof wbuiMsg==='function'?wbuiMsg(e):null;if(m&&m.text)toast(m.text)}
+function wbgCmd(c){const e=wbCmd(Object.assign({origin:'world'},c));wbgFeedback(e);return e}
+
+/* ---------- use of interactive points ---------- */
+function wbgUse(id){const sn=wbSnap();if(!sn)return true;
+ switch(id){
+  case 'wb:terminal':if(typeof wbTerminalOpen==='function')wbTerminalOpen();else toast('Das Wägeterminal ist noch nicht verfügbar');return true;
+  case 'wb:precheck':if(typeof wbPrecheckOpen==='function')wbPrecheckOpen();else toast('Die Vorkontrolle ist noch nicht verfügbar');return true;
+  case 'wb:supply':if(sn.flags.deviation&&typeof wbDeviationOpen==='function')wbDeviationOpen();else if(typeof wbLabelOpen==='function')wbLabelOpen();return true;
+  case 'wb:plate':wbgCmd({action:sn.pan?'removeContainer':'placeContainer'});return true;
+  case 'wb:shield':wbgCmd({action:'shield',value:sn.shield?0:1});return true;
+  case 'wb:hood':wbgCmd({action:'hood',value:sn.hood?0:1});return true;
+  case 'wb:printer':wbgCmd({action:'applyLabel'});return true;
+  case 'npc:op2':wbgOp2Card();return true}
+ return false}
+{const gu0=gmUse;gmUse=function(id){if(WBG.on){if(wbgUse(id))return;if(id!=='ppe')return}return gu0.apply(this,arguments)}}
+
+/* ---------- simulated second person (OP2 Reto Ammann): walks to the booth, then the controller action is sent ---------- */
+/* a free spot beside the booth, never on the player's line: candidates around the plate, first one at least 1.8 m from the player */
+function wbgOp2Spot(){const A=typeof WB3D!=='undefined'&&WB3D.anchor&&WB3D.anchor.plate,bx=A?A.x:-13.5,bz=A?A.z:.5;let best=null,bd=-1;
+ for(const [dx,dz] of [[1.35,2.0],[-1.35,2.0],[2.3,1.2],[-2.3,1.2],[0,3.0],[2.6,2.4]]){const c=collide(bx+dx,bz+dz,0),d=Math.hypot(c[0]-PL.x,c[1]-PL.z);if(d>=1.8)return {x:c[0],z:c[1],fl:0};if(d>bd){bd=d;best={x:c[0],z:c[1],fl:0}}}
+ return best}
+function wbgOp2Card(){const sn=wbSnap();if(!sn)return;const busy=!!WBG.op2.task;
+ card({title:'Reto Ammann (simuliert)',sub:'Zweite Person · Vier-Augen-Prinzip',body:`<div class="insq"><div class="who">OP2</div><div class="bubble">${busy?'Ich bin gleich bei der Waage.':'Wofür brauchst du mich? Ich prüfe nur, was ich selbst sehe.'}</div></div><p class="qs">Simulierte Person: Zweitkontrolle und zweites Visum sind Trainingseinträge, keine elektronische Unterschrift.</p>`,
+  btns:[{l:'Zweitkontrolle bitten',fn:()=>wbgOp2Ask('secondCheck')},{l:'Zweites Visum bitten',fn:()=>wbgOp2Ask('secondVisum')},{l:'Schliessen',c:'big'}]})}
+function wbgOp2Ask(task){const sn=wbSnap();if(!sn)return null;if(WBG.op2.task)return 'Reto Ammann ist bereits unterwegs.';
+ const f=sn.flags;
+ if(task==='secondCheck'){if(f.second)return 'Die Zweitkontrolle ist schon erfolgt.';if(!(f.ppe&&f.checked&&f.label&&!f.deviation))return 'Dafür ist es noch zu früh: Ich unterschreibe nur, was ich gesehen habe.'}
+ else{if(f.visum2)return 'Das zweite Visum ist schon erteilt.';if(!(f.weighed&&f.labelled&&!f.deviation))return 'Dafür ist es noch zu früh: Ich unterschreibe nur, was ich gesehen habe.'}
+ const sp=wbgOp2Spot();WBG.op2={task,phase:'walk',until:0,spot:sp,retry:0};npcGo('op2',sp,0,null);
+ toast('Reto Ammann (simuliert) kommt zur Waage.');return null}
+function wbgOp2Tick(sn){const o=WBG.op2;if(!o.task)return;const n=NPC.op2;if(!n){WBG.op2={task:null,phase:null,until:0,spot:null,retry:0};return}
+ if(o.phase==='walk'){if(n.path.length)return;const d=Math.hypot(n.x-o.spot.x,n.z-o.spot.z);
+  if(d<1.0){o.phase='work';o.until=sn.tick+WBG_OP2_TICKS;n.ry=Math.atan2(-13.5-n.x,.2-n.z);return}
+  if(o.retry++<5)npcGo('op2',o.spot,0,null);else{WBG.op2={task:null,phase:null,until:0,spot:null,retry:0};toast('Reto Ammann findet den Weg nicht.')}return}
+ if(o.phase==='work'&&sn.tick>=o.until&&!SIM.paused){const task=o.task;WBG.op2={task:null,phase:null,until:0,spot:null,retry:0};
+  const e=wbCmd({action:task,actor:'simulated_second_operator',origin:'world'});
+  if(e&&e.accepted)toast(task==='secondCheck'?'Reto Ammann (simuliert): Zweitkontrolle erfolgt.':'Reto Ammann (simuliert): zweites Visum erteilt.');
+  else if(e){const m=typeof wbuiMsg==='function'?wbuiMsg(e):null;toast('Reto Ammann (simuliert): '+(m&&m.text?m.text:'Das kann ich so nicht bestätigen.'))}}}
+
+/* ---------- simulated QA reviewer (QA1 Daniel Huber): answers after a fixed amount of virtual station time ---------- */
+function wbgQaTick(sn){if(!(sn.flags.deviation&&sn.flags.reported)||SIM.paused)return;const d=sn.deviations[sn.deviations.length-1];if(!d||d.status!=='gemeldet')return;
+ if(sn.seconds<d.reportedAt+WBG_QA_TICKS*.1-1e-9)return;
+ const e=wbCmd({action:'resolveDeviation',actor:'simulated_reviewer',origin:'world'});
+ if(e&&e.accepted){const tx=typeof WBTXT!=='undefined'&&WBTXT.deviation&&WBTXT.deviation.reviewer&&WBTXT.deviation.reviewer.answer||'Simuliert: Abweichung geprüft. Ersatzgebinde G2 wird bereitgestellt.';
+  toast('Daniel Huber (QA, simuliert): '+tx);try{if(typeof shiftRadio==='function')shiftRadio('QA (simuliert)',tx,tx,'info')}catch(x){}}}
+
+/* ---------- objective: HUD dock, objective box, guide arrow, Alex (guided only; exam shows nothing helpful) ---------- */
+function wbgNow(){const sn=wbgSn();if(!sn)return null;
+ if(sn.mode==='exam')return {exam:true,key:'exam',title:'Einwaage WB-101 · Prüfung',hint:'',target:null,kind:'row'};
+ const k=sn.hint||'done',x=wbgText(k);let kind='go',target=WBG_TARGET[k]||null,title=x.title,hint=x.hint;
+ if(k==='awaitReview'){kind='wait';target=null}
+ else if(k==='review'||k==='done'){kind='tab';target=null}
+ else if(WBG.op2.task&&(k==='secondCheck'||k==='secondVisum')){kind='wait';target=null;title='Reto Ammann (simuliert) kommt zur Waage';hint='Er prüft und gibt dann die Bestätigung ab.'}
+ return {exam:false,key:k,title,hint,alex:x.alex,target,kind,busy:!!WBG.op2.task}}
+{const ob0=uxObjective;uxObjective=function(){if(!WBG.on)return ob0.apply(this,arguments);const n=WBG.now||wbgNow();if(!n||!GM.started||GM.over)return null;
+  if(n.exam)return {k:'row',ic:'tab',title:n.title,sub:'Prüfung: du arbeitest ohne Hilfe'};
+  if(n.kind==='wait')return {k:'wait',ic:'wait',title:n.title,sub:n.hint};
+  if(n.kind==='tab')return {k:'tab',ic:'tab',tab:1,title:n.title,sub:n.hint};
+  const h=n.target?HSI[n.target]:null;return h?{k:'go',ic:'go',h,title:n.title,sub:n.hint}:{k:'row',ic:'tab',title:n.title,sub:n.hint}}}
+{const ms0=mhState;mhState=function(){if(!WBG.on)return ms0.apply(this,arguments);
+  const n=WBG.now||wbgNow(),touch=mhTouch(),sc=wbScore(),sn=wbSnap(),o={k:'',obj:'',more:'',dest:'',ctl:'',prog:'',bar:0,go:false,tab:false};
+  if(!n||!sn)return o;
+  if(n.exam){o.k='Einwaage WB-101 · Prüfung';o.obj='Führe die Einwaage nach Wägeauftrag allein durch.';o.dest='Prüfung: den Weg findest du selbst';o.ctl=touch?'Tablet antippen':'Tab · Tablet mit dem Batch Record';o.prog='Sitzungszeit '+wbgT(sn.seconds);return o}
+  o.k='Jetzt';o.obj=n.title;o.more=n.hint;o.prog='Schritt '+sc.milestones+' von '+sc.of+' · Sitzungszeit '+wbgT(sn.seconds);o.bar=sc.milestones/sc.of;
+  const h=n.target&&n.kind==='go'?HSI[n.target]:null;
+  if(h){o.dest=mhWhere(h);const reach=h.fl===PL.fl&&hsReach(h);if(reach)o.ctl=touch?'Gelbe Taste antippen':'E drücken';else{o.ctl='Der gelben Spur am Boden folgen';o.go=h.fl===PL.fl}return o}
+  if(n.kind==='tab'){o.tab=true;o.dest='Tablet';o.ctl=touch?'Tablet antippen: Batch Record':'Tab · Tablet: Batch Record öffnen';return o}
+  o.dest='Warten';o.ctl='Die Zeit läuft im Hintergrund weiter';return o}}
+function wbgFollow(sn){const n=WBG.now=wbgNow();if(!n)return;
+ const sig=n.key+'|'+(n.busy?1:0)+'|'+(n.target||'');if(sig!==WBG.key){const keyChanged=!WBG.key||WBG.key.split('|')[0]!==n.key;WBG.key=sig;
+  wayTo(n.exam||!n.target?null:n.target);
+  if(keyChanged&&!n.exam&&n.alex&&typeof uxSay==='function')uxSay(n.alex,n.alex)}}
+
+/* ---------- HUD details: clock = station clock, no legacy progress ---------- */
+function wbgHud(){const sn=wbSnap();if(!sn)return;const c=$('#clk'),d=$('#day'),p=$('#fieldprogress');
+ if(c){const v=wbgT(sn.seconds);if(c.textContent!==v)c.textContent=v}if(d&&d.textContent!=='WB-101')d.textContent='WB-101';if(p)p.hidden=true}
+
+/* ---------- tablet: WB-101 pane with the Batch Record ---------- */
+const WBG_CSS=`#app.wbg #ttabs button:not([data-tt="wb"]){display:none!important}#app.wbg .tpan:not(#tt-wb){display:none!important}
+#app.wbg #fieldprogress,#app.wbg #bio-tab-progress{display:none!important}
+#tt-wb{padding:14px 16px}#tt-wb h3{margin:0 0 4px;font-size:17px}#tt-wb small{color:#aeb9c2}#tt-wb .wbg-st{margin:10px 0;padding:10px 12px;border:1px solid #3a4650;border-radius:8px;background:#1d252c}
+#tt-wb .wbg-st b{display:block;margin-bottom:2px}#tt-wb .wbg-b{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}#tt-wb .wbg-b button{min-height:40px}`;
+function wbgTabletBuild(){if($('#tt-wb'))return;const st=document.createElement('style');st.id='wbg-css';st.textContent=WBG_CSS;document.head.appendChild(st);
+ const scr=$('#brw .scr'),tabs=$('#ttabs');if(!scr||!tabs)return;
+ const b=document.createElement('button');b.dataset.tt='wb';b.className='on';b.textContent='Einwaage';b.onclick=()=>ttab('wb');tabs.appendChild(b);
+ const p=document.createElement('div');p.className='tpan';p.id='tt-wb';p.hidden=true;
+ p.innerHTML='<h3>Einwaage WB-101</h3><small id="wbg-mode"></small><div class="wbg-st" id="wbg-st" role="status"></div><div class="wbg-b"><button type="button" class="b pri" id="wbg-rec">Batch Record öffnen</button><button type="button" class="b" id="wbg-res" hidden>Ergebnis ansehen</button><button type="button" class="b" id="wbg-new">Zurück zum Titel</button></div><p class="qs">Alle Personen außer dir sind simuliert. Trainingsdatensatz, keine Qualifizierung.</p>';
+ scr.appendChild(p);
+ $('#wbg-rec').onclick=()=>{if(typeof wbRecordOpen==='function')wbRecordOpen();else toast('Der Batch Record ist noch nicht verfügbar')};
+ $('#wbg-res').onclick=()=>wbgResult();
+ $('#wbg-new').onclick=()=>{try{wbgSaveGame()}catch(e){}location.reload()}}
+{const tt0=ttab;ttab=function(k){const r=tt0.apply(this,arguments);if(WBG.on){for(const q of $$('#brw .tpan'))q.hidden=q.id!=='tt-wb';$$('#ttabs button').forEach(b=>b.classList.toggle('on',b.dataset.tt==='wb'));GM.tt='wb';WBG.tabSig='';wbgTabletRender()}return r}}
+function wbgTabletRender(){const sn=wbgSn(),el=$('#wbg-st');if(!sn||!el||!$('#app').classList.contains('tab-on'))return;const n=WBG.now||wbgNow(),sc=wbScore();
+ const sig=[sn.mode,sn.flags.reviewed,sc.milestones,n&&n.key,n&&n.title,Math.floor(sn.seconds/5)].join('|');if(sig===WBG.tabSig)return;WBG.tabSig=sig;
+ $('#wbg-mode').textContent=(sn.mode==='exam'?'Prüfung':'Geführt')+' · Sitzungszeit '+wbgT(sn.seconds);
+ const now=sn.flags.reviewed?'Einwaage abgeschlossen. Der Batch Record ist geschlossen.':sn.mode==='exam'?'Prüfung läuft. Der Batch Record zeigt, was bisher erfasst wurde.':(n?n.title:'');
+ el.innerHTML='<b>'+(sn.flags.reviewed?'Fertig':sn.mode==='exam'?'Prüfung':'Nächster Schritt')+'</b>'+esc(now)+(sn.mode!=='exam'&&n&&n.hint&&!sn.flags.reviewed?'<br><small>'+esc(n.hint)+'</small>':'')+'<br><small>Meilensteine '+sc.milestones+' von '+sc.of+'</small>';
+ $('#wbg-res').hidden=!sn.flags.reviewed}
+
+/* ---------- end of session: announced once on the bus (the session itself stays readable for the result card) ---------- */
+function wbgAnnounceEnd(){if(WBG.endSent)return;WBG.endSent=true;const sn=wbSnap();wbEmit('wb101:end',{score:wbScore(),mode:sn.mode,scenario:sn.scenario,complete:true});wbgSaveGame()}
+function wbgResult(){if(!wbgSn())return;if(typeof wbResultOpen==='function'&&wbResultOpen())return;
+ const s=wbScore();card({title:'Ergebnis Einwaage WB-101',sub:'Trainingsbewertung (synthetisch)',body:`<p>Meilensteine ${s.milestones} von ${s.of}, kritische Fehler ${s.critical}, abgelehnte Eingaben ${s.rejected}, Abweichungen ${s.deviations}.</p><p>${s.complete?(s.passed?'Bestanden.':'Nicht bestanden.'):'Noch nicht abgeschlossen.'}</p>`,btns:[{l:'Schliessen',c:'big'}]})}
+
+/* gate: the changing room is only left with the base PPE on (QA F06: a short walk out bypassed it). Pure rule on the controller flag:
+   the last position inside the changing room is restored, nothing is mutated in the process. */
+function wbgPpeGate(sn){if(sn.flags.ppe||PL.fl!==0||PL.st||PL.lift)return;
+ if(roomOf(PL)==='spog'){WBG.safe={x:PL.x,z:PL.z,ry:PL.ry};return}
+ if(WBG.safe){const q=WBG.safe;teleport({x:q.x,z:q.z,fl:0},q.ry);toast('Zutritt nur mit Basis-PSA: zuerst im Spind anlegen.')}}
+
+/* ---------- frame: runs only while the game runs and no modal is open (fieldTick wrap), like the station clock ---------- */
+function wbgTick(){if(!WBG.on||!wbActive())return;const sn=wbSnap();if(!sn)return;
+ wbgHsSync();
+ if(NPC.op2&&HSI['npc:op2']&&HSI['npc:op2'].lbl&&!HSI['npc:op2'].wbg){HSI['npc:op2'].wbg=1;HSI['npc:op2'].lbl=()=>'Reto Ammann · simuliert'}
+ /* PPE from the locker: evaluated once when the locker card closes */
+ if(WBG.ppeCard&&!$('#card .ppeg')){WBG.ppeCard=false;const have=ppeHas('base');
+  if(have&&!sn.flags.ppe)wbgCmd({action:'ppe',value:1});
+  else if(!have&&sn.flags.ppe)wbgCmd({action:'ppe',value:0});
+  else if(!have&&sn.mode!=='exam')toast('Die Basis-PSA ist noch nicht vollständig.')}
+ wbgPpeGate(sn);
+ wbgOp2Tick(sn);wbgQaTick(wbSnap());
+ const s2=wbSnap();wbgFollow(s2);
+ if(s2.flags.reviewed)wbgAnnounceEnd();
+ if(s2.flags.reviewed&&!WBG.resultShown&&$('#card').hidden){WBG.resultShown=true;wbgResult()}
+ wbgTabletRender()}
+{const ft0=fieldTick;fieldTick=function(){const r=ft0.apply(this,arguments);try{wbgTick()}catch(e){console.error('wbg tick',e)}return r}}
+
+/* ---------- start / resume ---------- */
+function wbgModeFor(lvl){return lvl===2?['exam','exam']:lvl===1?['guided','sensor-fault']:['guided','wrong-label']}
+function wbgSaveGame(){if(!WBG.on)return;try{localStorage.setItem(WBG.KEY,JSON.stringify({v:1,lvl:WBG.lvl,ended:!!WBG.endSent,pos:{x:PL.x,z:PL.z,fl:PL.fl,ry:PL.ry}}))}catch(e){}}
+/* Enter WB-101 mode after the legacy start chain has prepared the world (player in the changing room, HUD, tablet, safety review armed) */
+function wbgEnter(o){WBG.on=true;WBG.lvl=o.lvl;WBG.endSent=!!o.ended;WBG.finish=false;WBG.resultShown=false;WBG.key=null;WBG.now=null;WBG.tabSig='';
+ WBG.op2={task:null,phase:null,until:0,spot:null,retry:0};
+ const sn=wbSnap();MODE=sn&&sn.mode==='exam'?'exam':'guided';try{$('#mode').value=MODE}catch(e){}
+ GM.mis=WBG_MIS;GM.lvl=o.lvl;GM.end=ST.length;GM.over=false;GM.training=false;GM.name=o.uid;
+ FLD.on=false;if(typeof evSetup==='function')evSetup(0);EVS.plan=[];EVS.fired={};ispPlan(0,0,GM.end);
+ GM.pg=null;GM.pgDone=true;
+ if(NPC.trainer)NPC.trainer.vis=MODE==='guided';
+ $('#app').classList.add('wbg');wbgTabletBuild();wbgBuildHS();wbayReset();
+ try{if(MH.el){MH.dock.hidden=false;MH.sig='';mhTick(0)}}catch(e){console.error('wbg hud',e)}
+ lastStep=-1;ttab('wb');updateUI(true);wbgSaveGame()}
+function wbayReset(){const el=$('#way');if(el)el.dataset.s='';wayTo(null)}
+function wbgLaunch(o){WBG.starting=true;let r;try{r=gmStartLegacy('m1',0,o.uid)}finally{WBG.starting=false}if(r===false)return false;wbgEnter(o);return true}
+let gmStartLegacy=null;
+/* a previous session is closed quietly when its end was already announced, otherwise wbEnd() announces the abandoned session */
+function wbgDrop(){if(!wbActive())return;if(WBG.endSent){WBR.s=null;WBR.snap=null;WBR.seq=0}else wbEnd()}
+{const gs0=gmStart;gmStartLegacy=gs0;
+ gmStart=function(mid,lvl,name){if(mid!=='wb101')return gs0.apply(this,arguments);
+  if(!W3.ok||![0,1,2].includes(lvl))return false;
+  const sc=wbgModeFor(lvl);wbgDrop();WBG.on=false;wbStart(sc[0],sc[1]);
+  if(!wbgLaunch({lvl,uid:name||'OP1'})){wbEnd();return false}
+  return true}}
+/* Launcher for the title/Academy: mode 'guided' (scenario wrong-label) or 'exam' (scenario exam). Gating and records are the caller's business. */
+function wb101Launch(mode){if(!W3.ok)return false;const lvl=mode==='exam'?2:0;if(typeof closeCard==='function'&&!$('#card').hidden)closeCard();
+ if(typeof gtaStart==='function'){gtaStart('wb101',lvl);return !!GM.started&&WBG.on}return gmStart('wb101',lvl,'OP1')!==false}
+if(typeof gtaLabel==='function'){const gl0=gtaLabel;gtaLabel=function(m){return m&&m.id==='wb101'?'Einwaage WB-101':gl0(m)}}
+function wbgResumeGame(d){if(!W3.ok)return false;let g=null;try{g=JSON.parse(localStorage.getItem(WBG.KEY)||'null')}catch(e){g=null}
+ const r=typeof wbResume==='function'?wbResume():{ok:false};
+ if(!r.ok||!g||g.v!==1){try{localStorage.removeItem(SK3);localStorage.removeItem(WBG.KEY)}catch(e){}toast('Der Speicherstand der Einwaage ist nicht lesbar. Bitte neu starten.');return false}
+ if(!wbgLaunch({lvl:g.lvl,uid:'OP1',ended:g.ended})){wbEnd();return false}
+ if(g.pos)teleport(g.pos,g.pos.ry);
+ const sn=wbSnap();if(sn&&sn.flags.reviewed){WBG.resultShown=true;wbgResult()}
+ toast('Einwaage fortgesetzt.');return true}
+{const gr0=gmResume;gmResume=function(){let d=null;try{d=JSON.parse(localStorage.getItem(SK3)||'null')}catch(e){d=null}
+  if(d&&d.GM&&d.GM.mis==='wb101')return wbgResumeGame(d);return gr0.apply(this,arguments)}}
+{const sv0=gmSave;gmSave=function(){const r=sv0.apply(this,arguments);try{wbgSaveGame()}catch(e){}return r}}
+/* title screen: the saved game says what it is */
+{const gm0=gmMenu;gmMenu=function(saved){try{const d=JSON.parse(localStorage.getItem(SK3)||'null');if(saved&&d&&d.GM&&d.GM.mis==='wb101')saved='Einwaage WB-101 · fortsetzen'}catch(e){}return gm0.call(this,saved)}}
+/* "Spielen" never lands on the WB-101 module (it is started from the Academy) */
+if(typeof gtaNext==='function'){const gn0=gtaNext;gtaNext=function(){const r=gn0.apply(this,arguments);return r==='wb101'?'full':r}}
+if(typeof BIO!=='undefined'&&BIO.on)BIO.on('wb101:event',e=>{if(WBG.on&&e.action==='review'&&e.accepted)WBG.finish=true});
+/* title screen: the new station is the first thing on the home view (the Academy card does the same with prerequisites) */
+function wbgTitle(){const m=$('#modal');if(!m||m.hidden||GM.started)return;const go=m.querySelector('#gt-go');if(!go||m.querySelector('#gt-wb'))return;
+ const b=document.createElement('button');b.type='button';b.id='gt-wb';b.className='gt-play';b.disabled=go.disabled;
+ b.innerHTML='<b>Einwaage WB-101</b><small>Wägekabine · Etikett, Vier-Augen-Prinzip, Batch Record · neu</small>';
+ b.onclick=()=>{if(typeof wbacStart==='function')wbacStart('guided');else wb101Launch('guided')};go.parentNode.insertBefore(b,go);go.classList.add('alt')}
+try{new MutationObserver(()=>{try{wbgTitle()}catch(e){console.error('wbg title',e)}}).observe(document.getElementById('modal')||document.body,{childList:true,subtree:true})}catch(e){}
+
+/* observation handles for tests (the game scripts live in a block scope: consts are not window properties) */
+window.WBGDBG={WBG,wbgNow,wbgOp2Ask,wbgUse,WBCUE,W3,WBR,hsReach,hsPos,WBTXT:typeof WBTXT!=='undefined'?WBTXT:null};

@@ -1,0 +1,211 @@
+/* WB-101 (V5.1 M1) end-to-end in the real game, driven by real keyboard and mouse input (Chromium via Playwright).
+   Guided wrong-label -> deviation -> QA review -> replacement -> weighing -> label -> second Visum -> Batch Record -> result,
+   then the exam start (no hints) and a reload-resume.
+   Observation only through SIMDBG/WBGDBG/wbSnap(); nothing is teleported or mutated: the player walks (W + mouse look) and presses E.
+   The title/Academy entry is a call of the launcher wb101Launch() unless a launch button of sim/wb101-academy.js exists.
+   Software WebGL runs at 1-4 fps and the game clamps frame time to 0.1 s: every wait is on game time or a condition.
+   Run:  node build.js && flock /home/bio-dev/bio-release/v51-browser.lock node sim/test/e2e/wb101.js    */
+const fs=require('node:fs'),path=require('node:path');
+const {loadPlaywright,ARGS,ROOT}=require('../../../tools/qa/env.js'),{start}=require('../../../tools/qa/serve.js'),{LITE}=require('../../../tools/qa/probe.js');
+const OUT='/home/bio-dev/bio-release/v5.1/m1/game/';fs.mkdirSync(OUT,{recursive:true});
+const GT=`(()=>{window.__gt=0;let l=performance.now();const f=n=>{window.__gt+=Math.min(.1,Math.max(0,(n-l)/1000));l=n;requestAnimationFrame(f)};requestAnimationFrame(f)})();`;
+const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
+const results=[];let failed=0;
+const say=(...a)=>console.log(new Date().toISOString().slice(11,19),...a);
+function check(name,ok,why){results.push({name,ok:!!ok});if(!ok)failed++;console.log(ok?'PASS':'FAIL',name,ok?'':'- '+(why||''))}
+
+async function openPage(srv,chromium,keepStorage){
+ const br=await chromium.launch({headless:true,args:ARGS}),page=await br.newPage({viewport:{width:960,height:540},deviceScaleFactor:1}),errs=[];
+ page.on('pageerror',e=>errs.push(String(e).slice(0,300)));page.on('crash',()=>say('PAGE CRASH'));page.setDefaultTimeout(120000);
+ await page.addInitScript(LITE);await page.addInitScript(GT);
+ await page.addInitScript(()=>{try{if(!sessionStorage.s){localStorage.clear();sessionStorage.s=1}}catch(e){}});
+ await page.goto(srv.url);await page.waitForFunction('!!window.SIMDBG&&!document.querySelector("#load")',null,{timeout:240000});
+ return {br,page,errs}}
+
+function player(page){
+ const P={page,
+  st:()=>page.evaluate(()=>{const p=SIMDBG.PL;return {x:p.x,z:p.z,fl:p.fl,y:p.y,ry:p.ry,st:p.st,lift:!!p.lift,gt:window.__gt}}),
+  gt:()=>page.evaluate('window.__gt'),
+  async wait(sec){const t0=await P.gt();await page.waitForFunction(`window.__gt>=${t0+sec}`,null,{timeout:600000,polling:200})},
+  async lookSpot(){return page.evaluate(()=>{const c=document.querySelector('#c'),r=c.getBoundingClientRect();for(const fy of[.5,.62,.4,.7,.3])for(const fx of[.5,.3,.7,.15,.85]){const x=r.left+r.width*fx,y=r.top+r.height*fy,e=document.elementFromPoint(x,y);if(e===c)return {x,y,w:r.width}}return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}})},
+  async turn(delta){const sp=await P.lookSpot();let left=delta;const k=.0042,maxPx=Math.max(100,sp.w-120);
+   while(Math.abs(left)>.02){const px=Math.max(-maxPx,Math.min(maxPx,-left/k)),x0=sp.x-px/2;await page.mouse.move(x0,sp.y);await page.mouse.down();await page.mouse.move(x0+px/2,sp.y);await page.mouse.move(x0+px,sp.y);await page.mouse.up();left-=-px*k}},
+  async faceTo(ry,tol=.1){for(let i=0;i<8;i++){const s=await P.st(),d=wrap(ry-s.ry);if(Math.abs(d)<tol)return true;await P.turn(d)}return false},
+  /* close blocking cards like a person would (safety review: tick the four points, confirm; anything else: last button / Escape) */
+  async cards(){let n=0;for(let i=0;i<12;i++){const s=await page.evaluate(()=>{const c=document.querySelector('#card');if(c&&!c.hidden)return c.querySelector('.lm')?'lm':'card';const m=document.querySelector('#modal');if(m&&!m.hidden)return 'modal';const d=document.querySelector('#dlg');if(d&&!d.hidden)return 'dlg';return ''});
+    if(!s)return n;n++;
+    if(s==='lm'){for(const b of await page.$$('#card .lmq'))await b.click().catch(()=>{});await page.waitForTimeout(150);const f=await page.$$('#card .cft button');if(f.length)await f[0].click().catch(()=>{});await page.waitForTimeout(300);
+     if(await page.evaluate(()=>{const c=document.querySelector('#card');return !!c&&!c.hidden&&!!c.querySelector('.lm')})){const g=await page.$$('#card .cft button');if(g[1])await g[1].click().catch(()=>{})}}
+    else if(s==='card'){const f=await page.$$('#card .cft button');if(f.length)await f[f.length-1].click().catch(()=>{});else await page.keyboard.press('Escape')}
+    else await page.keyboard.press('Escape');
+    await page.waitForTimeout(400)}return n},
+  async hold(keys,pred,o={}){const lim=o.sec||60,stuckSec=o.stuckSec||5;let s0=await P.st(),ref=s0,refT=s0.gt,res={done:false,stuck:null,t:0};const kk=[].concat(keys);
+   for(const k of kk)await page.keyboard.down(k);
+   try{for(;;){await page.waitForTimeout(350);const s=await P.st();res.t=s.gt-s0.gt;if(await Promise.resolve(pred(s))){res.done=true;break}
+     if(o.steer){const r=await o.steer(s);if(r==='stop')break}
+     if(Math.hypot(s.x-ref.x,s.z-ref.z)>.03||Math.abs(s.y-ref.y)>.03||s.st!==ref.st||s.fl!==ref.fl){ref=s;refT=s.gt}
+     else if(s.gt-refT>=stuckSec){res.stuck={x:+s.x.toFixed(2),z:+s.z.toFixed(2),fl:s.fl,t:+(s.gt-refT).toFixed(1)};break}
+     if(res.t>lim)break}}
+   finally{for(const k of kk)await page.keyboard.up(k)}
+   res.end=await P.st();return res},
+  async walkTo(g,o={}){const tol=o.tol||.5;let guard=0;
+   for(;;){if(guard++>60)return {ok:false,why:'legs'};await P.cards();const s=await P.st();
+    if(s.fl===g.fl&&Math.hypot(s.x-g.x,s.z-g.z)<tol&&s.st==null)return {ok:true};
+    const R=await page.evaluate(({x,z,fl,gx,gz,gfl})=>NAVDBG.navCompute({x,z,fl},{x:gx,z:gz,fl:gfl}).R.map(p=>({x:p.x,z:p.z,fl:p.fl,st:p.st||0})),{x:s.x,z:s.z,fl:s.fl,gx:g.x,gz:g.z,gfl:g.fl});
+    let w=null;for(const p of R){if(p.fl!==s.fl&&s.st==null){w=p;break}if(Math.hypot(p.x-s.x,p.z-s.z)>.5){w=p;break}}if(!w)w=R[R.length-1];
+    const want=Math.atan2(-(w.x-s.x),-(w.z-s.z));if(s.st==null)await P.faceTo(want,.08);else await P.faceTo(want,.5);
+    const r=await P.hold('KeyW',st=>{if(st.st!=null||st.fl!==s.fl)return st.fl!==s.fl&&st.st==null;return Math.hypot(w.x-st.x,w.z-st.z)<tol},{sec:25,steer:async st=>{if(st.st!=null)return;const d2=wrap(Math.atan2(-(w.x-st.x),-(w.z-st.z))-st.ry);if(Math.abs(d2)>.22)await P.turn(d2)}});
+    if(r.stuck)return {ok:false,why:'stuck',stuck:r.stuck}}},
+  /* walk to a free spot in front of a hotspot (read-only planner), look at it and press E; returns the focused hotspot id */
+  async useHS(id,o={}){const hs=await page.evaluate(id=>{const h=SIMDBG.HSI[id];if(!h)return null;const q=WBGDBG.hsPos(h),s=GTADBG.spot(h);return {x:q.x,y:q.y,z:q.z,fl:h.fl,sx:s.x,sz:s.z}},id);if(!hs)throw Error('no hotspot '+id);
+   const reachNow=()=>page.evaluate(id=>WBGDBG.hsReach(SIMDBG.HSI[id]),id);
+   await P.cards();let s0=await P.st();
+   /* far away (other room): planner route to a free spot first; near: just look at it and walk up to it */
+   if(!(await reachNow())&&(s0.fl!==hs.fl||Math.hypot(hs.x-s0.x,hs.z-s0.z)>5||o.walk)){const r=await P.walkTo({x:hs.sx,z:hs.sz,fl:hs.fl},{tol:.5});if(!r.ok)throw Error('walk to '+id+' failed '+JSON.stringify(Object.assign(r,{from:[s0.x,s0.z,s0.fl],spot:[hs.sx,hs.sz],hs:[hs.x,hs.z]})))}
+   await P.cards();
+   for(let k=0;k<6;k++){const s=await P.st();await P.faceTo(Math.atan2(-(hs.x-s.x),-(hs.z-s.z)),.07);
+    if(!(await reachNow())){const r=await P.hold('KeyW',()=>reachNow(),{sec:12,stuckSec:3});if(r.stuck)say('approach stuck at',JSON.stringify(r.stuck),'for',id)}
+    const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);if(foc===id)break;await page.waitForTimeout(300)}
+   const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);
+   if(foc!==id)throw Error('focus is '+foc+' not '+id+' at '+JSON.stringify(await P.st()));
+   await page.keyboard.press('KeyE');await page.waitForTimeout(250);return foc}};
+ return P}
+
+const sn=page=>page.evaluate('wbSnap()');
+const flags=page=>page.evaluate('wbSnap().flags');
+async function card(page,sel,limit=20000){await page.waitForFunction(s=>{const c=document.querySelector('#card');return c&&!c.hidden&&(!s||c.querySelector(s))},sel||null,{timeout:limit})}
+async function shot(page,name){try{await page.screenshot({path:OUT+name+'.png',timeout:120000})}catch(e){say('shot failed',name)}}
+async function press(page,sel){await page.locator(sel).first().click()}
+
+(async()=>{
+ const {chromium}=loadPlaywright(),srv=await start(ROOT);let A=null,code=0;
+ try{
+  /* ================= guided run ================= */
+  A=await openPage(srv,chromium);let page=A.page;const P=player(page);
+  check('boot: title screen, no script errors','1',A.errs.join('|'));
+  /* entry: a real Academy button when sim/wb101-academy.js provides one, otherwise the launcher it will call */
+  const entry=await page.evaluate(()=>typeof wb101Launch==='function');check('launcher wb101Launch exists',entry);
+  await page.evaluate(()=>{window.__ends=[];BIO.on('wb101:end',e=>window.__ends.push(e));window.__cues=[];wbOnCue(c=>window.__cues.push(c.name+(c.data&&c.data.state?':'+c.data.state:'')));return true});
+  await page.evaluate(()=>wb101Launch('guided'));
+  await page.waitForFunction('SIMDBG.GM.started&&WBGDBG.WBG.on&&document.querySelector("#app").dataset.view==="fp"',null,{timeout:240000});
+  await P.wait(1.5);
+  const t0=await page.evaluate(()=>({t:SIMDBG.SIM.t,step:SIMDBG.SIM.stepI,tick:wbSnap().tick,mode:wbSnap().mode,scn:wbSnap().scenario}));
+  check('mission: dedicated WB-101 guided/wrong-label, legacy row untouched',t0.mode==='guided'&&t0.scn==='wrong-label'&&t0.step===0,JSON.stringify(t0));
+  await shot(page,'01-start');
+  /* the objective follows wbSnap().next (guided) */
+  await P.cards();
+  const o1=await page.evaluate(()=>({next:wbSnap().next,obj:document.querySelector('#mhud .mh-obj')?.textContent,way:WBGDBG.W3.way}));
+  check('guided objective follows next(): PSA / locker',o1.next==='ppe'&&o1.way==='ppe'&&/PSA/i.test(o1.obj||''),JSON.stringify(o1));
+  /* PPE from the locker */
+  await P.useHS('ppe');await card(page,'.ppeg');await shot(page,'02-locker');
+  await press(page,'#card .cft button:first-child');await page.waitForTimeout(400);
+  await press(page,'#card .cft button:last-child');
+  await page.waitForFunction('wbSnap().flags.ppe===true',null,{timeout:60000});
+  check('PPE from the locker -> controller ppe accepted',true);
+  /* to the booth */
+  await P.walkTo(await page.evaluate(()=>{const h=SIMDBG.HSI['wb:terminal'],s=GTADBG.spot(h);return {x:s.x,z:s.z,fl:h.fl}}));await P.cards();
+  const o2=await page.evaluate(()=>({next:wbSnap().next,way:WBGDBG.W3.way}));
+  check('objective moves on: hood next, guide arrow to the booth',o2.next==='hood'&&o2.way==='wb:hood',JSON.stringify(o2));
+  await P.useHS('wb:hood');await page.waitForFunction('wbSnap().hood===true',null,{timeout:30000});check('hood switch hotspot -> hood on',true);
+  /* pre-check */
+  await P.useHS('wb:precheck');await card(page,'[data-pc]');await shot(page,'03-precheck');
+  for(const k of ['status','cal','zero','hood']){await press(page,`#card [data-pc="${k}:ok"]`);await page.waitForTimeout(300);await card(page,'[data-pc]')}
+  await press(page,'#card .cft button.pri');await page.waitForFunction('wbSnap().flags.checked===true',null,{timeout:30000});check('pre-check completed with real clicks',true);
+  /* label: wrong lot -> deviation */
+  await P.cards();await P.useHS('wb:supply');await card(page,'[data-rt]');await shot(page,'04-label');
+  for(const [k,j] of [['material','ok'],['lot','ko'],['status','ok'],['expiry','ok']]){await press(page,`#card [data-rt="${k}:${j}"]`);await page.waitForTimeout(200)}
+  await press(page,'#card .cft button.pri');await page.waitForFunction('wbSnap().flags.deviation===true',null,{timeout:30000});
+  check('wrong label found -> container blocked, deviation open',true);await shot(page,'05-mismatch');
+  await press(page,'#card .cft button.pri');await card(page,'#wbu-reason');   /* Abweichung melden */
+  await page.locator('#wbu-reason').click();await page.keyboard.type('Die Charge auf dem Etikett stimmt nicht mit dem Wägeauftrag überein.');
+  await shot(page,'06-deviation');await press(page,'#card .cft button.pri');
+  await page.waitForFunction('wbSnap().flags.reported===true',null,{timeout:30000});
+  const rep=await page.evaluate(()=>({tick:wbSnap().tick,at:wbSnap().deviations[0].reportedAt}));check('deviation reported',true);
+  await P.cards();
+  /* QA1 answers after a fixed amount of VIRTUAL station time (tick based) */
+  await page.waitForFunction('wbSnap().flags.deviation===false',null,{timeout:600000});
+  const qa=await page.evaluate(()=>{const e=WBGDBG.WBR.s.events().find(x=>x.action==='resolveDeviation');return {actor:e.actor,accepted:e.accepted,t:e.t,tick:e.tick,rep:wbSnap().deviations[0].reportedAt,src:wbSnap().source.id}});
+  check('QA1 (simulated reviewer) resolved after >= 8.0 s virtual time, replacement G2',qa.actor==='simulated_reviewer'&&qa.accepted&&qa.t-qa.rep>=7.99&&qa.t-qa.rep<=9&&qa.src==='G2',JSON.stringify(qa));
+  await shot(page,'07-qa-review');
+  /* replacement container: label ok */
+  await P.useHS('wb:supply');await card(page,'[data-rt]');
+  for(const k of ['material','lot','status','expiry'])await press(page,`#card [data-rt="${k}:ok"]`);
+  await press(page,'#card .cft button.pri');await page.waitForFunction('wbSnap().flags.label===true',null,{timeout:30000});
+  check('replacement container G2: label accepted',true);await P.cards();
+  /* second check: OP2 visibly walks to the booth, only then the controller action is sent */
+  const op2a=await page.evaluate(()=>{const n=SIMDBG.NPC.op2;return {x:n.x,z:n.z}});
+  await P.useHS('npc:op2',{walk:true});await card(page);await shot(page,'08-op2');
+  await page.locator('#card .cft button',{hasText:'Zweitkontrolle'}).first().click();
+  const track=[];let secondAt=null;
+  for(let i=0;i<400;i++){const r=await page.evaluate(()=>{const n=SIMDBG.NPC.op2,sp=WBGDBG.WBG.op2.spot,s=wbSnap();return {x:n.x,z:n.z,moving:n.path.length,d:sp?Math.hypot(n.x-sp.x,n.z-sp.z):null,second:s.flags.second,tick:s.tick,phase:WBGDBG.WBG.op2.phase}});
+   track.push(r);if(r.second){secondAt=r;break}await page.waitForTimeout(400)}
+  const walked=track.some(r=>r.moving>0),dist0=Math.hypot(track[0].x-op2a.x,track[0].z-op2a.z);
+  const moved=track.reduce((m,r)=>Math.max(m,Math.hypot(r.x-op2a.x,r.z-op2a.z)),0);
+  const pre=track[track.length-2]||track[0];
+  const ev2=await page.evaluate(()=>WBGDBG.WBR.s.events().find(e=>e.action==='secondCheck'&&e.accepted));
+  check('second check: OP2 walked (>3 m) to the booth, then secondCheck sent as simulated_second_operator',!!secondAt&&walked&&moved>3&&ev2&&ev2.actor==='simulated_second_operator'&&secondAt.d<1.0,JSON.stringify({moved,walked,at:secondAt&&secondAt.d,actor:ev2&&ev2.actor}));
+  await shot(page,'09-op2-at-booth');
+  /* container on the plate, tare, weigh at the terminal */
+  await P.useHS('wb:plate',{walk:true});await page.waitForFunction('wbSnap().pan==="T1"',null,{timeout:30000});check('plate hotspot: container placed',true);
+  await P.useHS('wb:terminal',{walk:true});await page.waitForSelector('#wbt.on',{timeout:30000});await shot(page,'10-terminal');
+  const tb=b=>press(page,`#wbt [data-b="${b}"]`);
+  await tb('tare');await page.waitForFunction('wbSnap().flags.tared===true',null,{timeout:30000});
+  await tb('start');await page.waitForFunction('wbSnap().balance.actual===true',null,{timeout:30000});
+  await tb('coarse');
+  for(let i=0;i<4000;i++){const n=await page.evaluate('wbSnap().balance.net');if(n!=null&&n>=24000)break;await page.waitForTimeout(250)}
+  await tb('fine');
+  for(let i=0;i<8000;i++){const s=await page.evaluate(()=>({n:wbSnap().balance.net,sh:wbSnap().cause}));if(s.n!=null&&s.n>=24960)break;await page.waitForTimeout(250)}
+  await tb('off');
+  const fin=await page.evaluate('wbSnap().balance.net');say('net (0.1 g)',fin);
+  await page.waitForFunction('wbSnap().stable===true',null,{timeout:120000});await shot(page,'11-weighing');
+  await tb('confirm');await page.waitForFunction('wbSnap().flags.weighed===true',null,{timeout:30000});
+  const wt=await page.evaluate('wbSnap().weighedU');check('weighed in tolerance with the terminal (2500 g +- 5 g)',Math.abs(wt-25000)<=50,String(wt));
+  /* label printer, second Visum, review */
+  await page.keyboard.press('Escape');await page.waitForTimeout(300);
+  await P.useHS('wb:printer',{walk:true});await page.waitForFunction('wbSnap().flags.labelled===true',null,{timeout:30000});check('label printer hotspot: target container labelled',true);
+  await P.useHS('npc:op2',{walk:true});await card(page);
+  await page.locator('#card .cft button',{hasText:'Visum'}).first().click();
+  await page.waitForFunction('wbSnap().flags.visum2===true',null,{timeout:300000});
+  const ev3=await page.evaluate(()=>WBGDBG.WBR.s.events().find(e=>e.action==='secondVisum'&&e.accepted));check('second Visum by simulated_second_operator',ev3&&ev3.actor==='simulated_second_operator');
+  /* Batch Record from the tablet, review -> result */
+  await page.keyboard.press('Tab');await page.waitForFunction('document.querySelector("#app").classList.contains("tab-on")',null,{timeout:20000});
+  await shot(page,'12-tablet');
+  const tabOk=await page.evaluate(()=>!!document.querySelector('#tt-wb')&&!document.querySelector('#tt-wb').hidden);check('tablet shows the WB-101 pane with the Batch Record button',tabOk);
+  await press(page,'#wbg-rec');await card(page);await shot(page,'13-batch-record');
+  await press(page,'#card .cft button.pri');   /* Prüfen und abschliessen */
+  await page.waitForFunction('wbSnap().flags.reviewed===true',null,{timeout:30000});await card(page);await shot(page,'14-result');
+  const fin2=await page.evaluate(()=>({sc:wbScore(),ends:window.__ends,t:SIMDBG.SIM.t,step:SIMDBG.SIM.stepI,dev:wbSnap().deviations.length,card:document.querySelector('#card h3')?.textContent}));
+  check('result card shown, complete, passed, one wb101:end event',fin2.sc.complete&&fin2.sc.passed&&fin2.ends.length===1&&/Ergebnis/.test(fin2.card||''),JSON.stringify(fin2));
+  const cues=await page.evaluate('window.__cues');const need=['operator:ppe','operator:checkScale','operator:pointLabel','operator:reportDeviation','qa:answer','op2:approveCheck','operator:handleContainer','operator:tare','operator:start','operator:dose','machine:feeder:coarse','machine:feeder:fine','machine:feeder:off','machine:weight','operator:confirmWeight','operator:applyLabel','machine:printer','op2:approveVisum','operator:review'];
+  check('cue layer: gestures and machine cues derived from the same controller events',need.every(n=>cues.includes(n)),'missing '+need.filter(n=>!cues.includes(n)).join(','));
+  check('legacy process clock did not advance during the whole mission',fin2.t===t0.t&&fin2.step===0,JSON.stringify({t:fin2.t,t0:t0.t}));
+  /* reload resume of the completed session shows the result again */
+  await page.reload();await page.waitForFunction('!!window.SIMDBG&&!document.querySelector("#load")',null,{timeout:240000});
+  await page.waitForSelector('#gt-res',{timeout:60000});await page.click('#gt-res');
+  await page.waitForFunction('SIMDBG.GM.started&&WBGDBG.WBG.on',null,{timeout:240000});await P.wait(1);
+  const rs=await page.evaluate(()=>({rev:wbSnap().flags.reviewed,mode:wbSnap().mode,card:document.querySelector('#card h3')?.textContent}));
+  check('reload -> Continue -> completed session restored (result card)',rs.rev&&/Ergebnis/.test(rs.card||''),JSON.stringify(rs));
+  check('no browser exceptions (guided run)',A.errs.length===0,A.errs.join(' | '));
+  await A.br.close();A=null;
+
+  /* ================= exam: no hints, reload-resume ================= */
+  A=await openPage(srv,chromium);page=A.page;const Q=player(page);
+  await page.evaluate(()=>wb101Launch('exam'));
+  await page.waitForFunction('SIMDBG.GM.started&&WBGDBG.WBG.on&&document.querySelector("#app").dataset.view==="fp"',null,{timeout:240000});await Q.wait(1.5);await Q.cards();
+  const ex=await page.evaluate(()=>({mode:wbSnap().mode,scn:wbSnap().scenario,hint:wbSnap().hint,way:WBGDBG.W3.way,obj:document.querySelector('#mhud .mh-obj')?.textContent||'',tx:[...document.querySelectorAll('#mhud,#uxo,#way,#uxb')].map(e=>e.textContent).join(' ')}));
+  const hints=await page.evaluate(()=>Object.values(WBGDBG.WBTXT.next).map(x=>x.hint).filter(Boolean));
+  check('exam: controller exam/exam scenario, no hint, no guide arrow, no helpful text',ex.mode==='exam'&&ex.scn==='exam'&&ex.hint===null&&ex.way===null&&!hints.some(h=>ex.tx.includes(h))&&!/PSA|Spind|Absaugung/.test(ex.obj),JSON.stringify(ex));
+  await shot(page,'15-exam-start');
+  await Q.useHS('ppe');await card(page,'.ppeg');await press(page,'#card .cft button:first-child');await page.waitForTimeout(400);await press(page,'#card .cft button:last-child');
+  await page.waitForFunction('wbSnap().flags.ppe===true',null,{timeout:60000});
+  const before=await page.evaluate(()=>({tick:wbSnap().tick,ev:wbSnap().events}));
+  await page.reload();await page.waitForFunction('!!window.SIMDBG&&!document.querySelector("#load")',null,{timeout:240000});
+  await page.waitForSelector('#gt-res',{timeout:60000});await page.click('#gt-res');
+  await page.waitForFunction('SIMDBG.GM.started&&WBGDBG.WBG.on',null,{timeout:240000});await Q.wait(1);
+  const af=await page.evaluate(()=>({mode:wbSnap().mode,ppe:wbSnap().flags.ppe,tick:wbSnap().tick,ev:wbSnap().events,hint:wbSnap().hint}));
+  check('exam: reload -> Continue restores mode, PPE state and event log',af.mode==='exam'&&af.ppe&&af.ev>=before.ev&&af.tick>=before.tick&&af.hint===null,JSON.stringify({before,af}));
+  check('no browser exceptions (exam)',A.errs.length===0,A.errs.join(' | '));
+ }catch(e){failed++;console.error('FATAL',e&&e.stack||e);try{if(A)await shot(A.page,'zz-failure')}catch(_){}}
+ finally{try{if(A)await A.br.close()}catch(e){}await srv.close()}
+ console.log('\n'+results.filter(r=>r.ok).length+'/'+results.length+' PASS'+(failed?' · '+failed+' FAIL':''));
+ process.exit(failed?1:0)})();

@@ -160,6 +160,43 @@
       ]
     },
     {
+      "name": "browser-wb101",
+      "browser": true,
+      "timeoutMinutes": 40,
+      "command": [
+        "node",
+        "sim/test/e2e/wb101.js"
+      ]
+    },
+    {
+      "name": "wb101-controller",
+      "command": [
+        "node",
+        "sim/test/regression-wb101.js"
+      ]
+    },
+    {
+      "name": "wb101-text",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-text.js"
+      ]
+    },
+    {
+      "name": "wb101-cue",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-cue.js"
+      ]
+    },
+    {
+      "name": "wb101-audio",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-audio.js"
+      ]
+    },
+    {
       "name": "progress",
       "command": [
         "node",

@@ -2,3 +2,6 @@ node_modules/
 *.log
 tools/elevenlabs/ledger.jsonl
 index-offline.html
+
+# local Claude Code settings (per machine)
+.claude/settings.local.json

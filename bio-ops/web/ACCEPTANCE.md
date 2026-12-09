@@ -1,0 +1,34 @@
+# Release criteria — evidence, not progress theatre
+
+Check existing project scripts and baseline first. Do not install a second CI, rewrite test runner or force a renderer/framework change. Add focused regression cases using existing tools (unit tests + Playwright if available). Every status must be PASS / FAIL / NOT RUN with evidence path and commit; no estimates presented as actual measurements.
+
+| Gate | Required observed evidence |
+|---|---|
+| State-driven runtime | Commands affect one controller; HMI, 3D, audio, Alex and training subscribe. Trace real values and accepted/rejected events; no timer-only progression or independent random values. |
+| Real-time & pause | Verify idle/stop/pause does not progress transfer; elapsed and values change consistently in play; changing simulation speed affects all consumers. Tab suspend/resume does not silently advance training. Invalid sensor displays unavailable. |
+| Interlocks & deviation | Start blocked when prerequisite missing; close valve or inject synthetic fault mid-run; stop and alarm, no automatic restart after reset. Wrong label/quality condition records deviation, correction/review and retry; cannot mark complete prematurely. |
+| Guided & exam | Same machine logic; no hints in exam, actual actions determine score; critical failure not offset. Complete each mode and exercise failure/recovery, 10 consecutive full runs as proposed milestone target (report actual count). |
+| Persistence | Save, reload, resume, corrupt/incompatible save recovery and explicit reset; no hidden advance; synthetic records only. |
+| Visual & interaction | Actual in-game screenshots before/after, normal and alarm HMI, tablet at representative resolutions, no overlapping popups, reachable equipment, working input, no broken animations/collision or Alex softlock. Independent reviewer and human spot-check. |
+| Asset & sound | Scenario provenance/rights and actual imported output, named parts linked to state, scale/pivot/material checks, German strings/voice/subtitle matching, audio failure fallback. No decorative AI art accepted as evidence. |
+| Performance | Record hardware/browser/resolution, frame time median/p95, FPS, initial load, asset bytes and console errors on baseline and candidate. Proposed 60 FPS at 1080p target on representative hardware; agree real threshold after measurement. Headless/software renderer is not GPU proof. No unsupported hardware claim. |
+| Release | Actual test/build output, preview smoke, no exposed secrets/real data, approved release only; after deployment verify SHA/build ID, path/assets and playthrough. If offline desktop requested, separately verify fresh Windows install/offline behavior. |
+
+M1 done only when critical gameplay/state/UX tests pass and visual/asset checks have real evidence. Any unrun GPU/human/rights/subject-matter validation is a disclosed limitation; no customer qualification claims. CI screenshot pixel diffs catch regressions but do not establish realism. Use actual gameplay video or trace when a static image cannot verify behavior. Avoid artificial test hooks that skip real user interactions in end-to-end cases; use synthetic fault hooks only through controlled test interfaces not shipped as production permissions. Review public build output and actual access controls; no client secrets. Report blockers and next decision rather than greenwashing.
+
+
+## Reuse gate (FOUNDATIONS.md)
+For each newly adopted dependency record the actual gap, pinned version, license/notice review, integration boundary, tested improvement and regression/rollback evidence. Creative reference workflow requires actual greybox, target, in-game comparison, playthrough and measured output. WB-101 compare behavior with recovered V23 oracle (not a claim of clinical or production accuracy). If a reference is unavailable or not needed, mark NOT RUN / not adopted with reason; no blanket installation. Do not count upstream demos or historical oracle tests as BIO acceptance.
+
+## Product gates (PRODUCT-SPEC.md)
+- M1 WB-101: normal and wrong-label paths, actual weighed quantity, single pre-check, rejected mismatch, distinct simulated second review, deviation/recovery and event-derived Batch Record; guided/exam and resume.
+- M2 reactor: 3D/HMI command parity, sight glass state, requested vs actual/stuck actuator, stale/bad quality, acknowledgement with active cause, explicit recovery; two real reusable control instances.
+- M3 showcase: each of five station gates in spec, separate demo access, complete measured route including failure/escalation, Batch Record hidden-error scoring and results from actual events. Report active time vs virtual time; no fabricated savings.
+- M4 Academy: quiz gating, all six equipment modules, per-machine normal/failure paths, guided/exam isolation, critical error, unlock and retraining, four reactor instances independent, second simulated reviewer, final fictional process and deterministic free practice. Verify presentation bypass cannot grant qualification.
+- M5: fresh browser/target device, accessibility, German consistency, actual preview, backup/restore, approved release and smoke. Every gate has test identifiers/evidence paths and PASS/FAIL/NOT RUN. Subject-matter review remains a human gate.
+
+## Operational evidence (OPERATIONS.md)
+Record the real asset inventory/rights and reused hashes, voice cache/review and audio playback evidence, independent black-box player results, actual resource/efficiency observations where available and release manifest/rollback evidence. Optional CAD/benchmark probes are not mandatory game gates. No duplicate spend, fabricated savings or unsupported quality claims.
+
+## Persistent contract and owner review gate
+Before implementation record where the active contract files live, the reviewed CLAUDE.md pointer (or explicit local-session fallback), which obsolete directions were resolved, and the acceptance IDs for the current milestone. Include this in the existing Issue/PR or local review evidence. Check that subsequent sessions/specialists read the same version. Do not auto-overwrite a repository instruction file. Owner quality review uses actual player-view screenshots and a playable candidate; generic generated imagery, static fake progress, copied HMI screenshots, guessed scores, broken Alex/navigation, mixed-language UI, and UI overlap are defects, not accepted polish. Verify each critical synthetic machine action through actual controls, all state consumers, failure/recovery, and saved state; test the corresponding guided/exam path. Full audio coverage requires actual cue inventory, playback and language review; mark missing cues explicitly. Report any remaining critical visual/gameplay or functionality gaps as FAIL or NOT RUN, not complete. No new infrastructure to implement this gate.

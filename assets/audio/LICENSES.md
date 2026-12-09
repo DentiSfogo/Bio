@@ -89,6 +89,21 @@ Every file is mono, 44.1 kHz, MP3 (libmp3lame, CBR): 64 kbps for loops, 80 kbps 
   ffmpeg decodes each file to exactly the sample count that was encoded). `seconds` in the manifest is that decoded length;
   `ffprobe` shows a container duration about 30 to 50 ms longer.
 
+## Generated sound effects (not CC0): `assets/sfx-wb101/`
+
+The 13 WB-101 station sounds in `assets/sfx-wb101/` (feeder fine/coarse loops, booth downflow loop, stable beep, label printer, key press,
+alarm acknowledge, input rejected, container lift, container place, alarm loop, scanner chirp, draft shield slide) are **generated via Scenario on the owner's paid plan
+(ElevenLabs SFX v3)**. Job ids, dates and credits are recorded in `bio-ops/CREDITS.md`; the Scenario asset id, SHA-256 and processing of each file
+are in `assets/sfx-wb101/manifest.json`. They are not third-party recordings and are not CC0. They were trimmed, high-pass filtered, loudness
+normalised and (for loops) crossfaded at the seam with ffmpeg.
+
+## Third-party credit required: `assets/characters/labcoat.glb` (CC BY 3.0)
+
+Lab coat: derived from "Winter coat" by punkduck (MakeHuman Community), licence CC BY 3.0
+(<https://creativecommons.org/licenses/by/3.0/>), modified (recoloured white, simplified, re-weighted to the operator skeleton).
+Pack: dress03, <http://www.makehumancommunity.org/node/443>. Everything else in `assets/characters/` is CC0; see `assets/characters/SOURCE.md`
+and `assets/LICENSE.md`. This credit is to be shown on the app's credits page.
+
 ## Voices
 
 The German voice lines (trainer Alex, colleagues on the radio, loudspeaker announcements) are **not** in this folder and are **not recordings**: they are a synthetic voice (TTS), see `assets/voice/LICENSES.md`.

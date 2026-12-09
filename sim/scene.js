@@ -490,8 +490,7 @@ function buildEnv(){
  // pavimento del capannone davanti all'impianto
  const fl=mk(new THREE.PlaneGeometry(35,9.6),EPX,-.5,.004,9.6);fl.rotation.x=-Math.PI/2;fl.castShadow=false;
  const line=(x,z,w,d,c)=>{const m=mk(new THREE.PlaneGeometry(w,d),sm(c,{roughness:.5}),x,.007,z);m.rotation.x=-Math.PI/2;m.castShadow=false;return m};
- /* Keep permanent pedestrian-lane boundaries, but avoid broad green blocks competing with guidance. */
- line(-.5,6.1,34,.065,0x2e9e57);line(-.5,6.9,34,.065,0x2e9e57);
+ /* Pedestrian-lane boundaries: one yellow pair (z 5.0 / 7.4) in sim/art-shell.js artFloors; the former inner green pair is gone. */
  // ---- MAGAZZINO MATERIE PRIME ----
  const hz=cvT(128,32,(x,w,h)=>{x.fillStyle='#f2c200';x.fillRect(0,0,w,h);x.fillStyle='#111';for(let i=-32;i<w+32;i+=32){x.beginPath();x.moveTo(i,h);x.lineTo(i+16,h);x.lineTo(i+32,0);x.lineTo(i+16,0);x.fill()}});hz.wrapS=THREE.RepeatWrapping;hz.repeat.set(6,1);
  const zone=(x0,z0,x1,z1,col,tex)=>{for(const [a,b,w,d] of[[ (x0+x1)/2,z0,x1-x0,.12],[(x0+x1)/2,z1,x1-x0,.12],[x0,(z0+z1)/2,.12,z1-z0],[x1,(z0+z1)/2,.12,z1-z0]]){const m=mk(new THREE.PlaneGeometry(w,d),tex?new THREE.MeshStandardMaterial({map:tex,roughness:.6}):sm(col),a,.008,b);m.rotation.x=-Math.PI/2;m.castShadow=false}};
@@ -563,7 +562,7 @@ function buildEnv(){
  {bx(2.0,3,.12,sm(0xe7ebee),16.2,1.5,8.2);bx(1.2,.8,.12,sm(0xe7ebee),14.6,2.6,8.2);plane(signTex('GARDEROBE · PSA','#2f5d8a','#fff',1024,128),3.0,.38,15.2,2.6,8.13,Math.PI);
   const ppe=cvT(256,256,(x,w,h)=>{x.fillStyle='#fff';x.fillRect(0,0,w,h);x.fillStyle='#1d5fb0';x.beginPath();x.arc(128,110,90,0,7);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(128,118,44,Math.PI,0);x.fill();x.fillRect(74,116,108,14);x.fillStyle='#111';x.font='700 26px Arial';x.textAlign='center';x.fillText('HELM',128,235)});
   for(let i=0;i<3;i++)plane(ppe,.32,.32,15.8+i*.38,1.5,8.13,Math.PI);
-  const ex=cvT(256,128,(x,w,h)=>{x.fillStyle='#1f8a4c';x.fillRect(0,0,w,h);x.fillStyle='#fff';x.font='800 44px Arial';x.fillText('AUSGANG',70,80);x.fillRect(16,40,40,50)});const e=plane(ex,.5,.25,14.6,2.45,8.13,Math.PI);}
+  /* no green AUSGANG sign over this door: seen from the corridor it pointed escape routes into a dead-end room */}
  // ---- CONDOTTE HVAC ----
  for(let f=0;f<3;f++){const yy=FLY[f]+3.93;bx(34.5,.3,.45,GAL,-.5,yy,-4.0).castShadow=false;for(let x=-16;x<16;x+=4.5){bx(.5,.08,.5,sm(0xdde2e6),x,yy-.19,-3.75).castShadow=false}}
  // ---- OPERATORI ----

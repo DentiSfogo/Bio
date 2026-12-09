@@ -1,7 +1,7 @@
 /* ================= SPEECH DIRECTOR (sim/speech.js, Audio team) =================
    One person speaks at a time and one communication card is on screen at a time, below the action, never over the objective.
    Channels (existing modules, wrapped here; nothing is removed):
-     alex  .uxb    Alex, the trainer (uxSay / uxSayNext, sim/ux.js)                 instruction, highest priority
+     alex  #uxb    Alex, the trainer (uxSay / uxSayNext, sim/ux.js)                 instruction, highest priority
      crew  #crewr  colleagues on the plant radio (crewUi, sim/crew.js)              requests with Jetzt / Später
      spr   #spr    colleague remarks on the radio (spr / sprGo, sim/voices.js)
      pa    #pa     loudspeaker announcements (cpPA, sim/corp.js)                    ambient information, waits its turn
@@ -12,7 +12,9 @@
    - Game paused: the voice stops; on resume Alex's current line is replayed from the start with its card.
    - Replay: the Alex card has a replay button (last instruction again).
    - Talk events (BIO-04, contract §2): BIO voice:start/voice:end, VX.talk (sim/voices.js vxEmit); SD.level() gives the voice level 0..1.
-   Lines without a cast recording are shown as subtitles only (VXCFG, sim/voices.js). */
+   Lines without a cast recording are shown as subtitles only (VXCFG, sim/voices.js).
+   Alex's card is the element with id "uxb" (sim/ux.js uxEl): it was looked up as class ".uxb", which matched nothing, so a restart left
+   Alex's last card on screen and the replay button was never attached (recovered from the Bio-Audio worktree, V5.1 M0 recovery audit). */
 const SD={gen:0,pa:null,paGen:-1,paTx:'',sprGen:0,paused:false,resume:null,an:null,buf:null,last:null};
 const sdOn=id=>{const e=document.getElementById(id);return !!(e&&e.classList.contains('on'))};
 const sdAlex=()=>typeof UX!=='undefined'&&!!UX.say;
@@ -25,7 +27,7 @@ const sdLive=()=>typeof GM!=='undefined'&&GM.started&&!GM.over;
 function sdReset(reason){SD.gen++;SD.pa=null;SD.resume=null;
  try{if(typeof vxStop==='function')vxStop(true,reason||'reset');if(typeof VX!=='undefined')VX.q=null}catch(e){}
  try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
- try{if(typeof UX!=='undefined'){UX.q.length=0;clearTimeout(UX.sayT);UX.say=null;const b=document.querySelector('.uxb');if(b)b.classList.remove('on')}}catch(e){}
+ try{if(typeof UX!=='undefined'){UX.q.length=0;clearTimeout(UX.sayT);UX.say=null;const b=document.getElementById('uxb');if(b)b.classList.remove('on')}}catch(e){}
  try{if(typeof SPV!=='undefined'){clearTimeout(SPV.hide);if(SPV.cur){SPV.cur.pause();SPV.cur=null}}const b=document.getElementById('spr');if(b)b.classList.remove('on')}catch(e){}
  try{if(typeof CP!=='undefined')clearTimeout(CP.paH);const b=document.getElementById('pa');if(b)b.classList.remove('on')}catch(e){}
  try{if(typeof CREW_RT!=='undefined'&&CREW_RT.ui){CREW_RT.ui=null;const b=document.getElementById('crewr');if(b)b.classList.remove('on')}}catch(e){}}
@@ -41,7 +43,7 @@ window.addEventListener('bio:talk',ev=>{const d=ev.detail||{};if(d.phase!=='star
 if(typeof uxSayNext==='function'){const n0=uxSayNext;
  uxSayNext=function(){if(typeof UX!=='undefined'&&UX.q.length&&!UX.say&&sdOn('pa')){try{if(typeof VX!=='undefined'&&VX.cur&&VX.cur.chan==='pa')vxStop(true,'cancel');clearTimeout(CP.paH);document.getElementById('pa').classList.remove('on')}catch(e){}}
   const r=n0.apply(this,arguments);
-  try{if(UX.say){UX.say.t0=performance.now();SD.last=UX.say.tx;const el=document.querySelector('.uxb');if(el&&!el.querySelector('.sd-rp')){const b=document.createElement('button');b.className='sd-rp';b.type='button';b.title=acL('Ripeti','Wiederholen');b.setAttribute('aria-label',acL('Ripeti l’ultima frase','Letzten Satz wiederholen'));b.textContent='↻';b.onclick=e=>{e.stopPropagation();sdReplay()};el.appendChild(b)}}}catch(e){}
+  try{if(UX.say){UX.say.t0=performance.now();SD.last=UX.say.tx;const el=document.getElementById('uxb');if(el&&!el.querySelector('.sd-rp')){const b=document.createElement('button');b.className='sd-rp';b.type='button';b.title=acL('Ripeti','Wiederholen');b.setAttribute('aria-label',acL('Ripeti l’ultima frase','Letzten Satz wiederholen'));b.textContent='↻';b.onclick=e=>{e.stopPropagation();sdReplay()};el.appendChild(b)}}}catch(e){}
   return r}}
 /* replay Alex's current (or last) line: voice from the start and the card for as long as it lasts */
 function sdReplay(){const tx=(typeof UX!=='undefined'&&UX.say&&UX.say.tx)||SD.last;if(!tx||!sdLive())return false;
@@ -90,8 +92,8 @@ SD.level=sdLevel;
 #pa,#spr,#crewr{left:50%!important;right:auto!important;top:auto!important;bottom:92px!important;transform:translate(-50%,8px)!important;width:max-content!important;max-width:min(640px,calc(100% - 28px))!important;z-index:6!important}
 #pa.on,#spr.on,#crewr.on{transform:translate(-50%,0)!important}
 #pa{opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}#pa.on{opacity:1}
-.uxb{padding-right:44px!important}.uxb .sd-rp{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font:700 15px/1 system-ui,sans-serif;cursor:pointer;pointer-events:auto}
-.uxb .sd-rp:hover,.uxb .sd-rp:focus-visible{background:#ffffff2e;outline:2px solid #8fd3b5;outline-offset:1px}
+#uxb{padding-right:44px!important}#uxb .sd-rp{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:50%;border:1px solid #ffffff40;background:#ffffff14;color:#fff;font:700 15px/1 system-ui,sans-serif;cursor:pointer;pointer-events:auto}
+#uxb .sd-rp:hover,#uxb .sd-rp:focus-visible{background:#ffffff2e;outline:2px solid #8fd3b5;outline-offset:1px}
 @media(max-width:700px){#pa,#spr,#crewr{left:8px!important;right:8px!important;width:auto!important;max-width:none!important;transform:translateY(8px)!important;bottom:206px!important}#pa.on,#spr.on,#crewr.on{transform:none!important}}
 @media(prefers-reduced-motion:reduce){#pa,#spr,#crewr{transition:none!important}}`;document.head.appendChild(st)}
 

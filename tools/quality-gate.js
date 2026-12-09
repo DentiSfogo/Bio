@@ -15,4 +15,10 @@ for(const c of gate.checks){if(only.length&&!only.includes(c.name))continue;if(n
  if(!ok){bad++;console.log('---- '+c.name+' failed (exit '+r.status+(r.signal?', '+r.signal:'')+') ----');console.log(out.filter(l=>!/^PASS /.test(l)).map(l=>l.slice(0,400)).slice(-40).join('\n'))}
  rows.push([c.name,ok?'PASS':'FAIL',last.slice(0,110)+' · '+((Date.now()-t0)/1000).toFixed(0)+' s'])}
 console.log('\nQuality gate');for(const r of rows)console.log(' '+r[1].padEnd(18)+r[0].padEnd(20)+r[2]);
-console.log(bad?'\nGATE FAILED: '+bad+' check(s) failed':'\nGATE PASSED');process.exit(bad?1:0);
+console.log(bad?'\nGATE FAILED: '+bad+' check(s) failed':'\nGATE PASSED');
+/* Live preview (owner authorisation 2026-12-09, port 8088; owner: "keep automatic updates enabled"): a FULL gate that passed,
+   including the build, refreshes it automatically. BIO_PREVIEW=off skips it.
+   publish.js does nothing where the preview is not installed (CI) and its refusal never changes the gate result. */
+if(!bad&&!only.length&&rows.some(r=>r[0]==='build'&&r[1]==='PASS')&&process.env.BIO_PREVIEW!=='off'&&fs.existsSync(path.join(root,'tools','preview','publish.js'))){
+ const p=spawnSync(process.execPath,[path.join(root,'tools','preview','publish.js')],{cwd:root,encoding:'utf8',maxBuffer:16*1024*1024});console.log(((p.stdout||'')+(p.stderr||'')).trim())}
+process.exit(bad?1:0);
