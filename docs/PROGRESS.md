@@ -61,7 +61,14 @@ Evidence: text in `bio-ops/evidence/<milestone>/`, binaries (screenshots, logs, 
 - Smoke: `flock /home/bio-dev/bio-release/v51-browser.lock node tools/preview/smoke.js` loads the served page with its CSP in Chromium.
 - Publishing (owner 2026-12-09 23:2x "Stop automatically publishing visually unqualified builds. Keep the last working preview available"): the gate NEVER publishes. `node tools/preview/publish.js --qualified=<file>` only with QA's visual sign-off for that exact build (file contains `build: <bio-build meta>` and `visual: PASS`; sign-offs in bio-ops/evidence/m1/visual-signoff-<build>.md); `--restore` only for a clean build of the checked-out commit (BIO_BUILD_ROOT=<worktree> for another commit). Sanitizer unchanged except: home-path rule matches real paths only, public author credits in three.js FXAAShader allowed. Keeps 8 releases; `--rollback` to the previous one.
 - 2026-12-09 23:23: owner REJECTED b99eeea+04a4f94 (tablet lost its seven apps, website look, unqualified visuals). Preview restored to a clean build of fe73c3b (release 20261209T232354-fe73c3b, sha256 03a8f005…): the last build the owner saw working = BEFORE baseline for every comparison.
-- Known defect: commits 3d9a545/b99eeea carry a build.js that lists sim/tablet-os.js (uncommitted), so HEAD does not build clean. The next qualified integration commit must include every module build.js lists.
+- Fixed in 3ff03ed: HEAD builds clean again (all modules build.js lists are committed).
+- 2026-12-09 23:3x owner: stable preview stays untouched; QA validates functionality, reproducibility and performance; the owner approves artistic quality before stable promotion.
+  CANDIDATE preview: /home/bio-dev/bio-preview-candidate (chmod 700), tmux `bio-candidate`, serve.js bound to 127.0.0.1:8089 only (no public port; verified the public IP refuses 8089).
+  Owner access: `ssh -N -L 8089:127.0.0.1:8089 <owner ssh login>@167.233.89.220`, then http://localhost:8089/ on the Mac.
+  Publish candidate: clean build of a commit in a worktree + QA sign-off `bio-ops/evidence/m1/qa-signoff-<commit>.md` (build:, functional:, reproducible:, performance: PASS):
+  `BIO_BUILD_ROOT=<worktree> node tools/preview/publish.js --candidate --qualified=<file>`. Promote: `node tools/preview/publish.js --promote=<candidate release> --owner-approved="<date + owner words>"`.
+  First candidate commit 3ff03ed (integration snapshot, gate-checkpoint-3 PASSED, two clean builds identical except the meta time). Awaiting QA sign-off.
+- Alex WB-101 voice: 26 lines (2,309 chars) have no recording. Scenario TTS offers only 21 stock voices or a clone, not the approved "Lea Brandt – Explainer"; cloning that library voice is not done. Owner decision needed (subtitles only meanwhile).
 - Not reboot-persistent (user lingering off; no crontab change made). After a reboot: `tmux new-session -d -s bio-preview "cd /home/bio-dev/bio-preview && while true; do nice -n 5 node bin/serve.js >> logs/server.log 2>&1; sleep 2; done"`.
 - GitHub Pages untouched.
 
