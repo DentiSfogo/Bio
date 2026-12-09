@@ -323,7 +323,7 @@ function wbRecordOpen(){
  if(!wbuiOk())return false;
  const sn=wbSnap(),r=wbRecord(),R=WBUI.rec;
  const lines=r.lines.map(l=>{const v=l.id==='W2'?wbuiW2(l.value):l.value;
-  return `<tr><td class="id">${l.id}</td><td>${esc(l.text)}${v?`<small>${esc(v)}</small>`:''}</td><td class="st ${l.done?'done':'open'}">${l.done?'erfüllt':'offen'}</td><td class="n">${l.done?wbuiT(l.at):'–'}</td><td>${l.done?esc(wbuiWho(l.by)):'–'}</td><td>${l.visum2?esc(wbuiWho(l.visum2.by))+'<small>Visum '+wbuiT(l.visum2.at)+'</small>':'–'}</td></tr>`}).join('');
+  return `<tr><td class="id">${l.id}</td><td>${esc(l.text)}${v?`<small>${esc(v)}</small>`:''}</td><td class="st ${l.done?'done':'open'}">${l.done?'erfüllt':'offen'}</td><td class="n">${l.done?wbuiT(l.at):'–'}</td><td>${l.done?esc(wbuiWho(l.by)):'–'}</td><td>${l.visum2?esc(wbuiWho(l.visum2.by))+'<small>Visum '+wbuiT(l.visum2.at)+'</small>':(l.id==='W3'||l.id==='W5')?'<em class="wbu-pend">ausstehend</em>':'–'}</td></tr>`}).join('');
  const exc=r.exceptions.length?r.exceptions.map(x=>{const tx=wbuiMsg(Object.assign({accepted:false},x)).text;
   return `<tr class="${x.critical?'crit':''}"><td class="n">${wbuiT(x.at)}</td><td>${esc(WBUI_ACT[x.action]||x.action)}</td><td>${esc(tx)}</td><td>${x.critical?'<b>kritisch</b>':''}</td></tr>`}).join(''):'<tr><td colspan="4">Keine Ausnahmen.</td></tr>';
  const dev=r.deviations.length?r.deviations.map(d=>`<div class="wbu-card${d.reviewer?' sim':''}"><dl class="wbu-dl"><dt>Abweichung</dt><dd class="mono">${esc(d.id)}</dd><dt>Gebinde / Felder</dt><dd>${esc(d.container)} · ${esc((d.fields||[]).map(f=>WBUI_F[f]).join(', '))}</dd><dt>Begründung</dt><dd>${esc(d.reason)}</dd><dt>Status</dt><dd>${esc(d.status)}${d.reviewer?'<span class="wbu-sim">simuliert</span>':''}</dd>${d.correction?`<dt>Korrektur</dt><dd>${esc(d.correction)}</dd><dt>Massnahme (CAPA)</dt><dd>${esc(d.capa||'')}</dd>`:''}</dl></div>`).join(''):'<p class="wbu-note" style="margin:0">Keine Abweichungen.</p>';
@@ -404,9 +404,40 @@ function wbuiCanvasDraw(c,sn){
   g.strokeStyle='#1b2026';g.lineWidth=2*u;g.beginPath();let seg=false;for(const p of pts){if(p.net!=null&&p.quality==='good'){const x=X(p.t),y=Y(p.net/10);if(seg)g.lineTo(x,y);else g.moveTo(x,y);seg=true}else seg=false}g.stroke();
   g.fillStyle='#7a3fa0';for(const p of pts)if(!(p.net!=null&&p.quality==='good'))g.fillRect(X(p.t)-bw/360,ty+th-9*u,bw/180,9*u);
   txt('Trend 3 min · Netto',x0+10*u,ty+18*u,F(400,14),'#4d5761')}}
-function wbuiCanvasRedraw(sn){for(const c of WBUI_CV.list){try{wbuiCanvasDraw(c,sn===undefined?wbSnap():sn)}catch(e){console.error('wb101 canvas',e)}if(c.texture)c.texture.needsUpdate=true}}
-function wbTerminalCanvas(w,h){
+/* hero-terminal LCD (target t6): light display, NET label, one very large tabular net weight, tolerance bar, one status row.
+   Everything is read from wbSnap()/wbTags(); bad quality shows ---- and the quality word. */
+function wbuiIndicatorDraw(c,sn){
+  const g=c.ctx,W=c.canvas.width,H=c.canvas.height,u=W/1024,v=H/640,S=Math.min(u,v),F=(w,z,f)=>`${w} ${Math.round(z*S)}px ${f||'Archivo,"Segoe UI",system-ui,sans-serif'}`,NUM='"Archivo Narrow","Arial Narrow",Archivo,system-ui,sans-serif';
+  const txt=(s,x,y,font,col,al)=>{g.font=font;g.fillStyle=col;g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(s,x,y)};
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='#f2f4f2';g.fillRect(0,0,W,H);
+  if(!sn){txt('WB-101',W/2,H/2,F(700,60),'#8a949c','center');return}
+  const T={};for(const x of wbTags())T[x.id.split('.').pop()]=x;const B=sn.balance,bad=B.quality!=='good',NET=T.NET,pv=NET?NET.value:null,stable=!!sn.stable&&!bad,exam=sn.mode==='exam';
+  const al=B.alarm;
+  /* top row */
+  txt('NET',40*u,78*v,F(700,40),'#1b2026');
+  if(al){g.fillStyle=B.acknowledged?'#f7e1de':'#c4372b';g.fillRect(150*u,36*v,560*u,56*v);if(B.acknowledged){g.fillStyle='#c4372b';g.fillRect(150*u,36*v,10*u,56*v)}
+   txt((B.acknowledged?'ALARM quittiert':'ALARM')+' · '+WBUI_QW[B.quality],176*u,76*v,F(700,32),B.acknowledged?'#6e1a12':'#fff')}
+  else if(bad){g.fillStyle='#7a3fa0';g.fillRect(150*u,36*v,240*u,56*v);txt(WBUI_QW[B.quality],270*u,76*v,F(700,32),'#fff','center')}
+  txt(exam?'PRÜFUNG':'GEFÜHRT',W-40*u,78*v,F(700,26),exam?'#1e4fa0':'#4d5761','right');
+  /* the number */
+  txt('g',W-36*u,336*v,F(600,76),'#4d5761','right');
+  txt(wbuiN(pv,NET?NET.precision:1),W-130*u,336*v,F(600,250,NUM),bad?'#7a3fa0':'#1b2026','right');
+  const out=!bad&&!sn.inTolerance&&B.net!=null;
+  txt(bad?'Kein gültiger Wert':(out?'ausserhalb Toleranz · ':'in Toleranz · ')+'Abweichung '+(sn.deltaU>0?'+':'')+wbuiN(sn.deltaU/10,1)+' g',W-40*u,392*v,F(600,34),out?'#8a5200':'#4d5761','right');
+  /* tolerance bar */
+  const sp=T.SP?T.SP.value:0,tol=T.TOL?T.TOL.value:0,fr=tol*10||1,x0=40*u,bw=W-80*u,by=430*v,bh=48*v;
+  g.fillStyle='#fff';g.fillRect(x0,by,bw,bh);g.strokeStyle='#7c858c';g.lineWidth=2*S;g.strokeRect(x0,by,bw,bh);
+  g.fillStyle='#c9ced3';g.fillRect(x0+bw*.45,by,bw*.1,bh);g.fillStyle='#5d666e';g.fillRect(x0+bw*.45,by,2*S,bh);g.fillRect(x0+bw*.55,by,2*S,bh);
+  if(!bad&&pv!=null){const pc=Math.max(0,Math.min(1,.5+(pv-sp)/fr*.5));g.fillStyle=sn.inTolerance?'#1b2026':'#8a5200';g.fillRect(x0+bw*pc-7*u,by-10*v,14*u,bh+20*v)}
+  txt('−'+wbuiN(fr,1)+' g',x0,by+bh+34*v,F(400,26),'#4d5761');txt('Soll '+wbuiN(sp,1)+' g',x0+bw/2,by+bh+34*v,F(600,26),'#1b2026','center');txt('+'+wbuiN(fr,1)+' g',x0+bw,by+bh+34*v,F(400,26),'#4d5761','right');
+  /* status row */
+  const fq=sn.feed.requested,fa=sn.feed.actual,ry=H-26*v;
+  g.fillStyle=stable?'#1b2026':'rgba(0,0,0,0)';g.strokeStyle=stable?'#1b2026':'#4d5761';g.lineWidth=3*S;g.fillRect(x0,ry-22*v,22*u,22*v);g.strokeRect(x0,ry-22*v,22*u,22*v);
+  txt(bad?'KEIN WERT':stable?'STABIL':'UNSTABIL',x0+34*u,ry,F(700,28),stable?'#1b2026':'#4d5761');
+  txt('Dosierung '+(WBUI_FEED[fa]||fa)+(fq!==fa?' (angefordert: '+(WBUI_FEED[fq]||fq)+')':''),W-40*u,ry,F(600,28),fq!==fa?'#8a5200':'#1b2026','right')}
+function wbuiCanvasRedraw(sn){for(const c of WBUI_CV.list){try{(c.style==='faceplate'?wbuiCanvasDraw:wbuiIndicatorDraw)(c,sn===undefined?wbSnap():sn)}catch(e){console.error('wb101 canvas',e)}if(c.texture)c.texture.needsUpdate=true}}
+function wbTerminalCanvas(w,h,opt){
  w=w||1024;h=h||640;const cv=document.createElement('canvas');cv.width=w;cv.height=h;
- const c={canvas:cv,ctx:cv.getContext('2d'),texture:null,width:w,height:h,release(){const i=WBUI_CV.list.indexOf(c);if(i>=0)WBUI_CV.list.splice(i,1)}};
+ const c={canvas:cv,ctx:cv.getContext('2d'),texture:null,width:w,height:h,style:(opt&&opt.style)||'indicator',release(){const i=WBUI_CV.list.indexOf(c);if(i>=0)WBUI_CV.list.splice(i,1)}};
  if(typeof THREE!=='undefined'&&THREE.CanvasTexture){c.texture=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)c.texture.encoding=THREE.sRGBEncoding;c.texture.anisotropy=4}
- WBUI_CV.list.push(c);wbuiHook();wbuiCanvasDraw(c,wbSnap());if(c.texture)c.texture.needsUpdate=true;return c}
+ WBUI_CV.list.push(c);wbuiHook();(c.style==='faceplate'?wbuiCanvasDraw:wbuiIndicatorDraw)(c,wbSnap());if(c.texture)c.texture.needsUpdate=true;return c}

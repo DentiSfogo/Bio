@@ -1,0 +1,196 @@
+/* ================= TABLET OS — direction A "Swiss precision, light" (UI/UX specialist) =================
+   Light enamel-blue OS on the existing rugged frame. Tokens: --bio-* (sim/wb101.css :root). Loaded after the tablet.css hotfix layers,
+   so `#brw.tos` selectors (1-2-0) override them. Motion: 150 ms ease-out on state changes only; prefers-reduced-motion respected. */
+#brw.tos .scr{--tos-blue:var(--bio-accent,#1e4fa0);--tos-paper:#f6f3ee;--tos-frost:rgba(255,255,255,.78);--tos-app:#161d23;--tos-card:#1e2831;--tos-line:#34434f;--tos-ink:#e9eff3;--tos-mute:#a3b2be;
+ background:var(--tos-paper);color:var(--tos-ink);font-family:var(--bio-font,Archivo,system-ui,sans-serif)}
+#brw.tos .scr::after{background:none}
+/* ---- status bar ---- */
+#brw.tos #ux-sb{display:none!important}
+#tos-bar{flex:none;display:flex;align-items:center;gap:9px;min-height:44px;padding:4px 10px;background:var(--tos-paper);border-bottom:1px solid var(--line,#d8d3c9);color:#17202a;font:600 12.5px/1 var(--bio-font,Archivo,system-ui,sans-serif);white-space:nowrap}
+#tos-bar .sp{flex:1}#tos-clk{font:700 15px var(--bio-num,"Archivo Narrow",system-ui,sans-serif);font-variant-numeric:tabular-nums;min-width:44px}
+.tos-sep{width:1px;height:18px;background:#cfc9bd}#tos-area{min-width:0;overflow:hidden;text-overflow:ellipsis;font-weight:600;letter-spacing:.02em;max-width:34%}
+.tos-role{border:1px solid #9aa3ab;border-radius:5px;padding:3px 7px;font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:#3a4651}
+#tos-bar .tosx-i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#tos-bar .tosx-i.s{width:17px;height:17px;color:#56626e}
+#tos-home-btn{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:var(--tos-blue);cursor:pointer;padding:0}
+#tos-home-btn:hover,#tos-home-btn[aria-pressed=true]{background:#e2e9f4}
+.tos-al{display:inline-flex;align-items:center;gap:4px;color:#56626e}.tos-al b{font:700 13px var(--bio-num,system-ui);min-width:8px}
+.tos-al.on,.tos-al.on .tosx-i{color:var(--bio-alarm,#c4372b)}
+#tos-bar button:focus-visible,.tos-tile:focus-visible,#tos-nclose:focus-visible{outline:3px solid var(--tos-blue);outline-offset:1px}
+/* ---- app bar (header of the open app) ---- */
+#brw.tos #ux-ab,#brw.tos #ux-ab.tos-ab{background:var(--tos-paper)!important;color:#17202a;border-bottom:1px solid var(--line,#d8d3c9);padding:10px 14px;min-height:52px}
+#brw.tos #ux-ab b,#brw.tos #ux-ab.tos-ab b{color:#17202a;font:700 17px/1.15 var(--bio-font,Archivo,system-ui,sans-serif);letter-spacing:-.01em}
+#brw.tos #ux-ab small,#brw.tos #ux-ab.tos-ab small{color:#56626e}
+#brw.tos #ux-ab i,#brw.tos #ux-ab.tos-ab i{background:var(--tos-blue);color:#fff;border:0;border-radius:9px;display:grid;place-items:center;width:34px;height:34px}
+#brw.tos #ux-ab .tos-i{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+/* ---- app content: the apps keep their dark graphite surface (legacy panels are styled for it); the OS chrome around them is light ---- */
+#brw.tos .tpan{background:var(--tos-app)!important;color:var(--tos-ink)}
+#brw.tos .tpan.tos-in,#tos-wbapp.tos-in{animation:tos-in 150ms ease-out}
+@keyframes tos-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* ---- frosted dock: the existing seven app tabs ---- */
+#brw.tos #ttabs.tos-dock{background:var(--tos-frost)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line,#d8d3c9);padding:6px 6px 8px!important}
+#brw.tos #ttabs.tos-dock button{background:transparent!important;color:#56626e!important;border-radius:10px;font-weight:600;transition:background 150ms ease-out,color 150ms ease-out}
+#brw.tos #ttabs.tos-dock button.on{background:#e2e9f4!important;color:var(--tos-blue)!important;box-shadow:none!important}
+#brw.tos #ttabs.tos-dock button svg.tos-i{stroke:currentColor}
+#brw.tos #ttabs.tos-dock button:focus-visible{outline:3px solid var(--tos-blue);outline-offset:-2px}
+#brw.tos #ttabs em{background:var(--bio-alarm,#c4372b);color:#fff}
+/* ---- launcher: 4 x 2 enamel tiles, white monoline glyphs ---- */
+#tos-home{display:none;flex:1 1 auto;min-height:0;overflow:auto;padding:16px 14px 12px;order:50;background:var(--tos-paper)}
+#tos-home:not([hidden]){display:block;animation:tos-in 150ms ease-out}
+#brw.tos .scr.tos-home-on .tpan,#brw.tos .scr.tos-home-on #ux-ab{display:none!important}
+.tos-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
+.tos-tile{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:0;color:#17202a;cursor:pointer;min-width:0;font:600 11px/1.2 var(--bio-font,Archivo,system-ui,sans-serif)}
+.tos-ic{position:relative;width:100%;max-width:74px;aspect-ratio:1;display:grid;place-items:center;border-radius:18px;background:var(--tos-blue);box-shadow:0 1px 2px rgba(16,20,24,.2),0 6px 14px rgba(30,79,160,.22);transition:transform 150ms ease-out}
+.tos-tile:hover .tos-ic,.tos-tile:active .tos-ic{transform:translateY(-1px)}
+.tos-tile.cur .tos-ic{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--tos-blue)}
+.tos-tile.off .tos-ic{background:#9aa9c2;box-shadow:none}.tos-tile.off .tos-lb{color:#6b757e}
+.tos-ic .tosx-i{width:36px;height:36px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tos-ic em{position:absolute;right:-4px;top:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--bio-alarm,#c4372b);color:#fff;font:700 11px/20px var(--bio-font);font-style:normal;text-align:center;padding:0 5px;border:2px solid var(--tos-paper)}
+.tos-lb{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* ---- live widget ---- */
+.tos-wid{margin-top:18px;background:#fff;border:1px solid var(--line,#d8d3c9);border-radius:14px;padding:12px 14px;box-shadow:0 1px 2px rgba(16,20,24,.08),0 8px 24px rgba(16,20,24,.08);cursor:pointer}
+.tos-wid[hidden]{display:none}
+.tos-wid .wh{display:flex;justify-content:space-between;font:700 10.5px var(--bio-font);letter-spacing:.06em;text-transform:uppercase;color:#56626e}
+.tos-wid .ws{color:#3a4651}.tos-wid.out .ws{color:var(--bio-warn-ink,#8a5200)}.tos-wid.al .ws{color:var(--bio-alarm,#c4372b)}
+.tos-wid .wv{display:flex;align-items:baseline;gap:6px;justify-content:flex-end;margin:4px 0 6px}.tos-wid .wv b{font:600 38px/1 var(--bio-num);font-variant-numeric:tabular-nums}.tos-wid .wv span{font:600 15px var(--bio-font);color:#56626e}
+.tos-wid .wbar{position:relative;height:12px;background:#fff;border:1px solid #8f969d;border-radius:2px}.tos-wid .band{position:absolute;left:45%;width:10%;top:0;bottom:0;background:#c9ced3;border-left:1px solid #5d666e;border-right:1px solid #5d666e}
+.tos-wid .mk{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:#17202a}.tos-wid.out .mk{background:var(--bio-warn-ink,#8a5200)}
+.tos-wid .wc{display:flex;justify-content:space-between;font:400 10.5px var(--bio-font);color:#56626e;margin-top:3px;font-variant-numeric:tabular-nums}
+/* ---- notification banner: priority bar (red = alarm, amber = critical mistake) ---- */
+#tos-note{position:absolute;left:10px;right:10px;top:50px;z-index:5;display:flex;align-items:center;gap:10px;background:#fff;color:#17202a;border-radius:10px;padding:9px 8px 9px 14px;box-shadow:0 1px 2px rgba(16,20,24,.16),0 8px 24px rgba(16,20,24,.16);animation:tos-in 150ms ease-out;overflow:hidden}
+#tos-note[hidden]{display:none}#tos-note .pr{position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--bio-alarm,#c4372b)}#tos-note.amber .pr{background:var(--bio-warn,#e08a00)}
+#tos-note .tosx-i.n{flex:none;width:24px;height:24px;fill:none;stroke:var(--bio-alarm,#c4372b);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#tos-note.amber .tosx-i.n{stroke:var(--bio-warn-ink,#8a5200)}
+#tos-note div{flex:1;min-width:0}#tos-note b{display:block;font:700 13.5px var(--bio-font)}#tos-note span{display:block;font:400 12px/1.35 var(--bio-font);color:#3a4651}
+#tos-note time{flex:none;font:600 11.5px var(--bio-mono);color:#56626e;align-self:flex-start}
+#tos-note button{flex:none;width:30px;height:30px;border:0;background:none;color:#56626e;cursor:pointer;border-radius:8px;display:grid;place-items:center;padding:0}#tos-note button:hover{background:#eceae5}
+#tos-note .tosx-i.s{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+@media(prefers-reduced-motion:reduce){#brw.tos .tpan.tos-in,#tos-home:not([hidden]),#tos-note,.tos-ic,#brw.tos #ttabs.tos-dock button{animation:none!important;transition:none!important}}
+/* ---- safety yellow is reserved for warnings/hazards (QA F17/F19): generic primary actions use enamel blue ---- */
+.gt-play,#gt-acback,.b.big.acc,.hc.acc,#step .sig .b.big.pulse{background:var(--bio-accent,#1e4fa0)!important;border-color:var(--bio-accent,#1e4fa0)!important;color:#fff!important}
+.gt-play *{color:inherit}.gt-play:hover,#gt-acback:hover,.b.big.acc:hover,.hc.acc:hover{background:#173e82!important}
+.gt-helms button.on{border-color:var(--bio-accent,#1e4fa0);box-shadow:0 0 0 2px var(--bio-accent,#1e4fa0)}
+
+/* ================= rugged device, held centred in front of the view (target P7) ================= */
+@media(min-width:861px){
+ #app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,1060px);--bio-tablet-height:min(74vh,680px)}
+ #app:not(.dcs-on) #brw.tos{box-sizing:border-box;position:absolute;left:50%;right:auto;top:auto!important;bottom:14px;width:var(--bio-tablet-width);height:var(--bio-tablet-height);max-height:none;
+  transform:translateX(-50%);padding:20px 22px;border-radius:34px;z-index:8;
+  background:linear-gradient(160deg,#23272b 0%,#15181b 45%,#0e1012 100%);
+  box-shadow:0 36px 90px rgba(0,0,0,.6),0 3px 0 #070809,inset 0 0 0 2px #34393e,inset 0 2px 1px rgba(255,255,255,.1)}
+ #app.tab-on:not(.dcs-on) #brw.tos{transition:transform .22s ease-out,opacity .22s ease-out}
+ #app:not(.tab-on):not(.dcs-on) #brw.tos{transform:translate(-50%,calc(100% + 40px));opacity:0;pointer-events:none}
+ /* reinforced corner bumpers: four black rubber corner pads with a ridge, drawn inside the frame (no outside lugs) */
+ #app:not(.dcs-on) #brw.tos::before,#app:not(.dcs-on) #brw.tos::after,#app:not(.dcs-on) #brw.tos .ux-bump{display:none}
+ #app:not(.dcs-on) #brw.tos{background:
+  radial-gradient(circle at 0 0,#2f353a 0 58px,#1b1f22 59px 60px,transparent 61px),radial-gradient(circle at 100% 0,#2f353a 0 58px,#1b1f22 59px 60px,transparent 61px),
+  radial-gradient(circle at 0 100%,#2f353a 0 58px,#1b1f22 59px 60px,transparent 61px),radial-gradient(circle at 100% 100%,#2f353a 0 58px,#1b1f22 59px 60px,transparent 61px),
+  linear-gradient(160deg,#1f2327 0%,#14171a 45%,#0d0f11 100%)}
+ #app:not(.dcs-on) #brw.tos .scr{box-shadow:0 0 0 5px #050607,0 0 0 6px #2a2f34;border-radius:10px}
+ #app:not(.dcs-on) #brw.tos .ux-cam{top:7px}#app:not(.dcs-on) #brw.tos .ux-led{top:9px;left:44px}#app:not(.dcs-on) #brw.tos .ux-mark{top:7px;right:44px}
+ #app.tab-on:not(.dcs-on) #hudbl{left:14px}
+ /* launcher in landscape: tiles left, live widget right */
+ #app:not(.dcs-on) #tos-home:not([hidden]){display:flex;gap:22px;align-items:flex-start;padding:22px 28px 14px}
+ #app:not(.dcs-on) #tos-home .tos-grid{flex:1 1 auto;min-width:0}
+ #app:not(.dcs-on) #tos-home .tos-wid{flex:0 0 250px;margin-top:6px}
+ #app:not(.dcs-on) #tos-note{left:auto;width:min(380px,60%);right:14px}
+ #app:not(.dcs-on) #brw.tos #ttabs.tos-dock{margin:0 auto 10px;width:min(640px,calc(100% - 28px));border:1px solid var(--line,#d8d3c9);border-radius:18px;box-shadow:0 8px 24px rgba(16,20,24,.12)}
+ #app:not(.dcs-on) #ux-nav{bottom:-40px}
+}
+@media(max-height:620px){
+ #app.tab-on:not(.dcs-on){--bio-tablet-height:min(80vh,560px)}
+ #app:not(.dcs-on) #brw.tos{padding:16px 18px;bottom:10px}
+ #app:not(.dcs-on) #tos-home:not([hidden]){padding:14px 20px 8px}.tos-grid{gap:10px 6px}.tos-ic{max-width:58px;border-radius:14px}.tos-ic .tosx-i{width:30px;height:30px}
+ #tos-bar{min-height:38px}#brw.tos #ux-ab{min-height:44px;padding:6px 12px}
+ #app:not(.dcs-on) #brw.tos #ttabs.tos-dock{margin-bottom:6px}
+}
+
+/* ================= one interface system: smoked graphite glass, enamel-blue primary (ui-kit-board-A) ================= */
+:root,#app{--acc:#7aa5f2}
+#app #top .hc,#app #top #clkw,#app #mhud,#app #dock button,#app #toast>*,#app #bio-comms,#app #shift-radio,#app #hudbl>*{
+ background:rgba(22,26,31,.78)!important;-webkit-backdrop-filter:blur(14px) saturate(1.1);backdrop-filter:blur(14px) saturate(1.1);
+ border:1px solid rgba(255,255,255,.12)!important;box-shadow:0 8px 24px rgba(0,0,0,.28);color:#eef2f5}
+#app #dock button.acc,#app #dock button.pulse,#app #dock button[data-dock="tablet"]{background:var(--bio-accent,#1e4fa0)!important;border-color:rgba(255,255,255,.28)!important;color:#fff!important}
+#app #dock button.acc kbd,#app #dock button[data-dock="tablet"] kbd{background:rgba(255,255,255,.2);color:#fff;border-color:rgba(255,255,255,.35)}
+#app #mhud{border-left:3px solid var(--bio-accent,#1e4fa0)!important}
+#app #mhud .mh-k,#app #mhud small:first-child{color:#9fbcf0}
+@media(prefers-reduced-motion:reduce){#app #brw.tos{transition:none!important}}
+
+/* ISA-101 priority shapes (Lucide): high = diamond (red), medium = triangle (amber), low = square (blue); colour never carries the state alone */
+.tos-nic{flex:none;display:grid;place-items:center}#tos-note.blue .pr{background:#2f7fa8}#tos-note.blue .tosx-i.n{stroke:#2f7fa8;fill:rgba(47,127,168,.15)}
+#tos-note.red .tosx-i.n{fill:rgba(196,55,43,.15)}#tos-note.amber .tosx-i.n{fill:rgba(224,138,0,.18)}
+.bio-i{display:inline-block;vertical-align:middle;flex:none}
+
+/* ================= dialogs: smoked graphite glass (ui-kit-board-A), shadcn-style variants =================
+   color-scheme:dark flips every light-dark() token of the legacy card content; WB-101 sheets stay a light "document" surface inside the glass frame. */
+#card .cbox{color-scheme:dark;background:rgba(21,25,30,.92)!important;-webkit-backdrop-filter:blur(18px) saturate(1.1);backdrop-filter:blur(18px) saturate(1.1);
+ border:1px solid rgba(255,255,255,.14)!important;border-radius:14px!important;box-shadow:0 30px 80px rgba(0,0,0,.55);color:#eef2f5}
+#card .chd{border-bottom:1px solid rgba(255,255,255,.1)}#card .cft{border-top:1px solid rgba(255,255,255,.1)}
+#card .chd h3{color:#fff;letter-spacing:-.01em}#card .chd p{color:#a9b5bf}
+#card .cbd .wbu{color-scheme:light;background:#f4f2ee;color:#17202a;border-radius:10px;padding:12px}
+#card .cbox:focus-visible,#card button:focus-visible,#card [tabindex]:focus-visible{outline:3px solid #7aa5f2;outline-offset:2px}
+/* button variants: primary (enamel blue), secondary (outline), quiet (text), destructive, disabled */
+#card .b,.bio-btn{min-height:40px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#eef2f5;font-weight:600;transition:background 150ms ease-out,border-color 150ms ease-out}
+#card .b:hover:not(:disabled),.bio-btn:hover:not(:disabled){background:rgba(255,255,255,.08)}
+#card .b.pri,#card .b.big,#card .b.acc,.bio-btn.pri{background:var(--bio-accent,#1e4fa0)!important;border-color:var(--bio-accent,#1e4fa0)!important;color:#fff!important}
+#card .b.pri:hover:not(:disabled),#card .b.big:hover:not(:disabled){background:#2a5fba!important}
+#card .b.ko,.bio-btn.ko{background:#a3281e!important;border-color:#a3281e!important;color:#fff!important}
+#card .b.l{border-color:transparent;color:#9fbcf0;background:transparent}#card .b:disabled,.bio-btn:disabled{opacity:.45;cursor:not-allowed}
+/* badge + progress */
+.bio-badge{display:inline-flex;align-items:center;gap:4px;border:1px solid currentColor;border-radius:6px;padding:2px 7px;font:700 10.5px/1.3 var(--bio-font);letter-spacing:.05em;text-transform:uppercase}
+.bio-progress{height:8px;border-radius:4px;background:rgba(255,255,255,.14);overflow:hidden}.bio-progress>i{display:block;height:100%;background:var(--bio-accent,#1e4fa0)}
+/* confirmation state */
+.bio-conf{display:flex;gap:14px;align-items:flex-start;padding:6px 2px}.bio-conf b{font-size:16px;display:block}.bio-conf p{margin:6px 0 0;color:#a9b5bf}
+.bio-conf-i{width:34px;height:34px;color:#4cc27f;flex:none}
+/* toast stack */
+#bio-toasts{position:fixed;right:14px;bottom:14px;z-index:40;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 28px));pointer-events:none}
+.bio-toast{position:relative;pointer-events:auto;display:flex;gap:10px;align-items:flex-start;padding:10px 8px 10px 16px;border-radius:10px;overflow:hidden;color:#eef2f5;
+ background:rgba(21,25,30,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 32px rgba(0,0,0,.4);animation:tos-in 150ms ease-out}
+.bio-toast .pr{position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--bio-accent,#1e4fa0)}.bio-toast.ok .pr{background:#2f9d63}.bio-toast.warn .pr{background:#e08a00}.bio-toast.alarm .pr{background:#c4372b}
+.bio-toast-i{width:22px;height:22px;flex:none;margin-top:1px}.bio-toast.ok .bio-toast-i{color:#4cc27f}.bio-toast.warn .bio-toast-i{color:#f0a52b}.bio-toast.alarm .bio-toast-i{color:#ff6b5e}.bio-toast.info .bio-toast-i{color:#7aa5f2}
+.bio-toast div{flex:1;min-width:0}.bio-toast b{display:block;font:700 13px var(--bio-font)}.bio-toast span{display:block;font:400 12.5px/1.4 var(--bio-font);color:#cfd8df}
+.bio-toast button{flex:none;width:28px;height:28px;border:0;background:none;color:#9aa6b0;border-radius:6px;cursor:pointer;display:grid;place-items:center;padding:0}.bio-toast button:hover{background:rgba(255,255,255,.1)}
+.bio-toast button .bio-i{width:15px;height:15px}
+@media(prefers-reduced-motion:reduce){.bio-toast{animation:none}}
+
+#tos-close{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:#56626e;cursor:pointer;padding:0;margin-left:2px}#tos-close:hover{background:#eceae5;color:#17202a}
+#tos-close .tosx-i{width:20px;height:20px}
+#app.tab-on:not(.dcs-on) #dock{opacity:0;pointer-events:none}
+.tos-wid .wh{flex-wrap:wrap;gap:2px 8px}.tos-wid .wv b{font-size:30px}
+.tos-grid{grid-template-columns:repeat(auto-fill,minmax(92px,1fr))}
+
+/* ================= responsive device (no clipping at 1280x720, 1440x900, 1512x982, 1920x1080) ================= */
+@media(min-width:861px){
+ #app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,1400px,calc((100vh - 128px)*1.55));--bio-tablet-height:calc(var(--bio-tablet-width)/1.55)}
+ #app:not(.dcs-on) #brw.tos{height:var(--bio-tablet-height);min-height:0}
+}
+@media(max-height:620px){#app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,calc((100vh - 112px)*1.55));--bio-tablet-height:calc(var(--bio-tablet-width)/1.55)}}
+.tos-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+#tos-back-btn{width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:9px;background:transparent;color:#17202a;cursor:pointer;padding:0}
+#tos-back-btn:hover:not(:disabled){background:#e2e9f4}#tos-back-btn:disabled{opacity:.35;cursor:default}
+.tos-tile.off .tos-ic{opacity:.55}
+/* dock: every app is always reachable (WB-101 session included); Einwaage is the eighth */
+#app.wbg #brw.tos #ttabs.tos-dock button[data-tt]{display:flex!important}
+#brw.tos #ttabs.tos-dock{display:flex!important;gap:2px}
+#brw.tos #ttabs.tos-dock button{flex:1 1 0;min-width:0}
+#brw.tos #ttabs.tos-dock button .bio-i{width:20px;height:20px}
+/* native WB-101 session apps: list / detail on the graphite app surface */
+.scr.tos-native>.tpan,.scr.tos-native>#ux-ab{display:none!important}
+#tos-wbapp{display:none;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;background:var(--tos-app);color:var(--tos-ink);padding:16px 18px 18px;scrollbar-gutter:stable}
+.scr.tos-native>#tos-wbapp:not([hidden]){display:block}
+.scr.tos-home-on>#tos-wbapp{display:none!important}
+.tos-ah h2{margin:0;font:700 20px/1.2 var(--bio-font);letter-spacing:-.01em}.tos-ah p{margin:3px 0 12px;color:var(--tos-mute);font-size:12.5px}
+.tos-card{background:var(--tos-card);border:1px solid var(--tos-line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+.tos-card b{display:block;font-size:15px}.tos-card p{margin:5px 0 0;color:#c4d0d9;font-size:13px;line-height:1.5}.tos-card small{display:block;color:#8fb2ec;font:700 10.5px var(--bio-font);letter-spacing:.07em;text-transform:uppercase;margin-bottom:3px}
+.tos-card.cur{border-left:4px solid var(--tos-blue)}.tos-card.ok{border-left:4px solid #2f9d63}
+.tos-dl{display:grid;grid-template-columns:130px 1fr;gap:6px 12px;margin:10px 0 0;font-size:13px}.tos-dl dt{color:var(--tos-mute)}.tos-dl dd{margin:0}.tos-dl .mono{font-family:var(--bio-mono);font-variant-numeric:tabular-nums}
+.tos-list{display:grid;gap:6px}
+.tos-li{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--tos-card);color:var(--tos-ink);border:1px solid var(--tos-line);border-radius:10px;padding:10px 12px;font:inherit;min-height:48px}
+button.tos-li{cursor:pointer}button.tos-li:hover{border-color:#5b7184}button.tos-li:focus-visible{outline:3px solid #7aa5f2;outline-offset:1px}
+.tos-li-i{width:22px;height:22px;color:#8fb2ec}.tos-li.done .tos-li-i{color:#4cc27f}
+.tos-li-t{flex:1;min-width:0}.tos-li-t b{display:block;font-size:13.5px;font-weight:600}.tos-li-t small{display:block;color:var(--tos-mute);font-size:12px;margin-top:2px}
+.tos-li-r{flex:none}
+.tos-prog{margin:0 0 12px;font-size:12.5px;color:var(--tos-mute)}.tos-prog .bio-progress{margin-top:6px}
+.tos-note{color:var(--tos-mute);font-size:12px;margin:10px 0}
+#tos-wbapp .bio-btn{min-height:40px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#eef2f5;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+#tos-wbapp .bio-btn.pri{background:var(--bio-accent,#1e4fa0);border-color:var(--bio-accent,#1e4fa0);color:#fff}
+.bio-badge.warn{color:#f0a52b}
+#tos-wbapp button:focus-visible{outline:3px solid #7aa5f2;outline-offset:2px}

@@ -17,7 +17,7 @@
 /* Aussehen und Standort (die Identität und Qualifikation steht in OPS, sim/plant.js) */
 const CREW_LOOK={OP2:{npc:'op2',home:{x:-9.2,z:7.2,fl:0},off:-.75},
  OP3:{npc:'op3',home:{x:12.4,z:6.6,fl:0},off:.75,suit:0x2b5d46,wear:{top:0x2b5d46,helm:0xf2c200,glasses:1,gloves:0x4a5560,det:1,badge:0x2f5d8a,skin:0xe8c9b0,hair:0x3b2a1e,h:.97}},
- OP4:{npc:'op4',home:{x:-4.6,z:6.8,fl:0},off:1.4,suit:0x24507f,wear:{top:0x24507f,helm:0xf2c200,glasses:1,gloves:0x4a5560,det:1,badge:0x2f5d8a,skin:0xd9b99f,hair:0x2a2420,h:1.03}},
+ OP4:{npc:'op4',home:{x:-4.6,z:6.8,fl:0},off:1.4,suit:0x2b5d46,wear:{top:0x2b5d46,helm:0xf2c200,glasses:1,gloves:0x4a5560,det:1,badge:0x2f5d8a,skin:0xd9b99f,hair:0x2a2420,h:1.03}},
  SL1:{npc:'sl',home:{x:6.6,z:10.9,fl:0},off:-1.5,suit:0x39424d,wear:{top:0x39424d,helm:0xffffff,glasses:1,gloves:0x4a5560,det:1,badge:0xc4372b,skin:0xf0d6c2,hair:0x8a8a86,h:.99}}};
 const crewIds=()=>typeof OPS==='object'?Object.keys(CREW_LOOK).filter(id=>OPS[id]):[];
 const crewMe=()=>(typeof F!=='undefined'&&F.sig&&F.sig.op)||'OP1';

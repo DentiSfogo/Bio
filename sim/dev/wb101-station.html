@@ -16,6 +16,10 @@ const canvas=document.getElementById('c'),R=new THREE.WebGLRenderer({canvas,anti
 R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=.62;R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.setPixelRatio(1);R.setSize(1920,1080,false);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xd9dee2);
 scene.environment=new THREE.PMREMGenerator(R).fromScene(new THREE.RoomEnvironment(),.04).texture;
+/* same pano the game's gmpUseEnv uses (assets/gmp_env_wb1.jpg), PMREM once; materials that ask for it get it */
+{const Q=[];let ENV=null;window.gmpUseEnv=(m,k)=>{if(!m)return;if(ENV){m.envMap=ENV;if(k!=null)m.envMapIntensity=k;m.needsUpdate=true}else Q.push([m,k])};window.ENVREADY=false;
+ const im=new Image();im.onload=()=>{const t=new THREE.Texture(im);t.encoding=THREE.sRGBEncoding;t.mapping=THREE.EquirectangularReflectionMapping;t.needsUpdate=true;const pm=new THREE.PMREMGenerator(R);ENV=pm.fromEquirectangular(t).texture;for(const [m,k] of Q){m.envMap=ENV;if(k!=null)m.envMapIntensity=k;m.needsUpdate=true}window.ENVREADY=true};im.onerror=()=>{window.ENVREADY=true};im.src='../../assets/gmp_env_wb1.jpg'}
+WB3D_ASSETBASE='../../assets/';
 scene.add(new THREE.HemisphereLight(0xffffff,0x7d868d,.25));
 const sun=new THREE.DirectionalLight(0xfff6ea,1.1);sun.position.set(-8,10,12);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:40});sun.shadow.bias=-.0006;sun.shadow.normalBias=.02;scene.add(sun);
 const std=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:0,envMapIntensity:.55},o));
@@ -32,7 +36,7 @@ const floor=new THREE.Mesh(new THREE.PlaneGeometry(30,30),std(0x9fa6a9,{roughnes
 <script src="../art-wb101.js"></script>
 <script>
 const cam=new THREE.PerspectiveCamera(50,1920/1080,.05,100),W=(x,y,z)=>new THREE.Vector3(-13.5+x,y,.5+z);
-const VIEWS={player:[[.35,1.62,.75],[.05,1.1,-.8]],close:[[.55,1.45,.2],[.18,1.15,-.85]],term:[[.62,1.3,-.15],[.56,1.2,-.62]],left:[[-.9,1.45,.6],[-.2,1.1,-.8]],feeder:[[.9,1.9,.5],[0,1.5,-1.0]],over:[[-1.8,1.9,1.9],[0,1.1,-.7]],label:[[-.5,1.35,.0],[-.62,1.05,-.8]],plate:[[0,1.35,-.15],[0,1.1,-.8]]};
+const VIEWS={player:[[.35,1.62,.75],[.05,1.1,-.8]],close:[[.55,1.45,.2],[.18,1.15,-.85]],term:[[.62,1.3,-.15],[.56,1.2,-.62]],left:[[-.9,1.45,.6],[-.2,1.1,-.8]],feeder:[[.9,1.9,.5],[0,1.5,-1.0]],over:[[-1.8,1.9,1.9],[0,1.1,-.7]],label:[[-.85,.85,1.15],[-1.0,.66,.36]],plate:[[0,1.35,-.15],[0,1.1,-.8]]};
 function view(n){const v=VIEWS[n]||VIEWS.player;cam.position.copy(W(...v[0]));cam.lookAt(W(...v[1]))}
 /* n ticks let the state-driven easing (sash, label, ribbons, settle) converge before the frame is drawn */
 function render(n){for(let i=0;i<(n||1);i++)wb3dTick(wbSnap(),n>1?.05:.016);R.render(scene,cam)}
@@ -48,7 +52,7 @@ window.DEV={view,render,adv,cmd,prep,info,snap:()=>wbSnap(),start:(m,s)=>{wbStar
  hideStation:v=>{WB3D.group.visible=!v}};
 view('player');
 /* ?fallback=1 keeps the procedural terminal and scale (no GLB base path) */
-if(!/fallback=1/.test(location.search))WB3D.heroBase='../../assets/props/';
+WB3D.assetBase=WB3D_ASSETBASE;if(!/fallback=1/.test(location.search))WB3D.heroBase='../../assets/props/';
 if(/old=1/.test(location.search)){render();window.READY=true}else{wb3dBuild();
-(function wait(){if(!WB3D.heroBase||WB3D.heroDone){render();window.READY=true}else setTimeout(wait,100)})()}
+(function wait(){if(window.ENVREADY&&(!WB3D.heroBase||WB3D.heroDone)){render();window.READY=true}else setTimeout(wait,100)})()}
 </script></body></html>

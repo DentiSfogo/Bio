@@ -190,6 +190,13 @@
       ]
     },
     {
+      "name": "wb101-input",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-input.js"
+      ]
+    },
+    {
       "name": "wb101-audio",
       "command": [
         "node",

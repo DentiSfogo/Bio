@@ -6,7 +6,7 @@
 const fs=require('fs'),path=require('path');
 const D=path.join(__dirname,'sim'),V=path.join(__dirname,'vendor');
 const MODS=[['I18N','i18n.js'],['I18N2','i18n2.js'],['ENGINE','engine.js'],['STEPS','steps.js'],['DCS','dcs.js'],['GUIDE','guide.js'],
- ['FIELD','field.js'],['CART','cart.js'],['PLANT','plant.js'],['CREW','crew.js'],['EVENTS','events.js'],['INSPECTOR','inspector.js'],['MANUAL','manual.js'],['UI','ui.js'],['GAME','game.js'],['ASSESS','assess.js'],['DEBRIEF','debrief.js'],['SCENE','scene.js'],['WORLD','world.js'],['AUDIO','audio.js'],['TRAINING','training.js'],['SHIFT','shift.js'],['SAFETY','safety.js'],['GEAR','gear.js'],['FX','fx.js'],['CHARS','chars.js'],['DECOR','decor.js'],['VOICES','voices.js'],['ASMR','asmr.js'],['GTA','gta.js'],['NAV','nav.js'],['GFX','gfx.js'],['ART','art.js'],['ART_SHELL','art-shell.js'],['ART_EQUIP','art-equip.js'],['CORP','corp.js'],['HANDS','hands.js'],['HUD','hud.js'],['SOUNDS','sounds.js'],['PERF','perf.js'],['UX','ux.js'],['PROGRESS','progress.js'],['LESSON','lesson.js'],['DEVTRAIN','deviation.js'],['INTERACT','interact.js'],['PLANTUI','plantui.js'],['GTA_CSS','gta.css'],['ACADEMY_CSS','academy.css'],['UX_CSS','ux.css'],['COACH','coach.js'],['TEACH','teach.js'],['PLANT_CSS','plant.css'],['LEARN_CSS','learn.css'],['TABLET_CSS','tablet.css'],['CARDS_CSS','cards.css'],['BUS','bus.js'],['LIFECYCLE','lifecycle.js'],['ART_SPOG','art-spog.js'],['ART_HALL','art-hall.js'],['ART_ROOMS','art-rooms.js'],['VO','vo.js'],['CRITERIA','criteria.js'],['WB101','wb101.js'],['WB101_TEXT','wb101-text.js'],['WB101_RUN','wb101-run.js'],['WB101_UI','wb101-ui.js'],['ART_WB101','art-wb101.js'],['WB101_GAME','wb101-game.js'],['WB101_AUDIO','wb101-audio.js'],['WB101_CHARS','wb101-chars.js'],['WB101_ACADEMY','wb101-academy.js'],['WB101_CSS','wb101.css'],['TABLET_OS','tablet-os.js'],['TABLET_OS_CSS','tablet-os.css']];
+ ['FIELD','field.js'],['CART','cart.js'],['PLANT','plant.js'],['CREW','crew.js'],['EVENTS','events.js'],['INSPECTOR','inspector.js'],['MANUAL','manual.js'],['UI','ui.js'],['GAME','game.js'],['ASSESS','assess.js'],['DEBRIEF','debrief.js'],['SCENE','scene.js'],['WORLD','world.js'],['AUDIO','audio.js'],['TRAINING','training.js'],['SHIFT','shift.js'],['SAFETY','safety.js'],['GEAR','gear.js'],['FX','fx.js'],['CHARS','chars.js'],['DECOR','decor.js'],['VOICES','voices.js'],['ASMR','asmr.js'],['GTA','gta.js'],['NAV','nav.js'],['GFX','gfx.js'],['ART','art.js'],['ART_SHELL','art-shell.js'],['ART_EQUIP','art-equip.js'],['CORP','corp.js'],['HANDS','hands.js'],['HUD','hud.js'],['SOUNDS','sounds.js'],['PERF','perf.js'],['UX','ux.js'],['PROGRESS','progress.js'],['LESSON','lesson.js'],['DEVTRAIN','deviation.js'],['INTERACT','interact.js'],['PLANTUI','plantui.js'],['GTA_CSS','gta.css'],['ACADEMY_CSS','academy.css'],['UX_CSS','ux.css'],['COACH','coach.js'],['TEACH','teach.js'],['PLANT_CSS','plant.css'],['LEARN_CSS','learn.css'],['TABLET_CSS','tablet.css'],['CARDS_CSS','cards.css'],['BUS','bus.js'],['LIFECYCLE','lifecycle.js'],['ART_SPOG','art-spog.js'],['ART_HALL','art-hall.js'],['ART_ROOMS','art-rooms.js'],['VO','vo.js'],['CRITERIA','criteria.js'],['WB101','wb101.js'],['WB101_TEXT','wb101-text.js'],['WB101_RUN','wb101-run.js'],['WB101_UI','wb101-ui.js'],['ART_WB101','art-wb101.js'],['WB101_WORLD','wb101-world.js'],['WB101_GAME','wb101-game.js'],['WB101_AUDIO','wb101-audio.js'],['WB101_CHARS','wb101-chars.js'],['WB101_ACADEMY','wb101-academy.js'],['WB101_CSS','wb101.css'],['BIO_ICONS','bio-icons.js'],['BIO_UI','bio-ui.js'],['TABLET_OS','tablet-os.js'],['TABLET_OS_CSS','tablet-os.css']];
 let h=fs.readFileSync(path.join(D,'shell.html'),'utf8');
 /* Build-Kennung: Commit, auf dem der Build beruht, und Zeitpunkt (sichtbar im Titelbildschirm, für Vorschau und Release) */
 /* With uncommitted changes the commit alone does not identify the content: append "+" and a hash of the sources and assets. */
@@ -17,13 +17,13 @@ const BUILD=(()=>{let c='lokal';const cp=require('child_process');try{c=cp.execS
  return {commit:c,at:new Date().toISOString().slice(0,16).replace('T',' ')+' UTC'}})();
 h=h.replace('<head>','<head>\n<meta name="bio-build" content="'+BUILD.commit+' '+BUILD.at+'">');
 /* risorse grafiche CC0 (assets/LICENSE.md) incorporate nel file */
-const AD=path.join(__dirname,'assets'),MIME={jpg:'image/jpeg',png:'image/png',webp:'image/webp',hdr:'application/octet-stream'};
+const AD=path.join(__dirname,'assets'),MIME={jpg:'image/jpeg',png:'image/png',webp:'image/webp',hdr:'application/octet-stream',bin:'application/octet-stream'};
 const assets={};for(const f of fs.readdirSync(AD)){const e=f.split('.').pop();if(!MIME[e])continue;assets[f.replace(/\.[^.]+$/,'')]='data:'+MIME[e]+';base64,'+fs.readFileSync(path.join(AD,f)).toString('base64')}
 /* changing-room Tripo GLBs: replaced by the procedural room (sim/art-spog.js SPOG_TRIPO=false), not shipped unless BIO_SPOG_TRIPO=1 (-1.3 MB) */
 const PSKIP=process.env.BIO_SPOG_TRIPO==='1'?{dcsconsole:1}:{dcsconsole:1,lockers:1,bench:1,ppestation:1,cart:1};  /* cart.glb: no reference in sim/ (the cart is built procedurally) */
 const PD=path.join(AD,'props');if(fs.existsSync(PD))for(const f of fs.readdirSync(PD))if(f.endsWith('.glb')&&!PSKIP[f.replace('.glb','')])assets['prop_'+f.replace('.glb','')]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(PD,f)).toString('base64');
-for(const c of['operator','labcoat','alex']){const GLB=path.join(AD,'characters',c+'.glb');if(fs.existsSync(GLB))assets['char_'+c]='data:model/gltf-binary;base64,'+fs.readFileSync(GLB).toString('base64')}
-{const CJ=path.join(AD,'characters','alex_clips.json');if(fs.existsSync(CJ))assets.char_alex_clips=fs.readFileSync(CJ,'utf8')}/* Alex gesture clips (retargeted, upper body) used by sim/wb101-chars.js */
+for(const c of['operator','labcoat','alex','alex_mpfb']){const GLB=path.join(AD,'characters',c+'.glb');if(fs.existsSync(GLB))assets['char_'+c]='data:model/gltf-binary;base64,'+fs.readFileSync(GLB).toString('base64')}
+for(const [k,f] of[['char_alex_clips','alex_clips.json'],['char_alex_mpfb_clips','alex_mpfb_clips.json']]){const CJ=path.join(AD,'characters',f);if(fs.existsSync(CJ))assets[k]=fs.readFileSync(CJ,'utf8')}/* Alex gesture clips (retargeted, upper body) used by sim/wb101-chars.js */
 {const VD=path.join(AD,'voice'),MT={mp3:'audio/mpeg',ogg:'audio/ogg',m4a:'audio/mp4',wav:'audio/wav',webm:'audio/webm'};/* the male Piper TTS clips (assets/voice/<code>.mp3) are off at runtime (VXCFG.piper=false, sim/voices.js: Alex is female, cast voices only),
  so they are not shipped: 3.5 MB less to download and parse, and no male take in the release. BIO_PIPER=1 node build.js embeds them again. */
  if(fs.existsSync(VD)&&process.env.BIO_PIPER==='1')for(const f of fs.readdirSync(VD)){const m=f.match(/^([a-z0-9_]+)\.(mp3|ogg|m4a|wav|webm)$/);if(m)assets['voice_'+m[1]]='data:'+MT[m[2]]+';base64,'+fs.readFileSync(path.join(VD,f)).toString('base64')}
@@ -58,7 +58,13 @@ function emit(assets){let h=h0;
   .replace(/<script src="[^"]*RoomEnvironment\.js"><\/script>/,()=>inl('RoomEnvironment.js'))
   .replace(/<script src="[^"]*RGBELoader\.js"><\/script>/,()=>inl('RGBELoader.js'))
   .replace(/<script src="[^"]*GLTFLoader\.js"><\/script>/,()=>inl('GLTFLoader.js'))
-  .replace(/<script src="[^"]*SkeletonUtils\.js"><\/script>/,()=>inl('SkeletonUtils.js'));
+  .replace(/<script src="[^"]*SkeletonUtils\.js"><\/script>/,()=>inl('SkeletonUtils.js'))
+  .replace(/<script src="[^"]*CopyShader\.js"><\/script>/,()=>inl('CopyShader.js'))
+  .replace(/<script src="[^"]*LuminosityHighPassShader\.js"><\/script>/,()=>inl('LuminosityHighPassShader.js'))
+  .replace(/<script src="[^"]*FXAAShader\.js"><\/script>/,()=>inl('FXAAShader.js'))
+  .replace(/<script src="[^"]*EffectComposer\.js"><\/script>/,()=>inl('EffectComposer.js'))
+  .replace(/<script src="[^"]*ShaderPass\.js"><\/script>/,()=>inl('ShaderPass.js'))
+  .replace(/<script src="[^"]*UnrealBloomPass\.js"><\/script>/,()=>inl('UnrealBloomPass.js'));
  if(/<script src=/.test(off))throw new Error('script esterni rimasti nella build offline');
  /* controllo di sintassi dello script principale */
  const m=h.match(/<script>\s*\{[\s\S]*\}\s*<\/script>\s*<\/body>/);

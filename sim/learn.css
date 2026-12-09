@@ -416,3 +416,38 @@
 
 /* Evidence-first feedback, with decorative medallions. */
 #modal .mbox.db{--db-ink:#e9eff4;--db-mute:#b6c7d4;--db-line:#435563;--db-soft:#21323e;--db-ok:#9de0b6;--db-warn:#ffd38a;--db-bad:#ffaaa1;--db-na:#bac7d1;background:#15212b;color:var(--db-ink)}#modal .db .db-body{background:#15212b}#modal .db .db-good li{display:flex;align-items:center;gap:12px;min-height:76px;overflow-wrap:anywhere}#modal .db .db-good li>span{min-width:0;flex:1;line-height:1.5}.db-award-art{width:64px;height:64px;object-fit:cover;border-radius:12px;flex:none}#modal .db .db-audit,#modal .db .db-next{background:#20313d;color:var(--db-ink);border-color:var(--db-line)}#modal .db .db-act{background:#101a23;border-color:var(--db-line);gap:8px;flex-wrap:wrap}#modal .db .db-act .b{min-height:44px;color:var(--db-ink);background:#263b4b;border-color:#526a7b;white-space:normal;min-width:0}#modal .db .db-act .b.big{background:#eac342;color:#15212b;border-color:#eac342}@media(max-width:480px){.db-award-art{width:48px;height:48px}#modal .db .db-act .b{flex:1 1 100px}}
+/* ===== M0 review F07/F08 (Academy, lesson): ART_DIRECTION precision language, dark like the tablet (direction A) =====
+   one close control (×), segmented user choice instead of a native select, enamel blue as the interactive accent (yellow = safety only),
+   lesson card in the same dark surface as the Academy instead of a white web modal. */
+#card .cbox.pg3-box .cft{display:none}
+#card .cbox.pg3-box .pg-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#card .pg-ulab{font:600 12px Archivo,system-ui,sans-serif}
+.pg-useg{display:flex;flex-wrap:wrap;gap:0;border:1px solid #2f3d4a;border-radius:8px;overflow:hidden;background:#121a21}
+.pg-useg button{appearance:none;border:0;border-right:1px solid #2f3d4a;background:transparent;color:#c9d4dc;padding:6px 12px;min-height:40px;cursor:pointer;text-align:left;display:flex;flex-direction:column;justify-content:center}
+.pg-useg button:last-child{border-right:0}.pg-useg button b{font:600 13px Archivo,system-ui,sans-serif}.pg-useg button small{font:400 11px Archivo,system-ui,sans-serif;color:#8a9aa6}
+.pg-useg button.on{background:#1e4fa0;color:#fff}.pg-useg button.on small{color:#d6e2f3}
+.pg-useg button:focus-visible{outline:2px solid #8fb3ea;outline-offset:-2px}
+.pg3-pic svg{stroke:#2a3a48}
+.pg3-pic>i{background:#1e4fa0;color:#fff}
+.pg3-mod.now{border-color:#1e4fa0;box-shadow:0 0 0 1px #1e4fa0,0 10px 30px rgba(30,79,160,.18)}
+.pg3-b.pri{background:#1e4fa0!important;color:#fff!important;border-color:#1e4fa0!important}
+.pg3-steps li.now i{background:#1e4fa0!important;color:#fff!important;border-color:#1e4fa0!important}.pg3-steps li.now span{color:#8fb3ea!important}
+/* lesson card (l1Open): dark surface, one elevation, tabular numbers */
+#card .cbox:has(.l1-pic){background:#0e1419;color:#e6edf2;border:1px solid #26323d;border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(16,20,24,.35)}
+#card .cbox:has(.l1-pic) .chd{background:#0e1419;border-bottom:1px solid #26323d}
+#card .cbox:has(.l1-pic) .chd h3{color:#f4f6f8}#card .cbox:has(.l1-pic) .chd p{color:#9fb0bd}
+#card .cbox:has(.l1-pic) .cbd{background:#0e1419;color:#e6edf2;font-variant-numeric:tabular-nums}
+#card .cbox:has(.l1-pic) .cbd h2,#card .cbox:has(.l1-pic) .cbd h3,#card .cbox:has(.l1-pic) .cbd h4{color:#f4f6f8}
+#card .cbox:has(.l1-pic) .cbd p{color:#c9d4dc}
+#card .cbox:has(.l1-pic) .cft{background:#0e1419;border-top:1px solid #26323d}
+#card .cbox:has(.l1-pic) .b{background:#151d24;color:#e6edf2;border:1px solid #2f3d4a}
+#card .cbox:has(.l1-pic) .cft .b.big,#card .cbox:has(.l1-pic) .cft .b.acc,#card .cbox:has(.l1-pic) .cft .b.pri{background:#1e4fa0;color:#fff;border-color:#1e4fa0}
+#card .cbox:has(.l1-pic) .b:disabled{opacity:.45}
+#card .cbox:has(.l1-pic) .l1-pic{background:#151d24;border:1px solid #26323d}
+#card .cbox:has(.l1-pic) .l1-st b{color:#8fb3ea}#card .cbox:has(.l1-pic) .l1-st.l1-here{border-color:#1e4fa0;background:rgba(30,79,160,.22)}
+#card .cbox:has(.l1-pic) .l1-opts .opt{background:#151d24;color:#e6edf2;border:1px solid #2f3d4a}
+#card .cbox:has(.l1-pic) .l1-opts .opt:hover{border-color:#4a6a92}
+#card .cbox:has(.l1-pic) .l1-opts .opt.l1-ok{border-color:#1f8a4c;background:rgba(31,138,76,.18)}
+#card .cbox:has(.l1-pic) .l1-opts .opt.l1-ko{border-color:#c4372b;background:rgba(196,55,43,.18)}
+#card .cbox:has(.l1-pic) .l1-fb.ok{color:#6fd39a}#card .cbox:has(.l1-pic) .l1-fb.ko{color:#ff9a8f}
+#card .cbox:has(.l1-pic) .l1-dots i,#card .cbox:has(.l1-pic) .l1-dots span{background:#2f3d4a}

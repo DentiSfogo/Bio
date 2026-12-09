@@ -4,7 +4,7 @@
    no file-system paths taken from the request, GET/HEAD only, fixed routes, strict security headers. Runs unprivileged.
    Routes: /  /index.html  /build.json  /health  /assets/voice/el/<name>.mp3  (everything else 404). Access log without client addresses. */
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
-const BASE=process.env.BIO_PREVIEW_DIR||'/home/bio-dev/bio-preview',PORT=+(process.env.BIO_PREVIEW_PORT||8088);
+const BASE=process.env.BIO_PREVIEW_DIR||'/home/bio-dev/bio-preview',PORT=+(process.env.BIO_PREVIEW_PORT||8088),HOST=process.env.BIO_PREVIEW_HOST||'::';
 const SEC={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
  'Cross-Origin-Opener-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
  'Content-Security-Policy':"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
@@ -40,4 +40,4 @@ const srv=http.createServer({requestTimeout:30000,headersTimeout:10000,maxHeader
  send(res,404,'text/plain; charset=utf-8',Buffer.from('not found'));log(req,404,0)});
 srv.keepAliveTimeout=5000;srv.maxConnections=200;
 srv.on('clientError',(e,sock)=>{try{sock.end('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n')}catch(_){}});
-srv.listen(PORT,'::',()=>console.log(`BIO preview listening on :${PORT} (IPv4+IPv6), serving ${BASE}/current`));
+srv.listen(PORT,HOST,()=>console.log(`BIO preview listening on ${HOST}:${PORT}, serving ${BASE}/current`));

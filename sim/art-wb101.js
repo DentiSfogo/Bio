@@ -15,6 +15,11 @@ const U={built:false,root:null,group:null,anchor:{},state:null,o:{},k:{},phase:0
 /* deterministic texture noise (cosmetic only; no gameplay value comes from it) */
 let _sd=20261209;const rnd=()=>{_sd=(_sd*1664525+1013904223)>>>0;return _sd/4294967296};
 const cv=(w,h,fn)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');if(fn)fn(x,w,h);return c};
+/* Scenario PBR set (assets/wb1_*.jpg embedded as ASSET.wb1_*; dev page loads from U.assetBase). Smoothness is inverted into a roughness canvas. */
+function pbrTex(key,o){o=o||{};const t=new T.Texture();t.wrapS=t.wrapT=T.RepeatWrapping;t.anisotropy=8;if(o.srgb)t.encoding=T.sRGBEncoding;
+ const src=(typeof ASSET!=='undefined'&&ASSET[key])||(U.assetBase?U.assetBase+key+'.jpg':null);if(!src)return null;
+ const im=new Image();im.onload=()=>{let img=im;if(o.invert){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,c.width,c.height),a=d.data;for(let i=0;i<a.length;i+=4){a[i]=255-a[i];a[i+1]=255-a[i+1];a[i+2]=255-a[i+2]}g.putImageData(d,0,0);img=c}t.image=img;t.needsUpdate=true};im.src=src;return t}
+const useEnv=(m,k)=>{if(typeof window!=='undefined'&&window.gmpUseEnv)window.gmpUseEnv(m,k)};
 const mkTex=(c,o)=>{o=o||{};const t=new T.CanvasTexture(c);if(o.srgb!==false)t.encoding=T.sRGBEncoding;t.anisotropy=8;if(o.rep){t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(o.rep[0],o.rep[1])}return t};
 const FONT='Archivo,Inter,"Segoe UI",system-ui,Arial,sans-serif',MONO='ui-monospace,"SFMono-Regular",Consolas,"DejaVu Sans Mono",monospace';
 const fmt=u=>u==null?'----':(u<0?'−':'')+(Math.abs(u)/10).toFixed(1).replace('.',',');   /* integer tenths of a gram -> German decimal comma */
@@ -49,6 +54,8 @@ function mats(){if(M)return M;
  const mk=(c,o,name)=>{const m=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:0,envMapIntensity:.9},o));m.name=name;return m};
  M={ss:mk(0xe2e6e9,{metalness:1,roughness:.3,roughnessMap:brush},'ss316'),
   ssSat:mk(0xcfd4d8,{metalness:1,roughness:.38},'ssSatin'),
+  ssB:mk(0xa4abb0,{metalness:1,roughness:.45,map:pbrTex('wb1_ss_c',{srgb:1}),normalMap:pbrTex('wb1_ss_n'),roughnessMap:pbrTex('wb1_ss_r',{invert:1}),envMapIntensity:1.15},'ssBooth'),
+  perf:mk(0xb4bbc0,{metalness:1,roughness:.5,map:pbrTex('wb1_perf_c',{srgb:1}),normalMap:pbrTex('wb1_perf_n'),envMapIntensity:1.0},'perfBooth'),
   paint:mk(0xc9cecf,{metalness:.1,roughness:.52},'ral7035'),
   paintDk:mk(0x586068,{metalness:.2,roughness:.55},'ral7011'),
   black:mk(0x1b1d1f,{roughness:.88,envMapIntensity:.4},'rubber'),
@@ -61,7 +68,8 @@ function mats(){if(M)return M;
   pail:new T.MeshPhysicalMaterial({color:0xf1f4f5,transparent:true,opacity:.34,roughness:.2,metalness:0,envMapIntensity:1,side:T.DoubleSide,depthWrite:false}),
   lamp:new T.MeshStandardMaterial({color:0xc4cace,roughness:.25,metalness:0,emissive:0x000000,emissiveIntensity:1,envMapIntensity:.9}),
   led:new T.MeshStandardMaterial({color:0x2a2e31,roughness:.3,emissive:0x000000,emissiveIntensity:1})};
- M.pc.name='polycarbonate';return M}
+ M.pc.name='polycarbonate';if(M.ssB.normalMap)M.ssB.normalScale.set(.6,.6);if(M.perf.normalMap)M.perf.normalScale.set(.8,.8);
+ for(const k of['ss','ssSat','ssB','perf','alu','pc','lamp'])useEnv(M[k],k==='pc'?1.2:null);return M}
 
 /* ---------- nameplate atlas (one texture, 8 plates, synthetic IDs) ---------- */
 const PLATES=[['WI-101 · Präzisionswaage','6000 g · d = 0,1 g · SN SIM-000101'],['DF-101 · Vibrationsdosierer','SN SIM-000102 · Typ SIM'],['WT-101 · Wägeterminal','SN SIM-000103'],['LP-101 · Etikettendrucker','SN SIM-000104'],
@@ -79,43 +87,35 @@ const rr=(x,a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.lineTo(a+w-r,b);x.quadr
 const feedWord=f=>f==='coarse'?'GROB':f==='fine'?'FEIN':'AUS';
 const QW={good:'GUT',bad:'SCHLECHT',stale:'VERALTET'};
 function alarmText(s){const b=s.balance;return s.cause==='draft'?'Zugluft · Schutzscheibe offen':s.cause==='signal'?'Signalstörung · Messwert veraltet':b.quality==='stale'?'Messwert veraltet':'Überlast · Messwert ungültig'}
+const NUMF='"Archivo Narrow","Arial Narrow",Archivo,Inter,system-ui,sans-serif';
 const TW=2048,TH=875;   /* terminal face: 2K, aspect of the display glass of the hero GLB (0.262 x 0.112 m) */
 function drawTerm(x,w,h,s){
  x.textBaseline='alphabetic';x.textAlign='left';
  if(!s){x.fillStyle='#14181c';x.fillRect(0,0,w,h);x.fillStyle='#4a535b';x.font='700 96px '+FONT;x.textAlign='center';x.fillText('STANDBY',w/2,h/2);x.font='400 52px '+MONO;x.fillText('WB-101 \u00b7 keine Sitzung',w/2,h/2+90);x.textAlign='left';return}
  const b=s.balance,good=b.quality==='good',O=s.order,ink='#1b2026',mute='#46515b',LW=1230;
- x.fillStyle='#eceef0';x.fillRect(0,0,w,h);
- x.fillStyle='#d6d9dc';x.fillRect(0,0,w,86);x.fillStyle=ink;x.font='700 54px '+MONO;x.fillText('WB-101 \u00b7 WI-101',40,62);
- x.font='400 42px '+MONO;x.fillStyle=mute;x.textAlign='center';x.fillText(O.id+' \u00b7 '+O.material+' \u00b7 '+O.lot,w/2+60,60);
- x.textAlign='right';x.fillText('Sim '+s.seconds.toFixed(1).replace('.',',')+' s',w-40,60);x.textAlign='left';
- /* left block: net value */
- x.font='700 42px '+FONT;x.fillStyle=mute;x.fillText('NETTO',40,156);
- const chip=(a,txt,fill,fg,stroke)=>{x.font='700 40px '+FONT;const tw=x.measureText(txt).width+48;rr(x,a,112,tw,58,12);if(fill){x.fillStyle=fill;x.fill()}x.lineWidth=4;x.strokeStyle=stroke||fg;x.stroke();x.fillStyle=fg;x.fillText(txt,a+24,155);return a+tw+18};
- let cx=240;
- if(good)cx=chip(cx,s.stable?'\u25cf STABIL':'\u25cb INSTABIL',null,ink,'#7b858d');
- cx=chip(cx,QW[b.quality]||b.quality.toUpperCase(),good?null:'#7a3fa0',good?ink:'#ffffff',good?'#7b858d':'#7a3fa0');
- if(good&&s.inTolerance)chip(cx,'IN TOLERANZ',null,ink,ink);
- x.textAlign='right';x.font='700 290px '+FONT;x.fillStyle=good?ink:'#8d949a';x.fillText(good?fmt(b.net):'----',1020,410,980);
- x.textAlign='left';x.font='700 120px '+FONT;x.fillText('g',1050,410);
- /* analog bar: tolerance band + PV marker */
- const bx0=40,bw=LW-80,by=492,bh=40,rng=O.targetU*1.2,px=v=>bx0+clamp(v/rng,0,1)*bw;
- x.fillStyle='#c3c8cc';x.fillRect(bx0,by,bw,bh);
- const tx0=px(O.targetU-O.tolU),tx1=px(O.targetU+O.tolU),tcx=(tx0+tx1)/2;x.fillStyle='#69737b';x.fillRect(tcx-8,by-14,16,bh+28);
- x.font='700 36px '+FONT;x.fillStyle=mute;x.textAlign='center';x.fillText('SOLL',tcx,by-24);x.textAlign='left';x.fillText('0',bx0,by+bh+42);x.textAlign='right';x.fillText(fmt(rng)+' g',bx0+bw,by+bh+42);x.textAlign='left';
- if(good&&b.net!=null){const m=px(b.net);x.fillStyle=ink;x.fillRect(bx0,by+bh/2-6,Math.max(0,m-bx0),12);x.beginPath();x.moveTo(m,by-2);x.lineTo(m-18,by-38);x.lineTo(m+18,by-38);x.closePath();x.fill();x.fillRect(m-4,by-2,8,bh+4)}
- /* three secondary values */
- const col=(a,l,v)=>{x.font='700 36px '+FONT;x.fillStyle=mute;x.fillText(l,a,668);x.font='700 58px '+MONO;x.fillStyle=ink;x.fillText(v,a,740)};
- col(40,'BRUTTO',good?fmt(b.gross)+' g':'---- g');col(440,'TARA',fmt(b.tare)+' g');col(800,'SOLL \u00b1 TOL',fmt(O.targetU)+' \u00b1 '+fmt(O.tolU));
- /* right block: actuator and physical state, values straight from the controller */
- x.fillStyle='#c3c8cc';x.fillRect(LW+10,110,4,640);
- const RX=LW+50,rl=(y,t)=>{x.font='700 36px '+FONT;x.fillStyle=mute;x.fillText(t,RX,y)},rv=(y,t,bad)=>{x.font='700 66px '+MONO;x.fillStyle=bad?'#b36a00':ink;x.fillText(t,RX,y,w-RX-30)};
- rl(158,'DOSIERUNG');rv(228,'Anf. '+feedWord(s.feed.requested));rv(304,'Ist  '+feedWord(s.feed.actual));
- rl(400,'SCHUTZSCHEIBE');rv(470,s.shield?'ZU':'OFFEN',!s.shield);
- rl(566,'ABSAUGUNG');rv(636,s.hood?'EIN':'AUS',!s.hood);
- rl(718,'WAAGE');rv(756,s.balance.quality==='good'?(s.stable?'stabil':'in Bewegung'):'ung\u00fcltig',false);
+ x.fillStyle='#f1f3f4';x.fillRect(0,0,w,h);
+  /* calm indicator face (slice target): small NET + chips, very large tabular net value, teal target bar 0/50/100 %, compact facts row */
+ const chip=(a,txt,fill,fg,stroke)=>{x.font='700 40px '+FONT;const tw=x.measureText(txt).width+48;rr(x,a,10,tw,56,12);if(fill){x.fillStyle=fill;x.fill()}x.lineWidth=4;x.strokeStyle=stroke||fg;x.stroke();x.fillStyle=fg;x.fillText(txt,a+24,52);return a+tw+16};
+ x.font='700 46px '+FONT;x.fillStyle=mute;x.fillText('NETTO',40,150);x.font='400 36px '+MONO;x.fillText('WB-101 \u00b7 '+O.id+' \u00b7 '+O.material+' \u00b7 '+O.lot,40,60);
+ let cx=w-40;const chips=[];if(good&&s.inTolerance)chips.push(['IN TOLERANZ',null,ink,ink]);chips.push([QW[b.quality]||b.quality.toUpperCase(),good?null:'#7a3fa0',good?ink:'#ffffff',good?'#7b858d':'#7a3fa0']);if(good)chips.push([s.stable?'● STABIL':'○ INSTABIL',null,ink,'#7b858d']);
+ x.textAlign='left';x.font='700 40px '+FONT;{let tot=0;for(const c of chips)tot+=x.measureText(c[0]).width+48+16;let a=w-40-tot+16;for(const c of chips)a=chip(a,c[0],c[1],c[2],c[3])}
+ x.textAlign='right';x.font='700 440px '+NUMF;x.fillStyle=good?ink:'#8d949a';x.fillText(good?fmt(b.net):'----',1640,500,1500);
+ x.textAlign='left';x.font='700 190px '+FONT;x.fillText('g',1675,500);
+ /* teal target bar: 0 % .. 120 % of Soll, ticks at 0/50/100 %, tolerance band, PV fill */
+ const bx0=70,bw=w-140,by=560,bh=54,rng=O.targetU*1.2,px=v=>bx0+clamp(v/rng,0,1)*bw;
+ x.fillStyle='#c9ced2';rr(x,bx0,by,bw,bh,10);x.fill();
+ if(good&&b.net!=null&&b.net>0){x.fillStyle=s.inTolerance?'#118a78':'#2aa391';rr(x,bx0,by,Math.max(14,px(b.net)-bx0),bh,10);x.fill()}
+ const tx0=px(O.targetU-O.tolU),tx1=px(O.targetU+O.tolU);x.fillStyle='rgba(27,32,38,.85)';x.fillRect(tx0-3,by-14,Math.max(6,tx1-tx0)+6,bh+28);
+ x.font='700 38px '+FONT;x.fillStyle=mute;[[0,'0 %'],[.5,'50 %'],[1,'100 %']].forEach(t=>{const X=px(O.targetU*t[0]);x.fillRect(X-2,by+bh,4,12);x.textAlign=t[0]===0?'left':'center';x.fillText(t[1],t[0]===0?bx0:X,by+bh+52)});
+ x.textAlign='right';x.fillText('Soll '+fmt(O.targetU)+' g ± '+fmt(O.tolU),w-70,by+bh+52);x.textAlign='left';
+ /* facts row from the controller state */
+ const col=(a,l,v,warn)=>{x.font='700 34px '+FONT;x.fillStyle=mute;x.fillText(l,a,712);x.font='700 50px '+MONO;x.fillStyle=warn?'#b36a00':ink;x.fillText(v,a,768,300)};
+ col(40,'BRUTTO',good?fmt(b.gross)+' g':'---- g');col(380,'TARA',fmt(b.tare)+' g');
+ col(720,'DOSIERUNG',feedWord(s.feed.requested)+' / '+feedWord(s.feed.actual),s.feed.requested!==s.feed.actual);
+ col(1180,'SCHUTZSCHEIBE',s.shield?'ZU':'OFFEN',!s.shield);col(1600,'ABSAUGUNG',s.hood?'EIN':'AUS',!s.hood);
  /* alarm band */
- if(b.alarm){x.fillStyle='#c4372b';x.fillRect(0,790,w,85);x.fillStyle='#ffffff';x.font='700 50px '+FONT;x.fillText('ALARM \u00b7 '+alarmText(s),40,848,1300);x.textAlign='right';x.font='400 42px '+FONT;x.fillText(b.acknowledged?'quittiert, Ursache aktiv':'nicht quittiert',w-40,848);x.textAlign='left'}
- else{x.fillStyle='#d6d9dc';x.fillRect(0,790,w,85);x.fillStyle=mute;x.font='700 48px '+FONT;x.fillText('Kein Alarm',40,846)}}
+ if(b.alarm){x.fillStyle='#c4372b';x.fillRect(0,800,w,75);x.fillStyle='#ffffff';x.font='700 46px '+FONT;x.fillText('ALARM · '+alarmText(s),40,850,1300);x.textAlign='right';x.font='400 40px '+FONT;x.fillText(b.acknowledged?'quittiert, Ursache aktiv':'nicht quittiert',w-40,850);x.textAlign='left'}
+ else{x.fillStyle='#d6d9dc';x.fillRect(0,800,w,75);x.fillStyle=mute;x.font='700 44px '+FONT;x.fillText('Kein Alarm',40,850)}}
 const matName=c=>c==='RM-A'?'Rohstoff A (synthetisch)':c==='RM-B'?'Rohstoff B (synthetisch)':'Material '+c;
 function barcode(x,seed,a,b,w,h){let v=0;for(let i=0;i<seed.length;i++)v=(v*31+seed.charCodeAt(i))>>>0;x.fillStyle='#16191c';let p=a;while(p<a+w-6){v=(v*1664525+1013904223)>>>0;const bw=2+(v>>>28)%4;x.fillRect(p,b,bw,h);p+=bw+2+(v>>>24)%4}}
 function drawSupplyLabel(x,w,h,s){x.fillStyle='#ffffff';x.fillRect(0,0,w,h);x.strokeStyle='#16191c';x.lineWidth=4;x.strokeRect(4,4,w-8,h-8);
@@ -225,6 +225,8 @@ function build(root){
  sbox(PD,.20,.05,.02,.004,0,-.1,-.036,0,0,0,HM);
  const scr=new T.Mesh(new T.PlaneGeometry(.24,.1026),null);
  U.k.term={c:cv(TW,TH),key:null};U.k.term.t=mkTex(U.k.term.c);U.k.term.t.minFilter=T.LinearMipmapLinearFilter;
+ /* single source of the terminal face: the UI module's wbTerminalCanvas (indicator style, drawn from wbSnap by wb101-ui.js). drawTerm below is only the fallback when that module is absent (dev page). */
+ if(typeof wbTerminalCanvas==='function'){try{const ui=wbTerminalCanvas(TW,TH,{style:'indicator'});if(ui&&ui.texture){ui.texture.minFilter=T.LinearMipmapLinearFilter;U.ui=ui;U.k.term.t=ui.texture}}catch(e){console.warn('wb3d terminal canvas',e)}}
  scr.material=new T.MeshStandardMaterial({color:0x101214,roughness:.18,metalness:0,emissive:0xffffff,emissiveMap:U.k.term.t,emissiveIntensity:.95,envMapIntensity:.7});
  scr.applyMatrix4(mul(HM,X(0,.022,.0325)));scr.name='wb3d-terminal-screen';S.add(scr);o.screen=scr;
  part('printer');
@@ -364,13 +366,44 @@ function mountDrum(sc){const o=U.o,px=-1.0,pz=.1;heroPrep(sc);sc.position.set(px
    its led_strip / filter_diffuser follow snap.hood (airflow on = lit). Stainless textures were dropped from the GLB (2.5 MB): shared brushed 316L + a procedural perforation. */
 function perfMat(){if(U.perf)return U.perf;const t=mkTex(cv(256,256,(x,w,h)=>{x.fillStyle='#b9bec3';x.fillRect(0,0,w,h);x.fillStyle='#2a2f33';for(let i=0;i<16;i++)for(let k=0;k<16;k++){x.beginPath();x.arc(8+i*16+(k%2)*8,8+k*16,4.2,0,PI*2);x.fill()}}),{rep:[30,10]});
  return U.perf=new T.MeshStandardMaterial({map:t,metalness:.8,roughness:.4,envMapIntensity:.8})}
+/* dP gauge (booth GLB part pressure_gauge): the needle mesh is split off and pivots about the dial centre; its sweep follows snap.hood (extraction running), no invented pressure value */
+function boothGauge(sc){let ndl=null,dial=null;sc.traverse(n=>{if(n.isMesh&&n.material){if(n.material.name==='gauge_needle_black')ndl=n;else if(n.material.name==='gauge_dial_white')dial=n}});
+ if(!ndl||!dial)return;dial.geometry.computeBoundingBox();const c=dial.geometry.boundingBox.getCenter(new T.Vector3());
+ const g=ndl.geometry.clone();g.translate(-c.x,-c.y,-c.z);const pv=new T.Group();pv.name='wb3d-gauge-pivot';pv.position.copy(c);
+ const nm=new T.Mesh(g,ndl.material);nm.name='wb3d-gauge-needle';pv.add(nm);sc.add(pv);ndl.parent.remove(ndl);U.needle=pv;U.needleA=0}
+/* sheet-metal details on the booth: folded front-edge flanges with rivets, bullnose bench lip, weld seams (rippled bead texture), flanged extraction duct with damper + earthing strap */
+function boothDetails(){const m=mats(),B=new Batch(),W=new Batch(),mm=(g,x,y,z,rx,ry,rz)=>B.add(m.ss,g,X(x,y,z,rx,ry,rz));
+ if(!M.weld){const t=mkTex(cv(64,32,(x,w,h)=>{x.fillStyle='#7d8083';x.fillRect(0,0,w,h);for(let i=0;i<8;i++){const a=i*8+4;x.fillStyle='#5d6064';x.beginPath();x.ellipse(a,h/2,5.4,12.5,0,0,PI*2);x.fill();x.fillStyle='#9aa0a4';x.beginPath();x.ellipse(a-.6,h/2,4.2,10.5,0,0,PI*2);x.fill();x.fillStyle='#d6d9db';x.beginPath();x.ellipse(a-1.4,h/2-1,2,7,0,0,PI*2);x.fill()}}),{rep:[1,1]});
+  M.weld=new T.MeshStandardMaterial({color:0xcfd3d6,map:t,metalness:.85,roughness:.5,envMapIntensity:.9});M.weld.name='weld';useEnv(M.weld,null)}
+ /* folded front edges of the side panels (panels end at z -0.338, y .15-2.4) */
+ for(const sx of[-1,1]){mm(bevBox(.1,2.25,.007,.003),sx*1.0,1.275,-.3415);for(let k=0;k<15;k++)mm(cyl(.0055,.0055,.004,6),sx*1.0,.28+k*.15,-.3445,PI/2,0,0)}
+ /* canopy front lip + rivets */
+ mm(bevBox(1.99,.05,.007,.003),0,2.375,-.3415);for(let k=0;k<14;k++)mm(cyl(.0055,.0055,.004,6),-.9+k*.1385,2.375,-.3445,PI/2,0,0);
+ /* bullnose lip of the work surface (rolled edge) */
+ mm(cyl(.02,.02,2.08,14),0,.88,-.352,0,0,PI/2);
+ /* weld seams: inner corners rear plenum / side panels and work surface / side panels */
+ const seam=(a,b)=>{const len=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),g=tube([a,b],.0042,1);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*len/.011);W.add(M.weld,g)};
+ for(const sx of[-1,1]){const x=sx*.9615;seam([x,.915,-1.185],[x,1.99,-1.185]);seam([x,.905,-1.185],[x,.905,-.355])}
+ /* extraction duct on the canopy: flanges with bolts, damper section, quadrant handle, earthing strap */
+ const DX=.55,DZ=-.95,flange=y=>{mm(bevBox(.40,.02,.40,.004),DX,y,DZ);for(const [bx,bz] of[[-.17,-.17],[0,-.17],[.17,-.17],[-.17,0],[.17,0],[-.17,.17],[0,.17],[.17,.17]])mm(cyl(.0085,.0085,.009,6),DX+bx,y+.0145,DZ+bz)};
+ flange(2.41);mm(bevBox(.30,.20,.30,.003),DX,2.52,DZ);flange(2.63);mm(bevBox(.32,.12,.32,.004),DX,2.70,DZ);flange(2.77);mm(bevBox(.30,.20,.30,.003),DX,2.88,DZ);flange(2.99);
+ mm(bevBox(.004,.09,.06,.001),DX+.1705,2.70,DZ+.04);mm(cyl(.01,.01,.01,8),DX+.17,2.70,DZ,0,0,PI/2);
+ /* earthing strap: flat braid from the damper flange to the canopy plus two lugs */
+ mm(bevBox(.016,.34,.003,.001),DX-.2,2.55,DZ-.0,0,0,0);mm(bevBox(.03,.03,.004,.001),DX-.2,2.385,DZ);mm(bevBox(.03,.03,.004,.001),DX-.2,2.715,DZ);
+ B.build(U.group,'wb3d-booth-detail');W.build(U.group,'wb3d-booth-weld');
+ /* damper handle (state-bound): rod through the housing, lever + wing nut; rotates with the extraction state */
+ const dp=new T.Group();dp.name='wb3d-damper';dp.position.set(DX+.17,2.70,DZ);const H=new Batch();H.add(m.alu,cyl(.006,.006,.12,8),X(.06,0,0,0,0,PI/2));H.add(m.alu,bevBox(.012,.15,.02,.003),X(.12,.04,0));H.add(m.alu,cyl(.011,.011,.012,8),X(.13,.04,0,0,0,PI/2));H.build(dp,'wb3d-damper-h');U.group.add(dp);U.damper=dp;dp.rotation.x=1.5}
 function mountBooth(sc){const o=U.o;heroPrep(sc);sc.scale.set(1.3,1,1.1);sc.position.set(0,0,-.833);sc.name='wb3d-hero:booth';U.group.add(sc);U.parts.bench.visible=false;U.parts.duct.visible=false;
  const led=byName(sc,'led_strip'),dif=byName(sc,'filter_diffuser');
+ boothGauge(sc);
  if(led){led.material=led.material.clone();U.led=led}if(dif){dif.material=dif.material.clone();U.dif=dif}
- const pf=perfMat();mergeHero(sc,['led_strip','filter_diffuser'],m=>{switch(m.name){case 'stainless_316L_brushed':return M.ss;case 'stainless_perforated':return pf;case 'foot_pad_rubber':return M.black;default:return m}},'wb3d-hero-booth');
+ mergeHero(sc,['led_strip','filter_diffuser','wb3d-gauge-pivot','wb3d-gauge-needle'],m=>{switch(m.name){case 'stainless_316L_brushed':return M.ssB;case 'stainless_perforated':return M.perf;case 'foot_pad_rubber':return M.black;default:return m}},'wb3d-hero-booth');
  /* plates that lived on the procedural bench */
  const q=(i,w,h,x,y,z,ry)=>{const m=new T.Mesh(plateGeo(w,h,i),U.o.plateMat);m.position.set(x,y,z);m.rotation.y=ry||0;m.name='wb3d-plate-booth'+i;U.group.add(m)};
  q(5,.18,.045,.45,.88,-.3475);q(6,.12,.03,-.5,1.25,-1.178);q(7,.12,.03,-.45,.88,-.3475);
+ /* the lit diffuser ceiling is the key light of the booth interior (slice target P6): soft downward spot, level follows snap.hood */
+ const kl=new T.SpotLight(0xf3f6ff,1,3.2,1.25,.9,1.6);kl.position.set(0,1.98,-.45);kl.target.position.set(0,.9,-.55);kl.castShadow=false;kl.name='wb3d-keylight';U.group.add(kl);U.group.add(kl.target);U.keyL=kl;
+ boothDetails();
  o.rib.position.set(0,1.405,-1.17);U.hero.booth=sc;U.k.skey=null;return true}
 function heroCable(){const sc=U.hero.scale,tm=U.hero.terminal;if(!sc||!tm||!U.gland)return;U.root.updateMatrixWorld(true);
  const sg=byName(sc,'cable_gland'),box=n=>{const b=new T.Box3().setFromObject(n),c=b.getCenter(new T.Vector3());return U.group.worldToLocal(c)},g0=box(sg),g1=box(U.gland);
@@ -392,7 +425,7 @@ function apply(s,dt,force){
  const o=U.o,m=M,v=view(s),sj=(a)=>JSON.stringify(a);
  U.state=v;
  /* terminal / labels / lcds: redraw only when the controller state they show changed */
- setTex(U.k.term,s?sj([s.tick,s.stable,s.balance,s.feed,s.shield,s.hood,s.inTolerance,s.order.id,s.cause]):'0',(x,w,h)=>drawTerm(x,w,h,s));
+ if(!U.ui)setTex(U.k.term,s?sj([s.tick,s.stable,s.balance,s.feed,s.shield,s.hood,s.inTolerance,s.order.id,s.cause]):'0',(x,w,h)=>drawTerm(x,w,h,s));
  setTex(U.k.sup,s?sj([s.source.id,s.source.label]):'0',(x,w,h)=>drawSupplyLabel(x,w,h,s));
  setTex(U.k.tgt,s?sj(s.target.labelApplied):'0',(x,w,h)=>drawTargetLabel(x,w,h,s));
  setTex(U.k.tag,s?sj([s.source.id,s.deviations.length?s.deviations[s.deviations.length-1].id:null]):'0',(x,w,h)=>drawTag(x,w,h,s||{}));
@@ -414,6 +447,7 @@ function apply(s,dt,force){
  const lm=o.lamp.material,red=v.alarm&&!v.ack,vio=!red&&(v.alarm||v.quality!=='good');
  lm.color.setHex(red?0xe0261a:vio?0x8a4fc0:0xc4cace);lm.emissive.setHex(red?0xff2010:vio?0x9a5cff:0x000000);lm.emissiveIntensity=red?2.2:vio?1.8:0;
  /* booth airflow lighting follows extraction */
+ if(U.keyL)U.keyL.intensity=v.hood?1.15:.35;
  if(U.led){const on=!!v.hood;U.led.material.emissive.setHex(on?0xeef4ff:0x000000);U.led.material.emissiveIntensity=on?1.8:0;if(U.dif){U.dif.material.emissive.setHex(on?0xdfe8f5:0x000000);U.dif.material.emissiveIntensity=on?.35:0}}
  /* printer led: green only for a confirmed printed label */
  const pl=o.prnLed.material;pl.emissive.setHex(v.labelApplied?0x1f8a4c:0x000000);pl.emissiveIntensity=v.labelApplied?2:0;pl.color.setHex(v.labelApplied?0x2fc56a:0x2a2e31);
@@ -426,6 +460,8 @@ function tick(s,dt){
  const o=U.o,v=U.view;U.t+=dt;
  /* sash eases toward the state (0 = closed .. 1 = open); time only shapes the transition */
  const goal=U.target.sash;U.sash+=(goal-U.sash)*(1-Math.exp(-dt*9));if(Math.abs(U.sash-goal)<.001)U.sash=goal;o.sash.position.y=.922+U.sash*.40;
+ /* dP gauge needle and damper lever follow the extraction state (eased, dt only) */
+ {const on=!!v.hood,k=1-Math.exp(-dt*3);if(U.needle){U.needleA+=((on?2.5:0)-U.needleA)*k;U.needle.rotation.x=U.needleA}if(U.damper)U.damper.rotation.x+=((on?0:1.5)-U.damper.rotation.x)*k}
  /* vibration and stream texture: phase advances with dt, amplitude and speed come from the actual feed rate */
  const a=v.feed==='coarse'?.0007:v.feed==='fine'?.00028:0;U.phase+=dt*2*PI*37;
  for(const vb of U.vib||(U.vib=[{n:o.trough,b:BASE.trough}]))vb.n.position.set(vb.b[0],vb.b[1]+Math.sin(U.phase)*a,vb.b[2]+Math.sin(U.phase*.5+1)*a*.6);

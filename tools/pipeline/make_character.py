@@ -71,7 +71,13 @@ SHOES = "clothes/shoes03/shoes03.mhclo"
 COAT = "clothes/punkduck_winter_coat/punkduck_winter_coat.mhclo"   # CC BY 3.0, pack "dress03"
 RIG = "game_engine"
 
+FEMALE = dict(gender=0.0, skin="skins/young_caucasian_female/young_caucasian_female.mhmat",
+              hair="hair/ponytail01/ponytail01.mhclo", suit="clothes/male_worksuit01/male_worksuit01.mhclo",
+              brows="eyebrows/eyebrow009/eyebrow009.mhclo")
+
 VARIANTS = {
+    # alex: CC0 female trainer candidate (same pipeline, female macro targets + female MakeHuman clothes/hair)
+    "alex": {"file": "alex_mpfb.glb", "preview": "alex", "coat": False, "look": FEMALE},
     # name: glb file, preview prefix, what carries the material "Suit", default tint of "Suit"
     "operator": {"file": "operator.glb", "preview": "character", "coat": False},
     "labcoat": {"file": "labcoat.glb", "preview": "labcoat", "coat": True},
@@ -191,20 +197,21 @@ def build(mpfb_zip, assets, extra):
     from bl_ext.user_default.mpfb.services.targetservice import TargetService
 
     macro = TargetService.get_default_macro_info_dict()
-    macro.update(gender=1.0, age=0.5, muscle=0.5, weight=0.5, height=0.5, proportions=0.5)
+    macro.update(gender=VARIANT.get("look", {}).get("gender", 1.0), age=0.5, muscle=0.5, weight=0.5, height=0.5, proportions=0.5)
     macro["race"] = {"asian": 0.33, "caucasian": 0.34, "african": 0.33}
     # feet_on_ground=False: MPFB moves the mesh but not the rig; we ground both ourselves later.
     base = HumanService.create_human(mask_helpers=True, detailed_helpers=False, extra_vertex_groups=True,
                                      feet_on_ground=False, scale=0.1, macro_detail_dict=macro)
     rig = HumanService.add_builtin_rig(base, RIG, import_weights=True)
-    HumanService.set_character_skin(os.path.join(assets, SKIN), base, skin_type="GAMEENGINE",
+    HumanService.set_character_skin(os.path.join(assets, VARIANT.get("look", {}).get("skin", SKIN)), base, skin_type="GAMEENGINE",
                                     material_instances=False)
     parts = {"Skin": base}
-    wear = [("Eyes", EYES, "Eyes"), ("Brows", BROWS, "Eyebrows"), ("Hair", HAIR, "Hair")]
+    lk = VARIANT.get("look", {})
+    wear = [("Eyes", EYES, "Eyes"), ("Brows", lk.get("brows", BROWS), "Eyebrows"), ("Hair", lk.get("hair", HAIR), "Hair")]
     if VARIANT["coat"]:     # the coat is "Suit" (tintable), shirt and trousers go underneath
         wear += [("Clothes", SUIT, "Clothes"), ("Suit", os.path.join(extra, COAT), "Clothes")]
     else:
-        wear += [("Suit", SUIT, "Clothes")]
+        wear += [("Suit", lk.get("suit", SUIT), "Clothes")]
     wear += [("Shoes", SHOES, "Clothes")]
     for name, rel, atype in wear:
         parts[name] = HumanService.add_mhclo_asset(os.path.join(assets, rel), base, asset_type=atype,

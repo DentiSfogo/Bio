@@ -163,7 +163,7 @@ ok('generated station sounds: files match the manifest (hash, size), every sampl
   assert.match(e.scenario_asset_id,/^asset_/);assert.ok(['loop','oneshot'].includes(e.kind));assert.ok(e.seconds>0);assert.match(e.licence_status,/not CC0|confirmed by the owner/);by[e.name]=e}
  for(const f of fs.readdirSync(dir).filter(f=>/\.mp3$/.test(f)))assert.ok(by[f.replace('.mp3','')],'no mp3 without manifest entry '+f);
  for(const nm of X.WBA_FEED_SAMPLES)assert.equal(by[nm].kind,'loop',nm);
- for(const nm of['booth_downflow_loop','balance_stable_beep','label_printer','container_place','container_lift','key_press','input_rejected','alarm_ack','alarm_loop','scanner_chirp','shield_slide'])assert.ok(by[nm],nm);assert.equal(by.alarm_loop.kind,'loop');assert.equal(by.alarm_loop.seconds,3);
+ for(const nm of['booth_downflow_loop','balance_stable_beep','label_printer','container_place','container_lift','key_press','input_rejected','alarm_ack','alarm_loop','scanner_chirp','shield_slide','interlock_buzz','helmet_on','garderobe_hvac_loop','step_epoxy'])assert.ok(by[nm],nm);assert.equal(by.alarm_loop.kind,'loop');assert.equal(by.alarm_loop.seconds,3);
  assert.match(fs.readFileSync(path.join(D,'..','build.js'),'utf8'),/sfx-wb101/);
  assert.match(rd('sounds.js'),/booth_downflow_loop/);
  const src=rd('wb101-audio.js');for(const nm of['balance_stable_beep','label_printer','container_place','container_lift','key_press','input_rejected','alarm_ack','alarm_loop','scanner_chirp','shield_slide'])assert.ok(src.includes(nm),nm)});
@@ -181,5 +181,42 @@ ok('Alex approve gesture: clip data is a complete upper-body retarget, cues bind
  assert.equal(C.wbcWants({name:'machine:weight',data:{inTolerance:true}},'guided'),true);assert.equal(C.wbcWants({name:'machine:weight',data:{inTolerance:false}},'guided'),false);
  for(const n of['op2:approveVisum','op2:approveCheck','machine:weight'])assert.equal(C.wbcWants({name:n,data:{inTolerance:true}},'exam'),false,'exam '+n);
  assert.equal(C.wbcWants({name:'operator:pointLabel',data:{}},'guided'),false)});
+
+ok('Alex locomotion clips: every track name resolves on the loaded Alex rig, in-place, facing +Z, loops are seamless, gestures stay out of the exam',()=>{
+ const J=JSON.parse(fs.readFileSync(path.join(D,'..','assets','characters','alex_clips.json'),'utf8')),L=J.loco;assert.ok(L&&L.walk&&L.idle&&L.explain,'loco clips');
+ /* real three.js r128 with a skeleton built from the Alex file; node names sanitised like GLTFLoader does */
+ const c=vm.createContext({console,self:{},window:{}});c.self=c;vm.runInContext(fs.readFileSync(path.join(D,'..','vendor','three.min.js'),'utf8'),c);const T=c.THREE;
+ const buf=fs.readFileSync(path.join(D,'..','assets','characters','alex.glb')),jl=buf.readUInt32LE(12),G=JSON.parse(buf.slice(20,20+jl).toString());
+ const objs=G.nodes.map(n=>{const o=n.name&&/^mixamorig/.test(n.name)?new T.Bone():new T.Object3D();o.name=T.PropertyBinding.sanitizeNodeName(n.name||'');return o});
+ G.nodes.forEach((n,i)=>(n.children||[]).forEach(k=>objs[i].add(objs[k])));const root=objs[G.scenes[0].nodes[0]];
+ const X=Object.assign({},vm.runInContext('(function(){THREE=this.THREE;'+rd('wb101-chars.js').replace(/^const WBC=/m,'var WBC=').replace(/typeof window!==.undefined.\)window\.WBCDBG=\{[^\n]*/,'false)0')+';wbcInit();return {wbcBones,wbcMakeClip,wbcSolveLeg,wbcBoneWorld}})()',c));
+ const bones=X.wbcBones(root);for(const k in L.walk.bones)assert.ok(bones[k],'bone '+k);
+ for(const nm of['walk','idle','explain']){const C=L[nm],clip=X.wbcMakeClip(nm,C,bones);assert.ok(clip.tracks.length>=60,nm+' tracks '+clip.tracks.length);
+  for(const t of clip.tracks){assert.ok(T.PropertyBinding.findNode(root,t.name.split('.')[0]),'resolves '+t.name);assert.equal(t.values.length,t.times.length*t.getValueSize());
+   if(t.ValueTypeName==='quaternion')for(let i=0;i<t.values.length;i+=4)assert.ok(Math.abs(Math.hypot(t.values[i],t.values[i+1],t.values[i+2],t.values[i+3])-1)<.01)}
+  /* in place: the hips never leave the rest x/z */
+  for(const p of C.hips){assert.ok(Math.abs(p[0]-(-0.009765625))<.001&&Math.abs(p[2]-0.005859375)<.001,'root motion removed')}
+  /* facing +Z: hips yaw puts the model's forward (+X in the file) onto +Z */
+  const qs=(C.bones.Hips||[C.hold.Hips]);for(const q of qs){const f=new T.Vector3(1,0,0).applyQuaternion(new T.Quaternion(q[0],q[1],q[2],q[3]));assert.ok(f.z>.6,nm+' faces +Z '+f.z)}}
+ /* seamless loops: last frame equals first frame (pose and hips) */
+ for(const nm of['walk','idle']){const C=L[nm];for(const k in C.bones){const q=C.bones[k],a=q[0],b=q[q.length-1];assert.ok(Math.abs(a[0]*b[0]+a[1]*b[1]+a[2]*b[2]+a[3]*b[3])>.9995,nm+' loop '+k)}}
+ assert.ok(L.walk.speed>.3&&L.walk.speed<1.6,'walk speed');
+ const src=rd('wb101-chars.js').replace(/\/\*[\s\S]*?\*\//g,'');for(const bad of['setInterval','setTimeout','Math.random','Date.now','performance.now'])assert.ok(!src.includes(bad),bad);
+ assert.match(src,/wbcMode\(\)==='exam'/)});
+
+ok('slice sound hooks: interlock buzz, helmet on and Garderobe HVAC bind to generated files when present and fall back to the existing sounds when absent',()=>{
+ const so=rd('sounds.js');assert.match(so,/SND\.buf\.garderobe_hvac_loop/);assert.match(so,/SND\.buf\.interlock_buzz&&\(rr==='spog'\|\|SND\.room==='spog'\)/);assert.match(so,/helmet:\['helmet_on',\.7\]/);assert.match(so,/SND\.buf\.step_epoxy&&sndEpoxy\(\)/);assert.match(so,/MX\.room==='spog'\|\|MX\.room==='corr'/);
+ /* every guarded name is also what build.js would embed from assets/sfx-wb101 once the file is in the manifest (the fallbacks stay: door, zipper_cloth, synthesised helmet) */
+ const M=JSON.parse(fs.readFileSync(path.join(D,'..','assets','sfx-wb101','manifest.json'),'utf8')).map(e=>e.name);for(const nm of['door','locker','zipper_cloth','vent_loop','step_concrete_1'])assert.ok(JSON.parse(fs.readFileSync(path.join(D,'..','assets','audio','manifest.json'),'utf8')).some(e=>e.name===nm),nm);assert.ok(Array.isArray(M))});
+
+ok('grounded feet: the two-bone leg solver puts the ankle on the target and keeps the bone lengths',()=>{
+ const c=vm.createContext({console,self:{},window:{}});c.self=c;vm.runInContext(fs.readFileSync(path.join(D,'..','vendor','three.min.js'),'utf8'),c);const T=c.THREE;
+ const X=vm.runInContext('(function(){THREE=this.THREE;'+rd('wb101-chars.js').replace(/^const WBC=/m,'var WBC=').replace(/typeof window!==.undefined.\)window\.WBCDBG=\{[^\n]*/,'false)0')+';wbcInit();return {wbcSolveLeg,wbcBoneWorld}})()',c);
+ const mk=()=>{const root=new T.Object3D(),h=new T.Bone(),k=new T.Bone(),a=new T.Bone();h.position.set(0,1,0);k.position.set(.02,-.45,.05);a.position.set(0,-.43,-.03);h.add(k);k.add(a);root.add(h);root.updateMatrixWorld(true);return {root,h,k,a}};
+ for(const tgt of[[0,.58,.12],[.05,.55,-.1],[.1,.2,0],[0,.14,.3]]){const r=mk(),l1=r.h.position.distanceTo(new T.Vector3().setFromMatrixPosition(r.k.matrixWorld)),L1=new T.Vector3().setFromMatrixPosition(r.k.matrixWorld).sub(new T.Vector3().setFromMatrixPosition(r.h.matrixWorld)).length(),L2=new T.Vector3().setFromMatrixPosition(r.a.matrixWorld).sub(new T.Vector3().setFromMatrixPosition(r.k.matrixWorld)).length();
+  X.wbcSolveLeg(r.h,r.k,r.a,tgt[0],tgt[1],tgt[2]);r.root.updateMatrixWorld(true);
+  const H=new T.Vector3().setFromMatrixPosition(r.h.matrixWorld),K=new T.Vector3().setFromMatrixPosition(r.k.matrixWorld),A=new T.Vector3().setFromMatrixPosition(r.a.matrixWorld),Tg=new T.Vector3(...tgt);
+  assert.ok(Math.abs(H.distanceTo(K)-L1)<1e-4&&Math.abs(K.distanceTo(A)-L2)<1e-4,'bone lengths kept');
+  const reach=H.distanceTo(Tg)<L1+L2-1e-3;if(reach)assert.ok(A.distanceTo(Tg)<2e-3,'ankle reaches target '+tgt+' err '+A.distanceTo(Tg))}});
 
 console.log('\n'+n+' passed');

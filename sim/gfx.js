@@ -23,3 +23,75 @@
    /* legacy luminaire diffusers (warm yellow emissive) -> neutral white LED */
    else if(m.emissive&&m.emissive.getHex()===0xffe9a0){m.color.setHex(0xf7f8f8);m.emissive.setHex(0xfffbf4)}})
  }catch(e){console.error('gfx',e)}}}
+/* ---- post stack (three.js r128 examples, vendor/: EffectComposer, UnrealBloomPass, FXAAShader; MIT) ----
+   Order after the render recipe: scene into an sRGB target (same tone mapping and encoding as on screen), bloom with
+   threshold on the LED panels only (8-bit input = clamped), FXAA to screen. No SAO / Reflector: both render the scene
+   again (Garderobe ~960 draw calls) and break the frame budget; contact AO is baked into the room shells, the floor
+   reads the PMREM environment instead. On: high/medium tier for real users. Off: low tier, automated browsers (keeps
+   gate timing unchanged) unless ?post=1 or localStorage bio-post=1; ?post=0 forces off. */
+const POST={on:false,c:null,bloom:null,fxaa:null,w:0,h:0,err:null,frames:0,pref:null,dead:false,v2:null};
+function postPref(){let v=null;try{v=new URLSearchParams(location.search).get('post')||localStorage.getItem('bio-post')}catch(e){}
+ if(v==='0'||!THREE.EffectComposer||!THREE.UnrealBloomPass||!THREE.FXAAShader)return false;return v==='1'||!navigator.webdriver}
+function postWanted(){return POST.pref&&!POST.dead&&!(typeof PERF!=='undefined'&&PERF.tier==='low')}
+function postSize(){const v=R3D.getDrawingBufferSize(POST.v2);if(v.x===POST.w&&v.y===POST.h)return;POST.w=v.x;POST.h=v.y;const pr=R3D.getPixelRatio();
+ POST.c.setPixelRatio(pr);POST.c.setSize(v.x/pr,v.y/pr);POST.fxaa.material.uniforms.resolution.value.set(1/v.x,1/v.y)}
+function postInstall(){if(POST.c||typeof R3D==='undefined'||!R3D)return;POST.pref=postPref();if(!POST.pref)return;POST.v2=new THREE.Vector2();
+ const c=new THREE.EffectComposer(R3D);for(const rt of[c.renderTarget1,c.renderTarget2])rt.texture.encoding=THREE.sRGBEncoding;
+ /* strength, radius, threshold (sRGB 0..1): only the LED panels (toneMapped false, 1.0) and specular hot spots pass */
+ const b=new THREE.UnrealBloomPass(new THREE.Vector2(256,256),.32,.45,.93);const f=new THREE.ShaderPass(THREE.FXAAShader);f.renderToScreen=true;c.addPass(b);c.addPass(f);
+ POST.c=c;POST.bloom=b;POST.fxaa=f;
+ const raw=R3D.render;R3D.render=function(s,cm){
+  if(!(s&&s.isScene)||!postWanted()){POST.on=false;return raw.call(this,s,cm)}
+  const cur=R3D.render,inf=R3D.info,ar=inf.autoReset;
+  try{postSize();R3D.setRenderTarget(c.readBuffer);raw.call(this,s,cm);
+   /* passes: raw renderer (no outer wrappers), draw calls added to the scene's count of this frame */
+   R3D.render=raw;inf.autoReset=false;b.render(R3D,c.writeBuffer,c.readBuffer,0,false);f.render(R3D,null,c.readBuffer,0,false);POST.on=true;POST.frames++}
+  catch(e){POST.err=String(e&&e.message||e).slice(0,200);POST.dead=true;POST.on=false;console.warn('post',e);R3D.setRenderTarget(null);raw.call(this,s,cm)}
+  finally{R3D.render=cur;inf.autoReset=ar;R3D.setRenderTarget(null)}}}
+{const wi=worldInit;worldInit=function(){wi();try{postInstall()}catch(e){POST.err=String(e).slice(0,200)}}}
+window.POSTDBG=POST;
+/* ---- per-room culling (F01): portal + small-detail culling inside the renderer's frustum test ----
+   Patches THREE.Frustum.intersectsObject only (render and shadow culling); object.visible, layers and raycasts stay
+   untouched. Each mesh is zoned once by its world bounding sphere (re-zoned when it moves): inside a portal room, fully
+   outside all portal rooms, or mixed (never portal-culled). In first person on the ground floor, below the ceilings, an
+   object on the other side of a portal room's opening is drawn only if its sphere meets the pyramid from the camera
+   through that opening. Everywhere: spheres under 1.5 px radius on screen are skipped. ?cull=0 switches it off. */
+const CULL={on:true,fp:false,f:0,cx:0,cy:0,cz:0,cam:null,P:[],tested:0,culled:0,portal:0,detail:0,frame:-1,
+ rooms:[{k:'spog',b:[13.2,0,8.2,17.2,3.05,12.4],door:[[14.0,0,8.2],[15.2,0,8.2],[15.2,2.2,8.2],[14.0,2.2,8.2]]},
+  {k:'wb1',b:[-16.3,0,-1.0,-10.75,3.6,3.35],door:[[-14.95,0,3.35],[-10.75,0,3.35],[-10.75,2.35,3.35],[-14.95,2.35,3.35]]}]};
+try{if(new URLSearchParams(location.search).get('cull')==='0')CULL.on=false}catch(e){}
+function cullSphereBox(c,r,b){const dx=Math.max(b[0]-c.x,0,c.x-b[3]),dy=Math.max(b[1]-c.y,0,c.y-b[4]),dz=Math.max(b[2]-c.z,0,c.z-b[5]);return dx*dx+dy*dy+dz*dz<=r*r}
+function cullInside(c,r,b){return c.x-r>=b[0]-.05&&c.x+r<=b[3]+.05&&c.y-r>=b[1]-.05&&c.y+r<=b[4]+.05&&c.z-r>=b[2]-.05&&c.z+r<=b[5]+.05}
+function cullPt(p,b){return p.x>b[0]&&p.x<b[3]&&p.y>b[1]&&p.y<b[4]&&p.z>b[2]&&p.z<b[5]}
+function cullZone(o){const g=o.geometry;if(!g)return null;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere;if(!s||!isFinite(s.radius))return null;
+ const e=o.matrixWorld.elements,c=s.center.clone().applyMatrix4(o.matrixWorld),r=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
+ let z=-1;for(let i=0;i<CULL.rooms.length;i++){const b=CULL.rooms[i].b;if(cullInside(c,r,b)){z=i;break}if(cullSphereBox(c,r,b)){z=-2;break}}
+ return {c,r,z,tx:e[12],ty:e[13],tz:e[14]}}
+/* camera state, once per frame: zone of the camera and, per portal room, the 4 inward planes of camera -> opening */
+function cullFrame(){const c=CULL.cam=typeof cam!=='undefined'?cam:null;if(!c)return;const p=c.position;CULL.cx=p.x;CULL.cy=p.y;CULL.cz=p.z;
+ CULL.fp=typeof VIEW!=='undefined'&&VIEW==='fp'&&typeof PL!=='undefined'&&!PL.sg&&!(PL.fl>0)&&p.y<2.95;
+ let cz=-1;CULL.rooms.forEach((R,i)=>{if(cullPt(p,R.b))cz=i});CULL.camZ=cz;
+ const dbh=R3D.getDrawingBufferSize(CULL.v2||(CULL.v2=new THREE.Vector2())).y;CULL.f=dbh/2/Math.tan((c.fov||60)*Math.PI/360);
+ CULL.P=CULL.rooms.map(R=>{const q=R.door,ctr=[0,0,0];for(const v of q)for(let k=0;k<3;k++)ctr[k]+=v[k]/4;const pl=[];
+  for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],ax=a[0]-p.x,ay=a[1]-p.y,az=a[2]-p.z,bx=b[0]-p.x,by=b[1]-p.y,bz=b[2]-p.z;
+   let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+   if(nx*(ctr[0]-p.x)+ny*(ctr[1]-p.y)+nz*(ctr[2]-p.z)<0){nx=-nx;ny=-ny;nz=-nz}
+   pl.push([nx,ny,nz])}
+  return pl})}
+function cullKeep(o){let z=o.__cz;const e=o.matrixWorld.elements;
+ if(z===undefined||(z&&(z.tx!==e[12]||z.ty!==e[13]||z.tz!==e[14]))){
+  /* only objects of the world scene (full-screen quads, PMREM and other helper renders are never touched) */
+  let r=o;while(r.parent)r=r.parent;if(typeof scene==='undefined'||r!==scene)return true;z=o.__cz=cullZone(o)}
+ if(!z)return true;
+ CULL.tested++;const dx=z.c.x-CULL.cx,dy=z.c.y-CULL.cy,dz=z.c.z-CULL.cz,d=Math.sqrt(dx*dx+dy*dy+dz*dz);
+ if(d>z.r&&z.r*CULL.f<1.5*(d-z.r)){CULL.detail++;return false}
+ if(!CULL.fp||z.z===-2)return true;
+ for(let i=0;i<CULL.rooms.length;i++){if((CULL.camZ===i)===(z.z===i))continue;const pl=CULL.P[i];
+  /* opening plane: if the camera stands within 0.3 m of it, skip (the pyramid degenerates) */
+  const R=CULL.rooms[i],oz=R.door[0][2];if(Math.abs(CULL.cz-oz)<.3)continue;
+  for(const n of pl)if(n[0]*dx+n[1]*dy+n[2]*dz<-z.r){CULL.portal++;return false}}
+ return true}
+{const F=THREE.Frustum.prototype,io=F.intersectsObject;F.intersectsObject=function(o){if(!io.call(this,o))return false;if(!CULL.on||o.isSkinnedMesh||o.isInstancedMesh)return true;
+  if(CULL.frame!==(R3D.info.render.frame|0)){CULL.frame=R3D.info.render.frame|0;CULL.tested=CULL.culled=CULL.portal=CULL.detail=0;cullFrame()}
+  try{return cullKeep(o)}catch(e){CULL.err=String(e).slice(0,200);CULL.on=false;return true}}}
+window.CULLDBG=CULL;

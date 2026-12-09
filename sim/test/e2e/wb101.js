@@ -32,13 +32,24 @@ function player(page){
    while(Math.abs(left)>.02){const px=Math.max(-maxPx,Math.min(maxPx,-left/k)),x0=sp.x-px/2;await page.mouse.move(x0,sp.y);await page.mouse.down();await page.mouse.move(x0+px/2,sp.y);await page.mouse.move(x0+px,sp.y);await page.mouse.up();left-=-px*k}},
   async faceTo(ry,tol=.1){for(let i=0;i<8;i++){const s=await P.st(),d=wrap(ry-s.ry);if(Math.abs(d)<tol)return true;await P.turn(d)}return false},
   /* close blocking cards like a person would (safety review: tick the four points, confirm; anything else: last button / Escape) */
-  async cards(){let n=0;for(let i=0;i<12;i++){const s=await page.evaluate(()=>{const c=document.querySelector('#card');if(c&&!c.hidden)return c.querySelector('.lm')?'lm':'card';const m=document.querySelector('#modal');if(m&&!m.hidden)return 'modal';const d=document.querySelector('#dlg');if(d&&!d.hidden)return 'dlg';return ''});
+  async cards(){let n=0;for(let i=0;i<12;i++){const s=await page.evaluate(()=>{const c=document.querySelector('#card');if(c&&!c.hidden)return c.querySelector('.lmq')?'lm':'card';const m=document.querySelector('#modal');if(m&&!m.hidden)return 'modal';const d=document.querySelector('#dlg');if(d&&!d.hidden)return 'dlg';return ''});
     if(!s)return n;n++;
     if(s==='lm'){for(const b of await page.$$('#card .lmq'))await b.click().catch(()=>{});await page.waitForTimeout(150);const f=await page.$$('#card .cft button');if(f.length)await f[0].click().catch(()=>{});await page.waitForTimeout(300);
-     if(await page.evaluate(()=>{const c=document.querySelector('#card');return !!c&&!c.hidden&&!!c.querySelector('.lm')})){const g=await page.$$('#card .cft button');if(g[1])await g[1].click().catch(()=>{})}}
+     if(await page.evaluate(()=>{const c=document.querySelector('#card');return !!c&&!c.hidden&&!!c.querySelector('.lmq')})){const g=await page.$$('#card .cft button');if(g[1])await g[1].click().catch(()=>{})}}
     else if(s==='card'){const f=await page.$$('#card .cft button');if(f.length)await f[f.length-1].click().catch(()=>{});else await page.keyboard.press('Escape')}
     else await page.keyboard.press('Escape');
     await page.waitForTimeout(400)}return n},
+  /* the safety review (LMRA) may open before the first action: tick the four points, "Freie Bahn" */
+  async lmra(){for(let i=0;i<3;i++){const on=await page.evaluate(()=>{const c=document.querySelector('#card');return !!c&&!c.hidden&&!!c.querySelector('.lmq')});if(!on)return i>0;
+    for(const b of await page.$$('#card .lmq'))await b.click().catch(()=>{});await page.waitForTimeout(150);const f=await page.$$('#card .cft button');if(f.length)await f[0].click().catch(()=>{});await page.waitForTimeout(400)}return true},
+  /* press E on a hotspot until the expected card is open (first use may be preceded by the LMRA) */
+  async useCard(id,sel){await P.useHS(id);for(let k=0;k<3;k++){await P.lmra();const ok=await page.evaluate(s=>{const c=document.querySelector('#card');return !!c&&!c.hidden&&!!c.querySelector(s)},sel);if(ok)return true;await page.keyboard.press('KeyE');await page.waitForTimeout(500)}return false},
+  /* pitch to the hotspot height (eye 1.65 m): a vertical mouse drag; the sign is learned from the first drag */
+  async pitchTo(target,tol=.05){const k=.0042;let sign=P._ps||-1;
+   for(let i=0;i<6;i++){const p0=await page.evaluate(()=>SIMDBG.PL.pt),d=target-p0;if(Math.abs(d)<tol)return true;const sp=await P.lookSpot(),px=Math.max(-160,Math.min(160,sign*d/k));
+    await page.mouse.move(sp.x,sp.y);await page.mouse.down();await page.mouse.move(sp.x,sp.y+px/2);await page.mouse.move(sp.x,sp.y+px);await page.mouse.up();
+    const p1=await page.evaluate(()=>SIMDBG.PL.pt);if(Math.abs(p1-p0)>.01&&Math.sign(p1-p0)!==Math.sign(d)){sign=-sign;P._ps=sign}else if(Math.abs(p1-p0)>.01)P._ps=sign}
+   return false},
   async hold(keys,pred,o={}){const lim=o.sec||60,stuckSec=o.stuckSec||5;let s0=await P.st(),ref=s0,refT=s0.gt,res={done:false,stuck:null,t:0};const kk=[].concat(keys);
    for(const k of kk)await page.keyboard.down(k);
    try{for(;;){await page.waitForTimeout(350);const s=await P.st();res.t=s.gt-s0.gt;if(await Promise.resolve(pred(s))){res.done=true;break}
@@ -63,8 +74,8 @@ function player(page){
    /* far away (other room): planner route to a free spot first; near: just look at it and walk up to it */
    if(!(await reachNow())&&(s0.fl!==hs.fl||Math.hypot(hs.x-s0.x,hs.z-s0.z)>5||o.walk)){const r=await P.walkTo({x:hs.sx,z:hs.sz,fl:hs.fl},{tol:.5});if(!r.ok)throw Error('walk to '+id+' failed '+JSON.stringify(Object.assign(r,{from:[s0.x,s0.z,s0.fl],spot:[hs.sx,hs.sz],hs:[hs.x,hs.z]})))}
    await P.cards();
-   for(let k=0;k<6;k++){const s=await P.st();await P.faceTo(Math.atan2(-(hs.x-s.x),-(hs.z-s.z)),.07);
-    if(!(await reachNow())){const r=await P.hold('KeyW',()=>reachNow(),{sec:12,stuckSec:3});if(r.stuck)say('approach stuck at',JSON.stringify(r.stuck),'for',id)}
+   for(let k=0;k<6;k++){const s=await P.st();await P.faceTo(Math.atan2(-(hs.x-s.x),-(hs.z-s.z)),.07);await P.pitchTo(Math.max(-1,Math.min(1,Math.atan2(hs.y-1.65,Math.hypot(hs.x-s.x,hs.z-s.z)))),.06);
+    if(!(await reachNow())){const r=await P.hold('KeyW',()=>reachNow(),{sec:12,stuckSec:3});if(r.stuck){say('approach stuck at',JSON.stringify(r.stuck),'for',id,'-> planner route to the standing spot');const w=await P.walkTo({x:hs.sx,z:hs.sz,fl:hs.fl},{tol:.5});if(!w.ok)say('planner walk failed',JSON.stringify(w))}}
     const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);if(foc===id)break;await page.waitForTimeout(300)}
    const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);
    if(foc!==id)throw Error('focus is '+foc+' not '+id+' at '+JSON.stringify(await P.st()));
@@ -97,7 +108,7 @@ async function press(page,sel){await page.locator(sel).first().click()}
   const o1=await page.evaluate(()=>({next:wbSnap().next,obj:document.querySelector('#mhud .mh-obj')?.textContent,way:WBGDBG.W3.way}));
   check('guided objective follows next(): PSA / locker',o1.next==='ppe'&&o1.way==='ppe'&&/PSA/i.test(o1.obj||''),JSON.stringify(o1));
   /* PPE from the locker */
-  await P.useHS('ppe');await card(page,'.ppeg');await shot(page,'02-locker');
+  if(!(await P.useCard('ppe','.ppe-locker')))throw Error('locker card did not open');await shot(page,'02-locker');
   await press(page,'#card .cft button:first-child');await page.waitForTimeout(400);
   await press(page,'#card .cft button:last-child');
   await page.waitForFunction('wbSnap().flags.ppe===true',null,{timeout:60000});
@@ -196,7 +207,7 @@ async function press(page,sel){await page.locator(sel).first().click()}
   const hints=await page.evaluate(()=>Object.values(WBGDBG.WBTXT.next).map(x=>x.hint).filter(Boolean));
   check('exam: controller exam/exam scenario, no hint, no guide arrow, no helpful text',ex.mode==='exam'&&ex.scn==='exam'&&ex.hint===null&&ex.way===null&&!hints.some(h=>ex.tx.includes(h))&&!/PSA|Spind|Absaugung/.test(ex.obj),JSON.stringify(ex));
   await shot(page,'15-exam-start');
-  await Q.useHS('ppe');await card(page,'.ppeg');await press(page,'#card .cft button:first-child');await page.waitForTimeout(400);await press(page,'#card .cft button:last-child');
+  if(!(await Q.useCard('ppe','.ppe-locker')))throw Error('locker card did not open (exam)');await press(page,'#card .cft button:first-child');await page.waitForTimeout(400);await press(page,'#card .cft button:last-child');
   await page.waitForFunction('wbSnap().flags.ppe===true',null,{timeout:60000});
   const before=await page.evaluate(()=>({tick:wbSnap().tick,ev:wbSnap().events}));
   await page.reload();await page.waitForFunction('!!window.SIMDBG&&!document.querySelector("#load")',null,{timeout:240000});

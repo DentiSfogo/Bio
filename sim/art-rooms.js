@@ -17,10 +17,17 @@ function gmpTex(k,rep,srgb){const key=k;if(key in GMP.tx)return GMP.tx[key];if(t
    Other modules (station equipment) call gmpUseEnv(material[, intensity]); the map is assigned as soon as it is ready. */
 GMP.envQ=[];
 function gmpUseEnv(mat,k){if(!mat)return;GMP.envQ.push([mat,k]);if(GMP.env){mat.envMap=GMP.env;if(k!=null)mat.envMapIntensity=k;mat.needsUpdate=true}}
-function gmpEnvInit(){if(GMP.envT||typeof ASSET==='undefined'||!ASSET.gmp_env_wb1||typeof R3D==='undefined')return;const im=new Image();GMP.envT=1;
+/* source choice for the A/B pair: ?env=gmp (Scenario panorama, LDR) or ?env=ph (Poly Haven 'Photo Studio 01', CC0, HDR,
+   512x256 RGBE in assets/env_ph_studio.hdr); also localStorage 'bio-env'. Default: Scenario panorama. */
+function gmpEnvSrc(){let v=null;try{v=new URLSearchParams(location.search).get('env')||localStorage.getItem('bio-env')}catch(e){}return v==='ph'&&typeof ASSET!=='undefined'&&ASSET.env_ph_studio&&THREE.RGBELoader?'ph':'gmp'}
+function gmpEnvDone(tex){GMP.env=tex;GMP.stats.env=GMP.envQ.length;GMP.stats.envSrc=GMP.envSrc;for(const [m,k] of GMP.envQ){m.envMap=GMP.env;if(k!=null)m.envMapIntensity=k;m.needsUpdate=true}}
+function gmpEnvInit(){if(GMP.envT||typeof ASSET==='undefined'||typeof R3D==='undefined')return;GMP.envSrc=gmpEnvSrc();
+ if(GMP.envSrc==='ph'){GMP.envT=1;try{const s=ASSET.env_ph_studio,bin=atob(s.slice(s.indexOf(',')+1)),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+   const d=new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).parse(u.buffer);const tx=new THREE.DataTexture(d.data,d.width,d.height,d.format,d.type);tx.encoding=THREE.RGBEEncoding;tx.minFilter=tx.magFilter=THREE.NearestFilter;tx.generateMipmaps=false;tx.flipY=true;tx.needsUpdate=true;
+   const pm=new THREE.PMREMGenerator(R3D);const rt=pm.fromEquirectangular(tx);pm.dispose();tx.dispose();gmpEnvDone(rt.texture)}catch(e){GMP.envErr=String(e)}return}
+ if(!ASSET.gmp_env_wb1)return;const im=new Image();GMP.envT=1;
  im.onload=()=>{try{const t=new THREE.Texture(im);t.encoding=THREE.sRGBEncoding;t.mapping=THREE.EquirectangularReflectionMapping;t.needsUpdate=true;
-  const pm=new THREE.PMREMGenerator(R3D);const rt=pm.fromEquirectangular(t);pm.dispose();t.dispose();GMP.env=rt.texture;GMP.stats.env=GMP.envQ.length;
-  for(const [m,k] of GMP.envQ){m.envMap=GMP.env;if(k!=null)m.envMapIntensity=k;m.needsUpdate=true}}catch(e){GMP.envErr=String(e)}};im.src=ASSET.gmp_env_wb1}
+  const pm=new THREE.PMREMGenerator(R3D);const rt=pm.fromEquirectangular(t);pm.dispose();t.dispose();gmpEnvDone(rt.texture)}catch(e){GMP.envErr=String(e)}};im.src=ASSET.gmp_env_wb1}
 window.gmpUseEnv=gmpUseEnv;
 /* world-space UVs in metres: floor/ceiling u=x v=-z, walls facing x u=z, walls facing z u=x, v=y */
 function gmpWorldUV(m){m.updateMatrixWorld(true);const g=m.geometry.clone(),p=g.attributes.position,n=g.attributes.normal,uv=g.attributes.uv;if(!uv||!n)return;
@@ -30,7 +37,7 @@ function gmpWorldUV(m){m.updateMatrixWorld(true);const g=m.geometry.clone(),p=g.
  uv.needsUpdate=true;m.geometry=g}
 function gmpMaterials(){const M=GMP.M;
  /* epoxy: 2 m texture tile */
- M.floor=new THREE.MeshStandardMaterial({color:0xffffff,map:gmpTex('gmp_floor_c',.5,1),normalMap:gmpTex('gmp_floor_n',.5),roughness:.4,metalness:0,envMapIntensity:.7});M.floor.normalScale.set(.3,.3);M.floor.name='gmp-floor';
+ M.floor=new THREE.MeshStandardMaterial({color:0xc9cfd2,map:gmpTex('gmp_floor_c',.5,1),normalMap:gmpTex('gmp_floor_n',.5),roughness:.4,metalness:0,envMapIntensity:.7});M.floor.normalScale.set(.3,.3);M.floor.name='gmp-floor';
  /* sandwich panel: Scenario albedo (fine orange peel) with a 4 cm stainless joint cover strip at u=0 (key art wb1-keyart.jpg); texture tile 1.2 x 1.2 m */
  const cv=document.createElement('canvas');cv.width=cv.height=512;const x=cv.getContext('2d');
  const joint=()=>{const g=x.createLinearGradient(0,0,18,0);g.addColorStop(0,'#8e979d');g.addColorStop(.25,'#d6dbde');g.addColorStop(.6,'#b3bbc0');g.addColorStop(1,'#7f888e');x.fillStyle=g;x.fillRect(0,0,18,512);x.fillStyle='rgba(0,0,0,.08)';x.fillRect(18,0,4,512);x.fillStyle='rgba(0,0,0,.04)';x.fillRect(508,0,4,512)};
@@ -65,6 +72,60 @@ function gmpPlate(G,no,name,x,y,z,nx,nz,w=.36,h=.15){const cv=document.createEle
  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;
  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:t,roughness:.45,metalness:0,envMapIntensity:.3,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));
  m.position.set(x+nx*.006,y,z+nz*.006);m.rotation.y=Math.atan2(nx,nz);m.castShadow=false;m.receiveShadow=true;G.add(m);return m}
+/* ---- WB1 dispensing room (slice P5, key art t5): a closed room around the downflow booth, built from real geometry with
+   colliders (artBlock) so the player, Alex and the path grid respect it.
+   Room x -16.30..-10.75, z -1.00..3.35, ceiling 3.60 m. The front is a 4.15 m wide entrance bay (x -14.95..-10.80) under a
+   panel header: every WB1 hotspot (balance, hood, calibration, drum station) is reached along the hall aisle (z 3.85)
+   and then straight in, so the bay keeps those straight approaches free. The material-lock door with vision window,
+   interlock lamp and room pressure gauge sits on the back wall left of the booth (decorative, closed). ---- */
+function gmpDoorLeafTex(){const cv=document.createElement('canvas');cv.width=256;cv.height=512;const c=cv.getContext('2d');
+ c.fillStyle='#eceeee';c.fillRect(0,0,256,512);
+ if(typeof ASSET!=='undefined'&&ASSET.gmp_door_c){const im=new Image();im.onload=()=>{c.globalAlpha=.5;c.drawImage(im,0,0,256,512);c.globalAlpha=1;win();t.needsUpdate=true};im.src=ASSET.gmp_door_c}
+ const win=()=>{const x=58,y=70,w=140,h=150,r=26;const rr=(x,y,w,h,r)=>{c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()};
+  c.fillStyle='#202427';rr(x-7,y-7,w+14,h+14,r+6);c.fill();const g=c.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,'#8d9aa3');g.addColorStop(.5,'#c9d3d9');g.addColorStop(1,'#7d8a93');c.fillStyle=g;rr(x,y,w,h,r);c.fill();
+  c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.moveTo(x+18,y+h-20);c.lineTo(x+w-50,y+14);c.lineTo(x+w-30,y+14);c.lineTo(x+38,y+h-20);c.fill();
+  c.fillStyle='#c4cacd';c.fillRect(0,470,256,42);c.fillStyle='rgba(0,0,0,.08)';c.fillRect(0,0,3,512);c.fillRect(253,0,3,512)};
+ win();const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return t}
+function gmpDialTex(kind){const cv=document.createElement('canvas');cv.width=cv.height=256;const c=cv.getContext('2d');
+ c.fillStyle='#d9dde0';c.beginPath();c.arc(128,128,126,0,7);c.fill();c.fillStyle='#fbfbfa';c.beginPath();c.arc(128,128,110,0,7);c.fill();
+ c.strokeStyle='#1b1f22';c.lineWidth=3;for(let i=0;i<=10;i++){const a=Math.PI*(.75+1.5*i/10);c.beginPath();c.moveTo(128+Math.cos(a)*92,128+Math.sin(a)*92);c.lineTo(128+Math.cos(a)*104,128+Math.sin(a)*104);c.stroke()}
+ c.fillStyle='#1b1f22';c.font='700 22px Archivo, Arial, sans-serif';c.textAlign='center';c.fillText(kind==='dp'?'Pa':'',128,186);c.font='600 16px Archivo, Arial, sans-serif';c.fillText(kind==='dp'?'Δp Raum':'',128,92);
+ c.fillStyle='#2f9e44';c.beginPath();c.arc(128,128,96,Math.PI*1.55,Math.PI*1.85);c.arc(128,128,86,Math.PI*1.85,Math.PI*1.55,true);c.fill();
+ c.strokeStyle='#b42318';c.lineWidth=5;const a=Math.PI*1.68;c.beginPath();c.moveTo(128,128);c.lineTo(128+Math.cos(a)*84,128+Math.sin(a)*84);c.stroke();c.fillStyle='#1b1f22';c.beginPath();c.arc(128,128,9,0,7);c.fill();
+ const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return t}
+function gmpWb1Room(G,B,BA){const M=GMP.M,S=GMP.stats,X0=-16.30,X1=-10.75,Z0=-1.00,Z1=3.35,H=3.6,T=.1,XO=-14.95;
+ /* GW: the PBR shell parts that the Marble splat shell (sim/wb101-world.js) replaces while it is shown; colliders stay */
+ const GW=new THREE.Group();GW.name='gmp-wb1-shell';G.add(GW);const BW=artBatch();GMP.wb1={GW,box:[X0,Z0,X1,Z1,H]};
+ const wall=(cx,cy,cz,w,h,d,par)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M.wall);m.position.set(cx,cy,cz);m.castShadow=false;m.receiveShadow=true;(par||G).add(m);gmpWorldUV(m);return m};
+ wall(X0-T/2,H/2,(Z0+Z1)/2,T,H,Z1-Z0+T,GW);wall(X1+T/2,H/2,(Z0+Z1)/2,T,H,Z1-Z0+T,GW);wall((X0+X1)/2,H/2,Z0-T/2,X1-X0+2*T,H,T,GW);
+ wall((X0+XO)/2,H/2,Z1+T/2,XO-X0,H,T);wall((XO+X1)/2,(H+2.35)/2,Z1+T/2,X1-XO,H-2.35,T);
+ /* colliders (floor 0) */
+ artBlock(0,X0-T,Z0,X0,Z1+T);artBlock(0,X1,Z0,X1+T,Z1+T);artBlock(0,X0-T,Z0-T,X1+T,Z0);artBlock(0,X0-T,Z1,XO,Z1+T);if(typeof NG!=='undefined'&&NG.g)NG.g[0]=null;
+ /* ceiling 3.6 m (matches the Marble shell): 0.6 m perforated tiles (world UV), flush 0.6 m LED panels with a soft glow halo */
+ const ce=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0,Z1-Z0),M.ceil);ce.rotation.x=Math.PI/2;ce.position.set((X0+X1)/2,H,(Z0+Z1)/2);ce.castShadow=false;ce.receiveShadow=false;GW.add(ce);gmpWorldUV(ce);
+ {const top=new THREE.Mesh(new THREE.PlaneGeometry(X1-X0+2*T,Z1-Z0+2*T),new THREE.MeshStandardMaterial({color:0xb7bec3,roughness:.8}));top.rotation.x=-Math.PI/2;top.position.set((X0+X1)/2,H+.06,(Z0+Z1)/2);top.receiveShadow=true;G.add(top)
+  /* exterior skins (outward-facing, 5 mm outside the walls): seen from the hall when the Marble shell replaces GW; back-face culled from inside */
+  for(const [x,z,w,ry] of[[X0-T-.005,(Z0+Z1)/2,Z1-Z0+2*T,-Math.PI/2],[X1+T+.005,(Z0+Z1)/2,Z1-Z0+2*T,Math.PI/2],[(X0+X1)/2,Z0-T-.005,X1-X0+2*T,Math.PI]]){
+   const sk=new THREE.Mesh(new THREE.PlaneGeometry(w,H),M.wall);sk.rotation.y=ry;sk.position.set(x,H/2,z);sk.receiveShadow=true;G.add(sk);gmpWorldUV(sk)}} /* roof of the room seen from the gallery levels */
+ const led=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});led.name='gmp-led';
+ const hc=document.createElement('canvas');hc.width=hc.height=128;{const c=hc.getContext('2d'),g=c.createRadialGradient(64,64,20,64,64,64);g.addColorStop(0,'rgba(255,252,246,.55)');g.addColorStop(1,'rgba(255,252,246,0)');c.fillStyle=g;c.fillRect(0,0,128,128)}
+ const ht=new THREE.CanvasTexture(hc);const halo=new THREE.MeshBasicMaterial({map:ht,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false});
+ for(const [x,z] of[[-15.6,2.55],[-13.5,2.55],[-11.45,2.55],[-15.65,.3],[-11.4,.3]]){BW.box(M.trim,x,H-.012,z,.64,.02,.64);BW.box(led,x,H-.025,z,.6,.01,.6);BW.add(gPl(),halo,artMat4(x,H-.04,z,Math.PI/2,0,0,1.25,1.25,1))}
+ /* coves and contact shadows inside the room and along the bay header */
+ gmpBase(B,BA,X0,Z0,X0,Z1,1,0);gmpBase(B,BA,X1,Z0,X1,Z1,-1,0);gmpBase(B,BA,X0,Z0,-14.95,Z0,0,1);gmpBase(B,BA,-12.05,Z0,X1,Z0,0,1);gmpBase(B,BA,X0,Z1,XO,Z1,0,-1);
+ for(const [cx,cz,len,nx,nz] of[[X0+.006,(Z0+Z1)/2,Z1-Z0,1,0],[X1-.006,(Z0+Z1)/2,Z1-Z0,-1,0],[(X0+X1)/2,Z0+.006,X1-X0,0,1]])BA.add(gPl(),M.ao,artMat4(cx,H-.16,cz,0,Math.atan2(nx,nz),Math.PI,len,.32,1));
+ /* stainless edge trims of the entrance bay */
+ B.box(M.trim,XO,1.175,Z1+.06,.05,2.35,.05);B.box(M.trim,X1-.02,1.175,Z1+.06,.05,2.35,.05);B.box(M.trim,(XO+X1)/2,2.35,Z1+.06,X1-XO,.05,.05);
+ /* material-lock door (back wall, left of the booth): laminate leaf with vision window, stainless frame, lever, kick plate */
+ const dx=-15.65,dz=Z0+.012;M.door=new THREE.MeshStandardMaterial({map:gmpDoorLeafTex(),normalMap:gmpTex('gmp_door_n',1),roughness:.45,metalness:0,envMapIntensity:.5});M.door.name='gmp-door';
+ const leaf=new THREE.Mesh(new THREE.PlaneGeometry(1.0,2.1),M.door);leaf.position.set(dx,1.05,dz+.01);leaf.receiveShadow=true;leaf.castShadow=false;GW.add(leaf);
+ BW.box(M.trim,dx-.53,1.08,dz,.06,2.16,.04);BW.box(M.trim,dx+.53,1.08,dz,.06,2.16,.04);BW.box(M.trim,dx,2.14,dz,1.12,.06,.04);
+ BW.box(M.trim,dx+.36,1.05,dz+.05,.16,.025,.03);BW.box(M.trim,dx+.43,1.05,dz+.03,.03,.06,.04);
+ /* interlock lamp (green = free, red = locked; static synthetic state) and the room pressure gauge */
+ BW.box(M.trim,dx,2.32,dz+.02,.16,.08,.04);BW.box(new THREE.MeshBasicMaterial({color:0x37d05a,toneMapped:false}),dx-.035,2.32,dz+.045,.045,.045,.01);BW.box(new THREE.MeshBasicMaterial({color:0x5a1d1d}),dx+.035,2.32,dz+.045,.045,.045,.01);
+ const dial=new THREE.Mesh(new THREE.CircleGeometry(.11,40),new THREE.MeshStandardMaterial({map:gmpDialTex('dp'),roughness:.3,metalness:0}));dial.position.set(X0+.02,1.62,Z0+.55);dial.rotation.y=Math.PI/2;GW.add(dial);
+ BW.cyl(M.trim,X0+.012,1.62,Z0+.55,.125,.02,0,0,Math.PI/2,28);
+ BW.build(GW,{shadow:false});GW.traverse(o=>{if(o.isMesh&&o.material&&o.material.transparent)o.renderOrder=2});S.wb1Room=1}
 function gmpRoute(){const M=GMP.M,S=GMP.stats,G=new THREE.Group();G.name='gmp-route';scene.add(G);const B=artBatch(),BA=artBatch();
  gmpMaterials();S.floor=0;S.wall=0;S.ceil=0;
  const inR=(c,x0,z0,x1,z1)=>c.x>=x0&&c.x<=x1&&c.z>=z0&&c.z<=z1,bb=new THREE.Box3(),ct=new THREE.Vector3();
@@ -97,13 +158,16 @@ function gmpRoute(){const M=GMP.M,S=GMP.stats,G=new THREE.Group();G.name='gmp-ro
    ceramic tile wainscot + paint of art-spog; the panels sit 8 mm in front of the old wall faces (skirting stays in front),
    the north wall only above the locker bank. The tile batch is hidden (one draw call less). ---- */
  if(typeof SPOG!=='undefined'&&SPOG.g){const Y0=.062,o=.008,pn=(cx,cz,w,y0,y1,ry)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,y1-y0),M.wall);m.position.set(cx,(y0+y1)/2,cz);m.rotation.y=ry;m.receiveShadow=true;m.castShadow=false;G.add(m);gmpWorldUV(m);S.spog=(S.spog||0)+1};
-  pn(13.2535+o,10.3,4.1,Y0,2.8,Math.PI/2);pn(17.1465-o,10.305,4.09,Y0,2.8,-Math.PI/2);pn(13.61,8.2535+o,.72,Y0,2.8,0);pn(16.19,8.2635+o,1.92,Y0,2.8,0);/* door header keeps the art-spog paint: the 'PSA-Pflicht ab dieser Tuer' sign is mounted there */
+  pn(13.2535+o,10.3,4.1,Y0,2.8,Math.PI/2);pn(17.1465-o,10.305,4.09,Y0,2.8,-Math.PI/2);pn(13.61,8.2535+.004,.72,Y0,2.8,0);pn(16.19,8.2635+.004,1.92,Y0,2.8,0);/* 4 mm only: the 'PSA-Pflicht' sign (z 8.27) stays in front *//* door header keeps the art-spog paint: the 'PSA-Pflicht ab dieser Tuer' sign is mounted there */
   pn(15.2,12.3465-o,3.9,Y0+2.0,2.8,Math.PI);
+  /* soft occlusion where walls meet the ceiling (2.80 m): the room no longer reads as one flat white box */
+  for(const [cx,cz,len,nx,nz] of[[13.2535+.013,10.3,4.1,1,0],[17.1465-.013,10.305,4.09,-1,0],[15.2,8.2635+.006,3.9,0,1],[15.2,12.3465-.013,3.9,0,-1]])BA.add(gPl(),M.ao,artMat4(cx,2.8-.16,cz,0,Math.atan2(nx,nz),Math.PI,len,.32,1));
   SPOG.g.traverse(o2=>{if(o2.isMesh&&o2.material&&o2.material.name==='spog-tile')o2.visible=false});
   /* Garderobe floor: the same light blue-grey epoxy as the corridor (key art), instead of white ceramic tiles */
   const fb=new THREE.Box3(),fc=new THREE.Vector3(),fs=new THREE.Vector3();scene.traverse(o2=>{if(!o2.isMesh||!o2.visible||!o2.geometry||Array.isArray(o2.material))return;o2.updateMatrixWorld(true);if(!o2.geometry.boundingBox)o2.geometry.computeBoundingBox();
    fb.copy(o2.geometry.boundingBox).applyMatrix4(o2.matrixWorld);fb.getCenter(fc);fb.getSize(fs);
-   if(fs.y<.03&&fc.y>.03&&fc.y<.09&&fs.x>3&&fs.z>3&&fc.x>13.2&&fc.x<17.2&&fc.z>8.2&&fc.z<12.4&&o2.material.isMeshStandardMaterial){gmpWorldUV(o2);o2.material=M.floor;S.spogFloor=(S.spogFloor||0)+1}})}
+   if(fs.y<.08&&fc.y>.01&&fc.y<.09&&fs.x>3&&fs.z>3&&fc.x>13.2&&fc.x<17.2&&fc.z>8.2&&fc.z<12.4&&o2.material.isMeshStandardMaterial){gmpWorldUV(o2);o2.material=M.floor;S.spogFloor=(S.spogFloor||0)+1}})}
+ gmpWb1Room(G,B,BA);
  /* ---- corridor: coves + contact shadows at the Garderobe front wall and the control-room parapet ---- */
  gmpBase(B,BA,13.2,8.14,14.0,8.14,0,-1);gmpBase(B,BA,15.2,8.14,17.2,8.14,0,-1);gmpBase(B,BA,4.2,7.55,11.2,7.55,0,-1);
  /* ---- luminaires: neutral LED white diffusers (no warm/blue cast) ---- */
@@ -117,3 +181,18 @@ function gmpRoute(){const M=GMP.M,S=GMP.stats,G=new THREE.Group();G.name='gmp-ro
  gmpEnvInit();for(const [m,k] of[[M.ss,1],[M.trim,1.1],[M.grille,1],[M.floor,.6],[M.wall,.4],[M.cove,.4],[M.ceil,.25],[M.diff,.25]])gmpUseEnv(m,k);
  GMP.ok=true;window.GMPDBG=GMP}
 {const wi=worldInit;worldInit=function(){wi();try{gmpRoute()}catch(e){GMP.err=String(e&&e.stack||e).slice(0,400);console.warn('art-rooms',e)}}}
+/* per-room look (slice P1-P5): in the white rooms (Garderobe, corridor, WB1) every material that reads scene.environment
+   reflects the bright room environment (GMP.env: Scenario WB1 panorama, or Poly Haven studio with ?env=ph) instead of the
+   hall HDRI, so stainless lockers, benches and booth read as brushed steel and not as dark metal; exposure per room on top
+   of artTick's value (eased, never compounding). ?roomlook=0 switches it off for the A/B pair. */
+const GMPL={k:1,zone:'',lastIn:1,lastOut:-1,envHall:undefined,EXP:{spog:1.06,corr:1.0,wb1:1.04,hall:1.0},off:false};
+try{GMPL.off=new URLSearchParams(location.search).get('roomlook')==='0'}catch(e){}
+function gmpZone(p){if(p.y>4.3)return 'hall';if(p.x>13.2&&p.x<17.2&&p.z>8.2&&p.z<12.4)return 'spog';if(p.x>-16.3&&p.x<-10.75&&p.z>-1&&p.z<3.35)return 'wb1';
+ if(p.z>4.7&&p.z<7.6)return 'corr';return 'hall'}
+function gmpLook(dt){if(GMPL.off||!GMP.ok||typeof cam==='undefined'||!cam||typeof VIEW==='undefined')return;const fp=VIEW==='fp',z=fp?gmpZone(cam.position):'hall';
+ if(GMPL.envHall===undefined)GMPL.envHall=scene.environment;
+ GMPL.zone=z;{const want=z!=='hall'&&GMP.env?GMP.env:GMPL.envHall;if(scene.environment!==want)scene.environment=want}
+ const k=GMPL.EXP[z]||1;GMPL.k+=(k-GMPL.k)*Math.min(1,dt*3);
+ if(R3D.toneMappingExposure!==GMPL.lastOut)GMPL.lastIn=R3D.toneMappingExposure;GMPL.lastOut=R3D.toneMappingExposure=GMPL.lastIn*GMPL.k}
+{const wp=worldPre;worldPre=function(dt){wp(dt);try{gmpLook(dt)}catch(e){if(!GMPL.err)GMPL.err=String(e).slice(0,200)}}}
+window.GMPLDBG=GMPL;

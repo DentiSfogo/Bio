@@ -1,21 +1,34 @@
 #!/usr/bin/env node
-/* Publishes the current offline build (index.html) to the live preview (tools/preview/serve.js, port 8088).
-   Owner 2026-12-09: NEVER automatic. A build goes public only
-     --qualified=<sign-off file>  the QA visual sign-off for exactly this build: the file names the build id ("build: <bio-build meta>")
-                                  and says "visual: PASS" (pairs against the targets reviewed, no visual regression), or
-     --restore                    a clean committed build (no working-tree changes) put back as the last working preview.
+/* Publishes an offline build (index.html) to one of two previews (tools/preview/serve.js). Owner 2026-12-09: never automatic.
+   CANDIDATE  /home/bio-dev/bio-preview-candidate, served on 127.0.0.1:8089 only (owner reaches it through an SSH tunnel, no public port):
+     --candidate --qualified=<QA sign-off>  a clean build of a commit (reproducible) whose QA sign-off file names the build
+                                            ("build: <bio-build meta>") and says "functional: PASS", "reproducible: PASS", "performance: PASS".
+   STABLE     /home/bio-dev/bio-preview, public on :8088, stays untouched until the owner approves the artistic quality:
+     --promote=<candidate release id> --owner-approved="<date + owner words>"   copies that candidate release unchanged to stable;
+     --restore                     a clean build of the checked-out commit put back as the last working preview (also with --candidate).
+   --rollback [--candidate]        back to the previous release.
    Copies only the build artifact (never the repository), refuses if the sanitizer finds private paths, user names, keys,
-   tokens, e-mail or tailnet addresses, or if an inline script does not parse. Atomic switch via the `current` symlink;
-   the last 5 releases stay for rollback:  node tools/preview/publish.js --rollback   (back to the previous release)
+   tokens, e-mail or tailnet addresses, or if an inline script does not parse. Atomic switch via the `current` symlink; 8 releases kept.
    Writes nothing when the preview directory does not exist (e.g. CI). */
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),crypto=require('node:crypto'),vm=require('node:vm'),cp=require('node:child_process');
-const root=process.env.BIO_BUILD_ROOT?path.resolve(process.env.BIO_BUILD_ROOT):path.resolve(__dirname,'..','..'),BASE=process.env.BIO_PREVIEW_DIR||'/home/bio-dev/bio-preview',REL=path.join(BASE,'releases'),CUR=path.join(BASE,'current');
+const root=process.env.BIO_BUILD_ROOT?path.resolve(process.env.BIO_BUILD_ROOT):path.resolve(__dirname,'..','..'),CAND=process.argv.includes('--candidate'),STABLE_DIR=process.env.BIO_PREVIEW_DIR||'/home/bio-dev/bio-preview',CAND_DIR=process.env.BIO_CANDIDATE_DIR||'/home/bio-dev/bio-preview-candidate',
+ BASE=CAND?CAND_DIR:STABLE_DIR,REL=path.join(BASE,'releases'),CUR=path.join(BASE,'current');
 if(!fs.existsSync(BASE)){console.log('preview: not installed on this machine, nothing published');process.exit(0)}
 fs.mkdirSync(REL,{recursive:true});
 const swap=target=>{const tmp=CUR+'.tmp';try{fs.unlinkSync(tmp)}catch(e){}fs.symlinkSync(target,tmp);fs.renameSync(tmp,CUR)};
 const releases=()=>fs.readdirSync(REL).filter(d=>fs.existsSync(path.join(REL,d,'build.json'))).sort();
 if(process.argv.includes('--rollback')){const all=releases(),now=fs.existsSync(CUR)?path.basename(fs.realpathSync(CUR)):null,i=all.indexOf(now);
  if(i<1){console.error('preview: no older release to roll back to');process.exit(1)}swap(path.join(REL,all[i-1]));console.log('preview: rolled back to '+all[i-1]);process.exit(0)}
+const argv=k=>{const a=process.argv.find(x=>x===k||x.startsWith(k+'='));return a?(a.includes('=')?a.slice(a.indexOf('=')+1):true):null};
+const promote=argv('--promote');
+if(promote){if(CAND){console.error('preview: --promote goes from candidate to stable; drop --candidate');process.exit(1)}
+ const ok=argv('--owner-approved');if(typeof ok!=='string'||ok.trim().length<8){console.error('preview: REFUSED, --promote needs --owner-approved="<date + the owner\'s approval words>"');process.exit(1)}
+ const src=path.join(CAND_DIR,'releases',String(promote));if(!/^[0-9TZ-]+[a-z0-9-]*$/i.test(String(promote))||!fs.existsSync(path.join(src,'build.json'))){console.error('preview: no candidate release '+promote);process.exit(1)}
+ const id=new Date().toISOString().replace(/[-:]/g,'').replace(/\..*/,'')+'-promoted-'+promote,dir=path.join(REL,id);fs.cpSync(src,dir,{recursive:true});
+ const info=JSON.parse(fs.readFileSync(path.join(dir,'build.json'),'utf8'));info.release=id;info.promotedFrom=String(promote);info.ownerApproval=ok.trim();info.promotedAt=new Date().toISOString();
+ fs.writeFileSync(path.join(dir,'build.json'),JSON.stringify(info,null,1)+'\n');swap(dir);
+ for(const old of releases().slice(0,-8))if(old!==id)fs.rmSync(path.join(REL,old),{recursive:true,force:true});
+ console.log('preview: stable now '+id+' (owner-approved candidate '+promote+')');process.exit(0)}
 const html=fs.readFileSync(path.join(root,'index.html')),text=html.toString('utf8');
 /* sanitizer: embedded base64 assets are skipped (random bytes), everything else is scanned */
 /* public author credits inside reused third-party code (three.js FXAAShader: NVIDIA FXAA 3.11 port) are not personal data */
@@ -31,13 +44,14 @@ let n=0;for(const m of text.matchAll(/<script>([\s\S]*?)<\/script>/g)){try{new v
 const arg=k=>{const a=process.argv.find(x=>x===k||x.startsWith(k+'='));return a?(a.split('=')[1]||true):null};
 const git=a=>{try{return cp.execFileSync('git',a,{cwd:root,encoding:'utf8'}).trim()}catch(e){return ''}};
 const meta=(text.match(/<meta name="bio-build" content="([^"]*)"/)||[])[1]||'',commit=git(['rev-parse','--short=12','HEAD']),dirty=git(['status','--porcelain','--untracked-files=no','--','.',':!index.html',':!index-cdn.html']).length>0 /* the build outputs themselves do not count */;
-const signoff=arg('--qualified'),restore=arg('--restore');let qualification='';
-if(typeof signoff==='string'){const f=path.resolve(signoff);const t=fs.existsSync(f)?fs.readFileSync(f,'utf8'):'';
- if(!t.includes('build: '+meta)||!/^visual:\s*PASS\b/m.test(t)){console.error('preview: REFUSED, '+signoff+' is not a visual PASS sign-off for build "'+meta+'"');process.exit(1)}
- qualification='visual QA sign-off '+path.basename(f)+' (build '+meta+')'}
-else if(restore){if(dirty||/\+/.test(meta)||!meta.startsWith(commit.slice(0,7))){console.error('preview: REFUSED, --restore takes only a clean build of the checked-out commit '+commit.slice(0,7)+' (index.html is "'+meta+'")');process.exit(1)}
- qualification='restored last working committed build (owner 2026-12-09: keep the last working preview available)'}
-else{console.error('preview: NOT PUBLISHED. Publishing needs --qualified=<visual sign-off for this build> or --restore (clean committed build). Owner 2026-12-09: no automatic publishing of visually unqualified builds.');process.exit(1)}
+const signoff=arg('--qualified'),restore=arg('--restore'),clean=!dirty&&!/\+/.test(meta)&&meta.startsWith(commit.slice(0,7));let qualification='';
+if(!clean){console.error('preview: REFUSED, only a clean build of the checked-out commit '+commit.slice(0,7)+' is published (index.html is "'+meta+'"): build it in a clean worktree, BIO_BUILD_ROOT=<worktree>');process.exit(1)}
+if(CAND&&typeof signoff==='string'){const f=path.resolve(signoff);const t=fs.existsSync(f)?fs.readFileSync(f,'utf8'):'';
+ const need=['functional','reproducible','performance'].filter(k=>!new RegExp('^'+k+':\\s*PASS\\b','m').test(t));
+ if(!t.includes('build: '+meta)||need.length){console.error('preview: REFUSED, '+signoff+' is not a QA PASS sign-off for build "'+meta+'"'+(need.length?' (missing PASS: '+need.join(', ')+')':''));process.exit(1)}
+ qualification='candidate: QA sign-off '+path.basename(f)+' (functional, reproducible, performance PASS); artistic approval pending with the owner'}
+else if(restore)qualification='restored last working committed build (owner 2026-12-09: keep the last working preview available)';
+else{console.error(CAND?'preview: NOT PUBLISHED. The candidate needs --qualified=<QA sign-off for this build>.':'preview: NOT PUBLISHED. Stable changes only through --promote=<candidate release> --owner-approved="..." or --restore (owner 2026-12-09).');process.exit(1)}
 const sha256=crypto.createHash('sha256').update(html).digest('hex'),at=new Date().toISOString(),id=at.replace(/[-:]/g,'').replace(/\..*/,'')+'-'+commit.slice(0,7)+(dirty?'-wip':'');
 const dir=path.join(REL,id);fs.mkdirSync(dir);
 fs.writeFileSync(path.join(dir,'index.html'),html);

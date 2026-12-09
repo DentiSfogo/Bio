@@ -84,6 +84,8 @@ function sndSync(){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running')return;co
  if(act){const zn=mxZone(MX.room,PL.fl),sc=mxScale(MX.s);
   /* ambience: hall tone + room tone per area, cross-faded as you walk (gain and filter are smoothed) */
   sndLoop('vent','vent_loop',zn.v,.94,null,{bus:'amb'});sndLoop('room','vent_loop',zn.r,1.22,null,{bus:'amb',lp:zn.lp});MX.zone=Object.keys(MXZ).find(k=>MXZ[k]===zn)||'';
+  /* slice: dedicated Garderobe HVAC room tone once the generated loop exists (assets/sfx-wb101/garderobe_hvac_loop.mp3) */
+  if(SND.buf.garderobe_hvac_loop){const gh=MX.zone==='spog'?.6:0;if(gh>0||SND.loops.spog_hvac)sndLoop('spog_hvac','garderobe_hvac_loop',gh,1,null,{bus:'amb'})}
   for(const id of Object.keys(E)){const v=E[id],a=sfxMachine(v),pos={x:v.x,z:v.z||0,fl:v.fl},r=sfxClamp(Number(v.rpm)||0,0,1600);
    if(a.drive>0||SND.loops['d:'+id]){const cen=v.type==='cent',nm=cen?'centrifuge_loop':v.type==='reac'||v.type==='nut'||v.type==='dry'?'agitator_loop':'pump_loop';sndLoop('d:'+id,nm,sfxClamp(a.drive,0,1)*(cen?.7:.6),cen?.7+r/2000:v.type==='reac'?.8+r/900:1,pos)}
    if(a.hiss>0||SND.loops['h:'+id])sndLoop('h:'+id,'gas_hiss',a.hiss*.9,1,pos);
@@ -92,10 +94,12 @@ function sndSync(){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running')return;co
   const cs=sndCartState();if(cs.v>.12||SND.loops.cart)sndLoop('cart','cart',cs.v>.12?.5*Math.pow(Math.min(1,cs.v/1.8),.8):0,Math.max(.8,Math.min(1.3,.82+cs.v*.16)),cs.pos,{bus:'sfx'});
   if(PL.lift||SND.loops.lift)sndLoop('lift','lift',PL.lift?.5:0,1,null,{bus:'sfx'});
   /* a door falls shut behind you when you change room */
-  const rr=MX.room,shut=x=>x==='spog'||x==='sala'||x==='mag';if(SND.room&&rr!==SND.room&&(shut(rr)||shut(SND.room)))sndPlay('door',{v:.34*sc.step});SND.room=rr}
+  const rr=MX.room,shut=x=>x==='spog'||x==='sala'||x==='mag';if(SND.room&&rr!==SND.room&&(shut(rr)||shut(SND.room))){sndPlay('door',{v:.34*sc.step});if(SND.buf.interlock_buzz&&(rr==='spog'||SND.room==='spog'))sndPlay('interlock_buzz',{v:.3*sc.step,delay:.12})}SND.room=rr}
  /* WB-101 station loops (sim/wb101-audio.js): kept alive from the controller state, same rules as the machine loops above */
  if(act&&typeof wbaSync==='function'){try{wbaSync(now,act)}catch(e){console.error('wba sync',e)}}
  for(const k in SND.loops){const L=SND.loops[k];if(!L.live){L.g.gain.setTargetAtTime(0,now,.2);L.q++;if(L.q>25)sndKill(k)}}}
+/* slice: epoxy floors (Garderobe, corridor, the closed WB1 room) get the epoxy footstep, every other floor keeps the concrete takes */
+function sndEpoxy(){if(MX.room==='spog'||MX.room==='corr')return true;const w=typeof E!=='undefined'&&E.WB1;return !!(w&&PL.fl===(w.fl||0)&&Math.hypot(PL.x-w.x,PL.z-(w.z||0))<7)}
 /* ---- hooks: same names as before, with the recording when there is one ---- */
 {const s0=sfx,sync0=sfxSync,init0=sfxInit;
  const ONE={valve:['valve_turn',.9],radio:['radio_squelch_2',.6],alarm:['alarm',.75]};
@@ -104,12 +108,12 @@ function sndSync(){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running')return;co
  const FLOOR={prod:1,corr:.85,lab:.7,sala:.65,spog:.7,mag:.8};
  sfx=function(k){if(SND.ok&&SFX.on&&SFX.ctx&&SFX.ctx.state==='running'){const now=performance.now(),sc=mxScale(MX.s);
    if(k==='step'||k==='stepm'){if(SFX.last[k]&&now-SFX.last[k]<65)return;SFX.last[k]=now;const spd=sfxClamp((PL.mv||2)/3.2,.55,1.25),surf=k==='stepm'?1:(FLOOR[MX.room]||.85);
-    if(sndPlay(sndPick(k==='step'?'step_concrete':'step_metal',4),{v:(k==='step'?.62:.52)*surf*sc.step*(.8+.25*spd),rate:(.94+Math.random()*.12)*(k==='stepm'?1:.98+.05*spd)}))return}
+    const ep=k==='step'&&SND.buf.step_epoxy&&sndEpoxy();if(sndPlay(ep?'step_epoxy':sndPick(k==='step'?'step_concrete':'step_metal',4),{v:(k==='step'?(ep?.85:.62):.52)*surf*sc.step*(.8+.25*spd),rate:(.94+Math.random()*.12)*(k==='stepm'?1:.98+.05*spd)}))return}
    else if(ONE[k]&&SND.buf[ONE[k][0]]&&!(k==='valve'&&typeof ASMR!=='undefined'&&ASMR.id)){if(SFX.last[k]&&now-SFX.last[k]<(k==='alarm'?1400:65))return;SFX.last[k]=now;if(sndPlay(ONE[k][0],{v:ONE[k][1]*(k==='alarm'?sc.alarm:1),rate:k==='valve'?.95+Math.random()*.1:1}))return}}
   s0(k)};
  sfxSync=function(){if(!SND.ok){sync0();return}sndSync()};
  sfxInit=function(){init0();try{sndInit()}catch(e){}}}
-if(typeof aPlay==='function'){const a0=aPlay,MAP={valve:['valve_turn',.9],clamp:['clamp',.95],door:['locker',.7],drum:['drum_set',.75],powder:['bag_rustle',.75],paper:['paper',.6],sheet:['paper',.5],glass:['glass',.55],zipfab:['zipper_cloth',.65],zip:['zipper_cloth',.6]};
+if(typeof aPlay==='function'){const a0=aPlay,MAP={valve:['valve_turn',.9],clamp:['clamp',.95],door:['locker',.7],drum:['drum_set',.75],powder:['bag_rustle',.75],paper:['paper',.6],sheet:['paper',.5],glass:['glass',.55],zipfab:['zipper_cloth',.65],zip:['zipper_cloth',.6],helmet:['helmet_on',.7]};
  aPlay=function(k,d){const m=MAP[k];if(m&&SND.ok&&sndPlay(m[0],{v:m[1],rate:.96+Math.random()*.08})){if(typeof ASMR!=='undefined'){ASMR.n++;ASMR.lastK=k}return true}return a0(k,d)}}
 
 /* ---- voices: recorded line if there is one (voices.js), otherwise the device voice as before ---- */

@@ -10,7 +10,7 @@
    While a WB-101 mission is active the legacy process clock does not advance (advance() is a no-op), legacy rows are hidden and
    the station clock is the controller, gated by pause and #modal exactly like the process (wbFrame via fieldTick).
    Time-based behaviour (QA answer, OP2 working) counts controller ticks, never setTimeout/Date.now.                              */
-const WBG={on:false,starting:false,lvl:0,endSent:false,key:null,opBusy:false,ppeCard:false,hs:null,finish:false,resultShown:false,syncSig:'',
+const WBG={pose:null,on:false,starting:false,lvl:0,endSent:false,key:null,opBusy:false,ppeCard:false,hs:null,finish:false,resultShown:false,syncSig:'',
  op2:{task:null,phase:null,until:0,spot:null,retry:0},tabSig:'',KEY:'bio-wb101-game-v1'};
 const WBG_QA_TICKS=80,       /* QA1 answers 8.0 s of virtual station time after the report */
  WBG_OP2_TICKS=30,           /* OP2 looks at the station for 3.0 s of virtual time before the Visum is sent */
@@ -211,7 +211,7 @@ function wbgResult(){if(!wbgSn())return;if(typeof wbResultOpen==='function'&&wbR
 
 /* gate: the changing room is only left with the base PPE on (QA F06: a short walk out bypassed it). Pure rule on the controller flag:
    the last position inside the changing room is restored, nothing is mutated in the process. */
-function wbgPpeGate(sn){if(sn.flags.ppe||PL.fl!==0||PL.st||PL.lift)return;
+function wbgPpeGate(sn){if(sn.flags.ppe||PL.fl!==0||PL.st||PL.lift||WBG.pose)return;
  if(roomOf(PL)==='spog'){WBG.safe={x:PL.x,z:PL.z,ry:PL.ry};return}
  if(WBG.safe){const q=WBG.safe;teleport({x:q.x,z:q.z,fl:0},q.ry);toast('Zutritt nur mit Basis-PSA: zuerst im Spind anlegen.')}}
 
@@ -220,7 +220,8 @@ function wbgTick(){if(!WBG.on||!wbActive())return;const sn=wbSnap();if(!sn)retur
  wbgHsSync();
  if(NPC.op2&&HSI['npc:op2']&&HSI['npc:op2'].lbl&&!HSI['npc:op2'].wbg){HSI['npc:op2'].wbg=1;HSI['npc:op2'].lbl=()=>'Reto Ammann · simuliert'}
  /* PPE from the locker: evaluated once when the locker card closes */
- if(WBG.ppeCard&&!$('#card .ppeg')){WBG.ppeCard=false;const have=ppeHas('base');
+ if($('#card .ppe-locker'))WBG.ppeCard=true;
+ if(WBG.ppeCard&&!$('#card .ppe-locker')){WBG.ppeCard=false;const have=ppeHas('base');
   if(have&&!sn.flags.ppe)wbgCmd({action:'ppe',value:1});
   else if(!have&&sn.flags.ppe)wbgCmd({action:'ppe',value:0});
   else if(!have&&sn.mode!=='exam')toast('Die Basis-PSA ist noch nicht vollständig.')}
@@ -243,9 +244,12 @@ function wbgEnter(o){WBG.on=true;WBG.lvl=o.lvl;WBG.endSent=!!o.ended;WBG.finish=
  FLD.on=false;if(typeof evSetup==='function')evSetup(0);EVS.plan=[];EVS.fired={};ispPlan(0,0,GM.end);
  GM.pg=null;GM.pgDone=true;
  if(NPC.trainer)NPC.trainer.vis=MODE==='guided';
+ if(!o.ended&&!o.resumed)wbgStartPos();
  $('#app').classList.add('wbg');wbgTabletBuild();wbgBuildHS();wbayReset();
  try{if(MH.el){MH.dock.hidden=false;MH.sig='';mhTick(0)}}catch(e){console.error('wbg hud',e)}
  lastStep=-1;ttab('wb');updateUI(true);wbgSaveGame()}
+/* the slice starts in the Garderobe entrance (pose P1), not in the middle of the room */
+function wbgStartPos(){teleport({x:WBG_ENTRY.x,z:WBG_ENTRY.z,fl:0},WBG_ENTRY.ry);PL.pt=WBG_ENTRY.pt}
 function wbayReset(){const el=$('#way');if(el)el.dataset.s='';wayTo(null)}
 function wbgLaunch(o){WBG.starting=true;let r;try{r=gmStartLegacy('m1',0,o.uid)}finally{WBG.starting=false}if(r===false)return false;wbgEnter(o);return true}
 let gmStartLegacy=null;
@@ -283,5 +287,72 @@ function wbgTitle(){const m=$('#modal');if(!m||m.hidden||GM.started)return;const
  b.onclick=()=>{if(typeof wbacStart==='function')wbacStart('guided');else wb101Launch('guided')};go.parentNode.insertBefore(b,go);go.classList.add('alt')}
 try{new MutationObserver(()=>{try{wbgTitle()}catch(e){console.error('wbg title',e)}}).observe(document.getElementById('modal')||document.body,{childList:true,subtree:true})}catch(e){}
 
+/* ---------- slice: entrance, collision buffer in front of the lockers (QA F06: camera clipped into the lockers) ---------- */
+const WBG_ENTRY={x:14.6,z:8.62,ry:Math.PI,pt:-.06};     /* Garderobe entrance = grading pose P1 (docs/SLICE.md) */
+{const wi1=worldInit;worldInit=function(){wi1();try{if(NAV[0]&&NAV[0].r)NAV[0].r.push([13.2,11.55,17.2,12.5])}catch(e){console.error('wbg nav',e)}}}
+
+/* ---------- grading switches: ?pose=P1..P7 (camera only, look evidence, never gameplay evidence), ?perf=1 overlay ----------
+   ?pose=Pn starts the guided WB-101 session like the title button does (wb101Launch), hides HUD/cards (add &hud=1 to keep them),
+   puts the camera at the pose of docs/SLICE.md and announces window.__pose={name,ready:true,x,z,ry,pt}. Nothing else changes:
+   the PPE gate is off in this mode, no state is written for the pose. P6 = operator at the station, P7 = P6 + tablet open.        */
+const WBG_Q=(()=>{try{return new URLSearchParams(location.search)}catch(e){return new URLSearchParams('')}})();
+const WBG_POSES={P1:[14.6,8.62,Math.PI,-.06],P2:[15.2,9.3,.92*Math.PI,-.10],P3:[15.2,11.3,.25,-.02],P4:[14.6,6.4,Math.PI/2,-.04],P5:[-13.5,3.9,0,-.10],P6:'station',P7:'station'};
+const WBG_POSE_CSS='body.wbg-pose #stage>*:not(#c):not(#vig):not(#vigx):not(#fade):not(#gearv){display:none!important}body.wbg-pose #dock,body.wbg-pose #mhud,body.wbg-pose #bio-toasts,body.wbg-pose #pa,body.wbg-pose #ixchip,body.wbg-pose #toast,body.wbg-pose #shift-radio,body.wbg-pose #mini,body.wbg-pose #hudbl,body.wbg-pose #top,body.wbg-pose #side,body.wbg-pose #coach,body.wbg-pose #tabbtn,body.wbg-pose #mapbtn,body.wbg-pose #menubtn,body.wbg-pose [id^="uxa"],body.wbg-pose [class*="alex"],body.wbg-pose [id*="radio"],body.wbg-pose [class*="toast"]{display:none!important}body.wbg-pose:not(.wbg-pose-tab) #card{display:none!important}';
+/* one session serves all poses: window.__poseGo('P3') re-places the camera (P6/P7 = station, P7 with the tablet); __pose.ready turns true when settled */
+function wbgPoseGo(k){k=String(k||'').toUpperCase();if(!(k in WBG_POSES))return false;
+ if(!$('#wbg-pose-css')){const st=document.createElement('style');st.id='wbg-pose-css';st.textContent=WBG_Q.get('hud')==='1'?'':WBG_POSE_CSS;document.head.appendChild(st)}
+ document.body.classList.add('wbg-pose');document.body.classList.toggle('wbg-pose-tab',k==='P7');
+ WBG.pose=k;window.__pose={name:k,ready:false};let launched=false,stable=0;
+ const place=()=>{let q=WBG_POSES[k];if(q==='station'){const h=HSI['wb:plate']||HSI['wb:terminal'],sp=h?hsSpot(h):null;if(!sp)return false;q=[sp.x,sp.z,sp.ry,sp.pt]}
+  PL.x=q[0];PL.z=q[1];PL.fl=0;PL.y=FLY[0];PL.ry=q[2];PL.pt=q[3];PL.st=null;return true};
+ const step=()=>{if(WBG.pose!==k)return;
+  if(!(window.SIMDBG&&!document.querySelector('#load')&&W3.ok)){requestAnimationFrame(step);return}
+  if(!GM.started){if(!launched){launched=true;try{wb101Launch('guided')}catch(e){console.error('wbg pose launch',e)}}requestAnimationFrame(step);return}
+  if(!WBG.on){requestAnimationFrame(step);return}
+  if(!$('#card').hidden&&typeof closeCard==='function')closeCard();
+  if(WBG_Q.get('hud')!=='1'){try{wayTo(null);NPC.trainer&&(NPC.trainer.vis=false)}catch(e){}}
+  if(!place()){requestAnimationFrame(step);return}
+  const tab=$('#app').classList.contains('tab-on');if(k==='P7'&&!tab)gmTablet(true);else if(k!=='P7'&&tab)gmTablet(false);
+  if(++stable<8){requestAnimationFrame(step);return}
+  window.__pose={name:k,ready:true,x:PL.x,z:PL.z,ry:PL.ry,pt:PL.pt}};
+ requestAnimationFrame(step);return true}
+window.__poseGo=wbgPoseGo;
+function wbgPoseBoot(){const k=(WBG_Q.get('pose')||'').toUpperCase();if(k in WBG_POSES)wbgPoseGo(k)}
+{const gb0=gmBoot;if(typeof gb0==='function'){gmBoot=function(){const r=gb0.apply(this,arguments);try{wbgPoseBoot();wbgPerfBoot()}catch(e){console.error('wbg grading switches',e)}return r}}}
+
+/* ?perf=1: fps, frame time, draw calls, triangles, geometries, textures (renderer.info) for the Mac GPU check; window.__perf holds the numbers */
+function wbgPerfBoot(){if(WBG_Q.get('perf')!=='1'||typeof R3D==='undefined')return;
+ const box=document.createElement('div');box.id='wbg-perf';box.style.cssText='position:fixed;left:8px;bottom:8px;z-index:99;font:600 11px/15px ui-monospace,Menlo,monospace;color:#d7f5e0;background:rgba(8,12,16,.72);padding:4px 8px;border-radius:5px;pointer-events:none;white-space:pre';document.body.appendChild(box);
+ let t0=performance.now(),n=0,worst=0,last=t0;const ms=[];
+ const f=now=>{n++;const d=now-last;last=now;if(d>worst)worst=d;ms.push(d);
+  if(now-t0>=500){const i=R3D.info,fps=n*1000/(now-t0),avg=(now-t0)/n;ms.sort((a,b)=>a-b);const p95=ms[Math.min(ms.length-1,Math.floor(ms.length*.95))];
+   const o={fps:+fps.toFixed(1),frameMs:+avg.toFixed(1),p95Ms:+p95.toFixed(1),worstMs:+worst.toFixed(1),calls:i.render.calls,triangles:i.render.triangles,geometries:i.memory.geometries,textures:i.memory.textures,pixelRatio:+R3D.getPixelRatio().toFixed(2),size:R3D.domElement.width+'x'+R3D.domElement.height};
+   window.__perf=o;box.textContent=o.fps+' fps · '+o.frameMs+' ms (p95 '+o.p95Ms+', max '+o.worstMs+')\n'+o.calls+' draw calls · '+(o.triangles/1000).toFixed(0)+'k triangles\n'+o.geometries+' geometries · '+o.textures+' textures · pr '+o.pixelRatio+' · '+o.size;
+   t0=now;n=0;worst=0;ms.length=0}
+  requestAnimationFrame(f)};requestAnimationFrame(f)}
+
+/* ---------- walking: one speed, independent of the frame rate ----------
+   plMove() already integrates with real elapsed time (3.0 m/s, exp. acceleration/deceleration ~0.05 s, sub-steps <= 1/45 s) but read the keys
+   as on/off once per frame: at 1-4 fps a short tap moved a whole frame (QA F06: a short S hold walked out of the Garderobe) and a held key
+   moved by frame quantum. Pattern of the three.js PointerLockControls example (velocity from key state, damped by delta): the key state is
+   integrated over the real interval since the previous frame. The held share of that interval is fed to plMove as analog input
+   (the touch-stick channel W3.joy), so distance = speed x time the key was really down, at 1 fps and at 60 fps alike.              */
+const WBK={dn:{},t:{},acc:{},last:0,CODES:['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown']};
+function wbkDown(c,now){if(!WBK.dn[c]){WBK.dn[c]=true;WBK.t[c]=now}}
+function wbkUp(c,now){if(WBK.dn[c]){WBK.acc[c]=(WBK.acc[c]||0)+now-WBK.t[c];WBK.dn[c]=false}}
+/* held share (0..1) of the interval that ends at `now`; consumes the interval */
+function wbkShare(c,now,span){let h=WBK.acc[c]||0;if(WBK.dn[c]){h+=now-WBK.t[c];WBK.t[c]=now}WBK.acc[c]=0;return span>0?Math.max(0,Math.min(1,h/span)):0}
+function wbkInput(now){const span=WBK.last?now-WBK.last:0;WBK.last=now;if(span<=0){for(const c of WBK.CODES)WBK.acc[c]=0;return null}
+ const sh={};for(const c of WBK.CODES)sh[c]=wbkShare(c,now,span);
+ return {fwd:Math.min(1,sh.KeyW+sh.ArrowUp)-Math.min(1,sh.KeyS+sh.ArrowDown),side:sh.KeyD-sh.KeyA}}
+try{addEventListener('keydown',e=>{if(WBK.CODES.includes(e.code))wbkDown(e.code,performance.now())},true);
+ addEventListener('keyup',e=>{if(WBK.CODES.includes(e.code))wbkUp(e.code,performance.now())},true);
+ addEventListener('blur',()=>{const n=performance.now();for(const c of WBK.CODES)wbkUp(c,n)})}catch(e){}
+{const wp0=worldPre;worldPre=function(dt){const now=performance.now();for(const c of WBK.CODES)if(WBK.dn[c]&&!KEYS[c])wbkUp(c,now);   /* legacy code cleared the key (focus lost, pointer lock): it is up */
+  const a=wbkInput(now);if(!a)return wp0.apply(this,arguments);
+  const sv={};for(const c of WBK.CODES){sv[c]=KEYS[c];KEYS[c]=false}const jx=W3.joy.x,jy=W3.joy.y;
+  W3.joy.y=jy-a.fwd;W3.joy.x=jx+a.side;
+  try{return wp0.apply(this,arguments)}finally{for(const c of WBK.CODES){if(sv[c]===undefined)delete KEYS[c];else KEYS[c]=sv[c]}W3.joy.x=jx;W3.joy.y=jy}}}
+
 /* observation handles for tests (the game scripts live in a block scope: consts are not window properties) */
-window.WBGDBG={WBG,wbgNow,wbgOp2Ask,wbgUse,WBCUE,W3,WBR,hsReach,hsPos,WBTXT:typeof WBTXT!=='undefined'?WBTXT:null};
+window.WBGDBG={WBG,wbgNow,wbgOp2Ask,wbgUse,WBCUE,W3,WBR,hsReach,hsPos,WBK,wbkInput,WBTXT:typeof WBTXT!=='undefined'?WBTXT:null};

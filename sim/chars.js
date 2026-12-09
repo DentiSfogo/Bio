@@ -93,7 +93,7 @@ function chrMake(o){const K=(o.coat&&CHR.S.labcoat)||CHR.S.operator,hs=o.h||1,s=
  const hb=B.head||null,nb=B.neck_01||B.neck||null;return {root,mixer,A,w:0,hd:hb,nk:nb,hq0:hb?hb.quaternion.clone():null,nq0:nb?nb.quaternion.clone():null,hy:0,hp:0,sp:0,ph:Math.random()*6}}
 function chrSwap(holder,o,old){if(old){holder.remove(old.root);const i=CHR.mix.indexOf(old);if(i>=0)CHR.mix.splice(i,1)}else holder.children.slice().forEach(c=>{c.visible=false});const c=chrMake(o);holder.add(c.root);CHR.mix.push(c);return c}
 /* chi indossa cosa */
-const CHW={op2:{top:0x24507f,helm:0xf2c200,glasses:1,gloves:0x4a5560,det:1,badge:0x2f5d8a,skin:0xf2dccb,h:1.02},
+const CHW={op2:{top:0xf2f4f5,bot:0xf2f4f5,helm:0xffffff,glasses:1,mask:'ffp',gloves:0xf4f6f6,badge:0x2f5d8a,skin:0xf2dccb,h:1.02},/* art bible: WB1 white coverall + white helmet + glasses + mask + gloves */
  isp:{coat:1,top:0xf4f5f6,bot:0x39424d,helm:0xffffff,glasses:1,clip:1,badge:0xc4372b,h:.99},
  trainer:{coat:1,top:0xf4f5f6,bot:0x24507f,helm:0x2f7fd0,glasses:1,clip:1,badge:0x1f8a4c,skin:0xe6cdb8,h:.97}};
 function chrMe(){const P=FLD.ppe||{};return {top:P.mono?0xf3f5f6:P.tuta?0x24507f:0x8d979f,bot:P.mono?0xf3f5f6:P.tuta?0x24507f:0x39424d,helm:P.casco&&!P.papr?0xffffff:null,glasses:!!P.occhiali,mask:P.papr?'papr':P.resp?'ffp':null,visor:!!P.visiera,apron:!!P.grembiule,det:!!P.gasdet,badge:0x2f5d8a,
@@ -156,14 +156,15 @@ function propsApply(){
    retargeted and baked; task ids in assets/manifest). Replaces the trainer's MakeHuman body; same NPC holder, same chrTick/chrHead
    (clips 'idle'/'walk', head/neck bones found by name). Fallback: if the file is missing the MakeHuman trainer stays. */
 const ALEX={src:null,clips:{},scale:1,y0:0};
-function alexLoad(){if(typeof ASSET==='undefined'||!ASSET.char_alex||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
- try{new THREE.GLTFLoader().parse(chrBytes(ASSET.char_alex),'',g=>{try{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;if(n.material)n.material.envMapIntensity=.8}});
+function alexLoad(){if(typeof ASSET==='undefined'||!(ASSET.char_alex||ASSET.char_alex_mpfb)||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
+ const mp=!!ASSET.char_alex_mpfb&&!(typeof location!=='undefined'&&/[?&]alex=tripo/.test(location.search));ALEX.mesh=mp?'mpfb':'tripo';
+ try{new THREE.GLTFLoader().parse(chrBytes(mp?ASSET.char_alex_mpfb:ASSET.char_alex),'',g=>{try{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;if(n.material)n.material.envMapIntensity=.8}});
   const L=g.animations.slice().sort((a,b)=>a.duration-b.duration);for(const a of g.animations){const nm=a.name.toLowerCase();if(/walk/.test(nm))ALEX.clips.walk=a;else if(/idle/.test(nm))ALEX.clips.idle=a}
   if(!ALEX.clips.idle&&g.animations[0])ALEX.clips.idle=g.animations[0];if(!ALEX.clips.walk&&g.animations[1])ALEX.clips.walk=g.animations[1];
   const bb=new THREE.Box3().setFromObject(g.scene),h=bb.max.y-bb.min.y;ALEX.scale=h>0?1.70/h:1;ALEX.y0=bb.min.y;ALEX.src=g.scene;alexApply()}catch(e){console.warn('alex',e)}},e=>console.warn('alex',e))}catch(e){console.warn('alex',e)}}
 function alexMake(){const root=THREE.SkeletonUtils.clone(ALEX.src),s=ALEX.scale;root.scale.setScalar(s);root.position.y=-ALEX.y0*s;const mixer=new THREE.AnimationMixer(root),A={};
  for(const k of['idle','walk'])if(ALEX.clips[k]){A[k]=mixer.clipAction(ALEX.clips[k]);A[k].play();A[k].setEffectiveWeight(k==='idle'?1:0)}mixer.update(0);
- let hb=null,nb=null;root.traverse(n=>{if(!n.isBone)return;if(!hb&&/head$/i.test(n.name))hb=n;if(!nb&&/neck$/i.test(n.name))nb=n});
+ let hb=null,nb=null;root.traverse(n=>{if(!n.isBone)return;if(!hb&&/head$/i.test(n.name))hb=n;if(!nb&&/neck(_01)?$/i.test(n.name))nb=n});
  const animated=new Set();for(const k in ALEX.clips)for(const tr of ALEX.clips[k].tracks)if(/quaternion/.test(tr.name))animated.add(tr.name.split('.')[0]);
  if(hb)hb.userData.anim=animated.has(hb.name);if(nb)nb.userData.anim=animated.has(nb.name);
  return {root,mixer,A,w:0,hd:hb,nk:nb,hq0:hb?hb.quaternion.clone():null,nq0:nb?nb.quaternion.clone():null,hy:0,hp:0,sp:0,ph:Math.random()*6,alex:1}}

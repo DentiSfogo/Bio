@@ -91,8 +91,8 @@ Every file is mono, 44.1 kHz, MP3 (libmp3lame, CBR): 64 kbps for loops, 80 kbps 
 
 ## Generated sound effects (not CC0): `assets/sfx-wb101/`
 
-The 13 WB-101 station sounds in `assets/sfx-wb101/` (feeder fine/coarse loops, booth downflow loop, stable beep, label printer, key press,
-alarm acknowledge, input rejected, container lift, container place, alarm loop, scanner chirp, draft shield slide) are **generated via Scenario on the owner's paid plan
+The 17 WB-101 station and slice sounds in `assets/sfx-wb101/` (feeder fine/coarse loops, booth downflow loop, stable beep, label printer, key press,
+alarm acknowledge, input rejected, container lift, container place, alarm loop, scanner chirp, draft shield slide, interlock buzz, helmet on, Garderobe HVAC loop, epoxy footstep) are **generated via Scenario on the owner's paid plan
 (ElevenLabs SFX v3)**. Job ids, dates and credits are recorded in `bio-ops/CREDITS.md`; the Scenario asset id, SHA-256 and processing of each file
 are in `assets/sfx-wb101/manifest.json`. They are not third-party recordings and are not CC0. They were trimmed, high-pass filtered, loudness
 normalised and (for loops) crossfaded at the seam with ffmpeg.

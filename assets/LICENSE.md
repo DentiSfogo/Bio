@@ -6,6 +6,8 @@ Le texture sono ridimensionate a 512 px.
 | File | Origine |
 |---|---|
 | env_warehouse_1k.hdr | Poly Haven, HDRI "Empty Warehouse 01" (1k) — https://polyhaven.com/a/empty_warehouse_01 |
+| vendor/{EffectComposer,ShaderPass,UnrealBloomPass,CopyShader,LuminosityHighPassShader,FXAAShader}.js | three.js r128 `examples/js` (MIT, vendor/LICENSE-three.txt), invariati — https://unpkg.com/three@0.128.0/examples/js/ ; post stack in sim/gfx.js (bloom + FXAA) |
+| env_ph_studio.hdr | Poly Haven, HDRI "Photo Studio 01" (CC0), 1k ridotta a 512×256 RGBE — https://polyhaven.com/a/photo_studio_01 ; solo riflessi PMREM (confronto A/B con gmp_env_wb1) |
 | conc_*.jpg | ambientCG, "Concrete034" — https://ambientcg.com/view?id=Concrete034 |
 | walk_*.jpg | ambientCG, "MetalWalkway004" — https://ambientcg.com/view?id=MetalWalkway004 |
 | steel_*.jpg | ambientCG, "Metal032" — https://ambientcg.com/view?id=Metal032 |
@@ -13,7 +15,8 @@ Le texture sono ridimensionate a 512 px.
 | clad_*.jpg | ambientCG, "Metal051A" (alluminio spazzolato, rivestimento isolante) — https://ambientcg.com/view?id=Metal051A (CC0) |
 | tile_*.jpg | ambientCG, "Tiles107" (piastrelle bianche igieniche) — https://ambientcg.com/view?id=Tiles107 (CC0) |
 | tread_*.jpg | ambientCG, "DiamondPlate008A" (lamiera mandorlata) — https://ambientcg.com/view?id=DiamondPlate008A (CC0) |
-| gmp_floor_*.jpg, gmp_wall_*.jpg, gmp_ceil_*.jpg, gmp_grille_*.jpg, gmp_env_wb1.jpg | generati per BIO con Scenario (materiali: model_patina-material; gmp_env_wb1: panorama Scenario Skybox dal key art WB1, 1024×512, solo riflessi PMREM; progetto BIO, job in `/home/bio-dev/bio-release/v5.1/scenario-jobs/p1-materials-jobs.json`), originali 1024 px e sha256 in `scenario-assets/p1-materials/manifest.json`; ridotti a 512 px JPEG; contenuto sintetico senza marchi |
+| wb1_splat.bin | generato per BIO con Scenario (Marble 1.1, mondo da `scenario-assets/keyart/wb1-keyart.jpg`, job Scenario del lead), da `scenario-assets/world/wb1-marble-500k.spz`: allineato alla stanza WB1, ritagliato (senza pavimento, cabina e fusto), 99.9k splat, gzip; solo aspetto, collisioni dalla geometria reale |
+| gmp_floor_*.jpg, gmp_wall_*.jpg, gmp_ceil_*.jpg, gmp_grille_*.jpg, gmp_door_*.jpg (256 px), gmp_env_wb1.jpg | generati per BIO con Scenario (materiali: model_patina-material; gmp_env_wb1: panorama Scenario Skybox dal key art WB1, 1024×512, solo riflessi PMREM; progetto BIO, job in `/home/bio-dev/bio-release/v5.1/scenario-jobs/p1-materials-jobs.json`), originali 1024 px e sha256 in `scenario-assets/p1-materials/manifest.json`; ridotti a 512 px JPEG; contenuto sintetico senza marchi |
 | props/wb101_terminal.glb, wb101_scale.glb, wb101_booth.glb, wb101_drum.glb, wb101_printer.glb, wb101_feeder.glb | generated for BIO with Scenario (model_scenario-claude-opus-5-5-3d, owner's paid plan; job ids in bio-ops/CREDITS.md), cleaned and optimised in Blender for the WB-101 station; synthetic equipment without brand marks | own (generated for BIO) |
 | props/cart.glb, drum.glb, shower.glb, pallet.glb, valve.glb, drive.glb, hood.glb, cabinet.glb, lockers.glb, bench.glb, ppestation.glb, floorscale.glb, hosereel.glb, eyewash.glb, sink.glb, palletjack.glb | generati con Tripo Studio (vedi sezione «Modelli generati con Tripo»), non CC0 per origine ma d'uso commerciale |
 | characters/alex.glb | Tripo Studio (testo → modello HD v3.5, rig e animazioni preset Tripo), uso commerciale come i props Tripo; persona inventata — task in `assets/manifest.json` |
@@ -57,3 +60,24 @@ un carrello d'ospedale. Nessuna è stata registrata in un impianto farmaceutico.
 I 146 file in `assets/voice/` sono **voce di sintesi (TTS)**, non registrazioni: tedesco standard generato con Piper (build machine only, GPL-3.0) e il modello
 `de_DE-thorsten-medium` (dataset Thorsten-Voice, **CC0 1.0**; base `rdh`, CC0 1.0). Totale 2,6 MB. Origine, licenza, controlli e limiti: `assets/voice/LICENSES.md`
 e `assets/voice/manifest.json`. Non sono mai presentate come registrazioni di persone vere.
+
+## WB-101 station materials (Industrial 3D, 2026-12-09)
+
+- `assets/wb1_ss_c.jpg`, `wb1_ss_n.jpg`, `wb1_ss_r.jpg` (brushed stainless basecolor / normal / smoothness) and `wb1_perf_c.jpg`, `wb1_perf_n.jpg` (perforated stainless):
+  downscaled to 512 px (JPEG, ffmpeg) from the Scenario PBR sets `stainless_brushed` and `grille_perforated`
+  (`/home/bio-dev/bio-release/v5.1/scenario-assets/p1-materials/`, generated in the project's Scenario account, see `bio-ops/CREDITS.md`). Smoothness is inverted to roughness at load.
+- `assets/props/wb101_*.glb` (terminal, scale, printer, feeder, drum+trolley, booth): Scenario hero GLBs (`scenario-assets/hero/`), trimmed in Node (floor/cable nodes and unused textures removed).
+- Poly Haven (CC0) was checked on 2026-12-09 (api.polyhaven.com, listing cached in `/home/bio-dev/bio-release/v5.1/reuse/polyhaven/`): 875 textures / 522 models.
+  No brushed or perforated stainless texture and no gowning cabinet, stainless bench or helmet shelf model exists (metal category is rusty / painted / corrugated only; furniture is wooden or vintage).
+  **No Poly Haven file is used in the build.**
+
+## Icone UI (Lucide)
+
+Le icone dell'interfaccia (tablet, HUD, finestre, allarmi) sono un sottoinsieme di **Lucide** (https://lucide.dev, pacchetto `lucide-static`), licenza **ISC**,
+incorporate in `sim/bio-icons.js`. Copyright (c) 2026 Lucide Icons and Contributors. Si concede il permesso di usare, copiare, modificare e/o distribuire il software
+con o senza compenso, purché questo avviso di copyright e di permesso compaia in tutte le copie. IL SOFTWARE È FORNITO «COSÌ COM'È», SENZA ALCUNA GARANZIA.
+
+Le icone derivate da Feather (ad es. `check`, `x`) sono **MIT**, Copyright (c) 2013-present Cole Bemis. I modelli di componenti dell'interfaccia (dialogo, pulsanti, toast, schede, badge)
+seguono i modelli di **shadcn/ui** (MIT, Copyright (c) 2023 shadcn), riscritti in HTML/CSS/JS semplice con i token `--bio-*`; nessun codice React/Tailwind è incluso.
+Permesso MIT: è concesso gratuitamente a chiunque ottenga una copia del software di usarlo, copiarlo, modificarlo, fonderlo, pubblicarlo, distribuirlo, concederlo in sublicenza e/o venderlo,
+a condizione che l'avviso di copyright e questo avviso di permesso siano inclusi in tutte le copie o parti sostanziali. IL SOFTWARE È FORNITO «COSÌ COM'È», SENZA GARANZIA DI ALCUN TIPO.
