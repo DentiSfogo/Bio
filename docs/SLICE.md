@@ -1,0 +1,63 @@
+# Vertical slice: entrance → PPE → WB-101 (owner reset 2026-12-09)
+
+One playable experience at the quality bar, before any other room. V5.1 contracts stay in force
+(PRODUCT-SPEC, ACCEPTANCE, WB-101 runtime contract, synthetic content, no runtime AI).
+
+## Method
+Scenario's three.js game-world skill (local copy, read-only reference, scripts not run as-is):
+`/home/bio-dev/bio-release/v5.1/scenario-skill-threejs/src/scenario-threejs-game-world/`
+(read SKILL.md, references/aaa-bar.md, production-order.md, render-recipe.md, world-building.md, presentation.md, testing.md).
+- A full-size pair decides: our frame left, target still right, same camera.
+- Look loop per pose: capture → pair → name the largest gap → fix it → capture again. At least 4 loops per pose,
+  each gap written in `docs/SLICE-LOOK.md` (pose, loop, gap, owner, fixed in build id).
+- Functional proof on the VPS with real input; graphics judged on the owner's Mac GPU via the preview.
+
+## Grading poses (camera at eye height, 960×540 and 1920×1080, same pose every loop)
+| Pose | Where | Camera (x, z, yaw, pitch) | Current frame | Target still |
+|---|---|---|---|---|
+| P1 | Garderobe entry | 14.6, 8.62, π, −0.06 | slice/poses/p1-entrance.png | slice/targets/t1-entrance.jpg |
+| P2 | PPE lockers | 15.2, 9.3, 0.92π, −0.10 | slice/poses/p2-ppe-lockers.png | slice/targets/t2-ppe-lockers.jpg |
+| P3 | PPE exit door | 15.2, 11.3, 0.25, −0.02 | slice/poses/p3-ppe-exit.png | slice/targets/t3-ppe-exit.jpg |
+| P4 | Corridor / hall | 14.6, 6.4, π/2, −0.04 | slice/poses/p4-corridor.png | slice/targets/t4-corridor.jpg |
+| P5 | WB1 front | −13.5, 3.9, 0, −0.10 | slice/poses/p5-wb1-front.png | slice/targets/t5-wb1-front.jpg |
+| P6 | WB-101 operator view | operator at station after wb101Launch('guided') | slice/poses/p6-wb1-operator.png | slice/targets/t6-wb1-operator.jpg |
+| P7 | Tablet OS in hand at WB1 | P6 + tablet open (Tab) | — | slice/targets/t7-tablet.jpg |
+Paths are under `/home/bio-dev/bio-release/v5.1/`. UI system targets: `scenario-assets/ui/tablet-concept-A-light.jpg`,
+`ui-kit-board-A.jpg`, `icon-sheet-A.png`, `hmi-ref-weighing-terminal.jpg`, `hmi-ref-reactor-dcs.jpg`.
+
+## Art bible (shared by every specialist)
+- Place: a modern Swiss alpine API / high-potency API plant, closed building envelope, calm and precise.
+- Materials: white cleanroom sandwich panels with brushed-stainless joint strips and coves; light-grey seamless epoxy floor
+  with coved skirting; flush 600×600 LED panels; brushed stainless for cabinets, booth and work surfaces; painted grey steel
+  structure, grating, yellow handrails only for safety; colour-banded pipes in the hall.
+- Light: neutral 4000–4500 K, soft contact shadows, ACES tone mapping with exposure tuned per room against the target,
+  no blown highlights, no coloured area light. Render recipe per references/render-recipe.md, in r128 terms.
+- Scale: eye height 1.65 m, doors 1.0–1.2 × 2.1 m, booth ≈ 1.6 × 0.9 × 2.4 m; no empty floor over ~4 m on foot.
+- People and PPE: hall and Garderobe dark-blue coverall with reflective bands, white helmet, safety glasses; WB1 white
+  coverall, mask, gloves. Simulated people labelled as simulated.
+- UI: one design system. Tablet light (direction A), HUD/dialogs/radio/alarms as smoked graphite glass with enamel blue
+  (#1e4fa0) primary; amber/red only for abnormal states (ISA-101); paper styling only for real paper documents
+  (labels, printed batch record). Terminal: stainless indicator style, large tabular net weight, target/tolerance bar.
+- Signs: pictograms and German de-CH text from the game's own strings; never invented company names.
+
+## References (inspiration only)
+Owner-provided public pages: API plant modularisation, downflow booths, stainless gowning cabinets, rugged tablets,
+iPadOS, WinCC Unified, ISA-101 graphics, an industrial weighing indicator, Scenario's AAA browser exploration, and public
+Lonza Visp media/site-tour pages. Rules: no logos, no proprietary UI or scans, no real facility layouts, no claim of
+fidelity to any real company; third-party images are never uploaded to Scenario or put in the repo or build.
+
+## Sound events (slice)
+Garderobe HVAC room tone, locker open/close, hanger/coverall rustle, helmet on, door + interlock buzz, hall ambience
+(pumps, ventilation, distant agitators), footsteps on epoxy, booth downflow loop, balance stable beep, feeder coarse/fine,
+key press, input rejected, label printer, scanner chirp, draft shield, alarm loop/ack, Alex and colleague voice lines.
+
+## Ownership inside the slice (no overlapping files)
+- World: room shells, lighting/render recipe, closed WB1 dispensing room + Marble hybrid (`sim/wb101-world.js`), envelope, per-room culling.
+- Industrial 3D: station GLBs (terminal shows the UI CanvasTexture, no magenta), gowning cabinets/bench/helmet shelf to the target.
+- UI: design system across tablet, HUD, dialogs, radio, alarms, menus, terminal screen.
+- Gameplay: `?pose=P1..P7` grading switch (look only, never gameplay evidence), slice flow entrance → PPE → WB-101 result, PPE gate (F06), `?perf=1` overlay (fps, draw calls, triangles) for the Mac check.
+- Characters/Audio: Alex locomotion/gestures verified in game, slice NPCs, slice sound events.
+- QA/Academy: pair capture every loop, `docs/SLICE-LOOK.md`, real-input route test, perf table; Academy slice entry.
+
+## Credits
+Remaining after the targets ≈ 2,285 CU (ledger `bio-ops/CREDITS.md`). Spend only on a gap named in SLICE-LOOK.md.

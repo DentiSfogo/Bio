@@ -108,3 +108,8 @@ Visual-first total ≈ 9,500 CU of the 22,331 approved ceiling; the rest stays f
 | 2026-12-09 22:42 | job_ErRyh5hdgKhnjHSmzkBFHiSn | gpt-image-2 medium | HMI reference: ISA-101 reactor DCS overview | 12 | 12 | success 42 s | 1,960 |
 | 2026-12-09 22:42 | job_cCLuJ5m8neeLAPeX2fmbQBHj | gpt-image-2 medium | HMI reference: weighing station terminal | 12 | 12 | success 28 s | 1,972 |
 | 2026-12-09 22:43 | job_ECYCR5hJBgLYCJaYps8aVR7o, job_ki4WQXnLRDgteGkUBF23v2Gn | ElevenLabs SFX v3 | scanner chirp (asset_LEn4NmWoZZy1ApWEKnLxRpHJ), draft-shield sash (asset_jJ4HMcyrB4bdt4vfhFm2pjwk) | 2 | 2 | success 5 s | 1,974 |
+| 2026-12-09 22:48 | job_6aGwcmqj1XymtYG6a4H8JwNW | Uthana Text to Motion 3.0, 4 s, on Alex | Alex walk loop (asset_CtsY99jhgXi5rCqm4hdpFfKp) | 124 | 124 | success 2.5 min | 2,098 |
+| 2026-12-09 22:48 | job_CgsTJ1PbQksJTZzEF4mAUBNt | Uthana Text to Motion 3.0, 4 s, on Alex | Alex idle, weight shift (asset_XJEr3h6cKALZRFP9uZnVGQNx) | 124 | 124 | success 3.0 min | 2,222 |
+| 2026-12-09 22:48 | job_atZLmK67g75GM7VnmDjB3jNF | Uthana Text to Motion 3.0, 4 s, on Alex | Alex explaining gesture (asset_ZzLLJobbPAbqtJorJDpHxD97) | 124 | 124 | success 2.3 min | 2,346 |
+| 2026-12-09 22:52 | job_yh8hG4GK2gpRYmcg1zJQ8Kvz | gpt-image-2 high 1536×1024 | UI kit design board (HUD, dialogs, alarms, radio, buttons) asset_UX1UeVPkpUBbkYie1wBfbRXZ | 47 | 47 | success 77 s | 2,393 |
+| 2026-12-09 23:03 | job_6X5KfHppB9Hng8vorFxzQfve, job_kiBzpCEoxZ19zVfnzMSBVeBB, job_oL2fiqLdNyiZqv1yPb2Ea54G, job_mthHnDbWWerbZ7EejX4EyNqc, job_rgTndWcLxpPwigWC8ynCzdhx, job_PMZr22UTT3dwNQ5xkewPDTwF, job_dRgumGadNBvD4e7CSf4YKYsN | gpt-image-2 high 1536×864 with own in-game frame as reference | Slice target stills T1–T7 (docs/SLICE.md) | 7 × 46 | 322 | success ≈ 1 min | 2,715 |
