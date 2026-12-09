@@ -95,3 +95,19 @@ function bioDlgDecorate(d,o){
   new MutationObserver(()=>{if(d.hidden){const o2=BIOUI.dlgOpener;BIOUI.dlgOpener=null;if(o2&&o2.isConnected)try{o2.focus({preventScroll:true})}catch(x){}}}).observe(d,{attributes:true,attributeFilter:['hidden']})}}
 {const d0=typeof dlg==='function'?dlg:null;if(d0)dlg=function(o){const a=document.activeElement;if(a&&a!==document.body&&!$('#dlg').contains(a))BIOUI.dlgOpener=a;
  const r=d0.apply(this,arguments);try{bioDlgDecorate($('#dlg'),o)}catch(x){console.error('bio dlg',x)}return r}}
+
+/* ---- Stepper (progress through a real process: states come from the caller) and key/value fact rows ---- */
+function bioStepper(steps,label){
+ return `<ol class="bio-steps" aria-label="${esc(label||'Fortschritt')}">${steps.map((x,i)=>`<li class="${x.s}"${x.s==='cur'?' aria-current="step"':''}><i>${x.s==='done'?bioIcon('check','bio-steps-i'):i+1}</i><span>${esc(x.l)}${x.sub?`<small>${esc(x.sub)}</small>`:''}</span></li>`).join('')}</ol>`}
+function bioFacts(rows){return `<dl class="bio-facts">${rows.map(r=>`<div class="bio-fact"><dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd></div>`).join('')}</dl>`}
+
+/* ---- Deviation wizard (cardDev): option groups are radio groups, the rail is a step list (cardDev re-renders its body, so this re-applies on every change) ---- */
+function bioWizardA11y(){const b=$('#card .cbox.dv-wizard .cbd');if(!b)return;
+ b.querySelectorAll('.opts').forEach(g=>{g.setAttribute('role','radiogroup');const h=g.parentElement&&g.parentElement.querySelector('h4');if(h){if(!h.id)h.id='bio-dv-h';g.setAttribute('aria-labelledby',h.id)}});
+ b.querySelectorAll('.opt[data-f]').forEach(o=>{o.setAttribute('role','radio');o.setAttribute('aria-checked',o.classList.contains('sel')?'true':'false')});
+ const r=b.querySelector('.dv-rail');if(r){r.setAttribute('role','list');r.querySelectorAll('button').forEach(x=>x.setAttribute('aria-current',x.classList.contains('active')?'step':'false'))}}
+{let obs=null;const c0=card;card=function(o){const r=c0.apply(this,arguments);try{const b=$('#card .cbox.dv-wizard .cbd');if(obs){obs.disconnect();obs=null}
+ if(b){bioWizardA11y();obs=new MutationObserver(()=>{obs.disconnect();try{bioWizardA11y()}finally{obs.observe(b,{childList:true,subtree:true})}});obs.observe(b,{childList:true,subtree:true})}}catch(e){console.error('bio wizard',e)}return r}}
+
+/* plant panel phase rail: expose the current step to assistive technology (the markup is re-rendered by plantui.js, so apply after each card()) */
+{const c1=card;card=function(o){const r=c1.apply(this,arguments);try{const rl=$('#card .pu-phase-rail');if(rl){rl.setAttribute('role','list');rl.querySelectorAll(':scope>div').forEach(x=>{x.setAttribute('role','listitem');if(x.classList.contains('active'))x.setAttribute('aria-current','step')})}}catch(e){}return r}}

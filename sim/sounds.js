@@ -80,12 +80,16 @@ function sndSync(){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running')return;co
  /* synthesised machine sounds stay silent: the recordings speak */
  if(SFX.ambient)SFX.ambient.g.gain.setTargetAtTime(0,now,.3);for(const id in SFX.voices)SFX.voices[id].g.gain.setTargetAtTime(0,now,.2);
  for(const k in SND.loops)SND.loops[k].live=0;
- mxDuckSet(typeof VX!=='undefined'&&!!VX.cur);
- if(act){const zn=mxZone(MX.room,PL.fl),sc=mxScale(MX.s);
+ mxDuckSet(typeof VX!=='undefined'&&!!VX.cur);if(typeof vxSpatialTick==='function')vxSpatialTick();
+ if(act){const wz=typeof wbaZone==='function'?wbaZone(PL):null,zn=wz||mxZone(MX.room,PL.fl),sc=mxScale(MX.s);
   /* ambience: hall tone + room tone per area, cross-faded as you walk (gain and filter are smoothed) */
-  sndLoop('vent','vent_loop',zn.v,.94,null,{bus:'amb'});sndLoop('room','vent_loop',zn.r,1.22,null,{bus:'amb',lp:zn.lp});MX.zone=Object.keys(MXZ).find(k=>MXZ[k]===zn)||'';
+  sndLoop('vent','vent_loop',zn.v,.94,null,{bus:'amb'});sndLoop('room','vent_loop',zn.r,1.22,null,{bus:'amb',lp:zn.lp});MX.zone=wz?'wb1':Object.keys(MXZ).find(k=>MXZ[k]===zn)||'';
   /* slice: dedicated Garderobe HVAC room tone once the generated loop exists (assets/sfx-wb101/garderobe_hvac_loop.mp3) */
   if(SND.buf.garderobe_hvac_loop){const gh=MX.zone==='spog'?.6:0;if(gh>0||SND.loops.spog_hvac)sndLoop('spog_hvac','garderobe_hvac_loop',gh,1,null,{bus:'amb'})}
+  /* slice: WB1 room tone and the distant pump bed of the hall (room ambience from approved files, see wb101-audio.js); both follow the listener's zone */
+  if(typeof wbaBedGain==='function'){const bk=MX.zone==='wb1'||MX.zone==='prod'||MX.zone==='corr'?MX.zone:'',bg=wbaBedGain(bk);
+   if(SND.buf[WBA_HALL_BED.sample]&&(bg>0||SND.loops.hall_pumps))sndLoop('hall_pumps',WBA_HALL_BED.sample,bg,WBA_HALL_BED.rate,null,{bus:'amb',lp:WBA_HALL_BED.lp});
+   if(SND.buf[WBA_WB1_TONE.sample]&&(MX.zone==='wb1'||SND.loops.wb1_hvac))sndLoop('wb1_hvac',WBA_WB1_TONE.sample,MX.zone==='wb1'?WBA_WB1_TONE.vol:0,WBA_WB1_TONE.rate,null,{bus:'amb'})}
   for(const id of Object.keys(E)){const v=E[id],a=sfxMachine(v),pos={x:v.x,z:v.z||0,fl:v.fl},r=sfxClamp(Number(v.rpm)||0,0,1600);
    if(a.drive>0||SND.loops['d:'+id]){const cen=v.type==='cent',nm=cen?'centrifuge_loop':v.type==='reac'||v.type==='nut'||v.type==='dry'?'agitator_loop':'pump_loop';sndLoop('d:'+id,nm,sfxClamp(a.drive,0,1)*(cen?.7:.6),cen?.7+r/2000:v.type==='reac'?.8+r/900:1,pos)}
    if(a.hiss>0||SND.loops['h:'+id])sndLoop('h:'+id,'gas_hiss',a.hiss*.9,1,pos);

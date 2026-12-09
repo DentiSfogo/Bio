@@ -131,7 +131,7 @@ function gmpWb1Room(G,B,BA){const M=GMP.M,S=GMP.stats,X0=-16.30,X1=-10.75,Z0=-1.
  /* GW: the PBR shell parts that the Marble splat shell (sim/wb101-world.js) replaces while it is shown; colliders stay */
  const GW=new THREE.Group();GW.name='gmp-wb1-shell';G.add(GW);const BW=artBatch();GMP.wb1={GW,box:[X0,Z0,X1,Z1,H]};
  const wall=(cx,cy,cz,w,h,d,par)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M.wall);m.position.set(cx,cy,cz);m.castShadow=false;m.receiveShadow=true;(par||G).add(m);gmpWorldUV(m);return m};
- wall(X0-T/2,H/2,(Z0+Z1)/2,T,H,Z1-Z0+T,GW);wall(X1+T/2,H/2,(Z0+Z1)/2,T,H,Z1-Z0+T,GW);wall((X0+X1)/2,H/2,Z0-T/2,X1-X0+2*T,H,T,GW);
+ wall(X0-T/2,H/2,(Z0+Z1)/2,T,H,Z1-Z0+T,GW);wall(X1+T/2,H/2,(Z0+Z1)/2,T,H,Z1-Z0+T);/* east wall stays PBR: the Marble world has no wall there */wall((X0+X1)/2,H/2,Z0-T/2,X1-X0+2*T,H,T,GW);
  wall((X0+XO)/2,H/2,Z1+T/2,XO-X0,H,T);wall((XO+X1)/2,(H+2.35)/2,Z1+T/2,X1-XO,H-2.35,T);
  /* colliders (floor 0) */
  artBlock(0,X0-T,Z0,X0,Z1+T);artBlock(0,X1,Z0,X1+T,Z1+T);artBlock(0,X0-T,Z0-T,X1+T,Z0);artBlock(0,X0-T,Z1,XO,Z1+T);if(typeof NG!=='undefined'&&NG.g)NG.g[0]=null;

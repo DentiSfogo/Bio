@@ -31,7 +31,7 @@ for(const [k,f] of[['char_alex_clips','alex_clips.json'],['char_alex_mpfb_clips'
  /* premium voice files (assets/voice/el/<code>.mp3, e.g. ElevenLabs): looked up before the built-in Piper files, see vxLookup in sim/audio.js */
  {const ED=path.join(VD,'el');if(fs.existsSync(ED))for(const f of fs.readdirSync(ED)){const m=f.match(/^([a-z0-9_]+)\.(mp3|ogg|m4a|wav|webm)$/);if(m)assets['voice_el_'+m[1]]='data:'+MT[m[2]]+';base64,'+fs.readFileSync(path.join(ED,f)).toString('base64')}
   /* cast recordings: kind, length and character of every line (assets/voice/el/manifest.json), used for subtitle timing and speaker identity */
-  const EM=path.join(ED,'manifest.json');if(fs.existsSync(EM)){const em={};for(const [code,e] of Object.entries(JSON.parse(fs.readFileSync(EM,'utf8')).lines||{}))if(assets['voice_el_'+code])em[code]=[e.kind==='near'?'alex':e.kind,e.seconds,e.character];assets.voice_el_meta=JSON.stringify(em)}}
+  const EM=path.join(ED,'manifest.json');if(fs.existsSync(EM)){const em={};for(const [code,e] of Object.entries(JSON.parse(fs.readFileSync(EM,'utf8')).lines||{}))if(assets['voice_el_'+code])em[code]=[e.kind==='near'?'alex':e.kind,e.seconds,e.character].concat(Array.isArray(e.words)&&e.words.length?[e.words]:[]);assets.voice_el_meta=JSON.stringify(em)}}
  /* kind (alex/radio/pa) and length of every synthetic voice line: assets/voice/manifest.json */
  if(fs.existsSync(path.join(VD,'manifest.json'))){const vm={};for(const e of JSON.parse(fs.readFileSync(path.join(VD,'manifest.json'),'utf8')).lines)if(assets['voice_'+e.code])vm[e.code]=[e.kind,e.seconds];assets.voice_meta=JSON.stringify(vm)}}
 /* suoni registrati CC0 (assets/audio/manifest.json, LICENSES.md): solo quelli che il gioco usa davvero */

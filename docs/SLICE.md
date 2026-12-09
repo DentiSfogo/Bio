@@ -35,7 +35,7 @@ Paths are under `/home/bio-dev/bio-release/v5.1/`. UI system targets: `scenario-
 - Poses: P5 (−13.5, 3.9, ry 0, pitch −0.10) looks in through the bay; P6 is the operator at the station inside.
 - The splats draw whenever the player or the camera is in or in front of the room (x −18..−7.5, z −2.5..7.6, ground
   floor); the PBR walls/ceiling are hidden meanwhile, colliders stay real geometry. Status: `window.__marble`
-  `{on,n,reason,visible}`, `?perf=1` line "Marble WB1: on · 99.9k splats" or "OFF · <reason>", console.warn on failure.
+  `{on,n,reason,visible}`, `?perf=1` line "Marble WB1: on · 93.3k splats · sort … ms" or "OFF · <reason>", console.warn on failure.
   `?splat=0` is the explicit comparison switch only.
 
 ## Art bible (shared by every specialist)

@@ -16,7 +16,7 @@ if(!process.env.BIO_V51_LOCKED){const r=spawnSync('flock',[LOCK,process.execPath
 require('./env.js');/* --root DIR: serve and test another checkout (e.g. the clean candidate worktree); its harness serves DIR/index.html + DIR/assets */
 const {open}=require(require('path').join(process.argv.includes('--root')?require('path').resolve(process.argv[process.argv.indexOf('--root')+1]):require('path').resolve(__dirname,'../..'),'sim/test/e2e/harness'));
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:d},has=k=>process.argv.includes(k);
-const LABEL=arg('--label','cand'),OUT='/home/bio-dev/bio-release/v5.1/slice/tablet/'+LABEL;fs.mkdirSync(OUT,{recursive:true});
+const MODE=arg('--mode','legacy'),LABEL=arg('--label','cand')+(MODE==='wb'?'-wb':''),OUT='/home/bio-dev/bio-release/v5.1/slice/tablet/'+LABEL;fs.mkdirSync(OUT,{recursive:true});
 const REQ=['Aufgaben','Batch Record','Auftrag','Abweichungen','Proben','Handbuch','Anlagen'];
 const FIX=`;try{Object.defineProperty(navigator,'webdriver',{get:()=>true});localStorage.setItem('pharma-gfx-v1','low')}catch(e){}`;
 (async()=>{const T0=Date.now(),R={label:LABEL,checks:[],apps:{},shots:[]};let n=0;
@@ -31,7 +31,7 @@ const FIX=`;try{Object.defineProperty(navigator,'webdriver',{get:()=>true});loca
  try{
   await h.viewport(960,540);await cdp('Page.enable');await cdp('Page.addScriptToEvaluateOnNewDocument',{source:FIX});await h.load(true);
   R.build=await js('(document.querySelector("meta[name=bio-build]")||{}).content||""');console.log('build',R.build);
-  await tap('#gt-go');
+  await tap(MODE==='wb'?'#gt-wb':'#gt-go');R.mode=MODE;
   await wait(async()=>await cardOpen()||await js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'first card or first person',90000);await sleep(1200);
   if(await cardOpen()){await shot('first-card');
    const d=await js(`(()=>{const b=document.querySelector('#card .cbox');return {role:b&&b.getAttribute('role'),modal:b&&b.getAttribute('aria-modal'),focusIn:document.querySelector('#card').contains(document.activeElement)}})()`);
@@ -55,16 +55,33 @@ const FIX=`;try{Object.defineProperty(navigator,'webdriver',{get:()=>true});loca
     if(launcher){if(!await vis('#tos-grid')){await tap('#tos-home-btn');await sleep(700)}await tap('#tos-grid [data-app="'+a.k+'"]')}
     else await tap('#ttabs [data-tt="'+a.k+'"]');
     await sleep(1200);
-    const sel=a.k==='rec'?'#wbrec, #wb-rec, .wb-rec, #brw .scr':'#tt-'+a.k;
-    const st=await js(`(()=>{const p=document.querySelector(${JSON.stringify(sel)});if(!p)return {found:false};const s=getComputedStyle(p),r=p.getBoundingClientRect();return {found:true,visible:s.display!=='none'&&s.visibility!=='hidden'&&r.width>20&&r.height>20,chars:(p.innerText||'').replace(/\\s+/g,' ').trim().length,head:(p.innerText||'').replace(/\\s+/g,' ').trim().slice(0,90)}})()`);
+    const sels=['#tos-wbapp','#tt-'+a.k,'#brw .scr'];
+    const st=await js(`(()=>{const ok=e=>{if(!e||e.hidden)return false;const s=getComputedStyle(e),r=e.getBoundingClientRect();return s.display!=='none'&&s.visibility!=='hidden'&&r.width>20&&r.height>20};const p=${JSON.stringify(sels)}.map(q=>document.querySelector(q)).find(ok);if(!p)return {found:false};const s=getComputedStyle(p),r=p.getBoundingClientRect();return {found:true,pane:p.id||p.className,visible:s.display!=='none'&&s.visibility!=='hidden'&&r.width>20&&r.height>20,chars:(p.innerText||'').replace(/\\s+/g,' ').trim().length,head:(p.innerText||'').replace(/\\s+/g,' ').trim().slice(0,90)}})()`);
     const f=await shot('app-'+a.k);R.apps[a.k]={label:a.tile||a.l,...st,shot:f};ok('app "'+(a.tile||a.l)+'" opens by tap with content',st.found&&st.visible&&st.chars>=30,st)
+    if(a.k==='br'&&await js('!!document.querySelector("#tos-wbapp:not([hidden]) [data-rec]")')){
+     await tap('#tos-wbapp [data-rec]');await sleep(1000);const d=await js('(document.querySelector("#tos-wbapp").innerText||"").replace(/\\s+/g," ").slice(0,160)');await shot('app-br-row-detail');
+     ok('Batch Record: tap on a W-row opens its detail',/Eintrag/.test(d),d);
+     const back=await js(`(()=>{const b=[...document.querySelectorAll('#tos-wbapp button,#tos-wbapp a,#tos-back-btn')].find(e=>/Alle Eintr/.test(e.textContent||'')&&e.offsetParent)||document.querySelector('#tos-back-btn');if(!b)return null;b.setAttribute('data-qa-b','1');return '[data-qa-b="1"]'})()`);
+     if(back){await tap(back);await sleep(1000);ok('Batch Record: "Alle Einträge"/back returns to the list',await js('!!document.querySelector("#tos-wbapp [data-rec]")'));await shot('app-br-back')}else ok('Batch Record: back control present',false)}
    }catch(e){R.apps[a.k]={label:a.tile||a.l,error:String(e.message).slice(0,160)};ok('app "'+(a.tile||a.l)+'" opens by tap',false,R.apps[a.k].error)}}
   const labels=apps.map(a=>((a.tile||'')+' '+a.l).toLowerCase());
   for(const q of REQ){const hit=labels.findIndex(l=>l.includes(q.toLowerCase()));ok('required app present: '+q,hit>=0,hit>=0?apps[hit].k:'missing');}
+  if(launcher&&has('--sizes')){for(const [vw,vh] of [[1280,720],[1440,900],[1512,982],[1920,1080]]){await h.viewport(vw,vh);await sleep(1800);
+    const g=await js(`(()=>{const q=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return {x:Math.round(r.left),y:Math.round(r.top),r:Math.round(r.right),b:Math.round(r.bottom)}};return {brw:q('#brw'),scr:q('#brw .scr'),dock:(()=>{const d=document.querySelector('#dock');if(!d)return null;const s=getComputedStyle(d);return s.display!=='none'&&s.visibility!=='hidden'})()}})()`);
+    R['geometry'+vw]=g;ok(`no clipping at ${vw}x${vh} (device and screen inside the viewport)`,!!g.brw&&g.brw.x>=0&&g.brw.y>=0&&g.brw.r<=vw&&g.brw.b<=vh&&(!g.scr||(g.scr.r<=vw&&g.scr.b<=vh)),g);
+    ok(`dock hidden at ${vw}x${vh} while the tablet is open`,!g.dock,g.dock);await shot(`tablet-${vw}x${vh}`)}
+   await h.viewport(960,540);await sleep(1500)}
   if(launcher){await tap('#tos-home-btn');await sleep(800);ok('Home button shows the launcher',await vis('#tos-grid'));await shot('launcher-home');
    const ls=await js('localStorage.getItem("bio-tos-v1")');ok('bio-tos-v1 keeps the last app',!!ls&&/"last":"[a-z]+"/.test(ls),ls);
    await tap('#tos-close');await sleep(1000);ok('close control closes the tablet',!(await tabOn()));ok('dock visible again after close',dock0?await vis('#dock'):true)}
   else{await key('Tab');await sleep(1000);ok('Tab closes the tablet',!(await tabOn()))}
+  if(launcher&&has('--reload')){try{const before=JSON.parse(await js('localStorage.getItem("bio-tos-v1")')||'{}');
+    await h.load(false);await sleep(1500);const res=await js('(()=>{const b=document.querySelector("#gt-res");return !!b&&!b.disabled&&!!b.offsetParent})()');
+    await tap(res?'#gt-res':(MODE==='wb'?'#gt-wb':'#gt-go'));await wait(async()=>await cardOpen()||await js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'resume',90000);await sleep(1200);await closeCards(8);
+    await wait(async()=>!await cardOpen()&&await js('document.querySelector("#app").dataset.view==="fp"'),'fp after resume',90000);if(await tabOn()){await key('Escape');await sleep(600)}
+    await key('Tab');await wait(()=>tabOn(),'tablet after reload',30000);await sleep(1500);await shot('tablet-after-reload');
+    const after=await js(`(()=>({home:!!document.querySelector('#tos-grid')&&!!document.querySelector('#tos-grid').offsetParent,app:(document.querySelector('#brw .scr')||{}).dataset?.app||null,store:localStorage.getItem('bio-tos-v1')}))()`);
+    R.reload={before,after,resumedVia:res?'#gt-res':'new start'};ok('after reload the first Tab restores the last app (not the launcher)',!after.home&&(!before.last||after.store.includes('"last":"'+before.last+'"')),R.reload)}catch(e){ok('reload persistence',false,String(e.message).slice(0,160))}}
   if(has('--big')){await h.viewport(1920,1080);await sleep(1500);await key('Tab');await wait(()=>tabOn(),'tablet open 1080',30000);await sleep(1500);await shot('tablet-open-1080');
    R.geometry1080=await js(`(()=>{const r=document.querySelector('#brw').getBoundingClientRect();return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)}})()`);await key('Escape');await h.viewport(960,540)}
   if(await js('typeof wbTerminalCanvas==="function"')){for(const [nm,opt] of [['terminal-indicator',''],['terminal-faceplate',",{style:'faceplate'}"]]){const u=await js(`wbTerminalCanvas(1024,640${opt}).toDataURL('image/png')`);const f=path.join(OUT,nm+'.png');fs.writeFileSync(f,Buffer.from(u.split(',')[1],'base64'));R.shots.push(f)}}

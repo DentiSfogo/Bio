@@ -157,6 +157,81 @@ function wbgQaTick(sn){if(!(sn.flags.deviation&&sn.flags.reported)||SIM.paused)r
  if(e&&e.accepted){const tx=typeof WBTXT!=='undefined'&&WBTXT.deviation&&WBTXT.deviation.reviewer&&WBTXT.deviation.reviewer.answer||'Simuliert: Abweichung geprüft. Ersatzgebinde G2 wird bereitgestellt.';
   toast('Daniel Huber (QA, simuliert): '+tx);try{if(typeof shiftRadio==='function')shiftRadio('QA (simuliert)',tx,tx,'info')}catch(x){}}}
 
+/* ---------- Alex instructor-intent layer (game logic only: WHAT Alex does and WHY, never how she moves) ----------
+   Derived from the controller (wbSnap().hint, cue events, snapshot edges) and the player's distance to the step's station. No timers: waiting is
+   counted in controller ticks. Positions are the existing anchors (hotspot ids -> WB3D.anchor / HSI / world coordinates), nothing is invented.
+   Consumers (locomotion, animation: Characters/Fable) read ONE bus event:
+     BIO.on('wb101:alex', i => ...)      or      wbOnAlex(fn) -> unsubscribe()      current intent: WBALEX.last
+   Intent  {intent, target, lookAt, gesture, say, reason, step, mode, scenario, exam, tick, t, seq}
+     intent   'guide'        walk ahead to the station of the next step (target)           reasons: welcome | next-station | follow
+              'wait'         stand at a polite distance facing the player until he arrives or acts   reasons: lagging | colleague | qa-review | tablet | done
+              'demonstrate'  point/gesture at the anchor while speaking (say)               reason: at-station
+              'observe'      watch the player's hands at the station, silent               reasons: player-working | exam
+              'respond'      turn to the player and react to an error (always at the step it concerns)  reasons: wrong-label | overweight | alarm | rejected
+     target   {id,x,y,z,fl} = existing hotspot/anchor id ('ppe','wb:precheck','wb:supply','wb:plate','wb:terminal','wb:printer','wb:shield','wb:hood','npc:op2')
+              with its world position (null = no station: the player is at the tablet / waiting). x,y,z may be null before the world exists: resolve by id.
+     lookAt   'player' | 'target' | 'hands'  (hands = the player's hands at the station)
+     gesture  'point' for demonstrate, else null
+     say      voice id (WBTXT.voice[].id, e.g. 'wb_label') or null. At most once per step; the game speaks it (uxSay + recording via wbaSay).
+     step     controller hint key at emission (exam: 'exam')   exam: true = silent observer, only 'observe', say is always null
+   One intent per change, never repeated while identical. Sequence per guided step: guide (player far) -> wait (player lags >6.0 s virtual) ->
+   demonstrate (player in reach, says the line) -> observe (player acts or >4.0 s virtual, silent). An error cue overrides with respond.            */
+const WBA_LAG_TICKS=60,WBA_DEMO_TICKS=40,WBA_LEAVE_M=1.0;
+const WBALEX={subs:[],st:null,last:null,seq:0,sig:'',pend:[],nearFn:null};
+const WBA_EXAM_ST={'operator:ppe':'ppe','operator:checkScale':'wb:precheck','operator:pointLabel':'wb:supply','operator:reportDeviation':'wb:supply','operator:handleContainer':'wb:plate',
+ 'operator:tare':'wb:terminal','operator:start':'wb:terminal','operator:dose':'wb:terminal','operator:remove':'wb:terminal','operator:confirmWeight':'wb:terminal',
+ 'operator:applyLabel':'wb:printer','operator:shield':'wb:shield','operator:hood':'wb:hood'};
+function wbOnAlex(fn){if(typeof fn!=='function')return ()=>{};WBALEX.subs.push(fn);return ()=>{const i=WBALEX.subs.indexOf(fn);if(i>=0)WBALEX.subs.splice(i,1)}}
+function wbAlexReset(){WBALEX.st=null;WBALEX.last=null;WBALEX.seq=0;WBALEX.sig='';WBALEX.pend.length=0}
+function wbAlexPos(id){if(!id)return null;const h=typeof HSI!=='undefined'?HSI[id]:null;
+ if(h&&typeof hsPos==='function'){const q=hsPos(h);return {id,x:q.x,y:q.y,z:q.z,fl:h.fl||0}}
+ const k=id.replace(/^wb:/,''),f=id==='ppe'?[15.3,1.35,11.85]:WBG_FB[k];   /* ppe = world.js A('ppe',0,15.3,1.35,11.85) */
+ return f?{id,x:f[0],y:f[1],z:f[2],fl:0}:{id,x:null,y:null,z:null,fl:0}}
+function wbAlexNear(id,slack){if(!id)return false;if(WBALEX.nearFn)return !!WBALEX.nearFn(id,slack||0);
+ const h=typeof HSI!=='undefined'?HSI[id]:null;if(!h||typeof PL==='undefined'||typeof hsPos!=='function')return false;
+ if(h.fl!==PL.fl)return false;if(!slack)return hsReach(h);const q=hsPos(h);return Math.hypot(q.x-PL.x,q.z-PL.z)<(h.npc?3.2:2.5)+slack}
+function wbAlexEmit(sn,intent,target,o){o=o||{};const tg=wbAlexPos(target),step=sn.mode==='exam'?'exam':(sn.hint||'done');
+ const i={intent,target:tg,lookAt:o.lookAt||(tg?'target':'player'),gesture:o.gesture||null,say:sn.mode==='exam'?null:(o.say||null),reason:o.reason||'',step,
+  mode:sn.mode,scenario:sn.scenario,exam:sn.mode==='exam',tick:sn.tick,t:sn.seconds,seq:0};
+ const sig=[step,intent,tg&&tg.id,i.reason].join('|');if(!o.force&&sig===WBALEX.sig)return null;
+ WBALEX.sig=sig;i.seq=++WBALEX.seq;WBALEX.last=i;
+ for(const f of WBALEX.subs.slice()){try{f(i)}catch(x){console.error('wb alex',x)}}
+ try{if(typeof BIO!=='undefined'&&BIO.emit)BIO.emit('wb101:alex',i)}catch(x){}return i}
+/* error and action cues are queued; the next frame (snapshot after the command) turns them into one intent */
+wbOnCue(c=>{const n=c.name;
+ if(n==='ui:rejected')WBALEX.pend.push({k:'resp',r:'rejected',p:1});
+ else if(n==='machine:alarm'){if(c.data.on)WBALEX.pend.push({k:'resp',r:'alarm',st:'wb:terminal',p:4})}
+ else if(n==='operator:pointLabel'&&c.data.ok===false)WBALEX.pend.push({k:'resp',r:'wrong-label',st:'wb:supply',p:3});
+ if(n.startsWith('operator:'))WBALEX.pend.push({k:'act',st:WBA_EXAM_ST[n]||null})});
+function wbAlexFrame(sn){if(!sn)return;const S=WBALEX.st||(WBALEX.st={key:null,phase:'',t0:0,said:false,first:true,prev:null});
+ const pend=WBALEX.pend.splice(0),first=S.first;S.first=false;
+ if(sn.mode==='exam'){if(first)wbAlexEmit(sn,'observe','wb:plate',{lookAt:'hands',reason:'exam'});
+  const a=pend.filter(p=>p.k==='act'&&p.st).pop();if(a)wbAlexEmit(sn,'observe',a.st,{lookAt:'hands',reason:'exam'});return}
+ const key=sn.hint||'done',st=WBG_TARGET[key]||null;
+ if(key!==S.key){S.key=key;S.phase='new';S.t0=sn.tick;S.said=false}
+ if(key==='remove'&&S.prev!=='remove')pend.push({k:'resp',r:'overweight',st:'wb:terminal',p:2});S.prev=key;
+ const acted=pend.some(p=>p.k==='act'),rs=pend.filter(p=>p.k==='resp').sort((a,b)=>b.p-a.p)[0];
+ const line=()=>{if(S.said)return null;S.said=true;return 'wb_'+key};
+ if(rs){S.phase='resp';wbAlexEmit(sn,'respond',rs.st||st,{lookAt:'player',reason:rs.r,say:line(),force:true});return}
+ const op2=typeof WBG!=='undefined'&&WBG.op2&&WBG.op2.task&&(key==='secondCheck'||key==='secondVisum');
+ if(op2||key==='awaitReview'||key==='review'||key==='done'){S.phase='new';const why=op2?'colleague':key==='awaitReview'?'qa-review':key==='review'?'tablet':'done';
+  wbAlexEmit(sn,'wait',null,{lookAt:'player',reason:why,say:op2?null:line()});return}
+ if(!st)return;
+ const stay=S.phase==='demo'||S.phase==='obs',near=wbAlexNear(st,stay?WBA_LEAVE_M:0);
+ if(S.phase==='demo'||S.phase==='obs'){
+  if(!near){S.phase='guide';S.t0=sn.tick;wbAlexEmit(sn,'guide',st,{reason:'follow'});return}
+  if(S.phase==='demo'&&(acted||sn.tick-S.t0>=WBA_DEMO_TICKS)){S.phase='obs';wbAlexEmit(sn,'observe',st,{lookAt:'hands',reason:'player-working'})}return}
+ if(near){S.phase='demo';S.t0=sn.tick;wbAlexEmit(sn,'demonstrate',st,{lookAt:'target',gesture:'point',reason:'at-station',say:line()});return}
+ if(S.phase==='new'||S.phase==='resp'){S.phase='guide';S.t0=sn.tick;const w=first&&sn.tick<=1&&key==='ppe';
+  wbAlexEmit(sn,'guide',st,{reason:w?'welcome':'next-station',say:w?line():null});return}
+ if(S.phase==='guide'&&sn.tick-S.t0>=WBA_LAG_TICKS){S.phase='wait';wbAlexEmit(sn,'wait',st,{lookAt:'player',reason:'lagging'})}}
+if(typeof wbOnFrame==='function')wbOnFrame(wbAlexFrame);
+if(typeof BIO!=='undefined'&&BIO.on){BIO.on('wb101:start',wbAlexReset);BIO.on('wb101:end',wbAlexReset)}
+/* the game executes 'say': Alex's card/subtitle and the recording (wbaSay finds it by text hash) */
+if(typeof BIO!=='undefined'&&BIO.on)BIO.on('wb101:alex',i=>{if(!i.say||i.exam)return;const k=i.say.replace(/^wb_/,'');
+ try{if(typeof wbaSay==='function'&&wbaSay(k))return}catch(x){}
+ const x=typeof WBTXT!=='undefined'&&WBTXT.next&&WBTXT.next[k];if(x&&x.alex&&typeof uxSay==='function')uxSay(x.alex,x.alex)});
+
 /* ---------- objective: HUD dock, objective box, guide arrow, Alex (guided only; exam shows nothing helpful) ---------- */
 function wbgNow(){const sn=wbgSn();if(!sn)return null;
  if(sn.mode==='exam')return {exam:true,key:'exam',title:'Einwaage WB-101 · Prüfung',hint:'',target:null,kind:'row'};
@@ -180,9 +255,9 @@ function wbgNow(){const sn=wbgSn();if(!sn)return null;
   if(n.kind==='tab'){o.tab=true;o.dest='Tablet';o.ctl=touch?'Tablet antippen: Batch Record':'Tab · Tablet: Batch Record öffnen';return o}
   o.dest='Warten';o.ctl='Die Zeit läuft im Hintergrund weiter';return o}}
 function wbgFollow(sn){const n=WBG.now=wbgNow();if(!n)return;
- const sig=n.key+'|'+(n.busy?1:0)+'|'+(n.target||'');if(sig!==WBG.key){const keyChanged=!WBG.key||WBG.key.split('|')[0]!==n.key;WBG.key=sig;
+ const sig=n.key+'|'+(n.busy?1:0)+'|'+(n.target||'');if(sig!==WBG.key){WBG.key=sig;
   wayTo(n.exam||!n.target?null:n.target);
-  if(keyChanged&&!n.exam&&n.alex&&typeof uxSay==='function')uxSay(n.alex,n.alex)}}
+  /* Alex's line is spoken by the intent layer (demonstrate/respond), not here */}}
 
 /* ---------- HUD details: clock = station clock, no legacy progress ---------- */
 function wbgHud(){const sn=wbSnap();if(!sn)return;const c=$('#clk'),d=$('#day'),p=$('#fieldprogress');
@@ -365,4 +440,4 @@ try{addEventListener('keydown',e=>{if(WBK.CODES.includes(e.code))wbkDown(e.code,
   try{return wp0.apply(this,arguments)}finally{for(const c of WBK.CODES){if(sv[c]===undefined)delete KEYS[c];else KEYS[c]=sv[c]}W3.joy.x=jx;W3.joy.y=jy}}}
 
 /* observation handles for tests (the game scripts live in a block scope: consts are not window properties) */
-window.WBGDBG={WBG,wbgNow,wbgOp2Ask,wbgUse,WBCUE,W3,WBR,hsReach,hsPos,WBK,wbkInput,WBTXT:typeof WBTXT!=='undefined'?WBTXT:null};
+window.WBGDBG={WBG,WBALEX,wbgNow,wbgOp2Ask,wbgUse,WBCUE,W3,WBR,hsReach,hsPos,WBK,wbkInput,WBTXT:typeof WBTXT!=='undefined'?WBTXT:null};

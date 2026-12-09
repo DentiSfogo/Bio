@@ -183,6 +183,13 @@
       ]
     },
     {
+      "name": "wb101-hmi",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-hmi.js"
+      ]
+    },
+    {
       "name": "wb101-cue",
       "command": [
         "node",
@@ -194,6 +201,13 @@
       "command": [
         "node",
         "sim/test/regression-wb101-input.js"
+      ]
+    },
+    {
+      "name": "wb101-alex",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-alex.js"
       ]
     },
     {

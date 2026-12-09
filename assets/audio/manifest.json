@@ -20,7 +20,8 @@
   "source_sha256": "7c97187dbfe3ac51c52ff654f0934d9044dd6a31866a794a2415c60b01f3df61",
   "mean_volume_db": -16.7,
   "max_volume_db": -4.3,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -16.3
  },
  {
   "file": "pump_loop.mp3",
@@ -43,7 +44,8 @@
   "source_sha256": "8da4e60652771770eb0cc57ad0d2471044f0ab351d1b5aa2cb2fd27fb71ec36d",
   "mean_volume_db": -15.4,
   "max_volume_db": -4.2,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -16.5
  },
  {
   "file": "agitator_loop.mp3",
@@ -67,7 +69,8 @@
   "mean_volume_db": -15.7,
   "max_volume_db": -1.9,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Source is a KitchenAid stand mixer kneading dough (a planetary gear mixer), used here for a reactor agitator."
+  "notes": "Source is a KitchenAid stand mixer kneading dough (a planetary gear mixer), used here for a reactor agitator.",
+  "lufs": -16.3
  },
  {
   "file": "centrifuge_loop.mp3",
@@ -91,7 +94,8 @@
   "mean_volume_db": -17.1,
   "max_volume_db": -4.7,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Source is an industrial fan with a high-pitched tone (not a centrifuge); rumble below 150 Hz removed."
+  "notes": "Source is an industrial fan with a high-pitched tone (not a centrifuge); rumble below 150 Hz removed.",
+  "lufs": -16.4
  },
  {
   "file": "gas_hiss.mp3",
@@ -115,7 +119,8 @@
   "mean_volume_db": -19.3,
   "max_volume_db": -5.7,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Delivered as a seamless loop (steady hiss); apply a short gain ramp when starting/stopping it."
+  "notes": "Delivered as a seamless loop (steady hiss); apply a short gain ramp when starting/stopping it.",
+  "lufs": -16.3
  },
  {
   "file": "liquid_flow.mp3",
@@ -139,7 +144,8 @@
   "mean_volume_db": -18.1,
   "max_volume_db": -1.8,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Delivered as a seamless loop; apply a short gain ramp when starting/stopping it."
+  "notes": "Delivered as a seamless loop; apply a short gain ramp when starting/stopping it.",
+  "lufs": -16.2
  },
  {
   "file": "valve_turn.mp3",
@@ -162,7 +168,8 @@
   "source_sha256": "3f05f1a7e7fceb03f7d14067e6d1940c1a9cc2b5543e790fbb48d897d7dbd64a",
   "mean_volume_db": -20.3,
   "max_volume_db": -3.0,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -19.4
  },
  {
   "file": "clamp.mp3",
@@ -186,7 +193,9 @@
   "mean_volume_db": -25.4,
   "max_volume_db": -3.5,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Source is a climbing screw-gate karabiner; only the final click is kept, so the clip is 0.16 s."
+  "notes": "Source is a climbing screw-gate karabiner; only the final click is kept, so the clip is 0.16 s.",
+  "lufs": -24.7,
+  "lufs_estimated": true
  },
  {
   "file": "step_concrete_1.mp3",
@@ -210,7 +219,9 @@
   "mean_volume_db": -23.9,
   "max_volume_db": -2.9,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Steps 1 and 3 of the source recording were skipped because their peaks are clipped in the source."
+  "notes": "Steps 1 and 3 of the source recording were skipped because their peaks are clipped in the source.",
+  "lufs": -23.1,
+  "lufs_estimated": true
  },
  {
   "file": "step_concrete_2.mp3",
@@ -233,7 +244,9 @@
   "source_sha256": "096ad8bc9a4cd8b7f1cdd2526f5dc6aa49a90d996f3332a43ae58219cc5f3b30",
   "mean_volume_db": -23.8,
   "max_volume_db": -3.0,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -23.0,
+  "lufs_estimated": true
  },
  {
   "file": "step_concrete_3.mp3",
@@ -256,7 +269,9 @@
   "source_sha256": "096ad8bc9a4cd8b7f1cdd2526f5dc6aa49a90d996f3332a43ae58219cc5f3b30",
   "mean_volume_db": -24.6,
   "max_volume_db": -3.0,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -23.8,
+  "lufs_estimated": true
  },
  {
   "file": "step_concrete_4.mp3",
@@ -279,7 +294,9 @@
   "source_sha256": "096ad8bc9a4cd8b7f1cdd2526f5dc6aa49a90d996f3332a43ae58219cc5f3b30",
   "mean_volume_db": -23.5,
   "max_volume_db": -3.1,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -22.8,
+  "lufs_estimated": true
  },
  {
   "file": "step_metal_1.mp3",
@@ -303,7 +320,8 @@
   "mean_volume_db": -21.2,
   "max_volume_db": -3.0,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "The stairs ring for longer than 0.4 s; the tail is faded out over 80 ms."
+  "notes": "The stairs ring for longer than 0.4 s; the tail is faded out over 80 ms.",
+  "lufs": -21.9
  },
  {
   "file": "step_metal_2.mp3",
@@ -326,7 +344,8 @@
   "source_sha256": "385e1c7593dbb24cc2e2f3d3151bd8e78a6427cec28a5afd543bce4408ebe874",
   "mean_volume_db": -21.8,
   "max_volume_db": -3.0,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -22.0
  },
  {
   "file": "step_metal_3.mp3",
@@ -349,7 +368,8 @@
   "source_sha256": "385e1c7593dbb24cc2e2f3d3151bd8e78a6427cec28a5afd543bce4408ebe874",
   "mean_volume_db": -21.9,
   "max_volume_db": -3.0,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -22.4
  },
  {
   "file": "step_metal_4.mp3",
@@ -372,7 +392,8 @@
   "source_sha256": "385e1c7593dbb24cc2e2f3d3151bd8e78a6427cec28a5afd543bce4408ebe874",
   "mean_volume_db": -21.6,
   "max_volume_db": -2.9,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -22.2
  },
  {
   "file": "door.mp3",
@@ -395,7 +416,8 @@
   "source_sha256": "7a798e55207d20dd301eb27074364f6f7024eb48205e68ddce135d0fb6b4ecc4",
   "mean_volume_db": -19.0,
   "max_volume_db": -3.0,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -20.1
  },
  {
   "file": "locker.mp3",
@@ -418,7 +440,8 @@
   "source_sha256": "4bafe385fed7024cb56b7f8b2798d8c52243a3a12ce017f7014432a94c51ff56",
   "mean_volume_db": -26.0,
   "max_volume_db": -3.0,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -27.0
  },
  {
   "file": "drum_set.mp3",
@@ -442,7 +465,8 @@
   "mean_volume_db": -20.9,
   "max_volume_db": -3.0,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Source is a foot stamp on an empty oil drum (one of several in the recording)."
+  "notes": "Source is a foot stamp on an empty oil drum (one of several in the recording).",
+  "lufs": -20.3
  },
  {
   "file": "bag_rustle.mp3",
@@ -465,7 +489,8 @@
   "source_sha256": "3af116ecb1dc84b59e297e12efe8718c3ebac926625071631c31bce189c01db7",
   "mean_volume_db": -26.9,
   "max_volume_db": -2.9,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -23.4
  },
  {
   "file": "cart.mp3",
@@ -489,7 +514,8 @@
   "mean_volume_db": -17.0,
   "max_volume_db": -1.0,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Source is a hospital trolley in a hallway; wheel rattle is rhythmic."
+  "notes": "Source is a hospital trolley in a hallway; wheel rattle is rhythmic.",
+  "lufs": -16.2
  },
  {
   "file": "radio_squelch.mp3",
@@ -513,7 +539,9 @@
   "mean_volume_db": -15.6,
   "max_volume_db": -2.9,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Source radio is a toy walkie-talkie."
+  "notes": "Source radio is a toy walkie-talkie.",
+  "lufs": -14.8,
+  "lufs_estimated": true
  },
  {
   "file": "radio_squelch_2.mp3",
@@ -537,7 +565,8 @@
   "mean_volume_db": -21.8,
   "max_volume_db": -2.9,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Alternate take from a real handheld (ELBEX GT 410)."
+  "notes": "Alternate take from a real handheld (ELBEX GT 410).",
+  "lufs": -19.6
  },
  {
   "file": "alarm.mp3",
@@ -561,7 +590,8 @@
   "mean_volume_db": -19.9,
   "max_volume_db": -4.0,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "One horn blast with its natural decay; looping it gives a blast every 1.8 s. The Freesound item is itself an extract of the CC0 recording '22 Ton Bridge Crane (up down horn and move)' by AstraPLanetshine, https://freesound.org/people/AstraPLanetshine/sounds/832356/ (licence checked on that page too: Creative Commons 0)."
+  "notes": "One horn blast with its natural decay; looping it gives a blast every 1.8 s. The Freesound item is itself an extract of the CC0 recording '22 Ton Bridge Crane (up down horn and move)' by AstraPLanetshine, https://freesound.org/people/AstraPLanetshine/sounds/832356/ (licence checked on that page too: Creative Commons 0).",
+  "lufs": -16.2
  },
  {
   "file": "button.mp3",
@@ -584,7 +614,9 @@
   "source_sha256": "1207d7bb246f5da46d81a8897f950f73bd122320c9c5a5ab6fef76e2516c1963",
   "mean_volume_db": -27.2,
   "max_volume_db": -3.0,
-  "source_file_in_archive": "switch10.wav"
+  "source_file_in_archive": "switch10.wav",
+  "lufs": -26.5,
+  "lufs_estimated": true
  },
  {
   "file": "paper.mp3",
@@ -607,7 +639,8 @@
   "source_sha256": "3409042acbfaebc24c1a6327dc073e36f9250841712e96c5040da566a97df73c",
   "mean_volume_db": -30.0,
   "max_volume_db": -3.0,
-  "source_file_in_archive": "OGG/bookFlip2.ogg"
+  "source_file_in_archive": "OGG/bookFlip2.ogg",
+  "lufs": -27.0
  },
  {
   "file": "glass.mp3",
@@ -631,7 +664,8 @@
   "mean_volume_db": -24.2,
   "max_volume_db": -2.9,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Source is a wine glass tapped with a knife (third of three taps), used here for laboratory glassware."
+  "notes": "Source is a wine glass tapped with a knife (third of three taps), used here for laboratory glassware.",
+  "lufs": -22.0
  },
  {
   "file": "zipper_cloth.mp3",
@@ -654,7 +688,8 @@
   "source_sha256": "eb95044efdfd008a7d423cb2d767e380966b256855667bfa8a4ed5338d93f8b8",
   "mean_volume_db": -15.6,
   "max_volume_db": -3.0,
-  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used."
+  "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
+  "lufs": -15.1
  },
  {
   "file": "lift.mp3",
@@ -678,6 +713,7 @@
   "mean_volume_db": -16.6,
   "max_volume_db": -1.9,
   "download_note": "Freesound's public HQ preview (MP3) of the sound; the original upload needs a login and was not used.",
-  "notes": "Delivered as a seamless loop of the steady run; apply a short gain ramp when starting/stopping it."
+  "notes": "Delivered as a seamless loop of the steady run; apply a short gain ramp when starting/stopping it.",
+  "lufs": -16.4
  }
 ]

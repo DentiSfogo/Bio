@@ -12,7 +12,8 @@
   "generated": "2026-12-09",
   "processing": "crossfade 600 ms tail into head, mono, high-pass 40 Hz, gain to -20 LUFS; mp3 64 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -20.2
  },
  {
   "file": "feeder_coarse_loop.mp3",
@@ -27,7 +28,8 @@
   "generated": "2026-12-09",
   "processing": "crossfade 600 ms tail into head, mono, high-pass 40 Hz, gain to -17 LUFS; mp3 64 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -17.2
  },
  {
   "file": "booth_downflow_loop.mp3",
@@ -42,7 +44,8 @@
   "generated": "2026-12-09",
   "processing": "crossfade 600 ms tail into head, mono, high-pass 40 Hz, gain to -22 LUFS; mp3 64 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -22.4
  },
  {
   "file": "balance_stable_beep.mp3",
@@ -57,7 +60,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 60 Hz, 30 ms fade-out, peak -3 dBFS; mp3 64 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -11.4
  },
  {
   "file": "label_printer.mp3",
@@ -72,7 +76,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 60 Hz, 30 ms fade-out, peak -3 dBFS; mp3 64 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -22.1
  },
  {
   "file": "key_press.mp3",
@@ -87,7 +92,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 60 Hz, 30 ms fade-out, peak -6 dBFS; mp3 64 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -25.0
  },
  {
   "file": "alarm_ack.mp3",
@@ -102,7 +108,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 60 Hz, 30 ms fade-out, peak -6 dBFS; mp3 64 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -21.6
  },
  {
   "file": "input_rejected.mp3",
@@ -117,7 +124,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 60 Hz, 30 ms fade-out, peak -3 dBFS; mp3 64 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -13.1
  },
  {
   "file": "container_lift.mp3",
@@ -132,7 +140,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 60 Hz, 50 ms fade-out, peak -6 dBFS; mp3 64 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -29.0
  },
  {
   "file": "container_place.mp3",
@@ -147,7 +156,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 60 Hz, 50 ms fade-out, peak -3 dBFS; mp3 64 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -29.9
  },
  {
   "file": "alarm_loop.mp3",
@@ -162,7 +172,8 @@
   "generated": "2026-12-09",
   "processing": "cut to 3.0 s = 12 pulses, 5 ms fades, mono, high-pass 60 Hz, gain to -18 LUFS (limiter 0.7); mp3 64 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -18.4
  },
  {
   "file": "scanner_chirp.mp3",
@@ -177,7 +188,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 200 Hz, -1 dB, 4 ms fade-in, 50 ms fade-out, limiter 0.7; mp3 80 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -16.7
  },
  {
   "file": "shield_slide.mp3",
@@ -192,7 +204,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 80 Hz, +9 dB (source was quiet), 5 ms fade-in, 50 ms fade-out, limiter 0.708 (-3 dBFS); mp3 80 kbps mono 44.1 kHz",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -20.5
  },
  {
   "file": "interlock_buzz.mp3",
@@ -207,7 +220,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 100 Hz, -2 dB, 4 ms fade-in, 50 ms fade-out, limiter -3 dBFS; mp3 80 kbps",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -26.8
  },
  {
   "file": "helmet_on.mp3",
@@ -222,7 +236,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 120 Hz, +14 dB (source very quiet), fades 4/50 ms, limiter -3 dBFS; mp3 80 kbps",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -26.0
  },
  {
   "file": "garderobe_hvac_loop.mp3",
@@ -237,7 +252,8 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 40 Hz, +19 dB (source very quiet), 600 ms crossfade of tail into head; mp3 64 kbps",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -26.1
  },
  {
   "file": "step_epoxy.mp3",
@@ -252,6 +268,7 @@
   "generated": "2026-12-09",
   "processing": "mono, high-pass 80 Hz, +4 dB, fades 3/40 ms, limiter -3 dBFS; mp3 80 kbps",
   "licence_status": "generated with the owner's Scenario account; terms of use to be confirmed by the owner (not CC0)",
-  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment."
+  "note": "Synthetic stand-in for station sounds. Not a recording of real equipment.",
+  "lufs": -27.7
  }
 ]

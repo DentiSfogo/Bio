@@ -21,6 +21,16 @@ const WBUI_ACT={ppe:'PSA',hood:'Absaugung',precheck:'Vorkontrolle',equipment:'Vo
 /* which terminal button the controller's next-step hint refers to (guided mode only) */
 const WBUI_NEXTBTN={tare:'tare',start:'start',ack:'ack',clearCause:'shield',confirmWeight:'confirm',remove:'remove',applyLabel:'print',placeContainer:'pan'};
 const WBUI_CAUSE={draft:'Zugluftschutz offen (Zugluft)',signal:'Wägesignal ausgefallen'};
+/* ONE alarm language for terminal, booth HMI, tablet and HUD: same text, one priority colour set (ISA-101: high = red diamond), ack state, time from the
+   simulation clock. Built only from wbSnap(); the raise time comes from the event record, the ack time from the accepted ack event. */
+const WBAL={high:{fg:'#c4372b',soft:'#f7e1de',ink:'#6e1a12',shape:'diamond',name:'hoch'},med:{fg:'#e08a00',soft:'#fbefd5',ink:'#5a3a00',shape:'triangle',name:'mittel'},low:{fg:'#2f7fa8',soft:'#e1eef6',ink:'#14324f',shape:'square',name:'niedrig'}};
+function wbAlarmView(sn){
+ sn=sn||(typeof wbSnap==='function'?wbSnap():null);if(!sn||!sn.balance||!sn.balance.alarm)return null;
+ const B=sn.balance,ack=!!B.acknowledged,q=WBUI_QW[B.quality]||B.quality,cause=sn.cause?WBUI_CAUSE[sn.cause]:(B.quality==='bad'?'Wägebereich überschritten (Überlast)':'Messsignal ungültig');
+ if(WBUI.alarmAt==null&&typeof wbRecord==='function'){const r=wbRecord(),ex=r?r.exceptions.filter(x=>x.action==='sensor_alarm'&&x.outcome==='active'):[];if(ex.length)WBUI.alarmAt=ex[ex.length-1].at}
+ const head=ack?'ALARM quittiert, Ursache aktiv':'ALARM aktiv',since=WBUI.alarmAt,ackAt=ack?WBUI.ackAt:null;
+ return {id:'WB-101.WI-101.NET.ALM',prio:'high',col:WBAL.high,state:ack?'ack':'unack',head,quality:q,cause,text:head+' · '+q+' · '+cause,short:(ack?'ALARM quittiert':'ALARM')+' · '+q,
+  since,ackAt,when:(since!=null?'seit '+wbuiT(since):'')+(ackAt!=null?' · quittiert '+wbuiT(ackAt):'')}}
 const WBUI_FEED={off:'AUS',coarse:'GROB',fine:'FEIN'};
 const WBUI_QW={bad:'SCHLECHT',stale:'VERALTET',good:'GUT'};
 
@@ -32,6 +42,7 @@ function wbuiNext(k){const n=WBUI_TX.next[k];return n?n.title:k}
 /* text for one controller event: {text,kind:'ok'|'rej'|'crit'|'sys'} */
 function wbuiMsg(e){
  const T=WBUI_TX;
+ if((e.action==='sensor_alarm'&&e.outcome==='active'||e.action==='ack'&&e.accepted)&&typeof wbAlarmView==='function'){const av=wbAlarmView();if(av)return {text:av.text+(av.when?' ('+av.when+')':''),kind:e.action==='ack'?'sys':'rej'}}/* one alarm language: the same text as terminal, booth HMI and tablet */
  if(e.action==='sensor_alarm')return {text:T.outcome[e.outcome]||(e.outcome==='active'?'Alarm: Messsignal ungültig.':'Alarm beendet.'),kind:e.outcome==='active'?'rej':'sys'};
  if(!e.accepted)return {text:wbuiReason(e.outcome,e)||('Befehl abgelehnt (Code '+e.outcome+').'),kind:e.critical?'crit':'rej'};
  let tx=e.outcome==='accepted'?(T.accepted[e.action]||T.outcome.accepted):T.outcome[e.outcome];
@@ -133,12 +144,8 @@ function wbuiRender(sn){
  wbuiSet(R.ord,O.id);wbuiSet(R.bat,O.batch);wbuiSet(R.lot,O.lot);wbuiSet(R.mat,O.material+' · '+O.materialName);
  /* alarm band: active, or acknowledged while the cause is still there (it stays visible until the cause is gone) */
  const al=R.al;
- if(B.alarm){
-  if(WBUI.alarmAt==null){const ex=(wbRecord()||{exceptions:[]}).exceptions.filter(x=>x.action==='sensor_alarm'&&x.outcome==='active');if(ex.length)WBUI.alarmAt=ex[ex.length-1].at}
-  const cause=sn.cause?WBUI_CAUSE[sn.cause]:(B.quality==='bad'?'Wägebereich überschritten (Überlast)':'Messsignal ungültig');
-  al.className='wbt-al '+(B.acknowledged?'ack':'act');
-  wbuiSet(R.altx,(B.acknowledged?'ALARM quittiert, Ursache aktiv':'ALARM aktiv')+' · '+WBUI_QW[B.quality]+' · '+cause);
-  wbuiSet(R.altm,WBUI.alarmAt!=null?'seit '+wbuiT(WBUI.alarmAt):'')}
+ const av=wbAlarmView(sn);
+ if(av){al.className='wbt-al '+(av.state==='ack'?'ack':'act');wbuiSet(R.altx,av.text);wbuiSet(R.altm,av.when)}
  else{WBUI.alarmAt=null;al.className='wbt-al';wbuiSet(R.altx,'Kein Alarm');wbuiSet(R.altm,'')}
  /* net PV */
  const NET=T.NET,pv=NET?NET.value:null,prec=NET?NET.precision:1;
@@ -184,8 +191,9 @@ function wbuiEvent(e){
  WBUI.msg=Object.assign(wbuiMsg(e),{t:e.t,seq:e.seq});
  if(e.accepted)WBUI.blocked={};
  if(e.accepted&&e.action==='resolveDeviation')WBUI.lab={r:{},res:null};/* new supply container: the old rating result no longer applies */
- if(e.action==='sensor_alarm')WBUI.alarmAt=e.outcome==='active'?e.t:null}
-function wbuiReset(){WBUI.msg=null;WBUI.blocked={};WBUI.alarmAt=null;WBUI.trKey='';WBUI.lab={r:{},res:null};WBUI.dev={text:'',msg:null};WBUI.pc={msg:null};WBUI.rec={msg:null}}
+ if(e.action==='sensor_alarm'){WBUI.alarmAt=e.outcome==='active'?e.t:null;WBUI.ackAt=null}
+ if(e.action==='ack'&&e.accepted)WBUI.ackAt=e.t}
+function wbuiReset(){WBUI.msg=null;WBUI.blocked={};WBUI.alarmAt=null;WBUI.ackAt=null;WBUI.trKey='';WBUI.lab={r:{},res:null};WBUI.dev={text:'',msg:null};WBUI.pc={msg:null};WBUI.rec={msg:null}}
 function wbuiHook(){
  if(WBUI.unsub)return;
  WBUI.unsub=wbOnFrame(sn=>{if(WBUI.on)wbuiRender(sn);if(WBUI_CV.list.length)wbuiCanvasRedraw(sn)});
@@ -289,6 +297,8 @@ function wbLabelOpen(){
  return true}
 
 /* --- deviation report --- */
+/* deviation progress, from the real flags: found -> described and reported -> QA review (simulated) -> replacement supplied */
+function WBUI_DSTEPS(sn){const rep=sn.flags.reported,rev=sn.deviations.some(d=>d.reviewer),fin=rev;return [{l:'Abweichung erkannt',s:'done'},{l:'Beschreiben und melden',s:rep||fin?'done':'cur'},{l:'Prüfung durch QA (simuliert)',s:fin?'done':rep?'cur':'todo'},{l:'Ersatzgebinde',s:fin?'done':'todo'}]}
 function wbDeviationOpen(){
  if(!wbuiOk())return false;
  const sn=wbSnap(),D=WBUI.dev,pending=sn.flags.deviation&&!sn.flags.reported,waiting=sn.flags.deviation&&sn.flags.reported;
@@ -296,9 +306,11 @@ function wbDeviationOpen(){
  let body,btns;
  if(pending){
   const chips=WBUI_TX.deviation.reasons.length?WBUI_TX.deviation.reasons:['Chargennummer weicht ab','Material weicht ab','Status nicht freigegeben','Verfall überschritten'];
-  body=`<div class="wbu wbu-dev">${wbuiTop(sn)}<div class="wbu-msg rej" role="status"><b>Abweichung offen:</b> Das Etikett von Gebinde ${esc(sn.source.id)} stimmt nicht mit dem Wägeauftrag überein. Das Gebinde ist gesperrt, die Wägung ist unterbrochen.</div>
-   <label for="wbu-reason">Beschreibung und Begründung (Pflichtfeld)</label><textarea id="wbu-reason" maxlength="400" placeholder="Was wurde festgestellt? Welches Gebinde, welcher Unterschied?">${esc(D.text)}</textarea>
-   <div class="wbu-chips" aria-label="Textbausteine">${chips.map(c=>`<button type="button" data-chip="${esc(c)}">${esc(c)}</button>`).join('')}</div>${wbuiMsgHTML(D.msg)}
+  const bad=D.msg&&D.msg.kind==='rej'&&!D.text.trim(),has=c=>D.text.includes(c);
+  body=`<div class="wbu wbu-dev bio-os">${wbuiTop(sn)}${bioStepper(WBUI_DSTEPS(sn))}<div class="wbu-msg rej" role="status"><b>Abweichung offen:</b> Das Etikett von Gebinde ${esc(sn.source.id)} stimmt nicht mit dem Wägeauftrag überein. Das Gebinde ist gesperrt, die Wägung ist unterbrochen.</div>
+   <div class="bio-field${bad?' bad':''}"><label for="wbu-reason">Beschreibung und Begründung<em>Pflichtfeld</em></label><textarea id="wbu-reason" maxlength="400" rows="4" aria-required="true"${bad?' aria-invalid="true"':''} aria-describedby="wbu-reason-h" placeholder="Was wurde festgestellt? Welches Gebinde, welcher Unterschied?">${esc(D.text)}</textarea>
+    <div class="bio-field-f"><span id="wbu-reason-h">Nenne Gebinde und Unterschied. Textbausteine helfen beim Formulieren.</span><span class="bio-count" id="wbu-reason-c">${D.text.length} / 400</span></div></div>
+   <div class="wbu-chips" role="group" aria-label="Textbausteine">${chips.map(c=>`<button type="button" data-chip="${esc(c)}" aria-pressed="${has(c)}">${esc(c)}</button>`).join('')}</div>${wbuiMsgHTML(D.msg)}
    <p class="wbu-note">Die Abweichung wird im Batch Record festgehalten. Die Prüfung erfolgt durch die QA (simuliert).</p></div>`;
   btns=[{l:'Schliessen',c:'l'},{l:'Abweichung melden',c:'pri',keep:true,fn:()=>{
     const ta=document.getElementById('wbu-reason'),txt=ta?ta.value.trim():D.text.trim();D.text=ta?ta.value:D.text;
@@ -307,14 +319,14 @@ function wbDeviationOpen(){
     if(e.accepted){D.text='';D.msg=null}else D.msg=wbuiMsgOf(e);
     wbDeviationOpen()}}]}
  else if(waiting){
-  body=`<div class="wbu">${wbuiTop(sn)}<div class="wbu-msg info" role="status"><b>Abweichung gemeldet.</b> Die Prüfung durch die QA (simuliert) steht aus. Danach wird ein Ersatzgebinde bereitgestellt.</div>
+  body=`<div class="wbu bio-os">${wbuiTop(sn)}${bioStepper(WBUI_DSTEPS(sn))}<div class="bio-conf" role="status">${bioIcon('circle-check','bio-conf-i')}<div><b>Abweichung gemeldet</b><p>Die Prüfung durch die QA (simuliert) steht aus. Danach wird ein Ersatzgebinde bereitgestellt.</p></div></div>
    <div style="margin-top:12px">${sn.deviations.map(devDl).join('')}</div></div>`;btns=[{l:'Schliessen',c:'pri'}]}
  else{
-  body=`<div class="wbu">${wbuiTop(sn)}${sn.deviations.length?sn.deviations.map(devDl).join(''):'<div class="wbu-msg info" role="status">Keine Abweichung offen.</div>'}${sn.deviations.some(d=>d.reviewer)&&WBUI_TX.deviation.reviewer?`<p class="wbu-note"><b>${esc(WBUI_TX.deviation.reviewer.name)}:</b> ${esc(WBUI_TX.deviation.reviewer.answer)}</p>`:''}${WBUI_TX.deviation.note?`<p class="wbu-note">${esc(WBUI_TX.deviation.note)}</p>`:''}</div>`;btns=[{l:'Schliessen',c:'pri'}]}
+  body=`<div class="wbu bio-os">${wbuiTop(sn)}${sn.deviations.length?bioStepper(WBUI_DSTEPS(sn)):''}${sn.deviations.length?sn.deviations.map(devDl).join(''):'<div class="wbu-msg info" role="status">Keine Abweichung offen.</div>'}${sn.deviations.some(d=>d.reviewer)&&WBUI_TX.deviation.reviewer?`<p class="wbu-note"><b>${esc(WBUI_TX.deviation.reviewer.name)}:</b> ${esc(WBUI_TX.deviation.reviewer.answer)}</p>`:''}${WBUI_TX.deviation.note?`<p class="wbu-note">${esc(WBUI_TX.deviation.note)}</p>`:''}</div>`;btns=[{l:'Schliessen',c:'pri'}]}
  card({title:WBUI_TX.deviation.title||'Abweichungsmeldung',sub:wbuiSub(sn),refreshKey:'wbui-dev',wide:1,body,btns,
   after(){const root=document.getElementById('card');if(!root)return;
-   const ta=root.querySelector('#wbu-reason');if(ta)ta.oninput=()=>{D.text=ta.value};
-   root.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{if(!ta)return;const c=b.dataset.chip;if(!ta.value.includes(c))ta.value=(ta.value?ta.value.replace(/\s+$/,'')+'. ':'')+c;D.text=ta.value;ta.focus()})}});
+   const ta=root.querySelector('#wbu-reason'),cn=root.querySelector('#wbu-reason-c'),sync=()=>{if(cn)cn.textContent=ta.value.length+' / 400';root.querySelectorAll('[data-chip]').forEach(b=>b.setAttribute('aria-pressed',String(ta.value.includes(b.dataset.chip))));ta.removeAttribute('aria-invalid');const f=ta.closest('.bio-field');if(f)f.classList.remove('bad')};if(ta)ta.oninput=()=>{D.text=ta.value;sync()};
+   root.querySelectorAll('[data-chip]').forEach(b=>b.onclick=()=>{if(!ta)return;const c=b.dataset.chip;if(!ta.value.includes(c))ta.value=(ta.value?ta.value.replace(/\s+$/,'')+'. ':'')+c;D.text=ta.value;sync();ta.focus()})}});
  return true}
 
 /* glossary (WBTXT.glossary), guided mode only */
@@ -374,9 +386,9 @@ function wbuiCanvasDraw(c,sn){
  txt(O.id+' · '+O.material+' · Charge '+O.batch+' · Los '+O.lot,20*u,82*u,F(600,19,MONO),'#1b2026');
  /* alarm band */
  const ay=96*u,ah=44*u;
- if(B.alarm){const cause=sn.cause?WBUI_CAUSE[sn.cause]:(B.quality==='bad'?'Wägebereich überschritten (Überlast)':'Messsignal ungültig');
-  g.fillStyle=B.acknowledged?'#f7e1de':'#c4372b';g.fillRect(20*u,ay,W-40*u,ah);if(B.acknowledged){g.fillStyle='#c4372b';g.fillRect(20*u,ay,8*u,ah)}
-  txt((B.acknowledged?'ALARM quittiert, Ursache aktiv':'ALARM aktiv')+' · '+WBUI_QW[B.quality]+' · '+cause,40*u,ay+30*u,F(700,22),B.acknowledged?'#6e1a12':'#fff')}
+ const av=wbAlarmView(sn);
+ if(av){g.fillStyle=av.state==='ack'?av.col.soft:av.col.fg;g.fillRect(20*u,ay,W-40*u,ah);if(av.state==='ack'){g.fillStyle=av.col.fg;g.fillRect(20*u,ay,8*u,ah)}
+  txt(av.text,40*u,ay+30*u,F(700,22),av.state==='ack'?av.col.ink:'#fff')}
  else{g.fillStyle='#eceef0';g.fillRect(20*u,ay,W-40*u,ah);g.strokeStyle='#aeb4ba';g.strokeRect(20*u,ay,W-40*u,ah);txt('Kein Alarm',40*u,ay+30*u,F(400,22),'#4d5761')}
  /* faceplate */
  const fy=ay+ah+14*u,fh=252*u;g.fillStyle='#eceef0';g.fillRect(20*u,fy,W-40*u,fh);g.strokeStyle='#aeb4ba';g.strokeRect(20*u,fy,W-40*u,fh);
@@ -419,8 +431,9 @@ function wbuiIndicatorDraw(c,sn){
   /* top row: NET label, alarm / quality chip, mode */
   txt('NET',m,.15*H,F(700,.085),'#1b2026');
   const cx=m+.2*H,ch=.1*H,cy=.055*H;
-  if(al){const w=Math.min(W*.5,.9*W-cx-W*.15);g.fillStyle=B.acknowledged?'#f7e1de':'#c4372b';g.fillRect(cx,cy,w,ch);if(B.acknowledged){g.fillStyle='#c4372b';g.fillRect(cx,cy,.012*H,ch)}
-   txt((B.acknowledged?'ALARM quittiert':'ALARM')+' · '+WBUI_QW[B.quality],cx+.03*H,cy+.072*H,F(700,.06),B.acknowledged?'#6e1a12':'#fff')}
+  const av=wbAlarmView(sn);
+  if(av){const w=Math.min(W*.5,.9*W-cx-W*.15);g.fillStyle=av.state==='ack'?av.col.soft:av.col.fg;g.fillRect(cx,cy,w,ch);if(av.state==='ack'){g.fillStyle=av.col.fg;g.fillRect(cx,cy,.012*H,ch)}
+   txt(av.short,cx+.03*H,cy+.072*H,F(700,.06),av.state==='ack'?av.col.ink:'#fff')}
   else if(bad){g.fillStyle='#7a3fa0';g.fillRect(cx,cy,.42*H,ch);txt(WBUI_QW[B.quality],cx+.21*H,cy+.072*H,F(700,.06),'#fff','center')}
   txt(exam?'PRÜFUNG':'GEFÜHRT',W-m,.15*H,F(700,.055),exam?'#1e4fa0':'#4d5761','right');
   /* the number, fitted to the width */
@@ -443,7 +456,7 @@ function wbuiIndicatorDraw(c,sn){
   const gv=T.GROSS?wbuiN(T.GROSS.value,T.GROSS.precision)+' g':'----',tv=T.TARE?wbuiN(T.TARE.value,T.TARE.precision)+' g':'----';
   txt('Brutto '+gv,W*.36,ry,F(600,.045),'#1b2026');txt('Tara '+tv,W*.58,ry,F(600,.045),'#1b2026');
   txt('Dosierung '+(WBUI_FEED[fa]||fa)+(fq!==fa?' (Anf. '+(WBUI_FEED[fq]||fq)+')':''),W-m,ry,F(600,.045),fq!==fa?'#8a5200':'#1b2026','right')}
-function wbuiCanvasRedraw(sn){for(const c of WBUI_CV.list){try{(c.style==='faceplate'?wbuiCanvasDraw:wbuiIndicatorDraw)(c,sn===undefined?wbSnap():sn)}catch(e){console.error('wb101 canvas',e)}if(c.texture)c.texture.needsUpdate=true}}
+function wbuiCanvasRedraw(sn){for(const c of WBUI_CV.list){try{(c.style==='faceplate'?wbuiCanvasDraw:c.style==='booth'?wbuiBoothDraw:wbuiIndicatorDraw)(c,sn===undefined?wbSnap():sn)}catch(e){console.error('wb101 canvas',e)}if(c.texture)c.texture.needsUpdate=true}}
 /* wbTerminalCanvas(w,h,{style:'indicator'|'faceplate', aspect:'hero'|number}): aspect 'hero' = 2048x875 (2.34:1 display glass of the hero terminal); a number sets h=w/aspect when h is omitted */
 function wbTerminalCanvas(w,h,opt){
  if(opt&&opt.aspect==='hero'){w=2048;h=875}else if(opt&&typeof opt.aspect==='number'&&!h){w=w||1024;h=Math.round(w/opt.aspect)}
@@ -451,3 +464,75 @@ function wbTerminalCanvas(w,h,opt){
  const c={canvas:cv,ctx:cv.getContext('2d'),texture:null,width:w,height:h,style:(opt&&opt.style)||'indicator',release(){const i=WBUI_CV.list.indexOf(c);if(i>=0)WBUI_CV.list.splice(i,1)}};
  if(typeof THREE!=='undefined'&&THREE.CanvasTexture){c.texture=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)c.texture.encoding=THREE.sRGBEncoding;c.texture.anisotropy=4}
  WBUI_CV.list.push(c);wbuiHook();(c.style==='faceplate'?wbuiCanvasDraw:wbuiIndicatorDraw)(c,wbSnap());if(c.texture)c.texture.needsUpdate=true;return c}
+
+/* ================= Booth HMI (Wägekabine WB-101): ISA-101 style canvas face for the booth control panel =================
+   wbBoothHmiCanvas(w,h) -> {canvas,ctx,texture,width,height,style:'booth',hit(u,v),press(u,v),last,release()}. Default size 1024x576 (16:9).
+   Grey surface, colour only for abnormal states (amber = abnormal, red = alarm). Everything shown comes from wbSnap()/wbTags():
+   hood and shield state, pre-check and release interlocks (flags), the active alarm (wbAlarmView) and, when the controller publishes them,
+   the booth tags WB-101.BOOTH.AIRFLOW / .DP / .LIGHT (value, unit, min, max, optional lo/hi limits). Where the controller publishes no value the
+   tile says so ("nicht erfasst"): nothing is invented. Interaction: press(u,v) maps a UV hit to a command and sends it through wbCmd() only
+   (hood on/off, alarm acknowledge); the controller validates it, the answer text is shown. u,v are 0..1 from the top-left corner. */
+const WBUI_BH=[{id:'hood',x:.03,y:.17,w:.30,h:.30},{id:'ack',x:.03,y:.74,w:.22,h:.17}];
+function wbuiBoothDraw(c,sn){
+ const g=c.ctx,W=c.canvas.width,H=c.canvas.height,SANS='Archivo,"Segoe UI",system-ui,sans-serif',MONO='ui-monospace,Consolas,monospace';
+ const px=f=>Math.round(f*H),F=(w,f,fam)=>`${w} ${px(f)}px ${fam||SANS}`,X=f=>f*W,Y=f=>f*H;
+ const txt=(s,x,y,font,col,al)=>{g.font=font;g.fillStyle=col;g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(s,x,y)};
+ const box=(x,y,w,h,fill,stroke,lw)=>{g.fillStyle=fill;g.fillRect(X(x),Y(y),X(w),Y(h));if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||Math.max(1,.004*H);g.strokeRect(X(x),Y(y),X(w),Y(h))}};
+ const INK='#1b2026',MUTE='#4d5761',LINE='#9aa2a9',TILE='#e6e8ea',AMB='#e08a00',RED='#c4372b';
+ g.setTransform(1,0,0,1,0,0);g.fillStyle='#cfd3d6';g.fillRect(0,0,W,H);c.hits=[];
+ if(!sn){txt('WÄGEKABINE WB-101',W/2,H*.55,F(700,.08),'#8a949c','center');return}
+ const T={};for(const x of wbTags())T[x.id.split('.').pop()]=x;const av=wbAlarmView(sn),F_=sn.flags,B=sn.balance;
+ /* header */
+ box(0,0,1,.12,'#aeb4ba');txt('WÄGEKABINE WB-101',X(.03),Y(.082),F(700,.058),INK);
+ txt('Simulationszeit '+wbuiT(sn.seconds)+' · '+(sn.mode==='exam'?'PRÜFUNG':'GEFÜHRT'),X(.97),Y(.082),F(600,.04),INK,'right');
+ /* tile: extraction (button) */
+ const hoodOn=!!sn.hood,hy=WBUI_BH[0];
+ box(hy.x,hy.y,hy.w,hy.h,TILE,hoodOn?LINE:AMB,hoodOn?undefined:.008*H);
+ txt('ABSAUGUNG',X(hy.x+.015),Y(hy.y+.05),F(700,.036),MUTE);
+ txt(hoodOn?'EIN':'AUS',X(hy.x+.015),Y(hy.y+.17),F(700,.115),hoodOn?INK:AMB);
+ box(hy.x+.015,hy.y+.205,hy.w-.03,.07,hoodOn?'#d9dcde':'#f3e3c2',hoodOn?LINE:AMB);
+ txt(hoodOn?'Ausschalten':'Einschalten',X(hy.x+hy.w/2),Y(hy.y+.255),F(700,.036),INK,'center');c.hits.push(hy);
+ /* tile: shield */
+ const sh=!!sn.shield,cd=sn.cause==='draft'&&av;
+ box(.35,.17,.30,.14,TILE,sh?LINE:(cd?RED:AMB),sh?undefined:.008*H);txt('ZUGLUFTSCHUTZ',X(.365),Y(.22),F(700,.036),MUTE);
+ txt(sh?'GESCHLOSSEN':'OFFEN',X(.365),Y(.29),F(700,.06),sh?INK:(cd?RED:AMB));
+ /* tile: release interlocks, from flags */
+ const rows=[['PSA',F_.ppe],['Vorkontrolle',F_.checked],['Etikett',F_.label],['Zweitkontrolle',F_.second]],free=rows.every(r=>r[1])&&!av&&!F_.deviation;
+ box(.67,.17,.30,.30,TILE,LINE);txt('FREIGABEN',X(.685),Y(.22),F(700,.036),MUTE);
+ rows.forEach((r,i)=>{const y=.285+i*.043;txt(r[0],X(.685),Y(y),F(500,.034),INK);txt(r[1]?'erfüllt':'offen',X(.95),Y(y),F(600,.034),r[1]?MUTE:INK,'right')});
+ txt(free?'WÄGUNG FREI':'WÄGUNG GESPERRT',X(.685),Y(.455),F(700,.04),free?INK:AMB);
+ /* gauges: airflow, differential pressure, light; values only from tags */
+ const gauge=(x,y,w,label,t)=>{box(x,y,w,.14,TILE,LINE);txt(label,X(x+.015),Y(y+.05),F(700,.034),MUTE);
+  if(!t||t.value==null){txt('– –',X(x+.015),Y(y+.115),F(700,.06),MUTE);txt('nicht erfasst',X(x+w-.015),Y(y+.115),F(500,.032),MUTE,'right');return}
+  const lo=t.lo,hi=t.hi,out=(lo!=null&&t.value<lo)||(hi!=null&&t.value>hi)||t.quality!=='good',col=out?AMB:INK;
+  txt(wbuiN(t.value,t.precision==null?1:t.precision)+' '+t.unit,X(x+.015),Y(y+.115),F(700,.06),col);
+  const bx=X(x+.20),bw=X(w-.215),by=Y(y+.085),bh=Y(.025),sc=v=>bx+bw*Math.max(0,Math.min(1,(v-t.min)/((t.max-t.min)||1)));
+  g.fillStyle='#d3d6d8';g.fillRect(bx,by,bw,bh);if(lo!=null&&hi!=null){g.fillStyle='#bfc4c8';g.fillRect(sc(lo),by,sc(hi)-sc(lo),bh)}
+  g.strokeStyle=LINE;g.strokeRect(bx,by,bw,bh);g.fillStyle=col;g.fillRect(sc(t.value)-2,by-Y(.012),4,bh+Y(.024));
+  if(lo!=null)txt(wbuiN(lo,t.precision==null?1:t.precision),sc(lo),by-Y(.02),F(500,.026),MUTE,'center');if(hi!=null)txt(wbuiN(hi,t.precision==null?1:t.precision),sc(hi),by-Y(.02),F(500,.026),MUTE,'center')};
+ gauge(.35,.33,.30,'LUFTSTROM',T.AIRFLOW);gauge(.35,.49,.30,'DIFFERENZDRUCK',T.DP);
+ box(.67,.49,.30,.14,TILE,LINE);txt('KABINENLICHT',X(.685),Y(.54),F(700,.034),MUTE);
+ const L=T.LIGHT;txt(L&&L.value!=null?(L.value?'EIN':'AUS'):'– –',X(.685),Y(.605),F(700,.06),MUTE);if(!L||L.value==null)txt('nicht erfasst',X(.95),Y(.605),F(500,.032),MUTE,'right');
+ /* last command answer (controller wording) */
+ if(c.last&&c.lastEv===sn.events)txt(c.last,X(.03),Y(.70),F(600,.036),c.lastOk?MUTE:AMB);
+ /* alarm band with acknowledge button */
+ const ay=.74,ah=.17;
+ if(av){box(.03,ay,.94,ah,av.state==='ack'?av.col.soft:av.col.fg);if(av.state==='ack')box(.03,ay,.008,ah,av.col.fg);
+  const ink=av.state==='ack'?av.col.ink:'#fff';
+  g.fillStyle=ink;g.beginPath();const dx=X(.275),dy=Y(ay+.045),r=.02*H;g.moveTo(dx,dy-r);g.lineTo(dx+r,dy);g.lineTo(dx,dy+r);g.lineTo(dx-r,dy);g.closePath();g.fill();
+  txt(av.text,X(.30),Y(ay+.055),F(700,.043),ink);txt(av.when,X(.30),Y(ay+.125),F(500,.036),ink);
+  if(av.state==='unack'){const a=WBUI_BH[1];box(a.x+.01,a.y+.02,a.w-.02,a.h-.04,'#fff','#fff');txt('QUITTIEREN',X(a.x+a.w/2),Y(a.y+.1),F(700,.044),av.col.fg,'center');c.hits.push(a)}
+  else txt('quittiert',X(.14),Y(ay+.1),F(700,.044),ink,'center')}
+ else{box(.03,ay,.94,ah,'#e1e3e5',LINE);txt('Kein Alarm',X(.05),Y(ay+.105),F(500,.043),MUTE)}
+ /* status line */
+ txt('Quelle: Controller WB-101 · Zustand live',X(.03),Y(.965),F(400,.028),MUTE)}
+function wbBoothHmiCanvas(w,h,opt){
+ w=w||1024;h=h||Math.round(w*9/16);const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+ const c={canvas:cv,ctx:cv.getContext('2d'),texture:null,width:w,height:h,style:'booth',last:'',lastOk:true,hits:[],release(){const i=WBUI_CV.list.indexOf(c);if(i>=0)WBUI_CV.list.splice(i,1)},
+  hit(u,v){for(const z of c.hits)if(u>=z.x&&u<=z.x+z.w&&v>=z.y&&v<=z.y+z.h)return z.id;return null},
+  press(u,v){const id=c.hit(u,v);if(!id||!wbActive())return null;const sn=wbSnap();
+   const e=id==='hood'?wbCmd({action:'hood',value:sn.hood?0:1}):wbCmd({action:'ack'});
+   c.last=e&&!e.accepted?wbuiMsg(e).text:'';c.lastOk=!e||e.accepted;c.lastEv=wbSnap().events;wbuiBoothRedraw(c);return e}};
+ if(typeof THREE!=='undefined'&&THREE.CanvasTexture){c.texture=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)c.texture.encoding=THREE.sRGBEncoding;c.texture.anisotropy=4}
+ WBUI_CV.list.push(c);wbuiHook();wbuiBoothRedraw(c);return c}
+function wbuiBoothRedraw(c){try{wbuiBoothDraw(c,wbSnap())}catch(e){console.error('wb101 booth',e)}if(c.texture)c.texture.needsUpdate=true}

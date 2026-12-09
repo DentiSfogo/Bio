@@ -104,6 +104,11 @@ Lab coat: derived from "Winter coat" by punkduck (MakeHuman Community), licence 
 Pack: dress03, <http://www.makehumancommunity.org/node/443>. Everything else in `assets/characters/` is CC0; see `assets/characters/SOURCE.md`
 and `assets/LICENSE.md`. This credit is to be shown on the app's credits page.
 
+## Mix and ambience beds (audio owner, 2026-12-09)
+
+- Every entry in `manifest.json` here and in `assets/sfx-wb101/manifest.json` has a `lufs` field (ITU-R BS.1770 integrated loudness of the shipped mp3, ffmpeg `ebur128`; `lufs_estimated: true` for the files shorter than 0.4 s, where the gated value is meaningless: RMS + 0.75 dB, mean offset of the 39 measurable files, spread 1.7 dB). The Alex recordings are -18.5 LUFS.
+- Room ambience beds are stand-ins, not recordings of the plant: `pump_loop` (low-passed at 650 Hz, gain 0.10 in the hall) is the distant pump bed of the production hall; `garderobe_hvac_loop` (gain 0.5, rate 0.9) is the HVAC tone of the WB1 dispensing room. Neither is tied to a machine or a process value.
+
 ## Voices
 
 The German voice lines (trainer Alex, colleagues on the radio, loudspeaker announcements) are **not** in this folder and are **not recordings**: they are a synthetic voice (TTS), see `assets/voice/LICENSES.md`.

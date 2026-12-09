@@ -24,11 +24,13 @@ const W1=[-12.85,4.3,0,-.08];
  const shot=async nm=>{const f=path.join(OUT,nm+'.png');const r=await cdp('Page.captureScreenshot',{format:'png',fromSurface:true});fs.writeFileSync(f,Buffer.from(r.data,'base64'));return f};
  try{
   await h.viewport(960,540);await cdp('Page.enable');await cdp('Page.addScriptToEvaluateOnNewDocument',{source:PROBE+FIX});await h.load(true);
-  for(const sp of ['1','0']){
-   await cdp('Page.navigate',{url:h.url+'?pose=P5&perf=1&splat='+sp+EXTRA});
-   for(const id of ['P5','P6','W1']){const k=id+'-splat'+sp;if(left()<25000){R.shots[k]={skipped:'time budget'};console.log(k,'SKIPPED');continue}
+  /* variant tokens: 0 | 1 | capN (= splat=1&splatcap=N), optional :P5+P6+W1 frame list; in priority order, skipped when the time budget runs out */
+  for(const tok of arg('--splats','cap5000,cap15000:P5,1,0').split(',')){const [sp,fl]=tok.split(':'),cap=/^cap(\d+)$/.exec(sp),q=cap?'splat=1&splatcap='+cap[1]+'&splatn='+cap[1]:'splat='+sp,ids=fl?fl.split('+'):['P5','P6','W1'];
+   if(left()<60000){for(const id of ids)R.shots[id+'-splat'+sp]={skipped:'time budget'};console.log(tok,'SKIPPED time budget');continue}
+   await cdp('Page.navigate',{url:h.url+'?pose=P5&perf=1&'+q+EXTRA});
+   for(const id of ids){const k=id+'-splat'+sp;if(left()<25000){R.shots[k]={skipped:'time budget'};console.log(k,'SKIPPED');continue}
     try{
-     if(id==='P6')await js('(window.__poseGo("P6"),1)');
+     if(id==='P6'&&ids.indexOf('P6')>0||id==='P6'&&ids[0]!=='P5')await js('(window.__poseGo("P6"),1)');else if(id==='P6')await js('(window.__poseGo("P6"),1)');
      if(id!=='W1')await wait(()=>js(`!!window.__pose&&window.__pose.name==="${id}"&&window.__pose.ready===true`),id+' ready',budget());
      else await js(`(()=>{clearInterval(window.__pin);window.__pin=setInterval(()=>{PL.x=${W1[0]};PL.z=${W1[1]};PL.fl=0;PL.ry=${W1[2]};PL.pt=${W1[3]};PL.st=null},10);return 1})()`);
      if(!R.build)R.build=await js('(document.querySelector("meta[name=bio-build]")||{}).content||""');
@@ -38,7 +40,7 @@ const W1=[-12.85,4.3,0,-.08];
    await js('(clearInterval(window.__pin),1)').catch(()=>{})}
   R.errors=h.errors.slice(0,20);
  }catch(e){R.fatal=String(e.stack||e).slice(0,600);console.error('FATAL',R.fatal)}
- for(const id of ['P5','P6','W1']){const a=path.join(OUT,id+'-splat1.png'),b=path.join(OUT,id+'-splat0.png');
-  if(fs.existsSync(a)&&fs.existsSync(b))execFileSync('ffmpeg',['-loglevel','error','-y','-i',a,'-i',b,'-filter_complex','[0][1]hstack','-q:v','3',path.join(OUT,'pair-'+id+'.jpg')])}
+ for(const id of ['P5','P6','W1'])for(const on of ['1','cap15000','cap5000']){const a=path.join(OUT,id+'-splat'+on+'.png'),b=path.join(OUT,id+'-splat0.png');
+  if(fs.existsSync(a)&&fs.existsSync(b))execFileSync('ffmpeg',['-loglevel','error','-y','-i',a,'-i',b,'-filter_complex','[0][1]hstack','-q:v','3',path.join(OUT,'pair-'+id+(on==='1'?'':'-'+on)+'.jpg')])}
  R.seconds=Math.round((Date.now()-T0)/1000);fs.writeFileSync(path.join(OUT,'marble.json'),JSON.stringify(R,null,1));console.log('build',R.build,'marble',path.join(OUT,'marble.json'),R.seconds+'s');
  await h.close();process.exit(R.fatal?1:0)})();

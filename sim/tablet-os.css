@@ -269,3 +269,75 @@ button.tos-li{cursor:pointer}button.tos-li:hover{border-color:#5b7184}button.tos
 #brw.tos #tt-task .ck-active{background:var(--tos-card);border-left:4px solid var(--tos-blue);color:#fff}
 #brw.tos #tt-task .ck-active em,#brw.tos #tt-task .ck-blocked em{color:#8fb2ec}
 #brw.tos #tt-eqp :is(.pu-list,.pu-tile,.pu-card){color:var(--tos-ink)}
+/* ---- stepper, fields, fact rows, choice (components for the deviation and inspection flows) ---- */
+.bio-steps{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}
+.bio-steps li{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:rgba(255,255,255,.04);color:#a9b5bf;font:600 12px/1.3 var(--bio-font)}
+.bio-steps i{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;background:#2c3a45;color:#d4e3ed;font:700 11px var(--bio-font);font-style:normal}
+.bio-steps-i{width:13px;height:13px}.bio-steps small{display:block;font-weight:400;font-size:11px;color:#8d9aa5}
+.bio-steps li.cur{color:#fff;border-color:#7aa5f2;background:rgba(30,79,160,.28)}.bio-steps li.cur i{background:var(--bio-accent,#1e4fa0);color:#fff}
+.bio-steps li.done{color:#c4d0d9}.bio-steps li.done i{background:#2f9d63;color:#fff}
+.bio-field{margin:12px 0 0}.bio-field>label{display:flex;align-items:center;gap:8px;font:700 13px var(--bio-font);color:#eef2f5;margin-bottom:5px}
+.bio-field>label em{font:600 10.5px var(--bio-font);font-style:normal;letter-spacing:.06em;text-transform:uppercase;color:#8fb2ec;border:1px solid rgba(143,178,236,.5);border-radius:5px;padding:1px 6px}
+.bio-field textarea,.bio-field input{width:100%;background:#0f1418;color:#eef2f5;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:9px 11px;font:inherit;line-height:1.45;resize:vertical}
+.bio-field.bad textarea,.bio-field.bad input{border-color:#ff8b7f;box-shadow:0 0 0 2px rgba(255,139,127,.25)}
+.bio-field-f{display:flex;justify-content:space-between;gap:10px;margin-top:4px;font-size:11.5px;color:#8d9aa5}.bio-count{font-variant-numeric:tabular-nums;flex:none}
+.bio-field-e{display:flex;gap:6px;align-items:center;margin:5px 0 0;color:#ff9d92;font-size:12.5px}
+.bio-facts{margin:0 0 12px;display:grid;gap:4px}.bio-fact{display:grid;grid-template-columns:minmax(110px,40%) 1fr;gap:12px;padding:9px 12px;border:1px solid rgba(255,255,255,.12);border-radius:9px;background:rgba(255,255,255,.04)}
+.bio-fact dt{color:#a9b5bf;font-size:12.5px}.bio-fact dd{margin:0;font:600 14px var(--bio-mono,ui-monospace,monospace);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* the deviation / inspection bodies sit on the glass, not on a light sheet */
+#card .cbd .wbu.bio-os{background:transparent;color:#eef2f5;padding:0;--bio-hmi-mute:#a9b5bf;--bio-hmi-line:rgba(255,255,255,.16);--bio-hmi-btn:rgba(255,255,255,.06)}
+.wbu.bio-os .wbu-msg{background:rgba(255,255,255,.05);color:#eef2f5;border-color:rgba(255,255,255,.14)}
+.wbu.bio-os .wbu-msg.rej{background:rgba(231,184,58,.14);color:#f3d98a;border-left-color:#e7b83a}.wbu.bio-os .wbu-msg.crit{background:rgba(224,80,70,.18);color:#ffb7b0}
+.wbu.bio-os .wbu-msg.ok{background:rgba(47,157,99,.16);color:#bfe8d1}.wbu.bio-os .wbu-msg.info{background:rgba(30,79,160,.25);color:#dbe7ff}
+.wbu.bio-os .wbu-card{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14)}.wbu.bio-os .wbu-dl dt{color:#a9b5bf}
+.wbu.bio-os .wbu-chips button{background:rgba(255,255,255,.06);color:#eef2f5;border-color:rgba(255,255,255,.28)}.wbu.bio-os .wbu-chips button[aria-pressed=true]{background:rgba(30,79,160,.45);border-color:#7aa5f2}
+.wbu.bio-os .wbu-note{color:#a9b5bf}.wbu.bio-os .wbu-top{color:#a9b5bf}
+/* deviation wizard (cardDev) in the OS language: blue current step, radio-card options, no generic yellow */
+#card .cbox.dv-wizard{background:rgba(21,25,30,.94);border-color:rgba(255,255,255,.14)}
+#card .dv-wizard .chd,#card .dv-wizard .cft{background:transparent;border-color:rgba(255,255,255,.1)}
+.dv-event{border-left-color:#e7b83a;background:rgba(231,184,58,.1)}
+.dv-rail button{background:rgba(255,255,255,.04)!important;border-color:rgba(255,255,255,.14)!important;border-radius:9px!important}
+.dv-rail .active{border-color:#7aa5f2!important;background:rgba(30,79,160,.28)!important}.dv-rail .active i{background:var(--bio-accent,#1e4fa0)!important;color:#fff!important}
+.dv-wizard .opt{display:flex;align-items:center;gap:12px;background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:10px!important;color:#eef2f5}
+.dv-wizard .opt u{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #7d8b96;box-sizing:border-box;text-decoration:none}
+.dv-wizard .opt.sel{border-color:#7aa5f2!important;background:rgba(30,79,160,.3)!important}.dv-wizard .opt.sel u{border-color:#7aa5f2;background:radial-gradient(circle,#7aa5f2 0 4px,transparent 5px)}
+.dv-wizard .opt.right{border-color:#4cc27f!important;background:rgba(47,157,99,.18)!important}.dv-wizard .opt.wrong{border-color:#ff8b7f!important;background:rgba(224,80,70,.18)!important}
+.dv-progress>i>b{background:#7aa5f2}.dv-nav .b.pri{background:var(--bio-accent,#1e4fa0);border-color:var(--bio-accent,#1e4fa0);color:#fff}
+.dv-wizard .opt:focus-visible,.dv-rail button:focus-visible{outline:3px solid #7aa5f2;outline-offset:2px}
+
+/* ================= in-game HUD in the tablet OS language: objective, interaction prompt, Alex / crew subtitle cards =================
+   Opaque enough (>= .92) to stay readable over bright WB1 walls; 15 px+ text, 1.4 line height; enamel-blue accents; no generic yellow. */
+#app #bio-comms{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+#app #mhud{background:rgba(16,20,25,.9)!important;border-radius:12px;color:#eef2f5}
+#app #mhud .mh-k{font:700 10.5px/1.2 var(--bio-font,system-ui);letter-spacing:.1em;color:#9fbcf0}
+#app #mhud .mh-obj{font:650 15px/1.3 var(--bio-font,system-ui);color:#fff;letter-spacing:-.005em}
+#app #mhud .mh-brief,#app #mhud .mh-foot,#app #mhud .mh-prog{color:#c4d0d9}
+#app #mhud .mh-bar,#app #mhud .mh-mini-bar{background:rgba(255,255,255,.16)}#app #mhud .mh-bar i,#app #mhud .mh-mini-bar i{background:#7aa5f2}
+#app #prompt{background:rgba(16,20,25,.92)!important;color:#fff!important;border:1px solid rgba(255,255,255,.22)!important;border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.45);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);font:600 15px/1.3 var(--bio-font,system-ui)}
+#app #prompt small{color:#c4d0d9!important;font-size:12.5px}#app #prompt .jbar b{background:#7aa5f2}
+@media(pointer:fine){#app #prompt kbd{background:var(--bio-accent,#1e4fa0);color:#fff;border-radius:8px;min-width:32px;height:32px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}}
+@media(pointer:coarse){#app #prompt kbd{background:var(--bio-accent,#1e4fa0)}#app #prompt kbd::before{background:#fff}}
+#app :is(#uxb,#spr,#crewr,#pa){background:rgba(14,18,22,.95)!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:14px;color:#fff;box-shadow:0 12px 32px rgba(0,0,0,.5);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);text-shadow:none}
+#app :is(#uxb,#spr,#crewr) i{background:var(--bio-accent,#1e4fa0);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)}
+#app :is(#uxb,#spr,#crewr) small{color:#9fbcf0;font:700 10.5px/1.2 var(--bio-font,system-ui);letter-spacing:.09em}
+#app :is(#uxb,#spr,#crewr,#pa) :is(span,b){font:500 15px/1.4 var(--bio-font,system-ui);color:#fff}#app :is(#spr,#crewr) b{font-weight:650}
+
+/* ================= plant panels (.pu, plantui.js): phase rail as OS stepper, evidence as fact cards, blue current step ================= */
+#card .cbox:has(.pu){background:rgba(21,25,30,.94)}
+#card .pu .pu-phase-rail>div{background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:9px!important;color:#a9b5bf}
+#card .pu .pu-phase-rail .active{border-color:#7aa5f2!important;background:rgba(30,79,160,.28)!important;color:#fff}
+#card .pu .pu-phase-rail .active i{background:var(--bio-accent,#1e4fa0)!important;color:#fff!important}#card .pu .pu-phase-rail .done i{background:#2f9d63!important}
+#card .pu .pu-evidence>div{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:10px}
+#card .pu .pu-evidence small{color:#8fb2ec}#card .pu .pu-evidence strong{color:#eef2f5;font-family:var(--bio-mono,ui-monospace,monospace);font-variant-numeric:tabular-nums}
+#card .pu .pu-section{color:#8fb2ec;font:700 11px var(--bio-font);letter-spacing:.08em;text-transform:uppercase}
+#card .pu .pu-wait-live{background:rgba(30,79,160,.18);border:1px solid rgba(122,165,242,.35);border-radius:12px}
+#card .pu .pu-act .b,#card .pu .pu-act button{min-height:44px;border-radius:8px}
+#card .pu .pu-act .b.big,#card .pu .pu-act .b.acc,#card .pu .pu-act .b.pri{background:var(--bio-accent,#1e4fa0)!important;border-color:var(--bio-accent,#1e4fa0)!important;color:#fff!important}
+#card .pu .pu-phase-rail+*,#card .pu .pu-why{color:#c4d0d9}
+#card .pu :is(button,[tabindex]):focus-visible{outline:3px solid #7aa5f2;outline-offset:2px}
+/* equipment overview (Anlagen, WB-101 session): ISA-101 rules, grey tiles, colour only for abnormal values and alarms */
+.tos-eq{background:var(--tos-card);border:1px solid var(--tos-line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+.tos-eq>header{display:flex;align-items:center;gap:12px}.tos-eq>header>span:nth-child(2){flex:1;min-width:0}.tos-eq>header b{display:block;font-size:14.5px}.tos-eq>header small{display:block;color:var(--tos-mute);font-size:11.5px;margin-top:1px}
+.tos-eq.abn{border-left:4px solid #e08a00}.tos-eq .tos-dl dd.abn{color:#f0a52b;font-weight:600}
+.tos-eq.alm{border-left:4px solid #c4372b;background:rgba(196,55,43,.14)}.tos-eq.alm.ack{background:rgba(196,55,43,.07)}.tos-eq.alm>header .tos-li-i{color:#ff8b7f}
+.tos-eq .bio-btn{margin-top:10px}

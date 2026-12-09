@@ -41,7 +41,7 @@ function tosxBuild(){
  $('#ttabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tt]');if(!b||!tosxWbOn()||b.dataset.tt==='wb')return;e.stopPropagation();e.preventDefault();tosxOpen(b.dataset.tt)},true);
  wa.addEventListener('click',e=>{const r=e.target.closest('[data-rec]'),a=e.target.closest('[data-act]');
   if(r){TOSX.rec=r.dataset.rec;tosxNativeRender(true);tosxSave()}
-  else if(a){if(a.dataset.act==='recback'){TOSX.rec=null;tosxNativeRender(true);tosxSave()}else if(a.dataset.act==='openrec'&&typeof wbRecordOpen==='function')wbRecordOpen()}});
+  else if(a){if(a.dataset.act==='recback'){TOSX.rec=null;tosxNativeRender(true);tosxSave()}else if(a.dataset.act==='openrec'&&typeof wbRecordOpen==='function')wbRecordOpen();else if(a.dataset.act==='ack'&&typeof wbCmd==='function')wbCmd({action:'ack'})}});
  /* per-app scroll position is kept while the app is closed or the tablet is put away */
  const sv=p=>p.addEventListener('scroll',()=>{if(TOSX.cur)TOSX.scroll[TOSX.cur]=p.scrollTop},{passive:true});
  for(const p of scr.querySelectorAll('.tpan'))sv(p);sv(wa);
@@ -97,12 +97,15 @@ function tosxLegacyAlarms(){
  for(const a of AP){if(a.st!=='UNACK'||TOSX.seen[a.i]===a.tOn)continue;TOSX.seen[a.i]=a.tOn;
   TOSX.note={kind:a.pri===1?'red':a.pri===2?'amber':'blue',ap:a.i,title:'Alarm · '+tagOf(a.e,a.k)+' · Priorität '+a.pri,text:t(a.d),time:($('#clk')||{}).textContent||''};break}}
 function tosxNote(){
- const el=$('#tos-note');if(!el)return;tosxLegacyAlarms();const n=TOSX.note;
+ const el=$('#tos-note');if(!el)return;tosxLegacyAlarms();
+ /* WB-101 alarm: one alarm language (wbAlarmView): same text, priority and ack state as terminal, booth HMI and HUD */
+ {const av=typeof wbAlarmView==='function'&&typeof wbActive==='function'&&wbActive()?wbAlarmView():null;if(av)TOSX.note={kind:'red',alarm:true,title:(av.state==='ack'?'Alarm quittiert':'Alarm')+' · WB-101',text:av.text,time:av.when}}
+ const n=TOSX.note;
  if(n&&n.alarm&&typeof wbActive==='function'&&wbActive()&&!wbSnap().balance.alarm)TOSX.note=null;
  const x=TOSX.note;el.hidden=!x;if(!x)return;el.className=x.kind;const ic=$('#tos-nic'),shape=x.kind==='red'?'hi':x.kind==='amber'?'mid':'lo';if(ic.dataset.k!==shape){ic.dataset.k=shape;ic.innerHTML=tosxI(shape,'tosx-i n')}$('#tos-nt').textContent=x.title;$('#tos-nx').textContent=x.text;$('#tos-ntm').textContent=x.time}
 function tosxOnEvent(e){
  const T=typeof WBTXT!=='undefined'?WBTXT:null,mm=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
- if(e.action==='sensor_alarm'&&e.outcome==='active')TOSX.note={kind:'red',alarm:true,title:'Alarm · WB-101',text:T?T.outcome.active:'Wägesignal ungültig.',time:mm(e.t)};
+ if(e.action==='sensor_alarm'&&e.outcome==='active'||e.action==='ack'&&e.accepted){}
  else if(!e.accepted&&e.critical&&T){TOSX.note={kind:'amber',alarm:false,title:'Kritischer Fehler',text:T.outcomeCritical[e.outcome]||T.outcome[e.outcome]||e.outcome,time:mm(e.t)}}
  else return;tosxNote()}
 
@@ -145,15 +148,24 @@ function tosxNativeHtml(k){
   return tosxHead('Handbuch',rc.sop)+(ex?`<div class="tos-card"><b>In der Prüfung gesperrt</b><p>Das Handbuch steht in der Prüfung nicht zur Verfügung.</p></div>`
    :`<div class="tos-list">${(T&&T.glossary||[]).map(x=>`<div class="tos-card"><b>${esc(x.term)}</b><p>${esc(x.text)}</p></div>`).join('')}</div>`)}
  if(k==='eqp'){
-  const B=sn.balance,al=B.alarm,FD={off:'aus',coarse:'grob',fine:'fein'};
-  const row=(ic,t,sb,state,warn)=>tosxRow(ic,t,sb,`<span class="bio-badge ${warn?'warn':''}">${esc(state)}</span>`,'');
-  return tosxHead('Anlagen',sub)+`<div class="tos-list">`
-   +row('scale','Waage WI-101',`Signalqualität ${TOSX_QW[B.quality]||B.quality} · ${sn.stable?'stabil':'unstabil'}`,al?(B.acknowledged?'Alarm quittiert':'Alarm'):'in Betrieb',al||B.quality!=='good')
-   +row('factory','Absaugung','Wägekabine',sn.hood?'ein':'aus',!sn.hood)
-   +row('shield-alert','Zugluftschutz','Wägeraum',sn.shield?'geschlossen':'offen',!sn.shield)
-   +row('layout-grid','Waagschale','',sn.pan?'Zielgebinde':'leer',false)
-   +row('workflow','Dosierung','angefordert '+(FD[sn.feed.requested]||sn.feed.requested),FD[sn.feed.actual]||sn.feed.actual,sn.feed.requested!==sn.feed.actual)
-   +row('barcode','Gebinde Quelle',sn.source.id,sn.source.blocked?'gesperrt':'frei',!!sn.source.blocked)+`</div>`}
+  /* live equipment overview: ISA-101 rules (grey, colour only for abnormal), values only from wbSnap/wbTags/wbAlarmView; what the controller does not publish says "nicht erfasst" */
+  const B=sn.balance,av=typeof wbAlarmView==='function'?wbAlarmView(sn):null,FD={off:'aus',coarse:'grob',fine:'fein'},T={};for(const x of wbTags())T[x.id.split('.').pop()]=x;
+  const PR={ok:'geprüft: in Ordnung',ko:'geprüft: Mangel'},pre=k2=>PR[sn.pre[k2]]||'noch nicht geprüft',preW=k2=>sn.pre[k2]==='ko';
+  const bad=B.quality!=='good',net=T.NET&&!bad?tosxFmt(T.NET.value,1)+' g':'kein Wert';
+  const dl=rows=>`<dl class="tos-dl">${rows.map(r=>`<dt>${esc(r[0])}</dt><dd class="${r[2]?'abn':''}">${esc(r[1])}</dd>`).join('')}</dl>`;
+  const eq=(ic,name,id,state,warn,rows)=>`<section class="tos-eq${warn?' abn':''}"><header>${bioIcon(ic,'tos-li-i')}<span><b>${esc(name)}</b><small>${esc(id)}</small></span><span class="bio-badge ${warn?'warn':''}">${esc(state)}</span></header>${dl(rows)}</section>`;
+  const opt=(t,label,pr)=>t&&t.value!=null?[label,tosxFmt(t.value,pr==null?1:pr)+' '+t.unit,(t.lo!=null&&t.value<t.lo)||(t.hi!=null&&t.value>t.hi)]:[label,'nicht erfasst',false];
+  let h=tosxHead('Anlagen',sub);
+  if(av)h+=`<section class="tos-eq alm ${av.state}"><header>${bioIcon('diamond','tos-li-i')}<span><b>${esc(av.head)}</b><small>Priorität ${esc(av.col.name)} · ${esc(av.id)}</small></span></header>${dl([['Text',av.text],['Seit',av.since!=null?tosxMS(av.since):'–'],['Quittiert',av.ackAt!=null?tosxMS(av.ackAt):(av.state==='ack'?'ja':'nein')]])}
+   ${av.state==='unack'?'<button type="button" class="bio-btn pri" data-act="ack">'+bioIcon('check','tos-btn-i')+'Alarm quittieren</button>':'<p class="tos-note">Quittieren behebt die Ursache nicht: '+esc(av.cause)+'.</p>'}</section>`;
+  h+=eq('scale','Waage','WB-101 · WI-101',av?(av.state==='ack'?'Alarm quittiert':'Alarm'):bad?'kein Wert':'in Betrieb',!!av||bad,[
+    ['Messwert netto',net,bad],['Signalqualität',TOSX_QW[B.quality]||B.quality,bad],['Anzeige',bad?'–':sn.stable?'stabil':'unstabil',false],
+    ['Kalibrierung',pre('cal'),preW('cal')],['Nullpunkt',pre('zero'),preW('zero')],['Kalibrierfälligkeit','nicht erfasst',false]]);
+  h+=eq('factory','Wägekabine','WB-101 · Absaugung',sn.hood?'Absaugung ein':'Absaugung aus',!sn.hood||!sn.shield,[
+    ['Absaugung',sn.hood?'ein':'aus',!sn.hood],['Zugluftschutz',sn.shield?'geschlossen':'offen',!sn.shield],opt(T.AIRFLOW,'Luftstrom'),opt(T.DP,'Differenzdruck'),(T.LIGHT&&T.LIGHT.value!=null?['Licht',T.LIGHT.value?'ein':'aus',false]:['Licht','nicht erfasst',false]),['Vorkontrolle Absaugung',pre('hood'),preW('hood')]]);
+  h+=eq('workflow','Dosierung','WB-101 · Zuführung',FD[sn.feed.actual]||sn.feed.actual,sn.feed.requested!==sn.feed.actual,[['Angefordert',FD[sn.feed.requested]||sn.feed.requested,false],['Ist',FD[sn.feed.actual]||sn.feed.actual,sn.feed.requested!==sn.feed.actual],['Waagschale',sn.pan?'Zielgebinde':'leer',false]]);
+  h+=eq('barcode','Gebinde Quelle','WB-101 · '+sn.source.id,sn.source.blocked?'gesperrt':'frei',!!sn.source.blocked,[['Gebinde',sn.source.id,false],['Etikett angesehen',sn.source.viewed?'ja':'nein',false]]);
+  return h}
  return ''}
 function tosxNativeRender(force){
  const w=$('#tos-wbapp');if(!w||w.hidden||!tosxWbOn()||!TOSX.cur||TOSX.cur==='wb')return;

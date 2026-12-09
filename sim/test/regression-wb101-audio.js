@@ -8,7 +8,7 @@ const D=path.join(__dirname,'..'),rd=f=>fs.readFileSync(path.join(D,f),'utf8');
 const {vxCode}=require('../audio.js');
 const ctx={console,vxCode};vm.createContext(ctx);
 vm.runInContext(rd('wb101.js')+';'+rd('wb101-text.js')+';'+rd('wb101-audio.js')+
- ';this.X={wb101Create,WBTXT,WBA_FEED,WBA_FEED_SAMPLES,WBA_ALARM_LOOP,WBA_ALARM,WBA_SAY_GAP,WBA_CUE_AT,WBA_GUIDED_ONLY,wbaEventCues,wbaAlarmState,wbaMem,wbaStep,wbaLoops,wbaAlex,wbaVoiceManifest,wbaVoiceAlias};',ctx);
+ ';this.X={wb101Create,WBTXT,WBA_FEED,WBA_FEED_SAMPLES,WBA_ALARM_LOOP,WBA_ALARM,WBA_SAY_GAP,WBA_CUE_AT,WBA_GUIDED_ONLY,wbaEventCues,wbaAlarmState,wbaMem,wbaStep,wbaLoops,wbaAlex,wbaVoiceManifest,wbaVoiceAlias,wbaLineText,wbaSay,WBA_VOL,WBA_POLICY,WBA_WB1,WBA_ZONE_WB1,WBA_WB1_TONE,WBA_HALL_BED,wbaInWb1,wbaZone,wbaBedGain};',ctx);
 const X=ctx.X;let n=0;const ok=(name,fn)=>{fn();n++;console.log('  ok  '+name)};
 const J=o=>JSON.parse(JSON.stringify(o));
 
@@ -234,5 +234,85 @@ ok('MakeHuman Alex: face morph names match the pipeline, clips file is well-form
    assert.equal(C.hips.length,C.frames);const ys=C.hips.map(h=>h[1]);assert.ok(Math.min(...ys)>.7&&Math.max(...ys)<1.1,nm+' pelvis height plausible '+Math.min(...ys)+'..'+Math.max(...ys));
    if(C.loop){const a=C.hips[0],b=C.hips[C.frames-1];assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<.03,nm+' loop seam')}}
   assert.ok(J.loco.walk.speed>.8&&J.loco.walk.speed<2.2,'walk speed '+J.loco.walk.speed);assert.ok(J.bones&&J.bones.LeftArm&&J.frames>20,'approve clip');assert.ok(J.bind&&J.bind.LeftFoot>.05)}})
+
+/* ---- recorded Alex lines: every WBTXT.voice line resolves to the approved recording ---- */
+const ROOT=path.join(D,'..'),ELD=path.join(ROOT,'assets','voice','el');
+const ELM=JSON.parse(fs.readFileSync(path.join(ELD,'manifest.json'),'utf8')).lines;
+ok('Alex recordings: all WBTXT.voice lines have a file under the text hash, approved voice, matching text and plausible timing',()=>{
+ const man=X.wbaVoiceManifest(X.WBTXT,vxCode);assert.equal(man.length,26,'26 spoken lines');
+ const assets={};for(const f of fs.readdirSync(ELD)){const m=/^([a-z0-9_]+)\.mp3$/.exec(f);if(m)assets['voice_el_'+m[1]]='file:'+f}
+ assert.equal(X.wbaVoiceAlias(man,assets,null),26,'wbaVoiceInstall count');
+ const crypto=require('crypto');
+ for(const m of man){const e=ELM[m.code];assert.ok(e,'manifest entry '+m.id);assert.ok(fs.existsSync(path.join(ELD,m.code+'.mp3')),'file '+m.id);
+  assert.equal(e.character,'alex',m.id);assert.equal(e.voice_id,'pMrwpTuGOma7Nubxs5jo','approved voice (Lea Brandt) '+m.id);assert.equal(e.sub,m.text,'subtitle text '+m.id);/* e.text is the spoken spelling (2 lines spell WB-101 / PSA / QA out for the voice); the subtitle shows WBTXT */
+  const buf=fs.readFileSync(path.join(ELD,m.code+'.mp3'));assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),e.sha256,'sha256 '+m.id);assert.equal(buf.length,e.bytes);
+  /* seconds: constant-bitrate 64 kbit/s file, so the length follows from the size (the browser uses the decoded buffer length, the manifest value is the same to 0.1 s) */
+  assert.ok(e.seconds>1&&e.seconds<60,'seconds '+m.id);assert.ok(Math.abs(e.seconds-buf.length*8/64000)<.15,'seconds vs bytes '+m.id+' '+e.seconds+' '+(buf.length*8/64000).toFixed(2));
+  assert.ok(Array.isArray(e.words)&&e.words.length>=2,'word timing '+m.id);let last=-1;
+  for(const w of e.words){assert.equal(typeof w[0],'string');assert.ok(w[1]>=last-1e-9&&w[2]>=w[1],'word order '+m.id+' '+w[0]);assert.ok(w[2]<=e.seconds+.1,'word inside clip '+m.id);last=w[1]}
+  assert.equal(e.words.map(w=>w[0]).join(' ').replace(/\s+/g,' '),e.text.replace(/\s+/g,' '),'words spell the spoken text '+m.id)}});
+
+/* the subtitle card follows the recording, not a text-length guess: vo.js extends the card to the clip length on bio:talk (seconds = decoded buffer) */
+ok('subtitle timing: the card stays for the recorded seconds (bio:talk) and the voice engine reads the same seconds from the manifest',()=>{
+ const vo=rd('vo.js'),vx=rd('voices.js');
+ assert.match(vo,/window\.addEventListener\('bio:talk'[^]*d\.seconds\|\|0\)\*1000\)\+700/);assert.match(vo,/UX\.say\.until=performance\.now\(\)\+ms/);
+ assert.match(vx,/vxSecs=code=>\(VX\.buf\[code\]&&VX\.buf\[code\]\.duration\)\|\|\(vxElMeta\(\)\[code\]\|\|\[\]\)\[1\]/);
+ const b=fs.readFileSync(path.join(ROOT,'build.js'),'utf8');assert.match(b,/em\[code\]=\[e\.kind==='near'\?'alex':e\.kind,e\.seconds,e\.character\]\.concat\(Array\.isArray\(e\.words\)/)});
+
+/* bio:speech: the event Fable's lip sync and gestures consume */
+ok('bio:speech: start and end events carry code, character, seconds, word timing and the sim clock; no timing without a recording',()=>{
+ const src=rd('voices.js'),ev=[];class CE{constructor(t,o){this.type=t;this.detail=o.detail}}
+ const base={console,window:{dispatchEvent:e=>{ev.push(e)},addEventListener(){}},CustomEvent:CE,performance,setTimeout,clearTimeout,SFX:{ctx:{currentTime:1.5}},SIM:{t:42},
+  ASSET:{voice_el_meta:JSON.stringify({va1:['alex',2.8,'alex',[['Hallo',0,.4],['Welt',.5,.9]]],vb2:['alex',1.5,'alex']})},document:{getElementById(){return null}},localStorage:{getItem(){return null},setItem(){}},navigator:{},speechSynthesis:{},matchMedia:()=>({matches:false})};
+ const stubs=[];let C=null;
+ for(let i=0;i<40&&!C;i++){const c=Object.assign({},base);for(const nm of stubs)c[nm]=function(){};vm.createContext(c);
+  try{vm.runInContext(src+';this.T={vxEmit,VX}',c);C=c}catch(e){const m=/(\w+) is not defined/.exec(e.message);assert.ok(m,e.message);stubs.push(m[1])}}
+ assert.ok(C,'voices.js loads with stubbed UI globals');
+ const me={speaker:'alex',npc:'trainer',code:'va1',chan:'alex',dur:2.8};C.T.vxEmit('start',me);C.T.vxEmit('start',me);C.T.vxEmit('end',me,'ended');
+ const sp=ev.filter(e=>e.type==='bio:speech').map(e=>e.detail);assert.equal(sp.length,2,'one start and one end, no double start');
+ assert.equal(sp[0].phase,'start');assert.equal(sp[0].code,'va1');assert.equal(sp[0].character,'alex');assert.equal(sp[0].speaker,'trainer');assert.equal(sp[0].seconds,2.8);assert.equal(sp[0].t0,42);assert.equal(sp[0].ctxT,1.5);
+ assert.deepEqual(J(sp[0].words),[{text:'Hallo',start:0,end:.4},{text:'Welt',start:.5,end:.9}]);assert.equal(sp[1].phase,'end');assert.equal(sp[1].reason,'ended');
+ ev.length=0;C.T.vxEmit('start',{speaker:'alex',npc:'trainer',code:'vb2',chan:'alex',dur:1.5});assert.deepEqual(J(ev.find(e=>e.type==='bio:speech').detail.words),[],'no word timing: empty list, no invented words')});
+
+/* ---- mix: levels of voice vs effects vs ambience (static model: file loudness x gain, before distance, walls and ducking) ---- */
+const LUFS={};for(const dir of ['audio','sfx-wb101'])for(const e of JSON.parse(fs.readFileSync(path.join(ROOT,'assets',dir,'manifest.json'),'utf8')))LUFS[e.name]=e.lufs;
+const lvl=(name,gain)=>{assert.equal(typeof LUFS[name],'number','measured loudness of '+name);return LUFS[name]+20*Math.log10(gain)};
+const esum=a=>10*Math.log10(a.reduce((t,x)=>t+Math.pow(10,x/10),0));
+const {MXZ,mxDuck,mxScale,MXS0}=require('../audio.js');
+ok('mix: Alex recordings sit at -18.5 LUFS (+-0.5), effects and loops stay under the policy relative to the voice',()=>{
+ for(const m of X.wbaVoiceManifest(X.WBTXT,vxCode))assert.ok(ELM[m.code].lufs==null||Math.abs(ELM[m.code].lufs+18.5)<=.6);
+ const P=X.WBA_POLICY;for(const [cue,[sm,g]] of Object.entries(X.WBA_VOL)){const l=lvl(sm,g),lim=cue==='deny_critical'?P.cue_critical:P.cue;assert.ok(l<=lim,cue+' '+l.toFixed(1)+' LUFS > '+lim)}
+ for(const k of['fine','coarse']){const f=X.WBA_FEED[k];assert.ok(lvl(f.sample,f.vol)<=P.loop,'feeder '+k+' '+lvl(f.sample,f.vol).toFixed(1))}
+ assert.ok(lvl(X.WBA_ALARM_LOOP.sample,X.WBA_ALARM_LOOP.vol)<=P.alarm_loop,'alarm loop');
+ /* booth downflow: sounds.js plays it with 2.2 x flow (hood .16) */
+ assert.ok(lvl('booth_downflow_loop',2.2*.16)<=P.loop);
+ /* every effect is quieter than the voice, also the loudest one ducked is under the voice by at least 4 dB */
+ const d=mxDuck(true,false);assert.ok(20*Math.log10(d.sfx)<=-4.3&&20*Math.log10(d.amb)<=-7.4,'duck depth');
+ assert.ok(P.cue+20*Math.log10(d.sfx)<=P.voice-5,'ducked one-shots at least 5 dB under the voice')});
+ok('mix: ambience per room stays at least 5.5 dB under the voice (13 dB while it speaks); the hall is the loudest, the control room and the WB1 room are quieter',()=>{
+ const P=X.WBA_POLICY,Z={...MXZ,wb1:X.WBA_ZONE_WB1},sum={};
+ for(const [zk,z] of Object.entries(Z)){const parts=[];if(z.v>0)parts.push(lvl('vent_loop',z.v));if(z.r>0)parts.push(lvl('vent_loop',z.r));
+  if(zk==='spog')parts.push(lvl('garderobe_hvac_loop',.6));if(zk==='wb1')parts.push(lvl(X.WBA_WB1_TONE.sample,X.WBA_WB1_TONE.vol));
+  const bg=X.wbaBedGain(zk);if(bg>0)parts.push(lvl(X.WBA_HALL_BED.sample,bg));sum[zk]=esum(parts);assert.ok(sum[zk]<=P.bed,zk+' '+sum[zk].toFixed(1)+' LUFS')}
+ assert.ok(sum.prod>sum.corr&&sum.corr>sum.sala&&sum.prod>sum.wb1&&sum.prod>sum.spog,JSON.stringify(sum));
+ const d=mxDuck(true,false);for(const zk in sum)assert.ok(sum[zk]+20*Math.log10(d.amb)<=P.voice-12,zk+' ducked');
+ /* beds exist only where they make sense */
+ assert.equal(X.wbaBedGain('sala'),0);assert.equal(X.wbaBedGain('spog'),0);assert.equal(X.wbaBedGain('lab'),0);assert.ok(X.wbaBedGain('prod')>X.wbaBedGain('corr')&&X.wbaBedGain('corr')>=X.wbaBedGain('wb1'))});
+ok('mix: WB1 room zone is the dispensing room box, independent of floor numbering; the hall bed and the room tone use approved files',()=>{
+ assert.ok(X.wbaInWb1({x:-13.5,z:3.9-1,fl:0}));assert.ok(!X.wbaInWb1({x:-13.5,z:3.9,fl:0}),'outside z');assert.ok(!X.wbaInWb1({x:-13.5,z:1,fl:1}),'other floor');assert.ok(!X.wbaInWb1({x:15,z:9,fl:0}));assert.equal(X.wbaZone({x:15,z:9,fl:0}),null);assert.equal(X.wbaZone({x:-13,z:1,fl:0}),X.WBA_ZONE_WB1);
+ for(const nm of[X.WBA_HALL_BED.sample,X.WBA_WB1_TONE.sample])assert.ok(LUFS[nm]!=null&&fs.existsSync(path.join(ROOT,'assets',nm==='pump_loop'?'audio':'sfx-wb101',nm+'.mp3')),nm);
+ const ss=rd('sounds.js');assert.match(ss,/wbaZone\(PL\)/);assert.match(ss,/vxSpatialTick\(\)/);assert.match(ss,/'hall_pumps'/);assert.match(ss,/'wb1_hvac'/)});
+
+/* Alex's voice is spatial from her position (distance, direction, walls); radio, PA and the others stay flat */
+ok('voice spatialisation: only the trainer line uses the spatial graph, position comes from NPC.trainer, never guessed',()=>{
+ const vx=rd('voices.js');assert.match(vx,/vxSpk\(spk0\)==='trainer'&&kind==='alex'/);assert.match(vx,/function vxTrainerPos\(\)/);assert.match(vx,/mxSpatial\(c,tp,dest\)/);assert.match(vx,/function vxSpatialTick\(\)/);
+ assert.match(vx,/spatial:!!sp/)});
+
+/* Gameplay speaks only through instructor intents: 'wb101:alex' {say:'wb_label'} -> wbaSay('label') -> uxSay(text) -> cpSpeak -> vxPlay -> bio:speech */
+ok('instructor intents: every WBTXT.voice id (as say, with or without the wb_ prefix) resolves to the recorded text, which has a recording, so bio:speech can fire',()=>{
+ for(const v of X.WBTXT.voice){for(const key of [v.id,v.id.replace(/^wb_/,'')]){assert.equal(X.wbaLineText(X.WBTXT,key),v.text,key);assert.ok(ELM[vxCode(v.text)],'recording for '+key)}}
+ const g=rd('wb101-game.js');assert.match(g,/BIO\.on\('wb101:alex',i=>\{if\(!i\.say\|\|i\.exam\)return;/);assert.match(g,/wbaSay\(k\)/);
+ const ss=rd('sounds.js');assert.match(ss,/cpSpeak=function\(tx,rate,o\)\{[^]*vxPlay\(\{code,kind:vxKind\(code\)/);
+ assert.match(rd('ux.js'),/cpSpeak\(l\.tx,1\.02\)/);assert.match(rd('voices.js'),/vxSpeech\(phase,me,d\)/)});
 
 console.log('\n'+n+' passed');

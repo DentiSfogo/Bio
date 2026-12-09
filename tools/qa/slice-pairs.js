@@ -51,7 +51,7 @@ const SHOW=`(()=>{const s=document.getElementById('slice-hide');if(s)s.remove();
  try{
   await cdp('Page.enable');await cdp('Page.addScriptToEvaluateOnNewDocument',{source:PROBE+FIX});
   for(const V of VARIANTS){await h.viewport(V.W,V.H);let fresh=true;
-   if(PLACE){await h.load(true);await h.tap('#gt-go');await fp();await sleep(1500);if(await js('document.querySelector("#app").classList.contains("tab-on")')){await key('Escape');await sleep(600)}}
+   if(PLACE){await h.load(true,V.q?'?'+V.q:'');await h.tap('#gt-go');await fp();await sleep(1500);if(await js('document.querySelector("#app").classList.contains("tab-on")')){await key('Escape');await sleep(600)}}
    for(const [id,name,x,z,ry,pt] of POSES){if(V.poses.length&&!V.poses.includes(id))continue;const k=id+V.tag;if(left()<20000){R.shots[k]={skipped:'time budget'};console.log(k,'SKIPPED time budget');continue}
     try{
      if(!PLACE){/* first pose of a variant loads the page with ?pose=; later poses switch in the page (no reload) */

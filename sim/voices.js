@@ -1,4 +1,6 @@
 /* ================= BATTUTE DEI COLLEGHI, VOCE DI ALEX E ANNUNCI: LA VOCE ================= 
+   EVENT FOR CHARACTERS (English): window 'bio:speech' on start/end of every audible line with {code,character,speaker,seconds,words:[{text,start,end}],t0 (SIM.t at the event),ctxT};
+   full contract at vxSpeech() below. Lip sync and gestures consume it; they never write back.
    Il collega via radio commenta quello che succede: ispezione andata bene o male, DPI dimenticati, deviazioni,
    Znüni, fine turno. Testo in dialetto con il sottotitolo nella lingua scelta.
 
@@ -90,7 +92,17 @@ function vxEmit(phase,me,reason){if(phase==='start'){if(me.started||me.ended)ret
  else{if(!me.started||me.ended)return;me.ended=true;if(VX.talk&&VX.talk.code===me.code)VX.talk=null}
  const d={phase,speaker:me.speaker,npc:me.npc,code:me.code,chan:me.chan,seconds:Math.round((me.dur||0)*100)/100,reason:phase==='end'?(reason||'ended'):undefined,at:Math.round(performance.now())};
  VX.trace.push(d);if(VX.trace.length>80)VX.trace.shift();try{window.dispatchEvent(new CustomEvent('bio:talk',{detail:d}))}catch(e){}
+ vxSpeech(phase,me,d)
  try{const spk=vxSpk(me.speaker);if(window.BIO){if(phase==='start')BIO.emit('voice:start',{code:me.code,kind:me.kind,speaker:spk,text:me.text||'',dur:d.seconds});else BIO.emit('voice:end',{code:me.code,speaker:spk,reason:VXR[d.reason]||'stopped'})}}catch(e){}}
+/* bio:speech (contract for characters: lip sync, gestures). Dispatched on window at the moment a line becomes audible ('start') and when it ends,
+   is stopped or pre-empted ('end'). detail: {phase:'start'|'end', code, character:'alex'|'OP2'|..., speaker:'trainer'|'op2'|..., npc, chan, seconds,
+   words:[{text,start,end}] (seconds from the start of the audio; [] when the manifest has no word timing), t0 (SIM.t = simulation clock in seconds AT THE EVENT; word times are offsets from the start event),
+   ctxT (AudioContext.currentTime at the event), reason (end only: done|preempted|stopped|reset)}. Words come from assets/voice/el/manifest.json
+   (ElevenLabs alignment); the level of the audio itself is on the analyser tap of MX.voice. Read-only for views, they must not feed back into the sim. */
+function vxSpeech(phase,me,d){try{const el=typeof vxElMeta==='function'?vxElMeta()[me.code]:null,w=(el&&el[3])||[];
+ const detail={phase,code:me.code,character:me.speaker,speaker:vxSpk(me.speaker),npc:me.npc,chan:me.chan,seconds:d.seconds,
+  words:w.map(x=>({text:x[0],start:x[1],end:x[2]})),t0:typeof SIM!=='undefined'?SIM.t:null,ctxT:SFX.ctx?SFX.ctx.currentTime:null};
+ if(phase==='end')detail.reason=d.reason;window.dispatchEvent(new CustomEvent('bio:speech',{detail}))}catch(e){}}
 /* The audio clock advances independently of the 3D render loop. Update ducking at voice lifecycle boundaries, not only on the next frame. */
 function vxDuck(on){if(typeof mxDuckSet==='function')mxDuckSet(on)}
 function vxStop(fast,reason){const v=VX.cur;if(!v)return;VX.cur=null;vxDuck(false);vxEmit('end',v,reason||'cancel');try{v.g.gain.cancelScheduledValues(0);v.g.gain.setTargetAtTime(0,SFX.ctx.currentTime,fast?.025:.08);v.src.stop(SFX.ctx.currentTime+(fast?.1:.3))}catch(e){}}
@@ -101,6 +113,11 @@ function vxPlay(o){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running'||!vxHave(
  if(VX.cur&&VX.cur.code===o.code)return true;                                     /* the same line is already playing: no double start */
  if(VX.cur&&VXP[kind]<VXP[VX.cur.kind]){VX.q={o,t:performance.now()};return true}
  vxLoad(o.code,buf=>{if(!buf||!SFX.on||c.state!=='running')return;if(VX.cur&&VX.cur.code===o.code)return;if(VX.cur&&VXP[kind]<VXP[VX.cur.kind]){VX.q={o,t:performance.now()};return}vxStop(true,'cancel');vxStart(o,kind,buf)});return true}
+/* position of the speaking trainer NPC (null = unknown: the voice then stays non-spatial, never guessed) */
+function vxTrainerPos(){try{const n=typeof NPC!=='undefined'&&NPC.trainer;if(n&&isFinite(n.x)&&isFinite(n.z))return {x:n.x,z:n.z,fl:n.fl||0}}catch(e){}return null}
+/* called by sndSync (~8x per second): the source follows her while she walks */
+function vxSpatialTick(){const v=VX.cur;if(!v||!v.sp||!SFX.ctx)return;const p=vxTrainerPos();if(!p)return;const pn=v.sp.pn,t=SFX.ctx.currentTime,y=(p.fl||0)*MXD.floor+1.5;
+ try{if(pn.positionX){pn.positionX.setTargetAtTime(p.x,t,.08);pn.positionY.setTargetAtTime(y,t,.08);pn.positionZ.setTargetAtTime(p.z,t,.08)}else pn.setPosition(p.x,y,p.z);v.sp.pos=p;mxOccApply(v.sp,SFX.ctx,t,.25)}catch(e){}}
 function vxStart(o,kind,buf){const c=SFX.ctx,dest=(typeof MX!=='undefined'&&MX.voice)||SFX.g,t0=c.currentTime+.02+(o.delay||0),src=c.createBufferSource(),g=c.createGain(),nodes=[src,g],extra=[];src.buffer=buf;g.gain.value=1;
  let head=src,pre=0;
  if(kind==='radio'){const hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),sh=c.createWaveShaper(),pk=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=330;hp.Q.value=.7;lp.type='lowpass';lp.frequency.value=3300;lp.Q.value=.8;sh.curve=vxCurve(2.2);pk.type='peaking';pk.frequency.value=1800;pk.gain.value=5;pk.Q.value=.9;
@@ -110,7 +127,10 @@ function vxStart(o,kind,buf){const c=SFX.ctx,dest=(typeof MX!=='undefined'&&MX.v
  else if(kind==='pa'){const hp=c.createBiquadFilter(),lp=c.createBiquadFilter(),pk=c.createBiquadFilter(),d=c.createDelay(.3),fb=c.createGain(),wet=c.createGain();hp.type='highpass';hp.frequency.value=260;lp.type='lowpass';lp.frequency.value=4600;pk.type='peaking';pk.frequency.value=1300;pk.gain.value=3;pk.Q.value=.8;d.delayTime.value=.09;fb.gain.value=.24;wet.gain.value=.2;
   src.connect(hp);hp.connect(lp);lp.connect(pk);pk.connect(g);pk.connect(d);d.connect(fb);fb.connect(d);d.connect(wet);wet.connect(g);nodes.push(hp,lp,pk,d,fb,wet)}
  else src.connect(g);
- g.connect(dest);const me={src,g,kind,code:o.code,t:performance.now(),speaker:o.speaker||vxWho(o.code)||kind,npc:o.npc||null,chan:o.chan||kind,text:o.text||"",dur:buf.duration};VX.cur=me;vxDuck(true);VX.n=(VX.n||0)+1;(VX.log||(VX.log=[])).push({code:o.code,kind,speaker:me.speaker});if(VX.log.length>40)VX.log.shift();
+ /* Alex speaks from where she stands: spatial graph of sounds.js (distance, direction, walls) when the trainer exists; radio, PA and anything else stay flat */
+ const spk0=o.speaker||vxWho(o.code)||kind,tp=vxSpk(spk0)==='trainer'&&kind==='alex'?vxTrainerPos():null;let sp=null;
+ if(tp&&typeof mxSpatial==='function'&&typeof MX!=='undefined'&&MX.voice){try{sp=mxSpatial(c,tp,dest);mxOccApply(sp,c,c.currentTime,.001);g.connect(sp.in);nodes.push(sp.lp,sp.og,sp.pn)}catch(e){sp=null;g.connect(dest)}}else g.connect(dest);
+ const me={sp,src,g,kind,code:o.code,t:performance.now(),speaker:o.speaker||vxWho(o.code)||kind,npc:o.npc||null,chan:o.chan||kind,text:o.text||"",dur:buf.duration};VX.cur=me;vxDuck(true);VX.n=(VX.n||0)+1;(VX.log||(VX.log=[])).push({code:o.code,kind,speaker:me.speaker,spatial:!!sp});if(VX.log.length>40)VX.log.shift();
  const lead=Math.max(0,(t0+pre-c.currentTime)*1000);setTimeout(()=>{if(VX.cur===me)vxEmit('start',me)},lead);
  src.onended=()=>{[].concat(nodes,extra).forEach(n=>{try{n.disconnect()}catch(e){}});extra.forEach(n=>{try{n.stop()}catch(e){}});if(VX.cur===me){VX.cur=null;vxDuck(false);vxEmit('end',me,'ended');if(kind==='radio'&&o.open!==false&&typeof sndPlay==='function')sndPlay('radio_squelch',{v:.5});const q=VX.q;VX.q=null;if(q&&performance.now()-q.t<9000)setTimeout(()=>vxPlay(q.o),350)}};
  src.start(t0+pre);return true}

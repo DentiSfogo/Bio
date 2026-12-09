@@ -30,6 +30,13 @@ Browser runs: only through QA (a28770e13febeced2), one coordinated queue, lock `
 2. Browser-check: pose HUD hiding, `__poseGo`, `?perf=1`, walking speed at 1 fps vs 60 fps, PPE gate, locker buffer, OP2 spot.
 3. Keep legacy flows intact (baseline fe73c3b): check `browser-p0` etc. after the walking change.
 
+## Alex instructor-intent layer (owner request, a68bc07 base; character system is Fable's)
+- Done: bus event `wb101:alex` (+ `wbOnAlex(fn)`, `WBALEX.last`): one intent per change, driven by the controller (`wbSnap().hint`), cue events and the player's distance to the step station. Intents: guide / wait / demonstrate / observe / respond. Exam = observe only, silent. Format in the header comment of the section "Alex instructor-intent layer" in `sim/wb101-game.js`.
+- Alex's lines are now spoken by the game when an intent carries `say` (demonstrate/respond/welcome); `wbgFollow` no longer calls `uxSay` at every step change.
+- Node regression `sim/test/regression-wb101-alex.js` (18 checks PASS), gate entry `wb101-alex`.
+- NOT RUN in a browser (no consumer yet: Fable consumes the bus for locomotion/animation).
+- Open: `wb101-audio` regression fails in the working tree (audio agent's in-progress edit in `sim/wb101-audio.js` and its test); not mine.
+
 ## Blockers / dependencies
 - Browser queue (QA), SwiftShader 1-4 fps (a full guided run takes 15-25 min).
 - Gate `science` FAIL from an uncommitted edit in `sim/ui.js`/`sim/game.js` (UI agent). Not mine.
@@ -42,5 +49,6 @@ Browser runs: only through QA (a28770e13febeced2), one coordinated queue, lock `
 - /home/bio-dev/BIO-Professional/sim/test/e2e/wb101.js
 - /home/bio-dev/BIO-Professional/sim/test/regression-wb101-cue.js
 - /home/bio-dev/BIO-Professional/sim/test/regression-wb101-input.js
+- /home/bio-dev/BIO-Professional/sim/test/regression-wb101-alex.js
 - /home/bio-dev/BIO-Professional/quality-gate.json
 - Evidence: /home/bio-dev/bio-release/v5.1/m1/game/ (01-start ... zz-failure), run logs /tmp/claude-1003/s/023881550824/scratchpad/wb-run*.log (temporary)
