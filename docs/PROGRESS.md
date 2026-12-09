@@ -78,6 +78,20 @@ Evidence: text in `bio-ops/evidence/<milestone>/`, binaries (screenshots, logs, 
 - Licences: Poly Haven CC0, Lucide ISC (+Feather MIT), shadcn MIT, recast-navigation MIT, MakeHuman CC0; Mixamo royalty-free in games per the owner (FAQ fetch was 403 here), downloads behind logins are done by the owner into /home/bio-dev/bio-release/v5.1/inbox/; ActorCore unverified.
 - Open owner requirements: tablet rebuilt as real OS with Aufgaben, Batch Record, Auftrag, Abweichungen, Proben, Handbuch, Anlagen (UI); Marble world visibly rendered in WB1, no silent fallback (World, sim/wb101-world.js); realistic WB-101 machinery (3D); HMI from state only, one terminal implementation (UI); realistic characters to the reference (Characters agent a3669795474852665); F01 culling (World).
 
+## Overnight 2026-12-09 → 12-10 (owner: autonomous production; resume after the 03:10 UTC usage reset)
+- Rules: no Scenario/paid spending, no unapproved public releases, stable preview stays fe73c3b; candidates only with QA sign-off; one QA queue; do not restart completed work.
+- Session crons (session-only): one-shot resume 03:13 UTC (job a02e068b), hourly checkpoint at :47 between 00–02 and 04–07 UTC (job 87399efe).
+- Specialists (resume with SendMessage, same ids): World a33092b88f2267153 · Industrial 3D acdd79c0448789963 · UI a705621dd45a756c1 · Gameplay a091891758300ee50 · Characters/Audio a3669795474852665 · QA/Academy a28770e13febeced2.
+  Each keeps bio-ops/evidence/m1/handoff-<role>.md current (done, in progress, next, blockers).
+- Next actions (priority order):
+  1. QA sign-off of candidate 3ff03ed (or a newer integration commit) → `BIO_BUILD_ROOT=<clean worktree> node tools/preview/publish.js --candidate --qualified=<file>`.
+  2. World: F01 draw calls (P2 939, P3 1,464, P4 2,077 → ≤150), Marble visibly rendered in WB1 with status, closed WB1 room; three.js MIT row for vendor/*.js.
+  3. UI: tablet with Aufgaben, Batch Record, Auftrag, Abweichungen, Proben, Handbuch, Anlagen (+Einwaage), persistence, no clipping; legacy menus/radio/modals rebuilt; F12; gate `science` currently FAILS from an uncommitted sim/ui.js / sim/game.js edit (fix before the next integration commit).
+  4. Characters: MPFB CC0 Alex (royal blue, helmet, glasses, tape), retarget, foot IK in game, operators green/yellow; faces if MPFB can bake expressions.
+  5. Gameplay: E2E guided through result, exam, resume (runs via QA); movement fix verification.
+  6. 3D: WB-101 machinery verified in P6; terminal face single source (UI's wbTerminalCanvas).
+- Owner inputs pending: Mixamo downloads (list in the lead's last report; inbox /home/bio-dev/bio-release/v5.1/inbox/mixamo/); Alex WB-101 voice (26 lines, approved voice not available via Scenario).
+
 ## Next actions
 1. Finish M0: browser baseline, real WB1 playthrough + screenshots + timings, tracker, issue.
 2. M1: `sim/wb101.js` controller (pure logic, oracle cases ported to Node tests) → station rows, HMI terminal, 3D bindings, Batch Record, Alex, guided/exam, save/resume → real-input E2E.
