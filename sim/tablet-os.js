@@ -177,3 +177,40 @@ tosxLoad();try{tosxBuild();tosxDockIcons()}catch(e){console.error('tos build',e)
    if(!TOSX.restored){TOSX.restored=true;if(TOSX.home)tosxHome(true);else if(TOSX.last&&TOSX.last!==GM.tt&&!(TOSX.last==='wb'&&!tosxWbOn()))tosxOpen(TOSX.last,true)}
    else if(TOSX.home)tosxHomeRender();else{tosxRestoreScroll();tosxNativeRender(true)}}
   else tosxSave()}catch(e){console.error('tos open',e)}return r}}
+
+/* ================= legacy apps outside the WB-101 session, re-rendered with the OS list/detail components =================
+   Same data and actions as before (cardDev, takeSample/QC, MAN pages, gmDoc); only the presentation is rebuilt. Panels get .tos-leg so they share the app surface. */
+{
+const bad=(c,txt)=>`<span class="bio-badge ${c||''}">${esc(txt)}</span>`;
+const pane=el=>{if(el)el.classList.add('tos-leg')};
+const dvStat=d=>d.st==='aperta'?bad('warn',t('da documentare')):bad('ok',t('documentata'));
+if(typeof renderDev==='function')renderDev=function(){const el=$('#tt-dev');if(!el)return;pane(el);const sig=DV.map(d=>d.st+d.pts).join()+LANG+MODE;if(el.dataset.s===sig)return;el.dataset.s=sig;
+ const open=DV.filter(d=>d.st==='aperta').length;
+ el.innerHTML=tosxHead(acL('Deviazioni','Abweichungen'),DV.length?`${DV.length} · ${open} ${acL('da documentare','zu dokumentieren')}`:acL('Nessuna registrata','Keine erfasst'))+(DV.length?`<div class="tos-list">${DV.slice().reverse().map(d=>{const m=DVM[d.key];
+  return tosxRow(d.st==='aperta'?'file-warning':'circle-check',`DEV-${String(d.n).padStart(3,'0')} · ${t(m.n)}`,`${dts(d.t)}${d.pts!=null&&MODE!=='exam'?' · '+d.pts+' / 100':''}`,dvStat(d),d.st==='aperta'?'open':'done',`data-d="${d.n}"`)}).join('')}</div>`
+  :`<div class="tos-card"><b>${esc(acL('Nessuna deviazione','Keine Abweichung'))}</b><p>${esc(t('Nessuna deviazione. Se trovi qualcosa che non va, la segnali sul posto: compare qui da compilare.'))}</p></div>`);
+ el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>cardDev(DV[+b.dataset.d-1]))};
+if(typeof renderSmp==='function')renderSmp=function(){const el=$('#tt-smp');if(!el)return;pane(el);const sig=FLD.smp.map(x=>x.st+x.lab+(x.res?1:0)).join()+LANG+(F.qc?1:0)+Math.floor(SIM.t);if(el.dataset.s===sig)return;el.dataset.s=sig;
+ const rows=FLD.smp.slice().reverse().map(x=>{const s=ST.find(q=>q.id===x.step),r=x.res||(s&&s.ipcS&&s.ipcS.res);let sub,badge='',cls='';
+  if(x.rej){sub=t('scartato: senza etichetta');badge=bad('crit',acL('scartato','verworfen'))}
+  else if(x.st==='cart'){sub=x.lab?t('con te: portalo al laboratorio'):t('con te, SENZA ETICHETTA');badge=bad(x.lab?'info':'warn',x.lab?acL('con te','bei dir'):acL('senza etichetta','ohne Etikett'))}
+  else if(x.st==='lab'){sub=t('in analisi')+(s&&s.ipcS&&!s.ipcS.res?' · '+Math.ceil(s.ipcS.left)+' min':'');badge=bad('info',acL('in laboratorio','im Labor'))}
+  else if(r){sub=trMsg(r.txt);badge=bad(r.ok?'ok':'crit',t(r.ok?'conforme':'non conforme'));cls=r.ok?'done':''}
+  else{sub=t('analizzato');badge=bad('ok',acL('analizzato','analysiert'));cls='done'}
+  return tosxRow('flask-conical',`${x.step} · ${t(x.n)}`,`${dts(x.t)} · ${sub}`,badge,cls)}).join('');
+ const qc=F.qc?`<h3 class="tos-sec">QC</h3><div class="tos-list">${QSPEC(F.qc).map(r=>tosxRow(r[3]?'circle-check':'triangle-alert',t(r[0]),t(r[1]),bad(r[3]?'ok':'crit',t(r[3]?'conforme':'non conforme')),r[3]?'done':'')).join('')}</div>`:'';
+ el.innerHTML=tosxHead(acL('Campioni','Proben'),FLD.smp.length?`${FLD.smp.length}`:acL('Nessun campione','Keine Proben'))+(FLD.smp.length?`<div class="tos-list">${rows}</div>`:`<div class="tos-card"><b>${esc(acL('Nessun campione','Keine Proben'))}</b><p>${esc(t('Nessun campione. Gli IPC si prelevano al punto di prelievo, si etichettano e si portano al laboratorio.'))}</p></div>`)+qc};
+if(typeof renderMan==='function')renderMan=function(k){const el=$('#tt-man');if(!el)return;pane(el);
+ if(!k){el.innerHTML=tosxHead(acL('Manuale','Handbuch'),t('Come funzionano le macchine, perché si fa così, da dove vengono i numeri.'))+`<div class="tos-list">${MAN.map((m,i)=>tosxRow('book-open',t(m.n),t(m.s),bioIcon('chevron-right','tos-li-go'),'',`data-m="${i}"`)).join('')}</div>`;
+  el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>renderMan(+b.dataset.m+1));el.scrollTop=0;return}
+ const m=MAN[k-1];
+ el.innerHTML=`<button type="button" class="bio-btn quiet" id="mback">${bioIcon('arrow-left','tos-btn-i')}${esc(t('Indice'))}</button>`+tosxHead(t(m.n),'')+m.b.map(x=>x[0]==='h'?`<h3 class="tos-sec">${esc(t(x[1]))}</h3>`:x[0]==='l'?`<div class="tos-card"><ul class="tos-ul">${x[1].map(q=>`<li>${esc(t(q))}</li>`).join('')}</ul></div>`:x[0]==='r'?`<div class="tos-card"><p>${bad('ok',t('documentato'))} ${esc(t(x[1]))}</p></div>`:x[0]==='m'?`<div class="tos-card"><p>${bad('info',t('modello'))} ${esc(t(x[1]))}</p></div>`:`<div class="tos-card"><p>${esc(t(x[1]))}</p></div>`).join('')
+  +(m.src?`<p class="tos-note"><b>${esc(t('Fonti'))}</b><br>${m.src.map(s=>esc(s)).join('<br>')}</p>`:'');
+ $('#mback').onclick=()=>renderMan(0);el.scrollTop=0};
+if(typeof uxOrd==='function')uxOrd=function(){const el=$('#tt-ord');if(!el)return;pane(el);const j=FLD.judged.doc,dn=j!=null;
+ el.innerHTML=tosxHead(acL('Ordine di produzione','Produktionsauftrag'),'')+`<div class="tos-card ${dn?'ok':'cur'}"><small>${esc(acL('Controllo documenti','Dokumentenprüfung'))}</small><b>${esc(acL('Ordine, lotto e versione','Auftrag, Charge und Version'))}</b><p>${esc(acL('Prima di iniziare si confrontano ordine, numero di lotto e versione del batch record: si lavora solo con documenti in vigore.','Vor dem Start werden Auftrag, Chargennummer und Version des Batch Records verglichen: gearbeitet wird nur mit gültigen Dokumenten.'))}</p>
+  ${dn?`<p class="tos-res">${bioIcon(j==='ok'?'circle-check':'triangle-alert','tos-btn-i')} ${esc(acL('Controllo registrato','Kontrolle erfasst'))}: <b>${esc(t(j==='ok'?'Conforme':'Non conforme'))}</b></p>`:''}</div>
+  <button type="button" class="bio-btn ${dn?'':'pri'}" id="ux-doc">${bioIcon('file-text','tos-btn-i')}${esc(dn?acL('Rivedi il confronto','Vergleich ansehen'):acL('Confronta ordine e batch record','Auftrag und Batch Record vergleichen'))}</button>`;
+ $('#ux-doc').onclick=()=>gmDoc()};
+['#tt-br','#tt-task','#tt-eqp'].forEach(q=>{const e=$(q);if(e)pane(e)});
+}

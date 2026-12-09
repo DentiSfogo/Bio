@@ -23,6 +23,7 @@ const assets={};for(const f of fs.readdirSync(AD)){const e=f.split('.').pop();if
 const PSKIP=process.env.BIO_SPOG_TRIPO==='1'?{dcsconsole:1}:{dcsconsole:1,lockers:1,bench:1,ppestation:1,cart:1};  /* cart.glb: no reference in sim/ (the cart is built procedurally) */
 const PD=path.join(AD,'props');if(fs.existsSync(PD))for(const f of fs.readdirSync(PD))if(f.endsWith('.glb')&&!PSKIP[f.replace('.glb','')])assets['prop_'+f.replace('.glb','')]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(PD,f)).toString('base64');
 for(const c of['operator','labcoat','alex','alex_mpfb']){const GLB=path.join(AD,'characters',c+'.glb');if(fs.existsSync(GLB))assets['char_'+c]='data:model/gltf-binary;base64,'+fs.readFileSync(GLB).toString('base64')}
+if(fs.existsSync(path.join(AD,'characters','alex_mpfb.ready')))assets.char_alex_default='mpfb';
 for(const [k,f] of[['char_alex_clips','alex_clips.json'],['char_alex_mpfb_clips','alex_mpfb_clips.json']]){const CJ=path.join(AD,'characters',f);if(fs.existsSync(CJ))assets[k]=fs.readFileSync(CJ,'utf8')}/* Alex gesture clips (retargeted, upper body) used by sim/wb101-chars.js */
 {const VD=path.join(AD,'voice'),MT={mp3:'audio/mpeg',ogg:'audio/ogg',m4a:'audio/mp4',wav:'audio/wav',webm:'audio/webm'};/* the male Piper TTS clips (assets/voice/<code>.mp3) are off at runtime (VXCFG.piper=false, sim/voices.js: Alex is female, cast voices only),
  so they are not shipped: 3.5 MB less to download and parse, and no male take in the release. BIO_PIPER=1 node build.js embeds them again. */

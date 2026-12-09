@@ -7,7 +7,8 @@
 const fs=require('fs'),path=require('path'),{spawnSync}=require('child_process');
 const LOCK='/home/bio-dev/bio-release/v51-browser.lock';
 if(!process.env.BIO_V51_LOCKED){const r=spawnSync('flock',[LOCK,process.execPath,__filename,...process.argv.slice(2)],{stdio:'inherit',env:{...process.env,BIO_V51_LOCKED:'1'}});process.exit(r.status==null?1:r.status)}
-require('./env.js');const {open}=require('../../sim/test/e2e/harness');const {PROBE}=require('./probe');
+require('./env.js');/* --root DIR: serve and test another checkout (e.g. the clean candidate worktree); its harness serves DIR/index.html + DIR/assets */
+const {open}=require(require('path').join(process.argv.includes('--root')?require('path').resolve(process.argv[process.argv.indexOf('--root')+1]):require('path').resolve(__dirname,'../..'),'sim/test/e2e/harness'));const {PROBE}=require('./probe');
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:d};
 const LABEL=arg('--label','detail'),OUT='/home/bio-dev/bio-release/v5.1/slice/detail/'+LABEL;fs.mkdirSync(OUT,{recursive:true});
 const FIX=`;try{Object.defineProperty(navigator,'webdriver',{get:()=>true});localStorage.setItem('pharma-gfx-v1','high')}catch(e){}`;

@@ -157,7 +157,7 @@ function propsApply(){
    (clips 'idle'/'walk', head/neck bones found by name). Fallback: if the file is missing the MakeHuman trainer stays. */
 const ALEX={src:null,clips:{},scale:1,y0:0};
 function alexLoad(){if(typeof ASSET==='undefined'||!(ASSET.char_alex||ASSET.char_alex_mpfb)||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;
- const mp=!!ASSET.char_alex_mpfb&&!(typeof location!=='undefined'&&/[?&]alex=tripo/.test(location.search));ALEX.mesh=mp?'mpfb':'tripo';
+ const lq=typeof location!=='undefined'?location.search:'',mp=!!ASSET.char_alex_mpfb&&!/[?&]alex=tripo/.test(lq)&&(/[?&]alex=mpfb/.test(lq)||ASSET.char_alex_default==='mpfb');/* default stays Tripo until assets/characters/alex_mpfb.ready exists (QA sign-off); ?alex=mpfb / ?alex=tripo force either */ALEX.mesh=mp?'mpfb':'tripo';
  try{new THREE.GLTFLoader().parse(chrBytes(mp?ASSET.char_alex_mpfb:ASSET.char_alex),'',g=>{try{g.scene.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;n.frustumCulled=false;if(n.material)n.material.envMapIntensity=.8}});
   const L=g.animations.slice().sort((a,b)=>a.duration-b.duration);for(const a of g.animations){const nm=a.name.toLowerCase();if(/walk/.test(nm))ALEX.clips.walk=a;else if(/idle/.test(nm))ALEX.clips.idle=a}
   if(!ALEX.clips.idle&&g.animations[0])ALEX.clips.idle=g.animations[0];if(!ALEX.clips.walk&&g.animations[1])ALEX.clips.walk=g.animations[1];

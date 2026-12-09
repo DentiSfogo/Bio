@@ -56,7 +56,54 @@ function wbcFootIK(c,w,dt){wbcInit();const root=c.root,g=root.parent;if(!g||!g.v
   st.w+=((contact?1:0)-st.w)*Math.min(1,dt*18);
   const tx=A.x+(st.p.x-A.x)*st.w,tz=A.z+(st.p.z-A.z)*st.w,ty=Math.max(A.y,fy+rest);
   if(Math.hypot(tx-A.x,tz-A.z)>1e-4||ty-A.y>1e-4)wbcSolveLeg(up,lg,ft,tx,ty,tz);
-  if(WBC.rec){const A2=wbcBoneWorld(ft,new THREE.Vector3());const n=wbcNpcOf(c);(st.rec||(st.rec=[])).length=0;WBC.rec.push({s:side[0],t:WBC.recT,x0:raw.x,z0:raw.z,y0:raw.y,x1:A2.x,z1:A2.z,y1:A2.y,h0:raw.h,h1:A2.y-fy-rest,on:contact?1:0,nx:n?n.x:0,nz:n?n.z:0,fy,S})}}}
+  if(WBC.rec){const A2=wbcBoneWorld(ft,new THREE.Vector3());const n=wbcNpcOf(c);(st.rec||(st.rec=[])).length=0;WBC.rec.push({id:n?n.id:'?',s:side[0],t:WBC.recT,x0:raw.x,z0:raw.z,y0:raw.y,x1:A2.x,z1:A2.z,y1:A2.y,h0:raw.h,h1:A2.y-fy-rest,on:contact?1:0,nx:n?n.x:0,nz:n?n.z:0,fy,S})}}}
+
+/* ---- MakeHuman Alex: PPE props and face (view only) ----
+   The CC0 pack has no helmet, glasses or reflective tape, so they are built here from primitives and attached to the bones of each instance, placed from
+   measurements of the actual suit/head mesh (alex_mpfb_clips.json "ppe", written by the offline pipeline). Helmet blue, tape grey-silver, glasses clear. */
+function wbcRestFrame(root,bone){root.updateMatrixWorld(true);const sk=[];root.traverse(o=>{if(o.isSkinnedMesh)sk.push(o)});sk.forEach(m=>m.skeleton.pose());root.updateMatrixWorld(true);
+ return new THREE.Matrix4().copy(root.matrixWorld).invert().multiply(bone.matrixWorld)}      /* bone rest frame in model units */
+function wbcAttach(root,bone,build){const M=wbcRestFrame(root,bone),g=new THREE.Group();g.matrixAutoUpdate=false;g.matrix.copy(M).invert();g.name='wbc_ppe';build(g);bone.add(g);return g}
+function wbcDress(c,bones,P){if(!P||c.wbcDressed)return;c.wbcDressed=1;const root=c.root;
+ const blue=new THREE.MeshStandardMaterial({color:0x2556d6,roughness:.34,metalness:.02}),tape=new THREE.MeshStandardMaterial({color:0xcfd5da,roughness:.42,metalness:.5,emissive:0x2a2d30,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,side:THREE.DoubleSide}),
+  clear=new THREE.MeshStandardMaterial({color:0xe6f0ff,roughness:.05,metalness:.1,transparent:true,opacity:.22,depthWrite:false}),dark=new THREE.MeshStandardMaterial({color:0x1d2630,roughness:.5});
+ const H=P.head;if(H&&bones.Head){const cx=(H.x[0]+H.x[1])/2,top=H.y[1],hw=(H.x[1]-H.x[0])/2,zc=(H.z[0]*.55+H.z[1]*.45)*.9;
+  wbcAttach(root,bones.Head,g=>{
+   const dome=new THREE.Mesh(new THREE.SphereGeometry(1,28,14,0,Math.PI*2,0,Math.PI/2),blue);dome.scale.set(hw*1.32,.1,hw*1.5);dome.position.set(cx,top-.075,zc);dome.rotation.x=-.06;dome.castShadow=true;g.add(dome);
+   const rim=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.012,28,1,true),blue);rim.scale.set(hw*1.34,1,hw*1.52);rim.position.set(cx,top-.077,zc);g.add(rim);
+   const peak=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.008,20,1,false,-Math.PI/2.4,Math.PI/1.2),blue);peak.scale.set(hw*1.25,1,hw*1.75);peak.position.set(cx,top-.081,zc+hw*.62);g.add(peak);
+   const ridge=new THREE.Mesh(new THREE.BoxGeometry(.016,.012,hw*2.6),blue);ridge.position.set(cx,top+.027,zc);g.add(ridge);
+   const ex=H.eyeX||.046,ey=H.eyeY||(top-.11),ez=(H.eyeZ||.13)+.016;           /* clear safety glasses */
+   for(const sx of[-1,1]){const lens=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.003,20),clear);lens.scale.set(.026,1,.019);lens.rotation.x=Math.PI/2;lens.position.set(sx*ex,ey,ez);g.add(lens);
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(.003,.004,ez+.02),dark);arm.position.set(sx*(hw*.98),ey+.004,ez/2-.01);g.add(arm);
+    const fr=new THREE.Mesh(new THREE.TorusGeometry(.0235,.0016,6,20),dark);fr.scale.set(1,.74,1);fr.position.set(sx*ex,ey,ez);g.add(fr)}
+   const br=new THREE.Mesh(new THREE.BoxGeometry(ex*.9,.003,.004),dark);br.position.set(0,ey+.006,ez);g.add(br)})}
+ for(const B of P.bands||[]){if(!B.bone||!bones[wbcLogical(B.bone)])continue;const bone=bones[wbcLogical(B.bone)];
+  wbcAttach(root,bone,g=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,B.h*2,28,1,true),tape);
+   /* cylinder axis +Y -> bone axis; cross-section ellipse radii along u and v */
+   const ax=new THREE.Vector3(...B.ax),u=new THREE.Vector3(...B.u),v=new THREE.Vector3(...B.v);const R=new THREE.Matrix4().makeBasis(u,ax,v);
+   const S=new THREE.Matrix4().makeScale(B.ru,1,B.rv);m.matrixAutoUpdate=false;m.matrix.copy(new THREE.Matrix4().makeTranslation(B.c[0]+u.x*B.cu+v.x*B.cv,B.c[1]+u.y*B.cu+v.y*B.cv,B.c[2]+u.z*B.cu+v.z*B.cv)).multiply(R).multiply(S);g.add(m)})}}
+function wbcLogical(ge){for(const k in WBC_GE)if(WBC_GE[k]===ge)return k;return ge}
+/* face: blink / jaw / expression morph targets (names from the offline pipeline). Frame-time driven; the speaking STATE comes from chrSpeaking, nothing is decided here. */
+const WBC_FACE=['blink','jawOpen','smile','frown','browUp','browDown','oo','mm','ee'];
+function wbcFace(c){let m=null;c.root.traverse(o=>{if(o.isMesh&&o.morphTargetInfluences&&o.morphTargetInfluences.length&&!m)m=o});if(!m)return null;
+ if(!m.morphTargetDictionary){m.morphTargetDictionary={};WBC_FACE.forEach((k,i)=>{if(i<m.morphTargetInfluences.length)m.morphTargetDictionary[k]=i})}
+ return {m,d:m.morphTargetDictionary,t:0,jaw:0,sm:0,expr:'neutral',cur:{}}}
+/* voice level tap: the voice bus (MX.voice) feeds an analyser; jaw and viseme weights follow the REAL playing audio (level + low/high band energy).
+   Without playing audio (subtitle-only lines) the mouth uses a slow syllable oscillation from frame time instead. */
+function wbcVoice(){try{const ctx=typeof SFX!=='undefined'&&SFX.ctx,bus=typeof MX!=='undefined'&&MX.voice;if(!ctx||!bus||!(typeof VX!=='undefined'&&VX.cur))return null;
+ if(!WBC.an||WBC.anCtx!==ctx){WBC.an=ctx.createAnalyser();WBC.an.fftSize=512;WBC.an.smoothingTimeConstant=.4;bus.connect(WBC.an);WBC.anCtx=ctx;WBC.td=new Uint8Array(WBC.an.fftSize);WBC.fd=new Uint8Array(WBC.an.frequencyBinCount)}
+ WBC.an.getByteTimeDomainData(WBC.td);let e=0;for(let i=0;i<WBC.td.length;i++){const v=(WBC.td[i]-128)/128;e+=v*v}const rms=Math.sqrt(e/WBC.td.length);
+ WBC.an.getByteFrequencyData(WBC.fd);const hz=ctx.sampleRate/WBC.an.fftSize,band=(a,b)=>{let s=0,n=0;for(let i=Math.floor(a/hz);i<Math.min(WBC.fd.length,Math.ceil(b/hz));i++){s+=WBC.fd[i];n++}return n?s/n/255:0};
+ return {level:Math.min(1,rms*5),lo:band(100,600),mid:band(600,2000),hi:band(2000,6000)}}catch(e){return null}}
+const WBC_EXPR={neutral:{},friendly:{smile:.55,browUp:.2},serious:{browDown:.25,mm:.12},concerned:{frown:.5,browUp:.3,browDown:.1},surprised:{browUp:.8,jawOpen:.3}};
+function wbcFaceTick(c,w,dt,speaking,gest){const f=w.face;if(!f)return;f.t+=dt;const t=f.t;
+ const per=3.3+.9*Math.sin(t*.37),ph=t%per,blink=ph<.17?Math.sin(Math.PI*ph/.17):0;
+ const vo=speaking?wbcVoice():null;const sy=vo?Math.min(1,vo.level*1.3):speaking?Math.abs(Math.sin(t*Math.PI*4.6))*(.6+.4*Math.sin(t*1.9)):0;f.jaw+=(sy-f.jaw)*Math.min(1,dt*16);
+ const ex=Object.assign({},WBC_EXPR[f.expr]||{});if(gest==='approve'){ex.smile=Math.max(ex.smile||0,.7)}if(speaking){ex.smile=Math.max(ex.smile||0,.25);ex.browUp=Math.max(ex.browUp||0,.12)}
+ const tgt={blink,jawOpen:f.jaw*.5,oo:vo?Math.min(.5,vo.lo*Math.max(0,1.2-vo.hi*3)*.7):speaking?Math.max(0,Math.sin(t*Math.PI*2.3))*.35*f.jaw:0,mm:vo?(vo.level<.12?.25*(1-vo.level/.12):0):speaking?Math.max(0,Math.sin(t*Math.PI*1.7+2))*.3*(1-f.jaw):0,ee:vo?Math.min(.5,vo.hi*1.6):speaking?Math.max(0,Math.sin(t*Math.PI*2.9+1))*.3*f.jaw:0};
+ for(const k in ex)tgt[k]=(tgt[k]||0)+ex[k];
+ for(const k of WBC_FACE){const i=f.d[k];if(i==null)continue;const v=Math.min(1,tgt[k]||0),cur=f.cur[k]||0,nv=cur+(v-cur)*Math.min(1,dt*(k==='blink'?40:12));f.cur[k]=nv;f.m.morphTargetInfluences[i]=nv}}
 /* Alex-rig characters: the trainer (NPC 'trainer') and the shift lead (NPC 'sl') */
 function wbcNpcOf(c){if(typeof NPC==='undefined')return null;for(const id in NPC)if(NPC[id].m&&NPC[id].m.glb===c)return NPC[id];return null}
 function wbcPrep(c){if(!c||!c.alex||!c.mixer||c.wbc)return c&&c.wbc;const bones=wbcBones(c.root);if(!bones.Hips)return null;const J=wbcJson(!!bones._ge);if(!J||!J.loco)return null;
@@ -82,7 +129,8 @@ function wbcPrep(c){if(!c||!c.alex||!c.mixer||c.wbc)return c&&c.wbc;const bones=
   for(const k in G)if(G[k]&&!(p&&p.c===c&&p.g===G[k])&&G[k].act.getEffectiveWeight()!==0)G[k].act.setEffectiveWeight(0);
   /* explain on the rising edge of Alex's speaking state (guided mode only) */
   if(c.alexSL!==1&&typeof chrSpeaking==='function'){let s=false;try{s=!!chrSpeaking('trainer')}catch(e){}if(s&&!w.spk)wbcGesture('explain',c,'speech');w.spk=s}
-  const r=upd(dt);WBC.recT=(WBC.recT||0)+dt;try{wbcFootIK(c,w,dt)}catch(e){if(!WBC.ikErr){WBC.ikErr=1;console.warn('wbc ik',e)}}return r};
+  const r=upd(dt);WBC.recT=(WBC.recT||0)+dt;try{let sp=false;if(typeof chrSpeaking==='function'&&c.alexSL!==1)sp=!!chrSpeaking('trainer');wbcFaceTick(c,w,dt,sp,WBC.playing&&WBC.playing.c===c?WBC.playing.kind:'')}catch(e){if(!WBC.faceErr){WBC.faceErr=1;console.warn('wbc face',e)}}try{wbcFootIK(c,w,dt)}catch(e){if(!WBC.ikErr){WBC.ikErr=1;console.warn('wbc ik',e)}}return r};
+ w.face=bones._ge?wbcFace(c):null;if(bones._ge&&c.alexSL!==1)wbcDress(c,bones,J.ppe);
  WBC.inst.push(c);return w}
 function wbcMode(){const sn=typeof wbSnap==='function'?wbSnap():null;if(sn)return sn.mode;return typeof MODE!=='undefined'?MODE:'guided'}
 function wbcGesture(kind,c,why){if(wbcMode()==='exam')return false;if(!c)return false;const w=wbcPrep(c);if(!w||!w.G[kind]||WBC.playing||c.w>.3)return false;
@@ -101,5 +149,5 @@ if(typeof alexApply==='function'){const a0=alexApply;alexApply=function(){a0();t
 if(typeof wbOnCue==='function')wbOnCue(q=>{const sn=typeof wbSnap==='function'?wbSnap():null;if(!sn)return;if(wbcWants(q,sn.mode))wbcApprove(q.name)});
 if(typeof wbOnFrame==='function')wbOnFrame(()=>{try{wbcEnsure()}catch(e){console.warn('wbc',e)}});
 if(typeof BIO!=='undefined'&&BIO.on)BIO.on('wb101:start',()=>{const p=WBC.playing;if(p){p.g.act.paused=true;p.g.act.setEffectiveWeight(0);WBC.playing=null}});
-if(typeof window!=='undefined')window.WBCDBG={WBC,mesh:()=>typeof ALEX!=='undefined'?ALEX.mesh:null,collide:(x,z,fl)=>typeof collide==='function'?collide(x,z,fl):null,rec:on=>{WBC.rec=on?[]:null;WBC.recT=0},recData:()=>WBC.rec,approve:wbcApprove,explain:()=>wbcGesture('explain',wbcAlex(),'debug'),ensure:wbcEnsure,wants:wbcWants};
+if(typeof window!=='undefined')window.WBCDBG={WBC,expr:(n)=>{const c=wbcAlex(),w=c&&c.wbc;if(w&&w.face)w.face.expr=n;return !!(w&&w.face)},mesh:()=>typeof ALEX!=='undefined'?ALEX.mesh:null,collide:(x,z,fl)=>typeof collide==='function'?collide(x,z,fl):null,rec:on=>{WBC.rec=on?[]:null;WBC.recT=0},recData:()=>WBC.rec,approve:wbcApprove,explain:()=>wbcGesture('explain',wbcAlex(),'debug'),ensure:wbcEnsure,wants:wbcWants};
 if(typeof module!=='undefined'&&module.exports)module.exports={wbcWants};

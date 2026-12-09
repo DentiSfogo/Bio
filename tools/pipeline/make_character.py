@@ -72,12 +72,12 @@ COAT = "clothes/punkduck_winter_coat/punkduck_winter_coat.mhclo"   # CC BY 3.0, 
 RIG = "game_engine"
 
 FEMALE = dict(gender=0.0, skin="skins/young_caucasian_female/young_caucasian_female.mhmat",
-              hair="hair/ponytail01/ponytail01.mhclo", suit="clothes/male_worksuit01/male_worksuit01.mhclo",
+              hair="hair/ponytail01/ponytail01.mhclo", suit=SUIT,
               brows="eyebrows/eyebrow009/eyebrow009.mhclo")
 
 VARIANTS = {
     # alex: CC0 female trainer candidate (same pipeline, female macro targets + female MakeHuman clothes/hair)
-    "alex": {"file": "alex_mpfb.glb", "preview": "alex", "coat": False, "look": FEMALE},
+    "alex": {"file": "alex_mpfb.glb", "preview": "alex", "coat": False, "look": FEMALE, "tint": (0.02, 0.07, 0.42)},
     # name: glb file, preview prefix, what carries the material "Suit", default tint of "Suit"
     "operator": {"file": "operator.glb", "preview": "character", "coat": False},
     "labcoat": {"file": "labcoat.glb", "preview": "labcoat", "coat": True},
@@ -110,6 +110,8 @@ def parse_args():
     p.add_argument("--out", default=None, help="default: assets/characters/<variant>.glb")
     p.add_argument("--previews", default=os.path.join(ROOT, "docs", "img"),
                    help="directory for <character|labcoat>-front.png and -34.png ('' to skip)")
+    p.add_argument("--face", action="store_true",
+                   help="add face morph targets (blink, jawOpen, smile, brows, visemes) from MPFB's CC0 FACS expression units")
     p.add_argument("--samples", type=int, default=48, help="Cycles samples for the previews")
     return p.parse_args()
 
@@ -514,6 +516,78 @@ def make_material(name, tex_path, roughness, alpha=False, double_sided=False, ti
     return mat
 
 
+
+# ---- face morph targets: MPFB ships the MakeHuman FACS "expression units" as plain base-mesh targets (CC0). They are loaded as shape keys on the
+# base mesh before the body is stripped and decimated, read back as per-vertex offsets, and re-applied to the final Skin mesh by nearest original
+# vertex. Names below are what the game drives with chrSpeaking (jaw/visemes) and a frame-time blink.
+FACE_UNITS = {
+    "blink": ["eye-left-closure", "eye-right-closure"],
+    "jawOpen": ["mouth-open"],
+    "smile": ["mouth-corner-puller", "mouth-elevation"],
+    "frown": ["mouth-depression", "eyebrows-left-down", "eyebrows-right-down"],
+    "browUp": ["eyebrows-left-up", "eyebrows-right-up"],
+    "browDown": ["eyebrows-left-down", "eyebrows-right-down"],
+    "oo": ["mouth-pursing", "mouth-protusion"],
+    "mm": ["mouth-compression"],
+    "ee": ["mouth-retraction", "mouth-upward-retraction"],
+}
+
+
+def face_offsets(base):
+    """{unit: np.array(n,3)} offsets of every base-mesh vertex at weight 1, plus the base positions."""
+    from bl_ext.user_default.mpfb.services.targetservice import TargetService
+    n = len(base.data.vertices)
+    basis = np.empty(n * 3, np.float32)
+    base.data.vertices.foreach_get("co", basis)
+    basis = basis.reshape(n, 3).copy()
+    units = sorted({u for v in FACE_UNITS.values() for u in v})
+    out = {}
+    for u in units:
+        path = TargetService.target_full_path(u)
+        if not path:
+            raise SystemExit("face unit not found: " + u)
+        key = TargetService.load_target(base, path, weight=1.0, name="fu_" + u)
+        co = np.empty(n * 3, np.float32)
+        key.data.foreach_get("co", co)
+        out[u] = co.reshape(n, 3) - basis
+        base.shape_key_remove(key)
+    if base.data.shape_keys:
+        for k in list(base.data.shape_keys.key_blocks):
+            base.shape_key_remove(k)
+    base.data.update()
+    log("face units loaded:", len(units), "max |offset| (m):", round(max(float(np.abs(v).max()) for v in out.values()), 4))
+    return {"basis": basis, "units": out}
+
+
+def add_face_keys(skin, F):
+    """Shape keys on the (stripped, decimated) Skin mesh: nearest original vertex, offsets summed per named key."""
+    from mathutils import kdtree
+    n0 = len(F["basis"])
+    kd = kdtree.KDTree(n0)
+    for i, co in enumerate(F["basis"]):
+        kd.insert(co.tolist(), i)
+    kd.balance()
+    nv = len(skin.data.vertices)
+    idx = np.empty(nv, np.int64)
+    far = 0.0
+    for i, v in enumerate(skin.data.vertices):
+        _, j, d = kd.find(v.co)
+        idx[i] = j
+        far = max(far, d)
+    log("face keys: skin vertices", nv, "worst distance to an original vertex", round(far, 5))
+    cur = np.empty(nv * 3, np.float32)
+    skin.data.vertices.foreach_get("co", cur)
+    cur = cur.reshape(nv, 3)
+    skin.shape_key_add(name="Basis", from_mix=False)
+    for name, units in FACE_UNITS.items():
+        off = sum(F["units"][u] for u in units)[idx]
+        k = skin.shape_key_add(name=name, from_mix=False)
+        k.data.foreach_set("co", (cur + off).reshape(-1))
+        k.value = 0.0
+    skin.data.update()
+    log("face morph targets:", ", ".join(FACE_UNITS))
+
+
 def clean(rig, parts):
     texdir = os.path.join(WORK, "textures")
     os.makedirs(texdir, exist_ok=True)
@@ -525,12 +599,15 @@ def clean(rig, parts):
             o.modifiers.remove(m)
         for p in o.data.polygons:
             p.use_smooth = True
+    F = face_offsets(parts["Skin"]) if ARGS.face else None
     strip_body(parts["Skin"])
     tuck_boots(parts["Shoes"], parts["Clothes" if coat else "Suit"])
     if coat:
         strip_under_coat(parts["Clothes"], parts["Suit"])
     for key, target in (TRI_BUDGET_COAT if coat else TRI_BUDGET).items():
         decimate(parts[key], target)
+    if F is not None:
+        add_face_keys(parts["Skin"], F)
 
     tex = {
         "Skin": repack_skin(parts["Skin"], src["Skin"], os.path.join(texdir, "skin.jpg")),
@@ -552,7 +629,7 @@ def clean(rig, parts):
     })
     spec = {  # roughness, alpha, double sided, tint
         "Skin": (0.62, False, False, (1, 1, 1)),
-        "Suit": (0.85, False, True, (1, 1, 1) if coat else SUIT_DEFAULT_TINT),
+        "Suit": (0.85, False, True, (1, 1, 1) if coat else VARIANT.get("tint", SUIT_DEFAULT_TINT)),
         "Clothes": (0.85, False, True, UNDER_COAT_TINT),
         "Shoes": (0.45, False, False, (1, 1, 1)),
         "Eyes": (0.25, False, False, (1, 1, 1)),
@@ -602,7 +679,7 @@ def normalise(rig, body):
     z = co.reshape(n, 3)[:, 2]
     s = HEIGHT_M / float(z.max() - z.min())
     M = Matrix.Translation((0, 0, -float(z.min()) * s)) @ Matrix.Scale(s, 4)
-    me.transform(M)
+    me.transform(M, shape_keys=True)
     rig.data.transform(M)
     me.update()
     # Root bone on the floor, pointing up (MakeHuman puts it at hip height)
@@ -950,6 +1027,8 @@ def drop_static_tracks(gltf, blob):
         for prim in m["primitives"]:
             used_acc.update(prim["attributes"].values())
             used_acc.add(prim["indices"])
+            for tg in prim.get("targets", []):          # morph targets (face), possibly sparse accessors
+                used_acc.update(tg.values())
     for sk in gltf["skins"]:
         used_acc.add(sk["inverseBindMatrices"])
     for anim in gltf["animations"]:
@@ -962,13 +1041,21 @@ def drop_static_tracks(gltf, blob):
         for prim in m["primitives"]:
             prim["attributes"] = {k: amap[v] for k, v in prim["attributes"].items()}
             prim["indices"] = amap[prim["indices"]]
+            for tg in prim.get("targets", []):
+                for k in list(tg):
+                    tg[k] = amap[tg[k]]
     for sk in gltf["skins"]:
         sk["inverseBindMatrices"] = amap[sk["inverseBindMatrices"]]
     for anim in gltf["animations"]:
         for sm in anim["samplers"]:
             sm["input"], sm["output"] = amap[sm["input"]], amap[sm["output"]]
 
-    used_views = sorted({a["bufferView"] for a in gltf["accessors"]} | {i["bufferView"] for i in gltf["images"]})
+    def view_ids(a):
+        ids = [a["bufferView"]] if "bufferView" in a else []
+        if "sparse" in a:
+            ids += [a["sparse"]["indices"]["bufferView"], a["sparse"]["values"]["bufferView"]]
+        return ids
+    used_views = sorted({v for a in gltf["accessors"] for v in view_ids(a)} | {i["bufferView"] for i in gltf["images"]})
     vmap = {old: new for new, old in enumerate(used_views)}
     out = bytearray()
     new_views = []
@@ -981,7 +1068,11 @@ def drop_static_tracks(gltf, blob):
         new_views.append(v)
     gltf["bufferViews"] = new_views
     for a in gltf["accessors"]:
-        a["bufferView"] = vmap[a["bufferView"]]
+        if "bufferView" in a:
+            a["bufferView"] = vmap[a["bufferView"]]
+        if "sparse" in a:
+            a["sparse"]["indices"]["bufferView"] = vmap[a["sparse"]["indices"]["bufferView"]]
+            a["sparse"]["values"]["bufferView"] = vmap[a["sparse"]["values"]["bufferView"]]
     for i in gltf["images"]:
         i["bufferView"] = vmap[i["bufferView"]]
     out += b"\0" * (-len(out) % 4)
@@ -1002,7 +1093,7 @@ def export(rig, body, path):
         export_yup=True, export_apply=False,
         export_texcoords=True, export_normals=True, export_tangents=False,
         export_materials="EXPORT", export_image_format="AUTO", export_jpeg_quality=JPEG_QUALITY,
-        export_vertex_color="NONE", export_morph=False, export_extras=False,
+        export_vertex_color="NONE", export_morph=bool(ARGS.face), export_extras=bool(ARGS.face),
         export_cameras=False, export_lights=False,
         export_skins=True, export_all_influences=False, export_influence_nb=4, export_def_bones=False,
         export_animations=True, export_animation_mode="NLA_TRACKS", export_force_sampling=True,
@@ -1025,7 +1116,7 @@ def export(rig, body, path):
             m["alphaMode"] = "MASK"
             m["alphaCutoff"] = 0.5 if m["name"] == "Brows" else 0.35
         if m["name"] == "Suit" and not VARIANT["coat"]:
-            m["pbrMetallicRoughness"]["baseColorFactor"] = [*SUIT_DEFAULT_TINT, 1.0]
+            m["pbrMetallicRoughness"]["baseColorFactor"] = [*VARIANT.get("tint", SUIT_DEFAULT_TINT), 1.0]
         if m["name"] == "Clothes":
             m["pbrMetallicRoughness"]["baseColorFactor"] = [*UNDER_COAT_TINT, 1.0]
     for key in ("extensionsUsed", "extensionsRequired"):

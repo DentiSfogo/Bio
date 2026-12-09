@@ -1,7 +1,7 @@
-const fs=require('fs');const R=JSON.parse(fs.readFileSync(process.argv[2],'utf8'));
+const fs=require('fs');const R0=JSON.parse(fs.readFileSync(process.argv[2],'utf8')),R=R0.filter(r=>!r.id||r.id==='trainer');
 const out={};
 for(const side of['L','R']){const a=R.filter(r=>r.s===side);const iv=[];let cur=null;
- for(const r of a){if(r.on){if(!cur)cur={rows:[]};cur.rows.push(r)}else if(cur){iv.push(cur);cur=null}}if(cur)iv.push(cur);
+ let prev=null;for(const r of a){const jump=prev&&Math.hypot(r.nx-prev.nx,r.nz-prev.nz)>1.5;prev=r;if(jump&&cur){iv.push(cur);cur=null}if(r.on){if(!cur)cur={rows:[]};cur.rows.push(r)}else if(cur){iv.push(cur);cur=null}}if(cur)iv.push(cur);
  const res=iv.filter(c=>c.rows.length>=4).map(c=>{const f=c.rows[0],l=c.rows[c.rows.length-1];
   const sl=(x,z,x2,z2)=>Math.hypot(x2-x,z2-z)*100;
   // slide = how far the foot moved in the world during the whole stance (path of ankle after IK)

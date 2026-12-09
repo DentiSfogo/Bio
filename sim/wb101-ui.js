@@ -183,6 +183,7 @@ function wbuiRender(sn){
 function wbuiEvent(e){
  WBUI.msg=Object.assign(wbuiMsg(e),{t:e.t,seq:e.seq});
  if(e.accepted)WBUI.blocked={};
+ if(e.accepted&&e.action==='resolveDeviation')WBUI.lab={r:{},res:null};/* new supply container: the old rating result no longer applies */
  if(e.action==='sensor_alarm')WBUI.alarmAt=e.outcome==='active'?e.t:null}
 function wbuiReset(){WBUI.msg=null;WBUI.blocked={};WBUI.alarmAt=null;WBUI.trKey='';WBUI.lab={r:{},res:null};WBUI.dev={text:'',msg:null};WBUI.pc={msg:null};WBUI.rec={msg:null}}
 function wbuiHook(){
@@ -255,6 +256,7 @@ function wbLabelOpen(){
  if(!wbuiOk())return false;
  let sn=wbSnap();
  if(!sn.source.viewed){wbuiRun({action:'viewLabel'});sn=wbSnap()}
+ if(WBUI.lab.res&&WBUI.lab.res.container&&WBUI.lab.res.container!==sn.source.id)WBUI.lab={r:{},res:null};/* stale result of another container */
  const L=WBUI.lab,O=sn.order,today=typeof WB101_CFG!=='undefined'?WB101_CFG.today:'';
  const res=L.res;
  if(res&&(res.outcome==='label_mismatch_detected'||res.outcome==='label_mismatch_missed'||res.outcome==='accepted')){
@@ -404,39 +406,47 @@ function wbuiCanvasDraw(c,sn){
   g.strokeStyle='#1b2026';g.lineWidth=2*u;g.beginPath();let seg=false;for(const p of pts){if(p.net!=null&&p.quality==='good'){const x=X(p.t),y=Y(p.net/10);if(seg)g.lineTo(x,y);else g.moveTo(x,y);seg=true}else seg=false}g.stroke();
   g.fillStyle='#7a3fa0';for(const p of pts)if(!(p.net!=null&&p.quality==='good'))g.fillRect(X(p.t)-bw/360,ty+th-9*u,bw/180,9*u);
   txt('Trend 3 min · Netto',x0+10*u,ty+18*u,F(400,14),'#4d5761')}}
-/* hero-terminal LCD (target t6): light display, NET label, one very large tabular net weight, tolerance bar, one status row.
+/* hero-terminal LCD (target t6): light display, NET label, one very large tabular net weight, tolerance bar, facts row.
+   Layout is proportional to the canvas height H and fitted to the width W, so it serves 2048x875 (2.34:1, the hero display glass) and 1024x640 alike.
    Everything is read from wbSnap()/wbTags(); bad quality shows ---- and the quality word. */
 function wbuiIndicatorDraw(c,sn){
-  const g=c.ctx,W=c.canvas.width,H=c.canvas.height,u=W/1024,v=H/640,S=Math.min(u,v),F=(w,z,f)=>`${w} ${Math.round(z*S)}px ${f||'Archivo,"Segoe UI",system-ui,sans-serif'}`,NUM='"Archivo Narrow","Arial Narrow",Archivo,system-ui,sans-serif';
+  const g=c.ctx,W=c.canvas.width,H=c.canvas.height,m=.055*H,SANS='Archivo,"Segoe UI",system-ui,sans-serif',NUM='"Archivo Narrow","Arial Narrow",Archivo,system-ui,sans-serif';
+  const px=f=>Math.round(f*H),F=(w,f,fam)=>`${w} ${px(f)}px ${fam||SANS}`;
   const txt=(s,x,y,font,col,al)=>{g.font=font;g.fillStyle=col;g.textAlign=al||'left';g.textBaseline='alphabetic';g.fillText(s,x,y)};
   g.setTransform(1,0,0,1,0,0);g.fillStyle='#f2f4f2';g.fillRect(0,0,W,H);
-  if(!sn){txt('WB-101',W/2,H/2,F(700,60),'#8a949c','center');return}
-  const T={};for(const x of wbTags())T[x.id.split('.').pop()]=x;const B=sn.balance,bad=B.quality!=='good',NET=T.NET,pv=NET?NET.value:null,stable=!!sn.stable&&!bad,exam=sn.mode==='exam';
-  const al=B.alarm;
-  /* top row */
-  txt('NET',40*u,78*v,F(700,40),'#1b2026');
-  if(al){g.fillStyle=B.acknowledged?'#f7e1de':'#c4372b';g.fillRect(150*u,36*v,560*u,56*v);if(B.acknowledged){g.fillStyle='#c4372b';g.fillRect(150*u,36*v,10*u,56*v)}
-   txt((B.acknowledged?'ALARM quittiert':'ALARM')+' · '+WBUI_QW[B.quality],176*u,76*v,F(700,32),B.acknowledged?'#6e1a12':'#fff')}
-  else if(bad){g.fillStyle='#7a3fa0';g.fillRect(150*u,36*v,240*u,56*v);txt(WBUI_QW[B.quality],270*u,76*v,F(700,32),'#fff','center')}
-  txt(exam?'PRÜFUNG':'GEFÜHRT',W-40*u,78*v,F(700,26),exam?'#1e4fa0':'#4d5761','right');
-  /* the number */
-  txt('g',W-36*u,336*v,F(600,76),'#4d5761','right');
-  txt(wbuiN(pv,NET?NET.precision:1),W-130*u,336*v,F(600,250,NUM),bad?'#7a3fa0':'#1b2026','right');
+  if(!sn){txt('WB-101',W/2,H*.55,F(700,.14),'#8a949c','center');return}
+  const T={};for(const x of wbTags())T[x.id.split('.').pop()]=x;const B=sn.balance,bad=B.quality!=='good',NET=T.NET,pv=NET?NET.value:null,stable=!!sn.stable&&!bad,exam=sn.mode==='exam',al=B.alarm;
+  /* top row: NET label, alarm / quality chip, mode */
+  txt('NET',m,.15*H,F(700,.085),'#1b2026');
+  const cx=m+.2*H,ch=.1*H,cy=.055*H;
+  if(al){const w=Math.min(W*.5,.9*W-cx-W*.15);g.fillStyle=B.acknowledged?'#f7e1de':'#c4372b';g.fillRect(cx,cy,w,ch);if(B.acknowledged){g.fillStyle='#c4372b';g.fillRect(cx,cy,.012*H,ch)}
+   txt((B.acknowledged?'ALARM quittiert':'ALARM')+' · '+WBUI_QW[B.quality],cx+.03*H,cy+.072*H,F(700,.06),B.acknowledged?'#6e1a12':'#fff')}
+  else if(bad){g.fillStyle='#7a3fa0';g.fillRect(cx,cy,.42*H,ch);txt(WBUI_QW[B.quality],cx+.21*H,cy+.072*H,F(700,.06),'#fff','center')}
+  txt(exam?'PRÜFUNG':'GEFÜHRT',W-m,.15*H,F(700,.055),exam?'#1e4fa0':'#4d5761','right');
+  /* the number, fitted to the width */
+  const str=wbuiN(pv,NET?NET.precision:1),unitW=.2*H;let size=.56*H;g.font=`600 ${Math.round(size)}px ${NUM}`;const avail=W-2*m-unitW;const mw=g.measureText(str).width;if(mw>avail)size*=avail/mw;
+  txt('g',W-m,.56*H,F(600,.15),'#4d5761','right');
+  g.font=`600 ${Math.round(size)}px ${NUM}`;g.fillStyle=bad?'#7a3fa0':'#1b2026';g.textAlign='right';g.textBaseline='alphabetic';g.fillText(str,W-m-unitW,.585*H);
   const out=!bad&&!sn.inTolerance&&B.net!=null;
-  txt(bad?'Kein gültiger Wert':(out?'ausserhalb Toleranz · ':'in Toleranz · ')+'Abweichung '+(sn.deltaU>0?'+':'')+wbuiN(sn.deltaU/10,1)+' g',W-40*u,392*v,F(600,34),out?'#8a5200':'#4d5761','right');
-  /* tolerance bar */
-  const sp=T.SP?T.SP.value:0,tol=T.TOL?T.TOL.value:0,fr=tol*10||1,x0=40*u,bw=W-80*u,by=430*v,bh=48*v;
-  g.fillStyle='#fff';g.fillRect(x0,by,bw,bh);g.strokeStyle='#7c858c';g.lineWidth=2*S;g.strokeRect(x0,by,bw,bh);
-  g.fillStyle='#c9ced3';g.fillRect(x0+bw*.45,by,bw*.1,bh);g.fillStyle='#5d666e';g.fillRect(x0+bw*.45,by,2*S,bh);g.fillRect(x0+bw*.55,by,2*S,bh);
-  if(!bad&&pv!=null){const pc=Math.max(0,Math.min(1,.5+(pv-sp)/fr*.5));g.fillStyle=sn.inTolerance?'#1b2026':'#8a5200';g.fillRect(x0+bw*pc-7*u,by-10*v,14*u,bh+20*v)}
-  txt('−'+wbuiN(fr,1)+' g',x0,by+bh+34*v,F(400,26),'#4d5761');txt('Soll '+wbuiN(sp,1)+' g',x0+bw/2,by+bh+34*v,F(600,26),'#1b2026','center');txt('+'+wbuiN(fr,1)+' g',x0+bw,by+bh+34*v,F(400,26),'#4d5761','right');
-  /* status row */
-  const fq=sn.feed.requested,fa=sn.feed.actual,ry=H-26*v;
-  g.fillStyle=stable?'#1b2026':'rgba(0,0,0,0)';g.strokeStyle=stable?'#1b2026':'#4d5761';g.lineWidth=3*S;g.fillRect(x0,ry-22*v,22*u,22*v);g.strokeRect(x0,ry-22*v,22*u,22*v);
-  txt(bad?'KEIN WERT':stable?'STABIL':'UNSTABIL',x0+34*u,ry,F(700,28),stable?'#1b2026':'#4d5761');
-  txt('Dosierung '+(WBUI_FEED[fa]||fa)+(fq!==fa?' (angefordert: '+(WBUI_FEED[fq]||fq)+')':''),W-40*u,ry,F(600,28),fq!==fa?'#8a5200':'#1b2026','right')}
+  txt(bad?'Kein gültiger Wert':(out?'ausserhalb Toleranz · ':'in Toleranz · ')+'Abweichung '+(sn.deltaU>0?'+':'')+wbuiN(sn.deltaU/10,1)+' g',W-m,.675*H,F(600,.06),out?'#8a5200':'#4d5761','right');
+  /* tolerance bar: Soll +- 10 x Toleranz, tolerance band in the middle, PV marker */
+  const sp=T.SP?T.SP.value:0,tol=T.TOL?T.TOL.value:0,fr=tol*10||1,x0=m,bw=W-2*m,by=.72*H,bh=.075*H;
+  g.fillStyle='#fff';g.fillRect(x0,by,bw,bh);g.strokeStyle='#7c858c';g.lineWidth=Math.max(2,.004*H);g.strokeRect(x0,by,bw,bh);
+  if(!bad&&pv!=null){const pc0=Math.max(0,Math.min(1,.5+(pv-sp)/fr*.5));g.fillStyle=sn.inTolerance?'#2a9d8f':'#c98a2b';g.fillRect(x0,by,bw*pc0,bh)}
+  g.fillStyle='rgba(60,70,78,.28)';g.fillRect(x0+bw*.45,by,bw*.1,bh);g.fillStyle='#3d464d';g.fillRect(x0+bw*.45,by,Math.max(2,.004*H),bh);g.fillRect(x0+bw*.55,by,Math.max(2,.004*H),bh);
+  if(!bad&&pv!=null){const pc=Math.max(0,Math.min(1,.5+(pv-sp)/fr*.5));g.fillStyle=sn.inTolerance?'#1b2026':'#8a5200';g.fillRect(x0+bw*pc-.008*H,by-.016*H,.016*H,bh+.032*H)}
+  const ly=by+bh+.055*H;txt('−'+wbuiN(fr,1)+' g',x0,ly,F(400,.042),'#4d5761');txt('Soll '+wbuiN(sp,1)+' g',x0+bw/2,ly,F(600,.042),'#1b2026','center');txt('+'+wbuiN(fr,1)+' g',x0+bw,ly,F(400,.042),'#4d5761','right');
+  /* facts row: stable indicator, Brutto, Tara, feed requested vs actual */
+  const fq=sn.feed.requested,fa=sn.feed.actual,ry=.975*H,sq=.036*H;
+  g.fillStyle=stable?'#1b2026':'rgba(0,0,0,0)';g.strokeStyle=stable?'#1b2026':'#4d5761';g.lineWidth=Math.max(2,.004*H);g.fillRect(m,ry-sq,sq,sq);g.strokeRect(m,ry-sq,sq,sq);
+  txt(bad?'KEIN WERT':stable?'STABIL':'UNSTABIL',m+sq*1.6,ry,F(700,.045),stable?'#1b2026':'#4d5761');
+  const gv=T.GROSS?wbuiN(T.GROSS.value,T.GROSS.precision)+' g':'----',tv=T.TARE?wbuiN(T.TARE.value,T.TARE.precision)+' g':'----';
+  txt('Brutto '+gv,W*.36,ry,F(600,.045),'#1b2026');txt('Tara '+tv,W*.58,ry,F(600,.045),'#1b2026');
+  txt('Dosierung '+(WBUI_FEED[fa]||fa)+(fq!==fa?' (Anf. '+(WBUI_FEED[fq]||fq)+')':''),W-m,ry,F(600,.045),fq!==fa?'#8a5200':'#1b2026','right')}
 function wbuiCanvasRedraw(sn){for(const c of WBUI_CV.list){try{(c.style==='faceplate'?wbuiCanvasDraw:wbuiIndicatorDraw)(c,sn===undefined?wbSnap():sn)}catch(e){console.error('wb101 canvas',e)}if(c.texture)c.texture.needsUpdate=true}}
+/* wbTerminalCanvas(w,h,{style:'indicator'|'faceplate', aspect:'hero'|number}): aspect 'hero' = 2048x875 (2.34:1 display glass of the hero terminal); a number sets h=w/aspect when h is omitted */
 function wbTerminalCanvas(w,h,opt){
+ if(opt&&opt.aspect==='hero'){w=2048;h=875}else if(opt&&typeof opt.aspect==='number'&&!h){w=w||1024;h=Math.round(w/opt.aspect)}
  w=w||1024;h=h||640;const cv=document.createElement('canvas');cv.width=w;cv.height=h;
  const c={canvas:cv,ctx:cv.getContext('2d'),texture:null,width:w,height:h,style:(opt&&opt.style)||'indicator',release(){const i=WBUI_CV.list.indexOf(c);if(i>=0)WBUI_CV.list.splice(i,1)}};
  if(typeof THREE!=='undefined'&&THREE.CanvasTexture){c.texture=new THREE.CanvasTexture(cv);if(THREE.sRGBEncoding)c.texture.encoding=THREE.sRGBEncoding;c.texture.anisotropy=4}

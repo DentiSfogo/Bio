@@ -43,7 +43,9 @@ function player(page){
   async lmra(){for(let i=0;i<3;i++){const on=await page.evaluate(()=>{const c=document.querySelector('#card');return !!c&&!c.hidden&&!!c.querySelector('.lmq')});if(!on)return i>0;
     for(const b of await page.$$('#card .lmq'))await b.click().catch(()=>{});await page.waitForTimeout(150);const f=await page.$$('#card .cft button');if(f.length)await f[0].click().catch(()=>{});await page.waitForTimeout(400)}return true},
   /* press E on a hotspot until the expected card is open (first use may be preceded by the LMRA) */
-  async useCard(id,sel){await P.useHS(id);for(let k=0;k<3;k++){await P.lmra();const ok=await page.evaluate(s=>{const c=document.querySelector('#card');return !!c&&!c.hidden&&!!c.querySelector(s)},sel);if(ok)return true;await page.keyboard.press('KeyE');await page.waitForTimeout(500)}return false},
+  async useCard(id,sel,o){await P.useHS(id,o);for(let k=0;k<4;k++){await P.lmra();const st=await page.evaluate(s=>{const c=document.querySelector('#card');return !c||c.hidden?'none':c.querySelector(s)?'ok':'other'},sel);if(st==='ok')return true;
+    if(st==='other'){await page.keyboard.press('Escape');await page.waitForTimeout(400)}   /* a stray card (status message) is closed like a player would */
+    await page.keyboard.press('KeyE');await page.waitForTimeout(700)}return false},
   /* pitch to the hotspot height (eye 1.65 m): a vertical mouse drag; the sign is learned from the first drag */
   async pitchTo(target,tol=.05){const k=.0042;let sign=P._ps||-1;
    for(let i=0;i<6;i++){const p0=await page.evaluate(()=>SIMDBG.PL.pt),d=target-p0;if(Math.abs(d)<tol)return true;const sp=await P.lookSpot(),px=Math.max(-160,Math.min(160,sign*d/k));
@@ -119,11 +121,11 @@ async function press(page,sel){await page.locator(sel).first().click()}
   check('objective moves on: hood next, guide arrow to the booth',o2.next==='hood'&&o2.way==='wb:hood',JSON.stringify(o2));
   await P.useHS('wb:hood');await page.waitForFunction('wbSnap().hood===true',null,{timeout:30000});check('hood switch hotspot -> hood on',true);
   /* pre-check */
-  await P.useHS('wb:precheck');await card(page,'[data-pc]');await shot(page,'03-precheck');
+  if(!(await P.useCard('wb:precheck','[data-pc]')))throw Error('card for wb:precheck did not open');await shot(page,'03-precheck');
   for(const k of ['status','cal','zero','hood']){await press(page,`#card [data-pc="${k}:ok"]`);await page.waitForTimeout(300);await card(page,'[data-pc]')}
   await press(page,'#card .cft button.pri');await page.waitForFunction('wbSnap().flags.checked===true',null,{timeout:30000});check('pre-check completed with real clicks',true);
   /* label: wrong lot -> deviation */
-  await P.cards();await P.useHS('wb:supply');await card(page,'[data-rt]');await shot(page,'04-label');
+  await P.cards();if(!(await P.useCard('wb:supply','[data-rt]')))throw Error('card for wb:supply did not open');await shot(page,'04-label');
   for(const [k,j] of [['material','ok'],['lot','ko'],['status','ok'],['expiry','ok']]){await press(page,`#card [data-rt="${k}:${j}"]`);await page.waitForTimeout(200)}
   await press(page,'#card .cft button.pri');await page.waitForFunction('wbSnap().flags.deviation===true',null,{timeout:30000});
   check('wrong label found -> container blocked, deviation open',true);await shot(page,'05-mismatch');
@@ -139,13 +141,13 @@ async function press(page,sel){await page.locator(sel).first().click()}
   check('QA1 (simulated reviewer) resolved after >= 8.0 s virtual time, replacement G2',qa.actor==='simulated_reviewer'&&qa.accepted&&qa.t-qa.rep>=7.99&&qa.t-qa.rep<=9&&qa.src==='G2',JSON.stringify(qa));
   await shot(page,'07-qa-review');
   /* replacement container: label ok */
-  await P.useHS('wb:supply');await card(page,'[data-rt]');
+  if(!(await P.useCard('wb:supply','[data-rt]')))throw Error('card for wb:supply did not open');
   for(const k of ['material','lot','status','expiry'])await press(page,`#card [data-rt="${k}:ok"]`);
   await press(page,'#card .cft button.pri');await page.waitForFunction('wbSnap().flags.label===true',null,{timeout:30000});
   check('replacement container G2: label accepted',true);await P.cards();
   /* second check: OP2 visibly walks to the booth, only then the controller action is sent */
   const op2a=await page.evaluate(()=>{const n=SIMDBG.NPC.op2;return {x:n.x,z:n.z}});
-  await P.useHS('npc:op2',{walk:true});await card(page);await shot(page,'08-op2');
+  if(!(await P.useCard('npc:op2','.cft',{walk:true})))throw Error('OP2 card did not open');await shot(page,'08-op2');
   await page.locator('#card .cft button',{hasText:'Zweitkontrolle'}).first().click();
   const track=[];let secondAt=null;
   for(let i=0;i<400;i++){const r=await page.evaluate(()=>{const n=SIMDBG.NPC.op2,sp=WBGDBG.WBG.op2.spot,s=wbSnap();return {x:n.x,z:n.z,moving:n.path.length,d:sp?Math.hypot(n.x-sp.x,n.z-sp.z):null,second:s.flags.second,tick:s.tick,phase:WBGDBG.WBG.op2.phase}});
@@ -174,7 +176,7 @@ async function press(page,sel){await page.locator(sel).first().click()}
   /* label printer, second Visum, review */
   await page.keyboard.press('Escape');await page.waitForTimeout(300);
   await P.useHS('wb:printer',{walk:true});await page.waitForFunction('wbSnap().flags.labelled===true',null,{timeout:30000});check('label printer hotspot: target container labelled',true);
-  await P.useHS('npc:op2',{walk:true});await card(page);
+  if(!(await P.useCard('npc:op2','.cft',{walk:true})))throw Error('OP2 card did not open');
   await page.locator('#card .cft button',{hasText:'Visum'}).first().click();
   await page.waitForFunction('wbSnap().flags.visum2===true',null,{timeout:300000});
   const ev3=await page.evaluate(()=>WBGDBG.WBR.s.events().find(e=>e.action==='secondVisum'&&e.accepted));check('second Visum by simulated_second_operator',ev3&&ev3.actor==='simulated_second_operator');
@@ -182,6 +184,7 @@ async function press(page,sel){await page.locator(sel).first().click()}
   await page.keyboard.press('Tab');await page.waitForFunction('document.querySelector("#app").classList.contains("tab-on")',null,{timeout:20000});
   await shot(page,'12-tablet');
   const tabOk=await page.evaluate(()=>!!document.querySelector('#tt-wb')&&!document.querySelector('#tt-wb').hidden);check('tablet shows the WB-101 pane with the Batch Record button',tabOk);
+  await press(page,'#ttabs [data-tt="wb"]');await page.waitForTimeout(300);   /* the Einwaage app of the tablet dock */
   await press(page,'#wbg-rec');await card(page);await shot(page,'13-batch-record');
   await press(page,'#card .cft button.pri');   /* Prüfen und abschliessen */
   await page.waitForFunction('wbSnap().flags.reviewed===true',null,{timeout:30000});await card(page);await shot(page,'14-result');

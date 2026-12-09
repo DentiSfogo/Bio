@@ -119,6 +119,12 @@ function wbgUse(id){const sn=wbSnap();if(!sn)return true;
   case 'wb:printer':wbgCmd({action:'applyLabel'});return true;
   case 'npc:op2':wbgOp2Card();return true}
  return false}
+/* The booth packs plate, supply, terminal, shield and printer within 1.5 m. The prompt shows W3.foc (the hotspot under the crosshair) but E
+   used hsActionFocus() with its own score (angle, distance, todo bonus), so E could act on the plate while the prompt and the objective said
+   "Etikett ansehen" (E2E run 8: replacement label never opened, the plate prompt was on screen). In a WB-101 session E acts on what the
+   prompt shows, when it is visible and in reach; the legacy choice stays the fallback. */
+{const af0=hsActionFocus;hsActionFocus=function(){const h=af0.apply(this,arguments);if(!WBG.on||gmBlocked())return h;
+  const f=W3.foc;return f&&f.fl===PL.fl&&hsVisible(f)&&hsReach(f)?f:h}}
 {const gu0=gmUse;gmUse=function(id){if(WBG.on){if(wbgUse(id))return;if(id!=='ppe')return}return gu0.apply(this,arguments)}}
 
 /* ---------- simulated second person (OP2 Reto Ammann): walks to the booth, then the controller action is sent ---------- */
@@ -247,7 +253,7 @@ function wbgEnter(o){WBG.on=true;WBG.lvl=o.lvl;WBG.endSent=!!o.ended;WBG.finish=
  if(!o.ended&&!o.resumed)wbgStartPos();
  $('#app').classList.add('wbg');wbgTabletBuild();wbgBuildHS();wbayReset();
  try{if(MH.el){MH.dock.hidden=false;MH.sig='';mhTick(0)}}catch(e){console.error('wbg hud',e)}
- lastStep=-1;ttab('wb');updateUI(true);wbgSaveGame()}
+ lastStep=-1;ttab('wb');updateUI(true);try{gmSave()}catch(e){}wbgSaveGame()}
 /* the slice starts in the Garderobe entrance (pose P1), not in the middle of the room */
 function wbgStartPos(){teleport({x:WBG_ENTRY.x,z:WBG_ENTRY.z,fl:0},WBG_ENTRY.ry);PL.pt=WBG_ENTRY.pt}
 function wbayReset(){const el=$('#way');if(el)el.dataset.s='';wayTo(null)}
@@ -279,7 +285,11 @@ function wbgResumeGame(d){if(!W3.ok)return false;let g=null;try{g=JSON.parse(loc
 {const gm0=gmMenu;gmMenu=function(saved){try{const d=JSON.parse(localStorage.getItem(SK3)||'null');if(saved&&d&&d.GM&&d.GM.mis==='wb101')saved='Einwaage WB-101 · fortsetzen'}catch(e){}return gm0.call(this,saved)}}
 /* "Spielen" never lands on the WB-101 module (it is started from the Academy) */
 if(typeof gtaNext==='function'){const gn0=gtaNext;gtaNext=function(){const r=gn0.apply(this,arguments);return r==='wb101'?'full':r}}
-if(typeof BIO!=='undefined'&&BIO.on)BIO.on('wb101:event',e=>{if(WBG.on&&e.action==='review'&&e.accepted)WBG.finish=true});
+/* Root cause of the "G2 label card does not open" failure (E2E run 8): the label card keeps the result of the LAST rating in WBUI.lab.res.
+   After resolveDeviation the supply is the replacement container G2, but the card still showed the old G1 mismatch result (no rating
+   buttons). A new supply container always starts with a fresh rating form. (Source fix belongs to sim/wb101-ui.js too.) */
+function wbgFreshLabel(){try{if(typeof WBUI!=='undefined'&&WBUI.lab)WBUI.lab={r:{},res:null}}catch(e){console.error('wbg label reset',e)}}
+if(typeof BIO!=='undefined'&&BIO.on)BIO.on('wb101:event',e=>{if(e.action==='resolveDeviation'&&e.accepted)wbgFreshLabel();if(WBG.on&&e.action==='review'&&e.accepted)WBG.finish=true;if(WBG.on&&GM.started)try{gmSave()}catch(x){}});   /* the title's Continue needs the legacy save slot (SK3) for a WB-101 session too */
 /* title screen: the new station is the first thing on the home view (the Academy card does the same with prerequisites) */
 function wbgTitle(){const m=$('#modal');if(!m||m.hidden||GM.started)return;const go=m.querySelector('#gt-go');if(!go||m.querySelector('#gt-wb'))return;
  const b=document.createElement('button');b.type='button';b.id='gt-wb';b.className='gt-play';b.disabled=go.disabled;

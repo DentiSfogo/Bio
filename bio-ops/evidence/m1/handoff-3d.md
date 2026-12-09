@@ -1,0 +1,34 @@
+# Handoff: Industrial 3D (WB-101 station, gowning room materials)
+Updated 2026-12-09 (late). Owner of: `sim/art-wb101.js`, `sim/dev/wb101-station.html`, `assets/props/wb101_*.glb`, `assets/wb1_*.jpg`. Also edited (slice assignment): `sim/art-spog.js` (gowning cabinets, bench, helmets, coveralls).
+Status words: PASS / FAIL / BLOCKED / NOT RUN. Gate: `node tools/quality-gate.js --no-browser` PASS at the last edit. No browser evidence from me since the QA-queue rule; all captures go through QA agent a28770e13febeced2.
+
+## Done
+- WB-101 station, procedural base + six Scenario hero GLBs (terminal, scale, printer, feeder, drum+trolley, booth), procedural fallback per part. API: `wb3dBuild()`, `wb3dTick(snap,dt)`, `WB3D.anchor`, `WB3D.replace/restore`. All values from `wbSnap()`.
+- PASS (earlier dev-page run, real controller): station 55 draw calls, 57.6k triangles; hero mode no console errors; scenarios normal flow, sensor-fault alarm, wrong label.
+- Booth: Scenario PBR stainless (assets/wb1_ss_*.jpg, wb1_perf_*.jpg, 512 px), `gmpUseEnv` reflections, key light `wb3d-keylight` + emissive diffuser/LED strip bound to `snap.hood`.
+- Booth machinery (NOT RUN visually): folded front flanges with rivets, bullnose bench lip, four weld seams (ripple texture), flanged extraction duct up to the 3.60 m ceiling with bolts, damper (lever bound to hood), earthing strap, dP gauge needle on its own pivot (hood-bound).
+- Terminal face: takes `wbTerminalCanvas(2048,875,{style:'indicator'})` from the UI module; own `drawTerm` is fallback only.
+- Gowning room (art-spog.js): brushed-stainless cabinets/plinth/bench (metalness .5-.55 after near-black fix), perforated vents, white helmets, one white coverall on the west rail.
+- Reuse check: Poly Haven has no usable stainless/cabinet asset; recorded in assets/LICENSE.md. No Scenario spend by me.
+
+- P6 clutter fix (gate PASS, visually NOT RUN): fx.js `propsBuild()` builds a legacy WB1 equipment group at E.WB1 (bench, panes, printer, pole, 'FLOW AUS kg' terminal, floor plate); `art-wb101.js` now hides it (keeps cylinders + 2.7x0.9 return wall). `WB3D.legacyHidden` = count.
+- Blender (numpy now available per owner approval): `blend_opt.py` queued under the v51 lock by the coordinator; my Node-trimmed GLBs are backed up in scratchpad `glb_trim/`. Swap into assets/props only after checking parts/names/size and a route check.
+
+## In progress / awaiting QA (NOT RUN)
+- P6 + close frames d1-d5 (round 4), P1/P2 recapture after the near-black locker fix, terminal face capture (UI + 3D confirm net-weight size).
+- Draw-call count of the station (estimate 58, cap 60) not measured.
+
+## Next
+1. Read QA pairs and fix the largest gap per pose (stainless tone vs target, interior contrast, duct clipping, needle/damper direction).
+2. After QA confirms the UI terminal face: delete `drawTerm`, `TW/TH` fallback and the dev-page-only path.
+3. Gowning room: blank number plates, helmet shelf geometry, coverall rail detail; check against P2 target.
+4. Optional: feeder cable stub from the cable gland, gauge scale ticks, trolley weld beads.
+
+## Blockers / risks
+- Blender: system Blender lacks numpy (glTF importer unusable) -> GLBs trimmed in Node (`glbtrim.js` in scratchpad), images resized with ffmpeg. BLOCKED for Blender-based optimisation.
+- GLB total 1.93 MB (> 1.5 MB cap I set); booth 240 KB, drum 533 KB, scale 406 KB, terminal 388 KB, printer 198 KB, feeder 162 KB.
+- Needle sweep direction is derived from model axes, hood on/off swing NOT RUN (belongs in the route test).
+
+## Files
+sim/art-wb101.js, sim/art-spog.js, sim/dev/wb101-station.html, assets/props/wb101_{terminal,scale,printer,feeder,drum,booth}.glb, assets/wb1_{ss_c,ss_n,ss_r,perf_c,perf_n}.jpg, assets/LICENSE.md (section WB-101 station materials), this file.
+Scratch (not in repo): /tmp/claude-1003/s/023881550824/scratchpad/3d/ (shots.js, glbtrim.js, node-hero.js).

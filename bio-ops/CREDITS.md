@@ -114,3 +114,8 @@ Visual-first total ≈ 9,500 CU of the 22,331 approved ceiling; the rest stays f
 | 2026-12-09 22:52 | job_yh8hG4GK2gpRYmcg1zJQ8Kvz | gpt-image-2 high 1536×1024 | UI kit design board (HUD, dialogs, alarms, radio, buttons) asset_UX1UeVPkpUBbkYie1wBfbRXZ | 47 | 47 | success 77 s | 2,393 |
 | 2026-12-09 23:03 | job_6X5KfHppB9Hng8vorFxzQfve, job_kiBzpCEoxZ19zVfnzMSBVeBB, job_oL2fiqLdNyiZqv1yPb2Ea54G, job_mthHnDbWWerbZ7EejX4EyNqc, job_rgTndWcLxpPwigWC8ynCzdhx, job_PMZr22UTT3dwNQ5xkewPDTwF, job_dRgumGadNBvD4e7CSf4YKYsN | gpt-image-2 high 1536×864 with own in-game frame as reference | Slice target stills T1–T7 (docs/SLICE.md) | 7 × 46 | 322 | success ≈ 1 min | 2,715 |
 | 2026-12-09 23:09 | job_4zscoU9qRt7jnsjRUDi6ehxB, job_m2UUawUsu4RD3bcy4iT6rNQH, job_8ZU4F4gPy1EJVRLwQxfUBY1N, job_7jphtZf2Rq32HqiUv2AHmsNE | ElevenLabs SFX v3 (via Scenario) | Slice sounds: interlock_buzz asset_mRphYHCKcfL3Ue9bina6LEcN, helmet_on asset_ssKca6LEtNGr3V7Z9vk47Vny, garderobe_hvac_loop asset_sR9zz7YKsDBhwLwaeGLAyrPF, step_epoxy asset_4tNhohKg7TxNwwcpu4oVff9B | 1+1+4+1 | 7 | success ≈ 7 s | 2,722 |
+
+## ElevenLabs (owner subscription, Starter 40,000 credits/month; owner authorization 2026-12-09 ~23:35 UTC: approved voice "Lea Brandt – Explainer", within the included allowance, no overage)
+| Time (UTC) | Flow | Model | Purpose | Est. | Actual | Account after |
+|---|---|---|---|---|---|---|
+| 2026-12-09 23:37 | 26 sessions, 1 take each (flow and session ids only in the private ledger outside the repo) | eleven_v4, voice pMrwpTuGOma7Nubxs5jo | Alex WB-101 lines (WBTXT.voice, 26 lines, 2,324 characters; no existing recording matched) | 2,324 | 2,324 | 39,211 of 40,000 used (789 left, reset ~2027-01-03); overage 0 |

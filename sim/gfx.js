@@ -95,3 +95,64 @@ function cullKeep(o){let z=o.__cz;const e=o.matrixWorld.elements;
   if(CULL.frame!==(R3D.info.render.frame|0)){CULL.frame=R3D.info.render.frame|0;CULL.tested=CULL.culled=CULL.portal=CULL.detail=0;cullFrame()}
   try{return cullKeep(o)}catch(e){CULL.err=String(e).slice(0,200);CULL.on=false;return true}}}
 window.CULLDBG=CULL;
+/* ---- static batching by material (F01, render recipe "merge by material") ----
+   Meshes that stayed still for 120 frames are merged per (cell, material, shadow flags, attribute layout) into one mesh;
+   cells = portal rooms (Garderobe, WB1) and an 8 m grid elsewhere, so frustum and portal culling still work. Originals stay in
+   the scene untouched (visible, raycasts, references, shared materials: colour changes reach the batch); they are only skipped
+   by the renderer's frustum test. A batch rebuilds without an original as soon as that original moves, is hidden (itself or a
+   parent) or leaves the scene; it then renders on its own again. Excluded: skinned / instanced / morph / transparent /
+   multi-material / renderOrder / custom onBeforeRender / non-float attributes / radius > 4 m. ?merge=0 switches it off. */
+const MRG={on:true,phase:0,t0:0,tm:0,fm:0,view:'',passes:0,snap:null,batches:[],n:0,src:0,err:null,rebuilt:0,grp:null};
+try{if(new URLSearchParams(location.search).get('merge')==='0')MRG.on=false}catch(e){}
+const MRG_ATTR={position:3,normal:3,uv:2,uv2:2,color:0};
+function mrgSig(o){const e=o.matrixWorld.elements;return e[0]+','+e[2]+','+e[5]+','+e[12]+','+e[13]+','+e[14]}
+function mrgSame(o,a,j){const e=o.matrixWorld.elements,b=j*6;return a[b]===e[0]&&a[b+1]===e[2]&&a[b+2]===e[5]&&a[b+3]===e[12]&&a[b+4]===e[13]&&a[b+5]===e[14]}
+function mrgEffVis(o){let p=o;while(p){if(!p.visible)return false;if(p===scene)return true;p=p.parent}return false}
+function mrgOk(o){if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.frustumCulled||o.renderOrder||o.__mergeNo||o.__mrgB)return false;
+ const m=o.material,g=o.geometry;if(!m||Array.isArray(m)||m.transparent||!g||!g.isBufferGeometry)return false;
+ if(o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return false;if(g.morphAttributes&&Object.keys(g.morphAttributes).length)return false;
+ const a=g.attributes;if(!a.position||!a.normal)return false;for(const k in a){if(!(k in MRG_ATTR))return false;const at=a[k];if(at.normalized||at.isInterleavedBufferAttribute||!(at.array instanceof Float32Array))return false}
+ if(g.index&&g.index.count>196608)return false;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere,e=o.matrixWorld.elements;
+ const sc=Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));if(!(s.radius*sc<=4))return false;
+ return mrgEffVis(o)}
+function mrgCell(o){const z=cullZone(o);if(!z)return null;if(z.z>=0)return 'r'+z.z;return 'g'+Math.floor(z.c.x/8)+','+Math.floor(z.c.y/6)+','+Math.floor(z.c.z/8)}
+function mrgKey(o){const g=o.geometry,a=g.attributes;let sig='';for(const k of Object.keys(a).sort())sig+=k+a[k].itemSize;return o.material.uuid+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+sig}
+function mrgBuild(list){const first=list[0],g0=first.geometry,names=Object.keys(g0.attributes);let nv=0,ni=0;
+ for(const o of list){const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
+ const out={};for(const k of names)out[k]=new Float32Array(nv*g0.attributes[k].itemSize);const idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);
+ const v=new THREE.Vector3(),nm=new THREE.Matrix3();let vo=0,io=0;
+ for(const o of list){const g=o.geometry,A=g.attributes,c=A.position.count,M=o.matrixWorld;nm.getNormalMatrix(M);const flip=M.determinant()<0;
+  for(let i=0;i<c;i++){v.fromBufferAttribute(A.position,i).applyMatrix4(M);out.position.set([v.x,v.y,v.z],(vo+i)*3);
+   v.fromBufferAttribute(A.normal,i).applyMatrix3(nm).normalize();out.normal.set([v.x,v.y,v.z],(vo+i)*3)}
+  for(const k of names){if(k==='position'||k==='normal')continue;out[k].set(A[k].array.subarray(0,c*A[k].itemSize),vo*A[k].itemSize)}
+  if(g.index){const s=g.index.array;for(let i=0;i<g.index.count;i+=3){idx[io+i]=s[i]+vo;idx[io+i+1]=(flip?s[i+2]:s[i+1])+vo;idx[io+i+2]=(flip?s[i+1]:s[i+2])+vo}io+=g.index.count}
+  else{for(let i=0;i<c;i+=3){idx[io+i]=vo+i;idx[io+i+1]=vo+(flip?i+2:i+1);idx[io+i+2]=vo+(flip?i+1:i+2)}io+=c}
+  vo+=c}
+ const G=new THREE.BufferGeometry();for(const k of names)G.setAttribute(k,new THREE.BufferAttribute(out[k],g0.attributes[k].itemSize));G.setIndex(new THREE.BufferAttribute(idx,1));G.computeBoundingSphere();
+ const m=new THREE.Mesh(G,first.material);m.castShadow=first.castShadow;m.receiveShadow=first.receiveShadow;m.matrixAutoUpdate=false;m.raycast=()=>{};m.name='mrg-batch';m.__mergeNo=true;return m}
+function mrgMake(key,list){const B={key,list:list.slice(),mesh:null,snap:(()=>{const a=new Float64Array(list.length*6);list.forEach((o,j)=>{const e=o.matrixWorld.elements;a.set([e[0],e[2],e[5],e[12],e[13],e[14]],j*6)});return a})(),mat:list.map(o=>o.material),geo:list.map(o=>o.geometry)};B.mesh=mrgBuild(B.list);MRG.grp.add(B.mesh);for(const o of B.list)o.__mrgB=B;MRG.batches.push(B);return B}
+/* anisotropic filtering for repeated textures (grating / floor moire at grazing angles): once per texture, after its image is there */
+function gfxAniso(){const mx=Math.min(8,R3D.capabilities.getMaxAnisotropy?R3D.capabilities.getMaxAnisotropy():1);if(mx<=1)return;
+ scene.traverse(o=>{const m=o.material;if(!m||Array.isArray(m))return;for(const k of['map','normalMap','roughnessMap','metalnessMap','aoMap']){const t=m[k];
+  if(t&&t.isTexture&&!t.isDataTexture&&t.anisotropy<mx&&t.image&&(t.image.width||t.image.length)){t.anisotropy=mx;t.needsUpdate=true}}})}
+function mrgRun(){try{gfxAniso()}catch(e){}if(!MRG.grp){MRG.grp=new THREE.Group();MRG.grp.name='mrg-static';scene.add(MRG.grp)}
+ const groups=new Map();scene.traverse(o=>{if(o===MRG.grp||!mrgOk(o)||!o.__mrgT||o.__mrgT!==mrgSig(o))return;
+  const c=mrgCell(o);if(!c)return;const k=c+'#'+mrgKey(o);let l=groups.get(k);if(!l)groups.set(k,l=[]);l.push(o)});
+ for(const [k,l] of groups)if(l.length>=2)mrgMake(k,l);MRG.passes++;MRG.n=MRG.batches.length;MRG.src=MRG.batches.reduce((a,b)=>a+b.list.length,0)}
+function mrgMark(){scene.traverse(o=>{if(o.isMesh&&!o.__mrgB)o.__mrgT=mrgSig(o)})}
+/* per frame: an original that moved / hid / left the scene leaves its batch for good, the batch rebuilds */
+function mrgWatch(){for(let i=MRG.batches.length-1;i>=0;i--){const B=MRG.batches[i];let bad=null;
+  for(let j=0;j<B.list.length;j++){const o=B.list[j];if(!mrgEffVis(o)||!mrgSame(o,B.snap,j)||o.material!==B.mat[j]||o.geometry!==B.geo[j]){(bad||(bad=[])).push(o)}}
+  if(!bad)continue;for(const o of bad){o.__mergeNo=true;o.__mrgB=null}MRG.grp.remove(B.mesh);B.mesh.geometry.dispose();MRG.batches.splice(i,1);MRG.rebuilt++;
+  const keep=B.list.filter(o=>!bad.includes(o));for(const o of keep)o.__mrgB=null;if(keep.length>=2)mrgMake(B.key,keep)}MRG.n=MRG.batches.length}
+/* passes (render scheduling only, no process values): mark 1.5 s after start / after a view change / every 10 s,
+   merge what stayed still and visible 2 s (and >= 3 frames) later */
+function mrgTick(){if(!MRG.on||MRG.err||typeof scene==='undefined')return;const now=performance.now(),f=R3D.info.render.frame|0;if(!MRG.t0)MRG.t0=now;
+ const v=(typeof VIEW!=='undefined'?VIEW:'')+(typeof GM!=='undefined'&&GM.started?'1':'0');if(v!==MRG.view){MRG.view=v;MRG.phase=0;MRG.t0=now}
+ if(MRG.phase===0&&now-MRG.t0>1500){mrgMark();MRG.tm=now;MRG.fm=f;MRG.phase=1}
+ else if(MRG.phase===1&&now-MRG.tm>2000&&f-MRG.fm>=3){mrgRun();MRG.phase=0;MRG.t0=now+8500}
+ if(MRG.batches.length)mrgWatch()}
+{const wp=worldPre;worldPre=function(dt){wp(dt);try{mrgTick()}catch(e){MRG.err=String(e&&e.message||e).slice(0,200);console.warn('merge',e);
+  for(const B of MRG.batches){for(const o of B.list)o.__mrgB=null;MRG.grp&&MRG.grp.remove(B.mesh)}MRG.batches=[]}}}
+{const F=THREE.Frustum.prototype,io2=F.intersectsObject;F.intersectsObject=function(o){if(o.__mrgB)return false;return io2.call(this,o)}}
+window.MRGDBG=MRG;

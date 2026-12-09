@@ -17,7 +17,8 @@
 const fs=require('fs'),path=require('path'),{spawnSync,execFileSync}=require('child_process');
 const LOCK='/home/bio-dev/bio-release/v51-browser.lock';
 if(!process.env.BIO_V51_LOCKED){const r=spawnSync('flock',[LOCK,process.execPath,__filename,...process.argv.slice(2)],{stdio:'inherit',env:{...process.env,BIO_V51_LOCKED:'1'}});process.exit(r.status==null?1:r.status)}
-require('./env.js');const {open}=require('../../sim/test/e2e/harness');const {PROBE}=require('./probe');
+require('./env.js');/* --root DIR: serve and test another checkout (e.g. the clean candidate worktree); its harness serves DIR/index.html + DIR/assets */
+const {open}=require(require('path').join(process.argv.includes('--root')?require('path').resolve(process.argv[process.argv.indexOf('--root')+1]):require('path').resolve(__dirname,'../..'),'sim/test/e2e/harness'));const {PROBE}=require('./probe');
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:d},has=k=>process.argv.includes(k);
 const SL='/home/bio-dev/bio-release/v5.1/slice',PLACE=has('--place');
 const POSES=[ /* id, name, x, z, yaw, pitch (docs/SLICE.md; used only by --place); P6 operator view at WB-101; P7 = P6 + tablet */
@@ -38,7 +39,9 @@ const SHOW=`(()=>{const s=document.getElementById('slice-hide');if(s)s.remove();
  const h=await open({out:LD,file:arg('--file','index.html')}),{js,wait,sleep,key,cdp}=h;
  const budget=()=>Math.max(10000,left()-15000);
  const frames=async n=>{const f0=await js('window.__gl.frames');await wait(async()=>(await js('window.__gl.frames'))>=f0+n,n+' frames',budget())};
- const stats=()=>js(`new Promise(r=>{const g=window.__gl,a={c:g.calls,t:g.tris,f:g.frames},t0=performance.now();setTimeout(()=>{const df=g.frames-a.f;r({fps:+(df/((performance.now()-t0)/1000)).toFixed(2),calls:df?Math.round((g.calls-a.c)/df):0,tris:df?Math.round((g.tris-a.t)/df):0})},2500)})`);
+ /* perf per pose: fps, mean frame ms, longest frame gap (rAF) over a 4 s window, draw calls and triangles per frame (PROBE counters) */
+ const stats=()=>js(`new Promise(r=>{const g=window.__gl,a={c:g.calls,t:g.tris,f:g.frames},t0=performance.now();let last=t0,gap=0,on=true;const f=n=>{gap=Math.max(gap,n-last);last=n;if(on)requestAnimationFrame(f)};requestAnimationFrame(f);
+   setTimeout(()=>{on=false;const df=g.frames-a.f,dt=performance.now()-t0;r({fps:+(df/(dt/1000)).toFixed(2),frameMs:df?Math.round(dt/df):null,maxGapMs:Math.round(gap),calls:df?Math.round((g.calls-a.c)/df):0,tris:df?Math.round((g.tris-a.t)/df):0})},4000)})`);
  const pin=(x,z,ry,pt)=>js(`(()=>{clearInterval(window.__pin);SIMDBG.teleport({x:${x},z:${z},fl:0},${ry});SIMDBG.PL.pt=${pt};window.__pin=setInterval(()=>{SIMDBG.PL.ry=${ry};SIMDBG.PL.pt=${pt}},10);return 1})()`);
  const capture=async(V,id,name)=>{const base=id.toLowerCase()+'-'+name,f=path.join(LD,base+V.tag+'.png');const r=await cdp('Page.captureScreenshot',{format:'png',fromSurface:true});fs.writeFileSync(f,Buffer.from(r.data,'base64'));
   if(!V.tag&&!arg('--label'))fs.copyFileSync(f,path.join(SL,'poses',base+'.png'));
@@ -63,6 +66,7 @@ const SHOW=`(()=>{const s=document.getElementById('slice-hide');if(s)s.remove();
      R.shots[k]={pose:id,name,size:V.W+'x'+V.H,query:V.q,...st,camera:pose||[x,z,ry,pt],out};console.log(k,name,V.W+'x'+V.H,V.q||'-',JSON.stringify(st),out)
     }catch(e){R.shots[k]={error:String(e.message||e).split('\n')[0].slice(0,200)};console.log(k,'ERROR',R.shots[k].error)}}}
   await js('(clearInterval(window.__pin),1)').catch(()=>{});R.errors=h.errors.slice(0,20);
+  R.loadErrors=await js(`performance.getEntriesByType('resource').filter(e=>e.responseStatus>=400||(e.transferSize===0&&e.decodedBodySize===0&&e.responseStatus===0&&!/^data:|^blob:/.test(e.name))).map(e=>({u:e.name.replace(location.origin,''),s:e.responseStatus})).slice(0,20)`).catch(e=>['n/a '+e.message]);R.external=h.external.slice(0,10);
  }catch(e){R.fatal=String(e.stack||e).slice(0,600);console.error(R.fatal)}
  R.seconds=Math.round((Date.now()-T0)/1000);const sf=path.join(LD,'stats.json');let prev={};try{prev=JSON.parse(fs.readFileSync(sf,'utf8'))}catch(e){}
  /* several rounds of the same loop merge into one stats.json */

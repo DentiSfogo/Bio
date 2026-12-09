@@ -8,7 +8,7 @@
 const fs=require('fs'),path=require('path'),{open}=require('../../sim/test/e2e/harness');
 const out=path.resolve(process.argv[2]||'/tmp/alex-capture'),mesh=process.argv[3]||'mpfb';
 (async()=>{const h=await open({out}),{js,wait,sleep,tap}=h;let ok=true;const say=(...a)=>console.log(...a);
- try{await h.viewport(960,540);await h.load(true,mesh==='tripo'?'?alex=tripo':'');await tap('#gt-go');
+ try{await h.viewport(960,540);await h.load(true,'?alex='+mesh);await tap('#gt-go');
   await wait(()=>js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'start',60000);await sleep(2500);
   const info=await js('({mesh:ALEXMESH_PLACEHOLDER})'.replace('ALEXMESH_PLACEHOLDER','(window.WBCDBG&&WBCDBG.mesh())||"?"')).catch(()=>null);say('mesh',mesh,info);
   const cam=(x,z,tx,tz)=>js(`SIMDBG.teleport({x:${x},z:${z},fl:0},Math.atan2(-(${tx}-${x}),-(${tz}-${z})))`);
@@ -18,7 +18,9 @@ const out=path.resolve(process.argv[2]||'/tmp/alex-capture'),mesh=process.argv[3
   await js('WBCDBG.rec(true);1');await sleep(300);const s0=await js('(()=>{const n=SIMDBG.NPC.trainer;return {x:n.x,z:n.z}})()');
   await cam(s0.x+3.2,s0.z+1.2,s0.x,s0.z);await sleep(800);await h.shot('stand-before');
   await h.key('KeyQ');const rows=[];
-  for(let i=0;i<14;i++){await sleep(600);rows.push(await st());if(i===3||i===6)await h.shot('walk-'+i)}
+  /* software WebGL runs at ~3 FPS and the game clock follows the frames: wait on state, not on seconds */
+  await wait(async()=>(await st()).path>0,'Alex starts walking after KeyQ',120000);
+  for(let i=0;i<60;i++){await sleep(500);const r=await st();rows.push(r);if(i===3||i===8)await h.shot('walk-'+i);if(r.path===0&&i>3)break}
   say('walk samples',JSON.stringify(rows.map(r=>[r.v,r.speedM,r.ts,r.wW,r.clr])));
   const rec=await js('WBCDBG.recData()');fs.writeFileSync(path.join(out,'feet.json'),JSON.stringify(rec));
   const minClr=Math.min(...rows.map(r=>r.clr==null?9:r.clr));say('clearance (distance collide() would push her)',minClr.toFixed(3),minClr<.02?'OK (no push)':'CHECK');

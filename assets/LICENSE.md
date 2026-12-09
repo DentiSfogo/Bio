@@ -6,7 +6,7 @@ Le texture sono ridimensionate a 512 px.
 | File | Origine |
 |---|---|
 | env_warehouse_1k.hdr | Poly Haven, HDRI "Empty Warehouse 01" (1k) — https://polyhaven.com/a/empty_warehouse_01 |
-| vendor/{EffectComposer,ShaderPass,UnrealBloomPass,CopyShader,LuminosityHighPassShader,FXAAShader}.js | three.js r128 `examples/js` (MIT, vendor/LICENSE-three.txt), invariati — https://unpkg.com/three@0.128.0/examples/js/ ; post stack in sim/gfx.js (bloom + FXAA) |
+| vendor/{EffectComposer,ShaderPass,UnrealBloomPass,CopyShader,LuminosityHighPassShader,FXAAShader}.js | three.js r128 `examples/js`, MIT License, Copyright © 2010-2021 three.js authors (testo completo: vendor/LICENSE-three.txt); byte-identici a cdn.jsdelivr.net/npm/three@0.128.0/examples/js/ (verificato con cmp 2026-12-09) — https://unpkg.com/three@0.128.0/examples/js/ ; post stack in sim/gfx.js (bloom + FXAA) |
 | env_ph_studio.hdr | Poly Haven, HDRI "Photo Studio 01" (CC0), 1k ridotta a 512×256 RGBE — https://polyhaven.com/a/photo_studio_01 ; solo riflessi PMREM (confronto A/B con gmp_env_wb1) |
 | conc_*.jpg | ambientCG, "Concrete034" — https://ambientcg.com/view?id=Concrete034 |
 | walk_*.jpg | ambientCG, "MetalWalkway004" — https://ambientcg.com/view?id=MetalWalkway004 |
@@ -22,6 +22,8 @@ Le texture sono ridimensionate a 512 px.
 | characters/alex.glb | Tripo Studio (testo → modello HD v3.5, rig e animazioni preset Tripo), uso commerciale come i props Tripo; persona inventata — task in `assets/manifest.json` |
 | characters/operator.glb | MakeHuman Community (pacchetto makehuman_system_assets, CC0), assemblato con MPFB2 in Blender — dettagli in `characters/SOURCE.md` |
 | characters/labcoat.glb | come sopra (CC0) **più il camice, CC BY 3.0** — dettagli in `characters/SOURCE.md` |
+| characters/alex_mpfb.glb | MakeHuman Community (makehuman_system_assets, CC0) e target di espressione FACS di MPFB2 (CC0), assemblati con `tools/pipeline/make_character.py --variant alex --face`; elmetto, occhiali e bande riflettenti sono geometria procedurale in `sim/wb101-chars.js` (nessun asset di terzi) |
+| characters/alex_clips.json, alex_mpfb_clips.json | clip di camminata, riposo e spiegazione: Scenario (Uthana 3.0) e gesto di assenso: Scenario (Meshy), generati con l'account a pagamento del proprietario, ri-mappati offline sullo scheletro; condizioni d'uso da confermare dal proprietario (non CC0) — id dei job in `bio-ops/CREDITS.md` |
 
 ## Credito richiesto (CC BY 3.0)
 

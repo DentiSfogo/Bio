@@ -219,4 +219,20 @@ ok('grounded feet: the two-bone leg solver puts the ankle on the target and keep
   assert.ok(Math.abs(H.distanceTo(K)-L1)<1e-4&&Math.abs(K.distanceTo(A)-L2)<1e-4,'bone lengths kept');
   const reach=H.distanceTo(Tg)<L1+L2-1e-3;if(reach)assert.ok(A.distanceTo(Tg)<2e-3,'ankle reaches target '+tgt+' err '+A.distanceTo(Tg))}});
 
+ok('MakeHuman Alex: face morph names match the pipeline, clips file is well-formed, default mesh stays Tripo without the .ready marker',()=>{
+ const py=fs.readFileSync(path.join(D,'..','tools','pipeline','make_character.py'),'utf8'),ch=rd('wb101-chars.js'),chars=rd('chars.js'),bj=fs.readFileSync(path.join(D,'..','build.js'),'utf8');
+ const fu=[...py.slice(py.indexOf('FACE_UNITS = {'),py.indexOf('def face_offsets')).matchAll(/^\s+"(\w+)":\s*\[/gm)].map(m=>m[1]);
+ const fj=/const WBC_FACE=\[([^\]]*)\]/.exec(ch)[1].split(',').map(x=>x.trim().replace(/'/g,''));
+ assert.deepEqual(fj,fu,'WBC_FACE order = pipeline FACE_UNITS order');
+ assert.ok(/ASSET\.char_alex_default==='mpfb'/.test(chars)&&/alex_mpfb\.ready/.test(bj),'default mesh switch needs the ready marker');
+ assert.ok(/alex=tripo/.test(chars)&&/alex=mpfb/.test(chars),'both URL overrides exist');
+ assert.ok(!/Math\.random|setTimeout|setInterval|Date\.now/.test(ch.replace(/\/\*[\s\S]*?\*\//g,'')),'no timers or random in the character layer');
+ const f=path.join(D,'..','assets','characters','alex_mpfb_clips.json');
+ if(fs.existsSync(f)){const J=JSON.parse(fs.readFileSync(f,'utf8'));
+  const names=/const WBC_GE=\{([^}]*)\}/.exec(ch)[1].match(/(\w+):/g).map(x=>x.slice(0,-1));
+  for(const nm of['walk','idle','explain']){const C=J.loco[nm];assert.ok(C&&C.frames>10,nm+' present');for(const k in C.bones){assert.ok(names.includes(k),nm+' bone '+k);assert.equal(C.bones[k].length,C.frames,nm+' '+k+' frames')}
+   assert.equal(C.hips.length,C.frames);const ys=C.hips.map(h=>h[1]);assert.ok(Math.min(...ys)>.7&&Math.max(...ys)<1.1,nm+' pelvis height plausible '+Math.min(...ys)+'..'+Math.max(...ys));
+   if(C.loop){const a=C.hips[0],b=C.hips[C.frames-1];assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])<.03,nm+' loop seam')}}
+  assert.ok(J.loco.walk.speed>.8&&J.loco.walk.speed<2.2,'walk speed '+J.loco.walk.speed);assert.ok(J.bones&&J.bones.LeftArm&&J.frames>20,'approve clip');assert.ok(J.bind&&J.bind.LeftFoot>.05)}})
+
 console.log('\n'+n+' passed');

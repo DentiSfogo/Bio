@@ -227,7 +227,7 @@ function build(root){
  U.k.term={c:cv(TW,TH),key:null};U.k.term.t=mkTex(U.k.term.c);U.k.term.t.minFilter=T.LinearMipmapLinearFilter;
  /* single source of the terminal face: the UI module's wbTerminalCanvas (indicator style, drawn from wbSnap by wb101-ui.js). drawTerm below is only the fallback when that module is absent (dev page). */
  if(typeof wbTerminalCanvas==='function'){try{const ui=wbTerminalCanvas(TW,TH,{style:'indicator'});if(ui&&ui.texture){ui.texture.minFilter=T.LinearMipmapLinearFilter;U.ui=ui;U.k.term.t=ui.texture}}catch(e){console.warn('wb3d terminal canvas',e)}}
- scr.material=new T.MeshStandardMaterial({color:0x101214,roughness:.18,metalness:0,emissive:0xffffff,emissiveMap:U.k.term.t,emissiveIntensity:.95,envMapIntensity:.7});
+ scr.material=new T.MeshStandardMaterial({color:0x101214,roughness:.18,metalness:0,emissive:0xffffff,emissiveMap:U.k.term.t,emissiveIntensity:.85,envMapIntensity:.7});
  scr.applyMatrix4(mul(HM,X(0,.022,.0325)));scr.name='wb3d-terminal-screen';S.add(scr);o.screen=scr;
  part('printer');
  /* ===== label printer LP-101 ===== */
@@ -284,6 +284,9 @@ function build(root){
   const sm=new T.MeshStandardMaterial({color:0xece8dc,roughness:1,alphaMap:at,transparent:true,alphaTest:.25,side:T.DoubleSide,depthWrite:false,envMapIntensity:.3});
   const stream=new T.Mesh(g,sm);stream.visible=false;stream.name='wb3d-stream';stream.castShadow=false;S.add(stream);o.stream=stream}
  /* old geometry of the booth: flat platform + wall terminal boxes are replaced by this station */
+ /* fx.js propsBuild() adds a second, legacy WB1 equipment set (bench, shield panes, printer, pole, terminal 'WI-0508 FLOW AUS kg', floor-scale plate) in its own group at E.WB1: hide it, keep the perforated return wall and the waste bin */
+ try{if(typeof scene!=='undefined'&&typeof E!=='undefined'&&E.WB1)for(const c of scene.children){if(c===root||c===U.group||c.type!=='Group'||c.children.length<8)continue;if(Math.abs(c.position.x-E.WB1.x)>.01||Math.abs(c.position.z-E.WB1.z)>.01||Math.abs(c.position.y)>.01)continue;
+   let n=0;for(const k of c.children){const g=k.geometry,t=g&&g.type,q=g&&g.parameters;if(!g)continue;if(t==='CylinderGeometry'||(t==='PlaneGeometry'&&q.width===2.7&&q.height===.9))continue;if(k.visible){k.visible=false;n++}}U.legacyHidden=(U.legacyHidden||0)+n}}catch(e){console.warn('wb3d legacy hide',e)}
  try{root.children.forEach(c=>{const p=c.geometry&&c.geometry.parameters;if(!p||c===S)return;if((p.width===.8&&p.height===.08)||(p.width===.5&&p.height===.35)||(p.width===.42&&p.height===.2))c.visible=false})}catch(e){}
  root.updateMatrixWorld(true);
  const W=(x,y,z)=>root.localToWorld(new T.Vector3(x,y,z));
@@ -386,7 +389,8 @@ function boothDetails(){const m=mats(),B=new Batch(),W=new Batch(),mm=(g,x,y,z,r
  for(const sx of[-1,1]){const x=sx*.9615;seam([x,.915,-1.185],[x,1.99,-1.185]);seam([x,.905,-1.185],[x,.905,-.355])}
  /* extraction duct on the canopy: flanges with bolts, damper section, quadrant handle, earthing strap */
  const DX=.55,DZ=-.95,flange=y=>{mm(bevBox(.40,.02,.40,.004),DX,y,DZ);for(const [bx,bz] of[[-.17,-.17],[0,-.17],[.17,-.17],[-.17,0],[.17,0],[-.17,.17],[0,.17],[.17,.17]])mm(cyl(.0085,.0085,.009,6),DX+bx,y+.0145,DZ+bz)};
- flange(2.41);mm(bevBox(.30,.20,.30,.003),DX,2.52,DZ);flange(2.63);mm(bevBox(.32,.12,.32,.004),DX,2.70,DZ);flange(2.77);mm(bevBox(.30,.20,.30,.003),DX,2.88,DZ);flange(2.99);
+ flange(2.41);mm(bevBox(.30,.20,.30,.003),DX,2.52,DZ);flange(2.63);mm(bevBox(.32,.12,.32,.004),DX,2.70,DZ);flange(2.77);mm(bevBox(.30,.20,.30,.003),DX,2.88,DZ);flange(2.99);mm(bevBox(.30,.58,.30,.003),DX,3.29,DZ);flange(3.59);   /* up to the 3.6 m WB1 ceiling (World) */
+ 
  mm(bevBox(.004,.09,.06,.001),DX+.1705,2.70,DZ+.04);mm(cyl(.01,.01,.01,8),DX+.17,2.70,DZ,0,0,PI/2);
  /* earthing strap: flat braid from the damper flange to the canopy plus two lugs */
  mm(bevBox(.016,.34,.003,.001),DX-.2,2.55,DZ-.0,0,0,0);mm(bevBox(.03,.03,.004,.001),DX-.2,2.385,DZ);mm(bevBox(.03,.03,.004,.001),DX-.2,2.715,DZ);
@@ -397,7 +401,7 @@ function mountBooth(sc){const o=U.o;heroPrep(sc);sc.scale.set(1.3,1,1.1);sc.posi
  const led=byName(sc,'led_strip'),dif=byName(sc,'filter_diffuser');
  boothGauge(sc);
  if(led){led.material=led.material.clone();U.led=led}if(dif){dif.material=dif.material.clone();U.dif=dif}
- mergeHero(sc,['led_strip','filter_diffuser','wb3d-gauge-pivot','wb3d-gauge-needle'],m=>{switch(m.name){case 'stainless_316L_brushed':return M.ssB;case 'stainless_perforated':return M.perf;case 'foot_pad_rubber':return M.black;default:return m}},'wb3d-hero-booth');
+ mergeHero(sc,['led_strip','filter_diffuser','wb3d-gauge-pivot','wb3d-gauge-needle'],m=>{switch(m.name){case 'stainless_316L_brushed':return M.ssB;case 'stainless_perforated':return M.perf;case 'foot_pad_rubber':return M.ssB;default:return m}},'wb3d-hero-booth');
  /* plates that lived on the procedural bench */
  const q=(i,w,h,x,y,z,ry)=>{const m=new T.Mesh(plateGeo(w,h,i),U.o.plateMat);m.position.set(x,y,z);m.rotation.y=ry||0;m.name='wb3d-plate-booth'+i;U.group.add(m)};
  q(5,.18,.045,.45,.88,-.3475);q(6,.12,.03,-.5,1.25,-1.178);q(7,.12,.03,-.45,.88,-.3475);
@@ -448,7 +452,7 @@ function apply(s,dt,force){
  lm.color.setHex(red?0xe0261a:vio?0x8a4fc0:0xc4cace);lm.emissive.setHex(red?0xff2010:vio?0x9a5cff:0x000000);lm.emissiveIntensity=red?2.2:vio?1.8:0;
  /* booth airflow lighting follows extraction */
  if(U.keyL)U.keyL.intensity=v.hood?1.15:.35;
- if(U.led){const on=!!v.hood;U.led.material.emissive.setHex(on?0xeef4ff:0x000000);U.led.material.emissiveIntensity=on?1.8:0;if(U.dif){U.dif.material.emissive.setHex(on?0xdfe8f5:0x000000);U.dif.material.emissiveIntensity=on?.35:0}}
+ if(U.led){const on=!!v.hood;U.led.material.emissive.setHex(on?0xeef4ff:0x000000);U.led.material.emissiveIntensity=on?.85:0;if(U.dif){U.dif.material.emissive.setHex(on?0xdfe8f5:0x000000);U.dif.material.emissiveIntensity=on?.3:0}}
  /* printer led: green only for a confirmed printed label */
  const pl=o.prnLed.material;pl.emissive.setHex(v.labelApplied?0x1f8a4c:0x000000);pl.emissiveIntensity=v.labelApplied?2:0;pl.color.setHex(v.labelApplied?0x2fc56a:0x2a2e31);
  /* hood lamp is the LCD itself; terminal screen is emissive: nothing else to set */

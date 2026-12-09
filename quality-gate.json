@@ -197,6 +197,13 @@
       ]
     },
     {
+      "name": "wb101-replacement",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-replacement.js"
+      ]
+    },
+    {
       "name": "wb101-audio",
       "command": [
         "node",

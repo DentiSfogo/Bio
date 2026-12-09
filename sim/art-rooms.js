@@ -93,6 +93,40 @@ function gmpDialTex(kind){const cv=document.createElement('canvas');cv.width=cv.
  c.fillStyle='#2f9e44';c.beginPath();c.arc(128,128,96,Math.PI*1.55,Math.PI*1.85);c.arc(128,128,86,Math.PI*1.85,Math.PI*1.55,true);c.fill();
  c.strokeStyle='#b42318';c.lineWidth=5;const a=Math.PI*1.68;c.beginPath();c.moveTo(128,128);c.lineTo(128+Math.cos(a)*84,128+Math.sin(a)*84);c.stroke();c.fillStyle='#1b1f22';c.beginPath();c.arc(128,128,9,0,7);c.fill();
  const t=new THREE.CanvasTexture(cv);t.encoding=THREE.sRGBEncoding;return t}
+/* ---- P4 hall (t4): overhead pipe bundle along the hall edge on trapeze hangers, colour bands, and linear high-bay LED
+   rows under the level-1 grating; all batched by material (about 8 draw calls), no shadows, nothing below 3.4 m (NAV untouched) */
+function gmpHall(G){const M=GMP.M,B=artBatch(),HX0=-17.4,HX1=17.4,L=HX1-HX0,cx=(HX0+HX1)/2;
+ const paint=new THREE.MeshStandardMaterial({color:0x8a949a,roughness:.5,metalness:.45}),
+  band={g:new THREE.MeshStandardMaterial({color:0x2f8f4e,roughness:.5}),b:new THREE.MeshStandardMaterial({color:0x2d6db0,roughness:.5}),
+   y:new THREE.MeshStandardMaterial({color:0xe0b51c,roughness:.5}),w:new THREE.MeshStandardMaterial({color:0xe9ecec,roughness:.5})};
+ /* level 1 (y 3.58 / 3.88) and level 2 (y 4.17, with a ladder cable tray); z kept clear of the columns at z 4.6 (x -18, -11, -4, 3, 10, 17) */
+ const pipes=[[3.58,4.02,.055,M.ss,'g'],[3.58,4.20,.075,M.ss,'b'],[3.58,4.38,.045,paint,'y'],[3.88,4.07,.09,M.ss,'w'],[3.88,4.33,.06,paint,'g'],
+  [4.17,4.04,.04,M.ss,'b'],[4.17,4.16,.05,paint,'w'],[4.17,4.27,.035,M.ss,'y']];
+ for(const [y,z,r,m,bk] of pipes){B.cyl(m,cx,y,z,r,L,0,0,Math.PI/2,12);for(let x=HX0+2;x<HX1-1;x+=6)B.cyl(band[bk],x,y,z,r+.005,.3,0,0,Math.PI/2,12)}
+ for(let x=HX0+.6;x<HX1;x+=3){for(const y of[3.49,3.79,4.10])B.box(paint,x,y,4.20,.05,.05,.62);for(const z of[3.9,4.5])B.box(M.trim,x,3.98,z,.016,.98,.016)}
+ /* level 2 cable tray (z 4.36..4.46) with cables */
+ B.box(M.trim,cx,4.12,4.36,L,.05,.012);B.box(M.trim,cx,4.12,4.46,L,.05,.012);for(let x=HX0+.3;x<HX1;x+=.6)B.box(M.trim,x,4.1,4.41,.02,.012,.1);
+ for(let k=0;k<3;k++)B.cyl(k%2?band.w:paint,cx,4.13,4.38+k*.03,.012,L,0,0,Math.PI/2,6);
+ /* back-wall equipment (z -5.15..-4.35): inside the 0.9 m strip that NAV never lets the player enter (floor-0 bound z -4.3,
+    radius 0.3), so no new colliders; x clear of the columns (x -18, -11, -4, 3, 10, 17), the extinguisher at x 12, the H2 rack and the GLB cabinets at x -9.2 / -7.9 (art-equip.js) */
+ const blue=new THREE.MeshStandardMaterial({color:0x2c5d8c,roughness:.45,metalness:.3}),cab=new THREE.MeshStandardMaterial({color:0xc8ccc8,roughness:.55,metalness:.2}),
+  dark=new THREE.MeshStandardMaterial({color:0x2a2f33,roughness:.6}),yel=band.y;
+ const skid=(x)=>{const z=-4.75;B.box(paint,x,.06,z,1.7,.12,.72);B.box(paint,x,.14,z,1.6,.04,.62);
+  B.cyl(blue,x-.35,.42,z,.2,.62,0,0,Math.PI/2,16);B.cyl(blue,x-.7,.42,z,.21,.06,0,0,Math.PI/2,16);B.box(blue,x-.35,.2,z,.36,.12,.34);
+  B.cyl(yel,x+.03,.42,z,.11,.16,0,0,Math.PI/2,12);B.cyl(M.ss,x+.33,.42,z,.24,.14,0,0,Math.PI/2,20);B.box(M.ss,x+.33,.22,z,.3,.14,.3);
+  B.cyl(M.ss,x+.33,.95,z,.055,.85,0,0,0,12);B.cyl(M.ss,x+.6,.42,z,.065,.4,0,0,Math.PI/2,12);B.cyl(M.ss,x+.82,.8,z,.065,.86,0,0,0,12);
+  B.box(dark,x+.33,1.12,z+.08,.12,.12,.08);B.cyl(M.ss,x+.33,1.15,z+.13,.04,.02,Math.PI/2,0,0,12)};
+ const cabinet=(x,w)=>{const z=-5.0;B.box(cab,x,1.0,z,w,2.0,.4);B.box(cab,x,.05,z,w+.02,.1,.42);for(let i=0;i<Math.round(w/.6);i++){const dx=x-w/2+.3+i*.6;
+   B.box(dark,dx+.2,1.1,z+.205,.03,.18,.02);B.box(dark,dx,1.75,z+.205,.32,.18,.01);B.box(M.trim,dx,.6,z+.205,.36,.2,.01)}};
+ for(const x of[-16.0,-6.0,-1.6,5.0])skid(x);cabinet(.6,1.2);cabinet(-13.7,1.8);cabinet(7.9,1.2);cabinet(13.9,1.2)
+ const led=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
+ for(const z of[-2.3,.3,2.4])for(let x=-16.6;x<17;x+=3.5){if(x>-16.6&&x<-10.4&&z>-1.3&&z<3.6)continue;
+  B.box(M.trim,x,4.33,z,1.42,.06,.17);B.box(led,x,4.296,z,1.36,.012,.11);B.box(M.trim,x,4.42,z,.02,.16,.02)}
+ B.build(G,{shadow:false});GMP.stats.hall=1}
+/* Garderobe door (opening x 14.0..15.2, z 8.2): laminate leaf held open flat against the corridor side of the wall, hold-open magnet */
+function gmpSpogDoor(G){const M=GMP.M;if(!M.door)return;const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.16,2.1,.04),M.door);leaf.position.set(15.82,1.06,8.112);leaf.rotation.y=Math.PI;
+ leaf.castShadow=false;leaf.receiveShadow=true;G.add(leaf);const B=artBatch();B.box(M.trim,15.27,1.05,8.112,.03,2.1,.05);B.box(M.trim,16.46,1.0,8.12,.06,.1,.05);B.box(M.trim,15.95,1.0,8.075,.16,.025,.03);B.build(G,{shadow:false});
+ if(typeof artBlock==='function'){artBlock(0,15.22,8.07,16.5,8.15);if(typeof NG!=='undefined'&&NG.g)NG.g[0]=null}GMP.stats.spogDoor=1}
 function gmpWb1Room(G,B,BA){const M=GMP.M,S=GMP.stats,X0=-16.30,X1=-10.75,Z0=-1.00,Z1=3.35,H=3.6,T=.1,XO=-14.95;
  /* GW: the PBR shell parts that the Marble splat shell (sim/wb101-world.js) replaces while it is shown; colliders stay */
  const GW=new THREE.Group();GW.name='gmp-wb1-shell';G.add(GW);const BW=artBatch();GMP.wb1={GW,box:[X0,Z0,X1,Z1,H]};
@@ -167,7 +201,7 @@ function gmpRoute(){const M=GMP.M,S=GMP.stats,G=new THREE.Group();G.name='gmp-ro
   const fb=new THREE.Box3(),fc=new THREE.Vector3(),fs=new THREE.Vector3();scene.traverse(o2=>{if(!o2.isMesh||!o2.visible||!o2.geometry||Array.isArray(o2.material))return;o2.updateMatrixWorld(true);if(!o2.geometry.boundingBox)o2.geometry.computeBoundingBox();
    fb.copy(o2.geometry.boundingBox).applyMatrix4(o2.matrixWorld);fb.getCenter(fc);fb.getSize(fs);
    if(fs.y<.08&&fc.y>.01&&fc.y<.09&&fs.x>3&&fs.z>3&&fc.x>13.2&&fc.x<17.2&&fc.z>8.2&&fc.z<12.4&&o2.material.isMeshStandardMaterial){gmpWorldUV(o2);o2.material=M.floor;S.spogFloor=(S.spogFloor||0)+1}})}
- gmpWb1Room(G,B,BA);
+ gmpWb1Room(G,B,BA);try{gmpHall(G)}catch(e){GMP.hallErr=String(e).slice(0,200)}try{gmpSpogDoor(G)}catch(e){GMP.doorErr=String(e).slice(0,200)}
  /* ---- corridor: coves + contact shadows at the Garderobe front wall and the control-room parapet ---- */
  gmpBase(B,BA,13.2,8.14,14.0,8.14,0,-1);gmpBase(B,BA,15.2,8.14,17.2,8.14,0,-1);gmpBase(B,BA,4.2,7.55,11.2,7.55,0,-1);
  /* ---- luminaires: neutral LED white diffusers (no warm/blue cast) ---- */

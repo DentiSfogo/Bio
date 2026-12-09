@@ -194,3 +194,78 @@ button.tos-li{cursor:pointer}button.tos-li:hover{border-color:#5b7184}button.tos
 #tos-wbapp .bio-btn.pri{background:var(--bio-accent,#1e4fa0);border-color:var(--bio-accent,#1e4fa0);color:#fff}
 .bio-badge.warn{color:#f0a52b}
 #tos-wbapp button:focus-visible{outline:3px solid #7aa5f2;outline-offset:2px}
+
+/* ---- menu (command list) and tabs components ---- */
+.bio-menu{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.bio-mi{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;text-align:left;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#eef2f5;font:inherit;cursor:pointer;transition:background 150ms ease-out,border-color 150ms ease-out}
+.bio-mi:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.28)}.bio-mi:focus-visible{outline:3px solid #7aa5f2;outline-offset:2px}
+.bio-mi-i{width:22px;height:22px;color:#8fb2ec}.bio-mi-t{flex:1;min-width:0}.bio-mi-t b{display:block;font-weight:600;font-size:14px}.bio-mi-t small{display:block;color:#a9b5bf;font-size:12px}
+.bio-mi-go{width:18px;height:18px;color:#7c8b97}.bio-menu-note{margin:12px 2px 0;color:#a9b5bf;font-size:12px}
+.bio-tabs{display:flex;gap:4px;border-bottom:1px solid rgba(255,255,255,.14);margin:0 0 12px}
+.bio-tabs [role=tab]{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:0;border-bottom:2px solid transparent;background:none;color:#a9b5bf;font:600 13px var(--bio-font);cursor:pointer}
+.bio-tabs [role=tab][aria-selected=true]{color:#fff;border-bottom-color:var(--bio-accent,#1e4fa0)}.bio-tabs [role=tab]:focus-visible{outline:3px solid #7aa5f2;outline-offset:-2px}
+.bio-tab-i{width:17px;height:17px}.bio-tabpane[hidden]{display:none}.bio-flat{border:0;padding:0}
+.bio-radio-hub .sr-message{border:1px solid rgba(255,255,255,.12);border-left:3px solid var(--bio-accent,#1e4fa0);border-radius:8px;padding:9px 12px;margin:0 0 8px;background:rgba(255,255,255,.04)}
+/* ---- dialog component (dlg): glass sheet, header icon, signature block ---- */
+#dlg{background:rgba(8,11,14,.62);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+#dlg .dbox.bio-dlg{color-scheme:dark;background:rgba(21,25,30,.96);border:1px solid rgba(255,255,255,.14);border-radius:14px;color:#eef2f5;box-shadow:0 30px 80px rgba(0,0,0,.55);padding:0;width:min(500px,100%);max-height:calc(100vh - 32px);overflow:auto}
+#dlg .dbox.bio-dlg>*{margin-left:20px;margin-right:20px}
+#dlg .dbox.bio-dlg h3{display:flex;align-items:center;gap:12px;margin:0!important;padding:16px 0 12px;border-bottom:1px solid rgba(255,255,255,.1);font-size:17px;letter-spacing:-.01em;color:#fff}
+.bio-dlg-ic{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:rgba(30,79,160,.35);color:#9fc0ff;flex:none}.bio-dlg-i{width:20px;height:20px}
+#dlg .dbox.opm{border-top:1px solid rgba(255,255,255,.14)}#dlg .dbox.lotd{border-top:1px solid rgba(255,255,255,.14)}#dlg .dbox.lotd .bio-dlg-ic{background:rgba(231,184,58,.2);color:#e7b83a}
+#dlg .dbox.bio-dlg>p,#dlg .dbox.bio-dlg>div:not(.bio-sig):not(.dbt){margin-top:12px}
+#dlg .dbox .small{color:#a9b5bf}#dlg .opmsg{background:rgba(30,79,160,.22);color:#dbe7ff;border:1px solid rgba(122,165,242,.35)}
+#dlg .opmsg.lotQ{background:rgba(231,184,58,.16);color:#f3d98a}#dlg .opmsg.lotS{background:rgba(255,150,60,.16);color:#ffc89a}#dlg .opmsg.lotX{background:rgba(224,80,70,.18);color:#ffb7b0}
+#dlg .dl{color:#a9b5bf}#dlg input,#dlg textarea,#dlg select{background:#0f1418;color:#eef2f5;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:8px 10px;font:inherit;min-height:40px}
+#dlg input:focus-visible,#dlg textarea:focus-visible,#dlg select:focus-visible,#dlg button:focus-visible{outline:3px solid #7aa5f2;outline-offset:2px}
+#dlg .fpc{display:flex;flex-wrap:wrap;align-items:center;gap:8px}#dlg .fpc label{font-weight:700;font-size:13px;color:#a9b5bf}
+#dlg .derr{color:#ff9d92;min-height:1.2em}
+#dlg .dbt{display:flex;gap:8px;justify-content:flex-end;margin:12px 20px 0!important;padding:12px 0 16px;border-top:1px solid rgba(255,255,255,.1)}
+#dlg .b{min-height:40px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#eef2f5;font-weight:600;padding:0 16px}
+#dlg .b:hover{background:rgba(255,255,255,.08)}#dlg .b.big{background:var(--bio-accent,#1e4fa0);border-color:var(--bio-accent,#1e4fa0);color:#fff}#dlg .b.big:hover{background:#2a5fba}
+.bio-sig{margin-top:12px;border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:10px 12px;background:rgba(255,255,255,.04)}
+.bio-sig-sim{color:#e7b83a;margin-bottom:8px}.bio-sig-i{width:13px;height:13px}
+.bio-sig dl{margin:0;display:grid;gap:4px}.bio-sig-r{display:grid;grid-template-columns:120px 1fr;gap:10px;font-size:13px}.bio-sig dt{color:#a9b5bf}.bio-sig dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.bio-sig-n{margin:8px 0 0;font-size:11.5px;color:#a9b5bf}
+/* ---- legacy apps (outside a WB-101 session) on the OS surface: list/detail components + Batch Record step as a form of cards ---- */
+#brw.tos .tpan.tos-leg{background:var(--tos-app);color:var(--tos-ink);padding:16px 18px 18px;font-size:14px}
+.bio-badge.ok{color:#4cc27f}.bio-badge.crit{color:#ff8b7f}.bio-badge.info{color:#8fb2ec}
+.tos-sec{margin:16px 0 8px;font:700 11px var(--bio-font);letter-spacing:.08em;text-transform:uppercase;color:#8fb2ec}
+.tos-ul{margin:0;padding-left:18px;font-size:13px;line-height:1.55;color:#c4d0d9}
+.tos-li-go{width:18px;height:18px;color:var(--tos-mute)}.tos-btn-i{width:18px;height:18px;flex:none}.tos-res{display:flex;align-items:center;gap:8px}
+.tos-li.open{border-left:4px solid #f0a52b}.tos-li.open .tos-li-i{color:#f0a52b}
+.tos-leg .bio-btn,#brw.tos #step .b,#brw.tos .tpan .b{min-height:42px;padding:0 14px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#eef2f5;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;box-shadow:none}
+.tos-leg .bio-btn:hover,#brw.tos #step .b:hover:not(:disabled){background:rgba(255,255,255,.08)}
+.tos-leg .bio-btn.pri,#brw.tos #step .b.big,#brw.tos #step .b.pri{background:var(--bio-accent,#1e4fa0);border-color:var(--bio-accent,#1e4fa0);color:#fff}
+.tos-leg .bio-btn.quiet{border-color:transparent;padding-left:4px;margin-bottom:6px;color:#8fb2ec}
+#brw.tos #step .b:disabled{opacity:.45}
+#brw.tos .tpan :is(button,input,textarea,summary):focus-visible{outline:3px solid #7aa5f2;outline-offset:2px}
+/* Batch Record: phases as a compact stepper list, step as stacked cards, checks as rows */
+#brw.tos #phases{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:4px}
+#brw.tos #phases li{display:flex;align-items:center;gap:10px;padding:7px 10px;border:1px solid var(--tos-line);border-radius:8px;background:var(--tos-card);color:var(--tos-mute);font-size:12.5px}
+#brw.tos #phases li i{width:9px;height:9px;border-radius:50%;background:#4a5a67;flex:none}
+#brw.tos #phases li span{flex:1;min-width:0}#brw.tos #phases li em{font-style:normal;font-variant-numeric:tabular-nums}
+#brw.tos #phases li.cur{color:#fff;border-color:var(--tos-blue);border-left-width:4px}#brw.tos #phases li.cur i{background:var(--tos-blue)}
+#brw.tos #phases li.done{color:#c4d0d9}#brw.tos #phases li.done i{background:#4cc27f}
+#brw.tos #phases:not(.all) li:not(.cur):not(.ux-more){display:none}
+#brw.tos #step{background:transparent;border:0;padding:0}#brw.tos #step::before{display:none}
+#brw.tos #step h2{display:flex;align-items:flex-start;gap:10px;font:700 18px/1.3 var(--bio-font);margin:4px 0 12px}
+#brw.tos #step h2 span{background:rgba(30,79,160,.4);color:#cfe0ff;border-radius:7px;padding:2px 8px;font-size:13px}
+#brw.tos .phn{font:700 11px var(--bio-font);letter-spacing:.08em;text-transform:uppercase;color:#8fb2ec}
+#brw.tos #step .par,#brw.tos #step .hint,#brw.tos #step .ent,#brw.tos #step .hold,#brw.tos #step .ipc,#brw.tos .guide{background:var(--tos-card);border:1px solid var(--tos-line);border-radius:12px;padding:12px 14px;margin:0 0 10px;color:var(--tos-ink)}
+#brw.tos .guide{border-left:4px solid var(--tos-blue)}#brw.tos .guide>b,#brw.tos .par>b{display:block;font:700 10.5px var(--bio-font);letter-spacing:.07em;text-transform:uppercase;color:#8fb2ec;margin-bottom:4px}
+#brw.tos .guide .why,#brw.tos .why{background:rgba(255,255,255,.04);border-radius:8px;color:#c4d0d9}
+#brw.tos #step ul.chk,#brw.tos #step ul.req{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:6px}
+#brw.tos #step ul.chk li,#brw.tos #step ul.req li{display:flex;align-items:center;gap:10px;background:var(--tos-card);border:1px solid var(--tos-line);border-radius:10px;padding:8px 12px;min-height:46px}
+#brw.tos #step ul.chk li label{flex:1;min-width:0}#brw.tos #step ul.chk input[type=checkbox]{width:20px;height:20px;accent-color:var(--bio-accent,#1e4fa0)}
+#brw.tos #step ul.chk .na{min-height:32px;padding:0 10px;font-size:12px}
+#brw.tos #step input:not([type=checkbox]),#brw.tos #step textarea,#brw.tos #step select{background:#0f1418;color:#eef2f5;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:8px 10px;min-height:40px;font:inherit}
+#brw.tos #step .sig{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#brw.tos #step .sig .b.big{flex:1 1 140px;min-height:48px}
+#brw.tos #step .sig .b.big.pulse{background:var(--bio-accent,#1e4fa0);box-shadow:0 0 0 3px rgba(122,165,242,.45)}
+#brw.tos #step .who,#brw.tos #step .eqlink{font-size:12.5px;color:var(--tos-mute);margin:6px 0}#brw.tos #step .who b{color:var(--tos-ink)}
+#brw.tos #step .lnk,#brw.tos #step .eqlink button{background:none;border:0;color:#8fb2ec;text-decoration:underline;font:inherit;cursor:pointer;min-height:32px;padding:0 4px}
+/* Aufgaben (task cards) and Anlagen (equipment tiles) keep their markup; unify type, cards and focus with the OS surface */
+#brw.tos #tt-task .ck-s,#brw.tos #tt-task .ck-f{background:var(--tos-card);border:1px solid var(--tos-line);border-radius:10px;color:var(--tos-ink)}
+#brw.tos #tt-task .ck-active{background:var(--tos-card);border-left:4px solid var(--tos-blue);color:#fff}
+#brw.tos #tt-task .ck-active em,#brw.tos #tt-task .ck-blocked em{color:#8fb2ec}
+#brw.tos #tt-eqp :is(.pu-list,.pu-tile,.pu-card){color:var(--tos-ink)}

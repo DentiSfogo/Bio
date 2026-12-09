@@ -527,6 +527,162 @@
    "credits": 120,
    "created": "2026-12-03"
   },
+  "v08fa33bd": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_placeContainer",
+   "text": "Stell das leere Zielgebinde auf die Waage.",
+   "sub": "Stell das leere Zielgebinde auf die Waage.",
+   "seconds": 2.83,
+   "bytes": 22893,
+   "sha256": "7e0cdbce610d505584d37f254f350a721f53d3e5988b1111c3999f7920d6c5c0",
+   "words": [
+    [
+     "Stell",
+     0,
+     0.32
+    ],
+    [
+     "das",
+     0.44,
+     0.56
+    ],
+    [
+     "leere",
+     0.64,
+     0.88
+    ],
+    [
+     "Zielgebinde",
+     1.04,
+     1.68
+    ],
+    [
+     "auf",
+     1.76,
+     1.84
+    ],
+    [
+     "die",
+     1.92,
+     1.96
+    ],
+    [
+     "Waage.",
+     2,
+     2.8
+    ]
+   ],
+   "credits": 42,
+   "created": "2026-12-09"
+  },
+  "v093c7c06": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_secondCheck",
+   "text": "Das Etikett braucht eine unabhängige Zweitkontrolle. Hol Reto Ammann dazu. Er ist simuliert. Selbst prüfen zählt nicht.",
+   "sub": "Das Etikett braucht eine unabhängige Zweitkontrolle. Hol Reto Ammann dazu. Er ist simuliert. Selbst prüfen zählt nicht.",
+   "seconds": 7.8,
+   "bytes": 62637,
+   "sha256": "227f2cf321ea0b84a15d40f4cfaa930349cf2f25d98d104cb5daee8ca67bc290",
+   "words": [
+    [
+     "Das",
+     0,
+     0.16
+    ],
+    [
+     "Etikett",
+     0.24,
+     0.64
+    ],
+    [
+     "braucht",
+     0.72,
+     0.96
+    ],
+    [
+     "eine",
+     1.04,
+     1.28
+    ],
+    [
+     "unabhängige",
+     1.36,
+     1.92
+    ],
+    [
+     "Zweitkontrolle.",
+     2,
+     3
+    ],
+    [
+     "Hol",
+     3.2,
+     3.36
+    ],
+    [
+     "Reto",
+     3.44,
+     3.68
+    ],
+    [
+     "Ammann",
+     3.72,
+     3.92
+    ],
+    [
+     "dazu.",
+     4,
+     4.56
+    ],
+    [
+     "Er",
+     4.72,
+     4.88
+    ],
+    [
+     "ist",
+     4.96,
+     5.04
+    ],
+    [
+     "simuliert.",
+     5.12,
+     5.88
+    ],
+    [
+     "Selbst",
+     6.08,
+     6.48
+    ],
+    [
+     "prüfen",
+     6.56,
+     6.88
+    ],
+    [
+     "zählt",
+     6.96,
+     7.28
+    ],
+    [
+     "nicht.",
+     7.32,
+     7.84
+    ]
+   ],
+   "credits": 119,
+   "created": "2026-12-09"
+  },
   "v0dc13720": {
    "character": "alex",
    "name": "Alex",
@@ -679,6 +835,94 @@
    "words": [],
    "credits": 118,
    "created": "2026-12-03"
+  },
+  "v1a531af1": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_equipment",
+   "text": "Alle vier Punkte sind in Ordnung. Dann gib die Waage für die Einwaage frei.",
+   "sub": "Alle vier Punkte sind in Ordnung. Dann gib die Waage für die Einwaage frei.",
+   "seconds": 4.51,
+   "bytes": 36333,
+   "sha256": "ed13eb5b7a2309c9bb14083598d2445fefcc0a667554401b3efdc929b22c52a4",
+   "words": [
+    [
+     "Alle",
+     0,
+     0.24
+    ],
+    [
+     "vier",
+     0.32,
+     0.48
+    ],
+    [
+     "Punkte",
+     0.56,
+     0.88
+    ],
+    [
+     "sind",
+     0.92,
+     1.04
+    ],
+    [
+     "in",
+     1.12,
+     1.2
+    ],
+    [
+     "Ordnung.",
+     1.28,
+     2.16
+    ],
+    [
+     "Dann",
+     2.2,
+     2.4
+    ],
+    [
+     "gib",
+     2.48,
+     2.56
+    ],
+    [
+     "die",
+     2.64,
+     2.72
+    ],
+    [
+     "Waage",
+     2.8,
+     3.12
+    ],
+    [
+     "für",
+     3.2,
+     3.28
+    ],
+    [
+     "die",
+     3.36,
+     3.44
+    ],
+    [
+     "Einwaage",
+     3.56,
+     3.92
+    ],
+    [
+     "frei.",
+     4,
+     4.56
+    ]
+   ],
+   "credits": 75,
+   "created": "2026-12-09"
   },
   "v1d2f527a": {
    "character": "alex",
@@ -1393,6 +1637,119 @@
    "credits": 128,
    "created": "2026-12-03"
   },
+  "v4cc6398d": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_dose",
+   "text": "Unter dem Soll dosierst du zuerst grob und dann fein. Liegst du darüber, nimmst du mit Entnehmen etwas zurück.",
+   "sub": "Unter dem Soll dosierst du zuerst grob und dann fein. Liegst du darüber, nimmst du mit Entnehmen etwas zurück.",
+   "seconds": 7.22,
+   "bytes": 58029,
+   "sha256": "9f5b8d1adfd42a37407bcb78e86178fde13c330e1ab2d3a071366275902775e9",
+   "words": [
+    [
+     "Unter",
+     0,
+     0.24
+    ],
+    [
+     "dem",
+     0.32,
+     0.4
+    ],
+    [
+     "Soll",
+     0.48,
+     0.8
+    ],
+    [
+     "dosierst",
+     0.88,
+     1.2
+    ],
+    [
+     "du",
+     1.28,
+     1.36
+    ],
+    [
+     "zuerst",
+     1.4,
+     1.84
+    ],
+    [
+     "grob",
+     1.88,
+     2.32
+    ],
+    [
+     "und",
+     2.48,
+     2.64
+    ],
+    [
+     "dann",
+     2.68,
+     2.88
+    ],
+    [
+     "fein.",
+     2.96,
+     3.6
+    ],
+    [
+     "Liegst",
+     3.84,
+     4.08
+    ],
+    [
+     "du",
+     4.12,
+     4.16
+    ],
+    [
+     "darüber,",
+     4.24,
+     5.04
+    ],
+    [
+     "nimmst",
+     5.08,
+     5.32
+    ],
+    [
+     "du",
+     5.36,
+     5.44
+    ],
+    [
+     "mit",
+     5.52,
+     5.6
+    ],
+    [
+     "Entnehmen",
+     5.72,
+     6.16
+    ],
+    [
+     "etwas",
+     6.24,
+     6.56
+    ],
+    [
+     "zurück.",
+     6.64,
+     7.28
+    ]
+   ],
+   "credits": 110,
+   "created": "2026-12-09"
+  },
   "v4d4b8316": {
    "character": "OP3",
    "name": "Sandra Keller",
@@ -1664,6 +2021,89 @@
    "credits": 44,
    "created": "2026-12-03"
   },
+  "v66ee6d91": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_awaitReview",
+   "text": "Die Abweichung ist gemeldet. Die Q A-Prüfung, simuliert, läuft. Warte auf das Ergebnis.",
+   "sub": "Die Abweichung ist gemeldet. Die QA-Prüfung, simuliert, läuft. Warte auf das Ergebnis.",
+   "seconds": 6.6,
+   "bytes": 53037,
+   "sha256": "296dd4a9cdabeff6d61d632300629a29f868d27748c7b0fd9e23b90879a9a0a8",
+   "words": [
+    [
+     "Die",
+     0,
+     0.16
+    ],
+    [
+     "Abweichung",
+     0.24,
+     0.72
+    ],
+    [
+     "ist",
+     0.8,
+     0.88
+    ],
+    [
+     "gemeldet.",
+     0.96,
+     1.52
+    ],
+    [
+     "Die",
+     1.84,
+     2
+    ],
+    [
+     "Q",
+     2.08,
+     2.24
+    ],
+    [
+     "A-Prüfung,",
+     2.4,
+     3.2
+    ],
+    [
+     "simuliert,",
+     3.44,
+     4.24
+    ],
+    [
+     "läuft.",
+     4.32,
+     5.12
+    ],
+    [
+     "Warte",
+     5.2,
+     5.44
+    ],
+    [
+     "auf",
+     5.52,
+     5.6
+    ],
+    [
+     "das",
+     5.64,
+     5.68
+    ],
+    [
+     "Ergebnis.",
+     5.76,
+     6.64
+    ]
+   ],
+   "credits": 87,
+   "created": "2026-12-09"
+  },
   "v6acaf634": {
    "character": "SL1",
    "name": "Monika Frei",
@@ -1783,6 +2223,79 @@
    "credits": 100,
    "created": "2026-12-03"
   },
+  "v7154d73f": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_confirmWeight",
+   "text": "Die Anzeige ist stabil und in der Toleranz. Bestätige das Gewicht.",
+   "sub": "Die Anzeige ist stabil und in der Toleranz. Bestätige das Gewicht.",
+   "seconds": 4.58,
+   "bytes": 36909,
+   "sha256": "cedc0552ecc82be6bd3a004c0d63c858ff732cba1a456f6d0358c2423b161d12",
+   "words": [
+    [
+     "Die",
+     0,
+     0.16
+    ],
+    [
+     "Anzeige",
+     0.24,
+     0.64
+    ],
+    [
+     "ist",
+     0.76,
+     0.88
+    ],
+    [
+     "stabil",
+     0.92,
+     1.44
+    ],
+    [
+     "und",
+     1.52,
+     1.76
+    ],
+    [
+     "in",
+     1.84,
+     1.88
+    ],
+    [
+     "der",
+     1.92,
+     2
+    ],
+    [
+     "Toleranz.",
+     2.04,
+     2.92
+    ],
+    [
+     "Bestätige",
+     3.12,
+     3.6
+    ],
+    [
+     "das",
+     3.68,
+     3.76
+    ],
+    [
+     "Gewicht.",
+     3.84,
+     4.64
+    ]
+   ],
+   "credits": 66,
+   "created": "2026-12-09"
+  },
   "v71968590": {
    "character": "alex",
    "name": "Alex",
@@ -1850,6 +2363,84 @@
    "credits": 104,
    "created": "2026-12-03"
   },
+  "v7acec9a0": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_debrief_incomplete",
+   "text": "Die Einwaage ist noch nicht abgeschlossen. Mach weiter, wenn du bereit bist.",
+   "sub": "Die Einwaage ist noch nicht abgeschlossen. Mach weiter, wenn du bereit bist.",
+   "seconds": 4.27,
+   "bytes": 34413,
+   "sha256": "7d3850d35ffdd070f78c990b4858caaf0f97c841db55691f001a45dcc2e6ac85",
+   "words": [
+    [
+     "Die",
+     0,
+     0.16
+    ],
+    [
+     "Einwaage",
+     0.24,
+     0.72
+    ],
+    [
+     "ist",
+     0.8,
+     0.88
+    ],
+    [
+     "noch",
+     0.96,
+     1.04
+    ],
+    [
+     "nicht",
+     1.12,
+     1.28
+    ],
+    [
+     "abgeschlossen.",
+     1.36,
+     2.08
+    ],
+    [
+     "Mach",
+     2.48,
+     2.64
+    ],
+    [
+     "weiter,",
+     2.72,
+     3.12
+    ],
+    [
+     "wenn",
+     3.16,
+     3.28
+    ],
+    [
+     "du",
+     3.32,
+     3.36
+    ],
+    [
+     "bereit",
+     3.48,
+     3.68
+    ],
+    [
+     "bist.",
+     3.76,
+     4.32
+    ]
+   ],
+   "credits": 76,
+   "created": "2026-12-09"
+  },
   "v7c2c006b": {
    "character": "PA",
    "name": "Lautsprecher",
@@ -1900,6 +2491,89 @@
    "words": [],
    "credits": 134,
    "created": "2026-12-03"
+  },
+  "v7e98a5a2": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_done",
+   "text": "Der Batch Record ist geschlossen. Gut gemacht. Schau dir jetzt die Auswertung an.",
+   "sub": "Der Batch Record ist geschlossen. Gut gemacht. Schau dir jetzt die Auswertung an.",
+   "seconds": 4.92,
+   "bytes": 39597,
+   "sha256": "8d54184b5f585d2689ad207220d02ddb46b70f571631eac641a497a73b79fdcd",
+   "words": [
+    [
+     "Der",
+     0,
+     0.16
+    ],
+    [
+     "Batch",
+     0.24,
+     0.48
+    ],
+    [
+     "Record",
+     0.68,
+     0.88
+    ],
+    [
+     "ist",
+     0.96,
+     1.04
+    ],
+    [
+     "geschlossen.",
+     1.16,
+     1.88
+    ],
+    [
+     "Gut",
+     2.08,
+     2.24
+    ],
+    [
+     "gemacht.",
+     2.32,
+     2.92
+    ],
+    [
+     "Schau",
+     3.12,
+     3.28
+    ],
+    [
+     "dir",
+     3.36,
+     3.44
+    ],
+    [
+     "jetzt",
+     3.52,
+     3.68
+    ],
+    [
+     "die",
+     3.76,
+     3.84
+    ],
+    [
+     "Auswertung",
+     3.92,
+     4.4
+    ],
+    [
+     "an.",
+     4.48,
+     4.96
+    ]
+   ],
+   "credits": 81,
+   "created": "2026-12-09"
   },
   "v7f577e29": {
    "character": "alex",
@@ -1984,6 +2658,119 @@
    "words": [],
    "credits": 115,
    "created": "2026-12-03"
+  },
+  "v862db8dd": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_reportDeviation",
+   "text": "Das Etikett stimmt nicht mit dem Auftrag überein. Das Gebinde ist gesperrt. Melde die Abweichung mit einem klaren Grund.",
+   "sub": "Das Etikett stimmt nicht mit dem Auftrag überein. Das Gebinde ist gesperrt. Melde die Abweichung mit einem klaren Grund.",
+   "seconds": 7.87,
+   "bytes": 63213,
+   "sha256": "9684e75278a71eb4d590b5bb9716b949d1c9a1442cbc77ff87921779f2116897",
+   "words": [
+    [
+     "Das",
+     0,
+     0.16
+    ],
+    [
+     "Etikett",
+     0.24,
+     0.72
+    ],
+    [
+     "stimmt",
+     0.84,
+     1.12
+    ],
+    [
+     "nicht",
+     1.16,
+     1.36
+    ],
+    [
+     "mit",
+     1.44,
+     1.52
+    ],
+    [
+     "dem",
+     1.6,
+     1.68
+    ],
+    [
+     "Auftrag",
+     1.76,
+     2.16
+    ],
+    [
+     "überein.",
+     2.24,
+     2.8
+    ],
+    [
+     "Das",
+     3.2,
+     3.28
+    ],
+    [
+     "Gebinde",
+     3.36,
+     3.76
+    ],
+    [
+     "ist",
+     3.84,
+     3.92
+    ],
+    [
+     "gesperrt.",
+     4.04,
+     4.88
+    ],
+    [
+     "Melde",
+     5.2,
+     5.52
+    ],
+    [
+     "die",
+     5.6,
+     5.68
+    ],
+    [
+     "Abweichung",
+     5.76,
+     6.24
+    ],
+    [
+     "mit",
+     6.32,
+     6.4
+    ],
+    [
+     "einem",
+     6.48,
+     6.72
+    ],
+    [
+     "klaren",
+     6.8,
+     7.12
+    ],
+    [
+     "Grund.",
+     7.2,
+     7.84
+    ]
+   ],
+   "credits": 120,
+   "created": "2026-12-09"
   },
   "v895e2f68": {
    "character": "OP4",
@@ -2407,6 +3194,74 @@
    "credits": 95,
    "created": "2026-12-05"
   },
+  "va5534f1d": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_applyLabel",
+   "text": "Jetzt das Etikett auf das Zielgebinde: Material, Charge und Nettogewicht.",
+   "sub": "Jetzt das Etikett auf das Zielgebinde: Material, Charge und Nettogewicht.",
+   "seconds": 5.54,
+   "bytes": 44589,
+   "sha256": "7ea5508657a5cefeff115f779b91116ed58dcff46041c2a2b9db729d07e6b3c8",
+   "words": [
+    [
+     "Jetzt",
+     0,
+     0.32
+    ],
+    [
+     "das",
+     0.4,
+     0.48
+    ],
+    [
+     "Etikett",
+     0.56,
+     1.04
+    ],
+    [
+     "auf",
+     1.12,
+     1.2
+    ],
+    [
+     "das",
+     1.28,
+     1.36
+    ],
+    [
+     "Zielgebinde:",
+     1.44,
+     2.56
+    ],
+    [
+     "Material,",
+     2.92,
+     3.52
+    ],
+    [
+     "Charge",
+     3.6,
+     4.16
+    ],
+    [
+     "und",
+     4.32,
+     4.48
+    ],
+    [
+     "Nettogewicht.",
+     4.56,
+     5.6
+    ]
+   ],
+   "credits": 73,
+   "created": "2026-12-09"
+  },
   "va5c7215c": {
    "character": "SL1",
    "name": "Monika Frei",
@@ -2491,6 +3346,99 @@
    "words": [],
    "credits": 145,
    "created": "2026-12-03"
+  },
+  "va9054389": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_hood",
+   "text": "Die Absaugung der Wägekabine läuft noch nicht. Schalte sie ein, bevor du die Waage prüfst.",
+   "sub": "Die Absaugung der Wägekabine läuft noch nicht. Schalte sie ein, bevor du die Waage prüfst.",
+   "seconds": 5.4,
+   "bytes": 43437,
+   "sha256": "848585195d588968e1e553d168282040823790457b04967642647170c54bd4fb",
+   "words": [
+    [
+     "Die",
+     0,
+     0.16
+    ],
+    [
+     "Absaugung",
+     0.24,
+     0.72
+    ],
+    [
+     "der",
+     0.8,
+     0.88
+    ],
+    [
+     "Wägekabine",
+     0.96,
+     1.6
+    ],
+    [
+     "läuft",
+     1.68,
+     1.92
+    ],
+    [
+     "noch",
+     2,
+     2.08
+    ],
+    [
+     "nicht.",
+     2.16,
+     2.68
+    ],
+    [
+     "Schalte",
+     2.88,
+     3.2
+    ],
+    [
+     "sie",
+     3.28,
+     3.36
+    ],
+    [
+     "ein,",
+     3.44,
+     3.76
+    ],
+    [
+     "bevor",
+     3.84,
+     4.08
+    ],
+    [
+     "du",
+     4.16,
+     4.24
+    ],
+    [
+     "die",
+     4.28,
+     4.32
+    ],
+    [
+     "Waage",
+     4.4,
+     4.64
+    ],
+    [
+     "prüfst.",
+     4.72,
+     5.44
+    ]
+   ],
+   "credits": 90,
+   "created": "2026-12-09"
   },
   "va97484ff": {
    "character": "alex",
@@ -2577,6 +3525,280 @@
    "credits": 112,
    "created": "2026-12-03"
   },
+  "vafc66e58": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_remove",
+   "text": "Du bist über der Toleranz. Stoppe die Dosierung und nimm mit Entnehmen etwas Material zurück.",
+   "sub": "Du bist über der Toleranz. Stoppe die Dosierung und nimm mit Entnehmen etwas Material zurück.",
+   "seconds": 5.71,
+   "bytes": 45933,
+   "sha256": "36a1ef5c3a1ee92faa42d6e1b736e5f155d6d21ce277ef3d9b23220eb8524d6e",
+   "words": [
+    [
+     "Du",
+     0,
+     0.16
+    ],
+    [
+     "bist",
+     0.24,
+     0.4
+    ],
+    [
+     "über",
+     0.48,
+     0.72
+    ],
+    [
+     "der",
+     0.76,
+     0.8
+    ],
+    [
+     "Toleranz.",
+     0.88,
+     1.8
+    ],
+    [
+     "Stoppe",
+     2,
+     2.24
+    ],
+    [
+     "die",
+     2.32,
+     2.4
+    ],
+    [
+     "Dosierung",
+     2.52,
+     3.04
+    ],
+    [
+     "und",
+     3.12,
+     3.28
+    ],
+    [
+     "nimm",
+     3.32,
+     3.44
+    ],
+    [
+     "mit",
+     3.52,
+     3.6
+    ],
+    [
+     "Entnehmen",
+     3.72,
+     4.16
+    ],
+    [
+     "etwas",
+     4.24,
+     4.48
+    ],
+    [
+     "Material",
+     4.56,
+     5.04
+    ],
+    [
+     "zurück.",
+     5.12,
+     5.76
+    ]
+   ],
+   "credits": 93,
+   "created": "2026-12-09"
+  },
+  "vb02209ac": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_debrief_passed",
+   "text": "Bestanden. Du hast sauber gearbeitet. Schau dir den Batch Record an.",
+   "sub": "Bestanden. Du hast sauber gearbeitet. Schau dir den Batch Record an.",
+   "seconds": 4.82,
+   "bytes": 38829,
+   "sha256": "6cb0f3893c9be06844c3de96b64a6044eaedb1430e4972aeda50564c6243b76c",
+   "words": [
+    [
+     "Bestanden.",
+     0,
+     0.8
+    ],
+    [
+     "Du",
+     1.2,
+     1.28
+    ],
+    [
+     "hast",
+     1.36,
+     1.6
+    ],
+    [
+     "sauber",
+     1.68,
+     1.92
+    ],
+    [
+     "gearbeitet.",
+     2,
+     2.96
+    ],
+    [
+     "Schau",
+     3.2,
+     3.36
+    ],
+    [
+     "dir",
+     3.44,
+     3.52
+    ],
+    [
+     "den",
+     3.6,
+     3.68
+    ],
+    [
+     "Batch",
+     3.8,
+     3.92
+    ],
+    [
+     "Record",
+     4,
+     4.32
+    ],
+    [
+     "an.",
+     4.44,
+     4.88
+    ]
+   ],
+   "credits": 68,
+   "created": "2026-12-09"
+  },
+  "vb0339e04": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_clearCause",
+   "text": "Der Alarm ist quittiert, aber die Ursache besteht noch. Schliesse den Zugluftschutz. Danach startest du die Wägung neu.",
+   "sub": "Der Alarm ist quittiert, aber die Ursache besteht noch. Schliesse den Zugluftschutz. Danach startest du die Wägung neu.",
+   "seconds": 7.63,
+   "bytes": 61293,
+   "sha256": "6e9d7af82b09457a544f106f95efb5b8e3f13d7f819d7428b2f23f537bc7ed33",
+   "words": [
+    [
+     "Der",
+     0,
+     0.16
+    ],
+    [
+     "Alarm",
+     0.24,
+     0.56
+    ],
+    [
+     "ist",
+     0.64,
+     0.72
+    ],
+    [
+     "quittiert,",
+     0.76,
+     1.68
+    ],
+    [
+     "aber",
+     1.8,
+     1.92
+    ],
+    [
+     "die",
+     1.96,
+     2
+    ],
+    [
+     "Ursache",
+     2.16,
+     2.56
+    ],
+    [
+     "besteht",
+     2.68,
+     2.96
+    ],
+    [
+     "noch.",
+     3.04,
+     3.6
+    ],
+    [
+     "Schliesse",
+     3.84,
+     4.16
+    ],
+    [
+     "den",
+     4.24,
+     4.32
+    ],
+    [
+     "Zugluftschutz.",
+     4.4,
+     5.44
+    ],
+    [
+     "Danach",
+     5.6,
+     6
+    ],
+    [
+     "startest",
+     6.08,
+     6.48
+    ],
+    [
+     "du",
+     6.52,
+     6.56
+    ],
+    [
+     "die",
+     6.6,
+     6.64
+    ],
+    [
+     "Wägung",
+     6.72,
+     7.04
+    ],
+    [
+     "neu.",
+     7.12,
+     7.68
+    ]
+   ],
+   "credits": 119,
+   "created": "2026-12-09"
+  },
   "vb1da2b30": {
    "character": "PA",
    "name": "Lautsprecher",
@@ -2627,6 +3849,104 @@
    "words": [],
    "credits": 129,
    "created": "2026-12-03"
+  },
+  "vb45d2fa7": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_debrief_failed",
+   "text": "Nicht bestanden, wegen eines kritischen Fehlers. Schau dir an, was passiert ist, und versuche es nochmals.",
+   "sub": "Nicht bestanden, wegen eines kritischen Fehlers. Schau dir an, was passiert ist, und versuche es nochmals.",
+   "seconds": 6.74,
+   "bytes": 54189,
+   "sha256": "b7500d2abe7524553145659b70371f2a33bdc4b52ee1ba01bfbe5ba5c3b39b7d",
+   "words": [
+    [
+     "Nicht",
+     0,
+     0.24
+    ],
+    [
+     "bestanden,",
+     0.32,
+     1.36
+    ],
+    [
+     "wegen",
+     1.44,
+     1.68
+    ],
+    [
+     "eines",
+     1.72,
+     2
+    ],
+    [
+     "kritischen",
+     2.12,
+     2.48
+    ],
+    [
+     "Fehlers.",
+     2.56,
+     3.36
+    ],
+    [
+     "Schau",
+     3.6,
+     3.76
+    ],
+    [
+     "dir",
+     3.84,
+     3.92
+    ],
+    [
+     "an,",
+     4,
+     4.12
+    ],
+    [
+     "was",
+     4.16,
+     4.24
+    ],
+    [
+     "passiert",
+     4.32,
+     4.72
+    ],
+    [
+     "ist,",
+     4.8,
+     5.12
+    ],
+    [
+     "und",
+     5.2,
+     5.36
+    ],
+    [
+     "versuche",
+     5.44,
+     5.76
+    ],
+    [
+     "es",
+     5.84,
+     5.92
+    ],
+    [
+     "nochmals.",
+     6.04,
+     6.8
+    ]
+   ],
+   "credits": 106,
+   "created": "2026-12-09"
   },
   "vb5936f5b": {
    "character": "PA",
@@ -2730,6 +4050,134 @@
    "credits": 90,
    "created": "2026-12-05"
   },
+  "vbd0056be": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_ppe",
+   "text": "Willkommen an der Waage W B eins null eins. Ich bin Alex, deine Ausbilderin. Zuerst legst du deine P S A an.",
+   "sub": "Willkommen an der Waage WB-101. Ich bin Alex, deine Ausbilderin. Zuerst legst du deine PSA an.",
+   "seconds": 8.04,
+   "bytes": 64557,
+   "sha256": "90d9e699370c72bcbb31cdc0f0ed49300e1382904dd23a93f9aa45b84ec27b31",
+   "words": [
+    [
+     "Willkommen",
+     0,
+     0.56
+    ],
+    [
+     "an",
+     0.64,
+     0.72
+    ],
+    [
+     "der",
+     0.76,
+     0.8
+    ],
+    [
+     "Waage",
+     0.88,
+     1.2
+    ],
+    [
+     "W",
+     1.36,
+     1.52
+    ],
+    [
+     "B",
+     1.6,
+     1.84
+    ],
+    [
+     "eins",
+     1.92,
+     2.08
+    ],
+    [
+     "null",
+     2.16,
+     2.24
+    ],
+    [
+     "eins.",
+     2.4,
+     3.2
+    ],
+    [
+     "Ich",
+     3.24,
+     3.28
+    ],
+    [
+     "bin",
+     3.36,
+     3.52
+    ],
+    [
+     "Alex,",
+     3.6,
+     4.16
+    ],
+    [
+     "deine",
+     4.2,
+     4.4
+    ],
+    [
+     "Ausbilderin.",
+     4.48,
+     5.68
+    ],
+    [
+     "Zuerst",
+     5.72,
+     6.24
+    ],
+    [
+     "legst",
+     6.32,
+     6.48
+    ],
+    [
+     "du",
+     6.52,
+     6.56
+    ],
+    [
+     "deine",
+     6.64,
+     6.8
+    ],
+    [
+     "P",
+     6.88,
+     7.04
+    ],
+    [
+     "S",
+     7.12,
+     7.2
+    ],
+    [
+     "A",
+     7.36,
+     7.52
+    ],
+    [
+     "an.",
+     7.68,
+     8.08
+    ]
+   ],
+   "credits": 108,
+   "created": "2026-12-09"
+  },
   "vbd998bad": {
    "character": "alex",
    "name": "Alex",
@@ -2746,6 +4194,197 @@
    "words": [],
    "credits": 92,
    "created": "2026-12-03"
+  },
+  "vc25ab5a9": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_ack",
+   "text": "Die Waage meldet einen Alarm. Die Dosierung ist gestoppt. Quittiere den Alarm.",
+   "sub": "Die Waage meldet einen Alarm. Die Dosierung ist gestoppt. Quittiere den Alarm.",
+   "seconds": 5.16,
+   "bytes": 41517,
+   "sha256": "3abbdded9bacc10bf6940dfdd67f36a163279ba635a08f6c39646920534d9df0",
+   "words": [
+    [
+     "Die",
+     0,
+     0.16
+    ],
+    [
+     "Waage",
+     0.24,
+     0.56
+    ],
+    [
+     "meldet",
+     0.64,
+     0.96
+    ],
+    [
+     "einen",
+     1,
+     1.2
+    ],
+    [
+     "Alarm.",
+     1.28,
+     1.92
+    ],
+    [
+     "Die",
+     2.08,
+     2.16
+    ],
+    [
+     "Dosierung",
+     2.24,
+     2.72
+    ],
+    [
+     "ist",
+     2.8,
+     2.88
+    ],
+    [
+     "gestoppt.",
+     3,
+     3.64
+    ],
+    [
+     "Quittiere",
+     3.84,
+     4.32
+    ],
+    [
+     "den",
+     4.4,
+     4.48
+    ],
+    [
+     "Alarm.",
+     4.72,
+     5.2
+    ]
+   ],
+   "credits": 78,
+   "created": "2026-12-09"
+  },
+  "vc2672c0a": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_welcome",
+   "text": "Willkommen im Training Einwaage. Ich bin Alex, deine Ausbilderin. Wir wägen Rohstoff A nach Auftrag ein, Schritt für Schritt.",
+   "sub": "Willkommen im Training Einwaage. Ich bin Alex, deine Ausbilderin. Wir wägen Rohstoff A nach Auftrag ein, Schritt für Schritt.",
+   "seconds": 8.76,
+   "bytes": 70317,
+   "sha256": "17ae5dab059f1fd85546815b01c389a1d829ae40c10322e1bee8d17d453ecde5",
+   "words": [
+    [
+     "Willkommen",
+     0,
+     0.48
+    ],
+    [
+     "im",
+     0.56,
+     0.64
+    ],
+    [
+     "Training",
+     0.72,
+     1.04
+    ],
+    [
+     "Einwaage.",
+     1.2,
+     1.84
+    ],
+    [
+     "Ich",
+     2.24,
+     2.32
+    ],
+    [
+     "bin",
+     2.4,
+     2.56
+    ],
+    [
+     "Alex,",
+     2.64,
+     3.2
+    ],
+    [
+     "deine",
+     3.24,
+     3.44
+    ],
+    [
+     "Ausbilderin.",
+     3.52,
+     4.24
+    ],
+    [
+     "Wir",
+     4.8,
+     4.88
+    ],
+    [
+     "wägen",
+     4.96,
+     5.2
+    ],
+    [
+     "Rohstoff",
+     5.28,
+     5.68
+    ],
+    [
+     "A",
+     5.84,
+     6
+    ],
+    [
+     "nach",
+     6.08,
+     6.24
+    ],
+    [
+     "Auftrag",
+     6.32,
+     6.8
+    ],
+    [
+     "ein,",
+     6.88,
+     7.44
+    ],
+    [
+     "Schritt",
+     7.52,
+     7.84
+    ],
+    [
+     "für",
+     8,
+     8.08
+    ],
+    [
+     "Schritt.",
+     8.16,
+     8.8
+    ]
+   ],
+   "credits": 125,
+   "created": "2026-12-09"
   },
   "vc38cb5bf": {
    "character": "PA",
@@ -2797,6 +4436,104 @@
    "words": [],
    "credits": 67,
    "created": "2026-12-03"
+  },
+  "vc88a1f55": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_viewLabel",
+   "text": "Sieh dir das Etikett am Gebinde genau an. Erst nach dem Ansehen kannst du es beurteilen.",
+   "sub": "Sieh dir das Etikett am Gebinde genau an. Erst nach dem Ansehen kannst du es beurteilen.",
+   "seconds": 5.71,
+   "bytes": 45933,
+   "sha256": "37381fa58a2fa273f5a5b2175d4771971451065984c71df860b5f2677157ca87",
+   "words": [
+    [
+     "Sieh",
+     0,
+     0.2
+    ],
+    [
+     "dir",
+     0.24,
+     0.32
+    ],
+    [
+     "das",
+     0.4,
+     0.48
+    ],
+    [
+     "Etikett",
+     0.56,
+     1.04
+    ],
+    [
+     "am",
+     1.12,
+     1.2
+    ],
+    [
+     "Gebinde",
+     1.28,
+     1.68
+    ],
+    [
+     "genau",
+     1.8,
+     2.08
+    ],
+    [
+     "an.",
+     2.16,
+     2.68
+    ],
+    [
+     "Erst",
+     2.88,
+     3.12
+    ],
+    [
+     "nach",
+     3.2,
+     3.36
+    ],
+    [
+     "dem",
+     3.44,
+     3.6
+    ],
+    [
+     "Ansehen",
+     3.68,
+     4.16
+    ],
+    [
+     "kannst",
+     4.24,
+     4.48
+    ],
+    [
+     "du",
+     4.52,
+     4.56
+    ],
+    [
+     "es",
+     4.64,
+     4.72
+    ],
+    [
+     "beurteilen.",
+     4.8,
+     5.76
+    ]
+   ],
+   "credits": 88,
+   "created": "2026-12-09"
   },
   "vc8d1296a": {
    "character": "SL1",
@@ -2967,6 +4704,89 @@
    "credits": 169,
    "created": "2026-12-03"
   },
+  "vd9f22666": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_tare",
+   "text": "Das Zielgebinde steht. Nimm jetzt die Tara, damit das Netto bei null beginnt.",
+   "sub": "Das Zielgebinde steht. Nimm jetzt die Tara, damit das Netto bei null beginnt.",
+   "seconds": 4.99,
+   "bytes": 40173,
+   "sha256": "24af8e4c9bd452fabbf6380b5f3da0e741ec71b2c07278c8868cb863b92935a7",
+   "words": [
+    [
+     "Das",
+     0,
+     0.16
+    ],
+    [
+     "Zielgebinde",
+     0.24,
+     0.8
+    ],
+    [
+     "steht.",
+     0.88,
+     1.48
+    ],
+    [
+     "Nimm",
+     1.68,
+     1.84
+    ],
+    [
+     "jetzt",
+     1.92,
+     2.08
+    ],
+    [
+     "die",
+     2.16,
+     2.24
+    ],
+    [
+     "Tara,",
+     2.28,
+     2.96
+    ],
+    [
+     "damit",
+     3.04,
+     3.2
+    ],
+    [
+     "das",
+     3.28,
+     3.36
+    ],
+    [
+     "Netto",
+     3.44,
+     3.76
+    ],
+    [
+     "bei",
+     3.84,
+     4
+    ],
+    [
+     "null",
+     4.08,
+     4.24
+    ],
+    [
+     "beginnt.",
+     4.32,
+     5.04
+    ]
+   ],
+   "credits": 77,
+   "created": "2026-12-09"
+  },
   "vdb8014ff": {
    "character": "alex",
    "name": "Alex",
@@ -3000,6 +4820,104 @@
    "words": [],
    "credits": 22,
    "created": "2026-12-05"
+  },
+  "vdd3a2e37": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_settle",
+   "text": "Das Gewicht liegt in der Toleranz. Stoppe die Dosierung und warte, bis die Anzeige stabil ist.",
+   "sub": "Das Gewicht liegt in der Toleranz. Stoppe die Dosierung und warte, bis die Anzeige stabil ist.",
+   "seconds": 5.95,
+   "bytes": 47853,
+   "sha256": "4dcf52ef82c5f01f06582ab89fdb5be21141afdd7ae5fba655c32f4b667475ab",
+   "words": [
+    [
+     "Das",
+     0,
+     0.16
+    ],
+    [
+     "Gewicht",
+     0.24,
+     0.64
+    ],
+    [
+     "liegt",
+     0.72,
+     0.88
+    ],
+    [
+     "in",
+     0.96,
+     1.04
+    ],
+    [
+     "der",
+     1.08,
+     1.12
+    ],
+    [
+     "Toleranz.",
+     1.16,
+     2.12
+    ],
+    [
+     "Stoppe",
+     2.32,
+     2.64
+    ],
+    [
+     "die",
+     2.68,
+     2.72
+    ],
+    [
+     "Dosierung",
+     2.8,
+     3.36
+    ],
+    [
+     "und",
+     3.44,
+     3.6
+    ],
+    [
+     "warte,",
+     3.64,
+     4.08
+    ],
+    [
+     "bis",
+     4.16,
+     4.24
+    ],
+    [
+     "die",
+     4.28,
+     4.32
+    ],
+    [
+     "Anzeige",
+     4.4,
+     4.88
+    ],
+    [
+     "stabil",
+     4.96,
+     5.36
+    ],
+    [
+     "ist.",
+     5.56,
+     6
+    ]
+   ],
+   "credits": 94,
+   "created": "2026-12-09"
   },
   "vdde4199b": {
    "character": "alex",
@@ -3171,6 +5089,104 @@
    "credits": 97,
    "created": "2026-12-03"
   },
+  "ve65a97ee": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_precheck",
+   "text": "Jetzt die Vorkontrolle. Beurteile Status, Kalibrierung, Nullpunkt und Absaugung einzeln. Schau genau hin und urteile ehrlich.",
+   "sub": "Jetzt die Vorkontrolle. Beurteile Status, Kalibrierung, Nullpunkt und Absaugung einzeln. Schau genau hin und urteile ehrlich.",
+   "seconds": 9.62,
+   "bytes": 77229,
+   "sha256": "afa12e074163d716a18ed927860300e1e62b108bb55f7aba5c57abb23c6a7940",
+   "words": [
+    [
+     "Jetzt",
+     0,
+     0.4
+    ],
+    [
+     "die",
+     0.48,
+     0.56
+    ],
+    [
+     "Vorkontrolle.",
+     0.64,
+     1.52
+    ],
+    [
+     "Beurteile",
+     2,
+     2.56
+    ],
+    [
+     "Status,",
+     2.64,
+     3.36
+    ],
+    [
+     "Kalibrierung,",
+     3.44,
+     4.32
+    ],
+    [
+     "Nullpunkt",
+     4.4,
+     4.96
+    ],
+    [
+     "und",
+     5.04,
+     5.2
+    ],
+    [
+     "Absaugung",
+     5.28,
+     5.84
+    ],
+    [
+     "einzeln.",
+     5.92,
+     6.72
+    ],
+    [
+     "Schau",
+     6.96,
+     7.12
+    ],
+    [
+     "genau",
+     7.2,
+     7.6
+    ],
+    [
+     "hin",
+     7.68,
+     7.92
+    ],
+    [
+     "und",
+     8.16,
+     8.32
+    ],
+    [
+     "urteile",
+     8.4,
+     8.8
+    ],
+    [
+     "ehrlich.",
+     8.88,
+     9.68
+    ]
+   ],
+   "credits": 125,
+   "created": "2026-12-09"
+  },
   "ve733459a": {
    "character": "alex",
    "name": "Alex",
@@ -3256,6 +5272,89 @@
    "credits": 164,
    "created": "2026-12-03"
   },
+  "vebcaaaf0": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_label",
+   "text": "Vergleiche Material, Charge, Status und Verfall mit dem Wägeauftrag. Beurteile jeden Punkt einzeln.",
+   "sub": "Vergleiche Material, Charge, Status und Verfall mit dem Wägeauftrag. Beurteile jeden Punkt einzeln.",
+   "seconds": 7.8,
+   "bytes": 62637,
+   "sha256": "222fc039bb092f8acac3b329012a4029e14ed1ffb08f6b9a4fbae4487769c738",
+   "words": [
+    [
+     "Vergleiche",
+     0,
+     0.48
+    ],
+    [
+     "Material,",
+     0.56,
+     1.44
+    ],
+    [
+     "Charge,",
+     1.6,
+     2.32
+    ],
+    [
+     "Status",
+     2.48,
+     3.04
+    ],
+    [
+     "und",
+     3.12,
+     3.2
+    ],
+    [
+     "Verfall",
+     3.28,
+     3.84
+    ],
+    [
+     "mit",
+     3.92,
+     4
+    ],
+    [
+     "dem",
+     4.08,
+     4.16
+    ],
+    [
+     "Wägeauftrag.",
+     4.24,
+     5.4
+    ],
+    [
+     "Beurteile",
+     5.68,
+     6.32
+    ],
+    [
+     "jeden",
+     6.36,
+     6.64
+    ],
+    [
+     "Punkt",
+     6.75,
+     6.96
+    ],
+    [
+     "einzeln.",
+     7.04,
+     7.84
+    ]
+   ],
+   "credits": 99,
+   "created": "2026-12-09"
+  },
   "vec4f6a2f": {
    "character": "alex",
    "name": "Alex",
@@ -3271,6 +5370,122 @@
    "sha256": "cd96f86ff867a3c49d69680ebc96d1a98028f204db08bc8750b9629d694675f6",
    "credits": 48,
    "created": "2026-12-03"
+  },
+  "vec8bb1f5": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_review",
+   "text": "Fast geschafft. Prüfe den Batch Record und schliesse ihn ab.",
+   "sub": "Fast geschafft. Prüfe den Batch Record und schliesse ihn ab.",
+   "seconds": 4.03,
+   "bytes": 32493,
+   "sha256": "03d0bbf809be8f02f9e99c114c4f4123daf360fff7f752a2f9494f12e8d73877",
+   "words": [
+    [
+     "Fast",
+     0,
+     0.32
+    ],
+    [
+     "geschafft.",
+     0.44,
+     0.96
+    ],
+    [
+     "Prüfe",
+     1.44,
+     1.68
+    ],
+    [
+     "den",
+     1.76,
+     1.84
+    ],
+    [
+     "Batch",
+     1.92,
+     2.16
+    ],
+    [
+     "Record",
+     2.24,
+     2.64
+    ],
+    [
+     "und",
+     2.8,
+     2.96
+    ],
+    [
+     "schliesse",
+     3.04,
+     3.36
+    ],
+    [
+     "ihn",
+     3.44,
+     3.52
+    ],
+    [
+     "ab.",
+     3.68,
+     4.08
+    ]
+   ],
+   "credits": 60,
+   "created": "2026-12-09"
+  },
+  "ved5923c0": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_start",
+   "text": "Alles ist bereit. Starte die Wägung.",
+   "sub": "Alles ist bereit. Starte die Wägung.",
+   "seconds": 2.59,
+   "bytes": 20973,
+   "sha256": "2eb6b9ed909f11ff8fc1eb3c55942d44f8cbc080896c74c7ccbc968bed7637eb",
+   "words": [
+    [
+     "Alles",
+     0,
+     0.24
+    ],
+    [
+     "ist",
+     0.32,
+     0.48
+    ],
+    [
+     "bereit.",
+     0.6,
+     1.16
+    ],
+    [
+     "Starte",
+     1.36,
+     1.72
+    ],
+    [
+     "die",
+     1.76,
+     1.84
+    ],
+    [
+     "Wägung.",
+     1.92,
+     2.64
+    ]
+   ],
+   "credits": 36,
+   "created": "2026-12-09"
   },
   "vf06ea816": {
    "character": "OP2",
@@ -3372,6 +5587,109 @@
    "sha256": "cb9a7372904f43d372aecc29be134ae916b8626ae574e48ae3624131fc9d8d0b",
    "credits": 35,
    "created": "2026-12-03"
+  },
+  "vf75d1c7d": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 wb_secondVisum",
+   "text": "Reto Ammann prüft dein Etikett und das Gewicht und visiert. Das ist das Vier-Augen-Prinzip. Er ist simuliert.",
+   "sub": "Reto Ammann prüft dein Etikett und das Gewicht und visiert. Das ist das Vier-Augen-Prinzip. Er ist simuliert.",
+   "seconds": 7.8,
+   "bytes": 62637,
+   "sha256": "233b7a2bd7bde7f793fad15e9836d2a96357834fb4496cf5e43287077ceb1ff8",
+   "words": [
+    [
+     "Reto",
+     0,
+     0.32
+    ],
+    [
+     "Ammann",
+     0.4,
+     0.72
+    ],
+    [
+     "prüft",
+     0.8,
+     1.04
+    ],
+    [
+     "dein",
+     1.08,
+     1.2
+    ],
+    [
+     "Etikett",
+     1.28,
+     1.84
+    ],
+    [
+     "und",
+     2,
+     2.16
+    ],
+    [
+     "das",
+     2.24,
+     2.32
+    ],
+    [
+     "Gewicht",
+     2.36,
+     2.88
+    ],
+    [
+     "und",
+     3.04,
+     3.2
+    ],
+    [
+     "visiert.",
+     3.32,
+     3.84
+    ],
+    [
+     "Das",
+     4.32,
+     4.56
+    ],
+    [
+     "ist",
+     4.64,
+     4.72
+    ],
+    [
+     "das",
+     4.8,
+     4.88
+    ],
+    [
+     "Vier-Augen-Prinzip.",
+     5.04,
+     6.36
+    ],
+    [
+     "Er",
+     6.56,
+     6.64
+    ],
+    [
+     "ist",
+     6.72,
+     6.88
+    ],
+    [
+     "simuliert.",
+     6.96,
+     7.84
+    ]
+   ],
+   "credits": 109,
+   "created": "2026-12-09"
   },
   "vf7910cfa": {
    "character": "alex",
