@@ -152,7 +152,7 @@
    scene:i?{geometries:i.memory.geometries,textures:i.memory.textures,programs:i.programs?i.programs.length:0}:null,characters:chars(),
    totals:{frames:sums.n,frameMsAvg:sums.n?+(sums.gap/sums.n).toFixed(2):0,updateMsAvg:sums.n?+(sums.upd/sums.n).toFixed(2):0,animMsAvg:sums.n?+(sums.an/sums.n).toFixed(2):0,renderMsAvg:sums.n?+(sums.rn/sums.n).toFixed(2):0,loadMsAvg:sums.n?+(sums.ld/sums.n).toFixed(2):0,worstMs:+sums.max.toFixed(1),hitchesByClass:Object.assign({},counts),longTasks,longTaskMs:+longTaskMs.toFixed(0),longAnimationFrameApi:loafOk,tickSelfMs:+selfMs.toFixed(3)},
    scriptsAvgMs:slotAvg(WIN).slice(0,12),loadingNow:loadingNow(),lastStall:lastStall,assetStalls:stalls.slice(),hitches:hitches(),
-   shaderPrograms:{total:i&&i.programs?i.programs.length:0,checkShaderErrors:typeof R3D!=='undefined'&&R3D&&R3D.debug?R3D.debug.checkShaderErrors:null,compiledDuringPlay:progLog.slice()},
+   shaderPrograms:{total:i&&i.programs?i.programs.length:0,checkShaderErrors:typeof R3D!=='undefined'&&R3D&&R3D.debug?R3D.debug.checkShaderErrors:null,compiledDuringPlay:progLog.slice()},prime:typeof PRIMEDBG!=='undefined'&&PRIMEDBG?PRIMEDBG.log.slice():null,
    player:typeof PL!=='undefined'?{x:+PL.x.toFixed(2),z:+PL.z.toFixed(2),floor:PL.fl|0,room:room()}:null}}
  /* ---- overlay ---- */
  const box=document.createElement('pre');box.id='perfdiag';

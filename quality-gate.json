@@ -506,6 +506,13 @@
         "node",
         "sim/test/regression-machinery-kit.js"
       ]
+    },
+    {
+      "name": "gfx-prime",
+      "command": [
+        "node",
+        "sim/test/regression-gfx-prime.js"
+      ]
     }
   ]
 }

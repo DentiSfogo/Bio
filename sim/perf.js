@@ -102,3 +102,27 @@ const PERF=(()=>{
  return {S,Q,force(){S.force=true},feed(fps,ms){W.t=ms;judge(fps);resetWin()},setTier(t,pin){if(pin)S.auto=false;applyTier(t,'api')},showReadout:mkReadout,get tier(){return S.tier}};
 })();
 window.PERFDBG=PERF;
+/* ---- P0 Mac freeze (owner playtest 2026-12-10, c8c71b2: GAP 4216 ms / 938 ms at the badge reader, RENDER 450 ms): shader LINK + GPU pipeline priming.
+   three r128 creates a program in renderer.compile() but fetches its uniforms lazily (WebGLProgram.getUniforms on the first draw); that first
+   getActiveUniform blocks until the driver has linked (Mac: ANGLE -> Metal, 50-300 ms per program). With checkShaderErrors off (c8c71b2) nothing
+   forces the link at warm-up any more, so every room that becomes visible for the first time (Garderobe door opening after the badge, the hall)
+   paid its links inside one frame. gfxWarm (gfx.js) now (1) forces the link of every known program and (2) at the two quiet warm moments
+   (title 'first-frame', 'start') draws EVERY mesh once into a 1x1 scissored viewport with culling off and hidden nodes shown (shadow pass
+   included), so the GPU builds its pipelines before play. Everything it touches is restored in the same call. ?prime=0 off (A/B). ---- */
+const PRIME={on:!/[?&]prime=0/.test(typeof location!=='undefined'?location.search:''),linked:new WeakSet(),log:[]};
+function gfxLink(){const P=(typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.programs)||[];let n=0;
+ for(const p of P){if(!p||PRIME.linked.has(p))continue;PRIME.linked.add(p);try{p.getUniforms();p.getAttributes();n++}catch(e){}}return n}
+function gfxPrime(tag){if(typeof R3D==='undefined'||!R3D||typeof scene==='undefined'||!scene||typeof cam==='undefined'||!cam)return null;
+ const a=performance.now(),info=R3D.info,p0=info.programs?info.programs.length:0,shown=[],unc=[],vp=new THREE.Vector4(),sc=new THREE.Vector4();
+ const st=R3D.getScissorTest(),ac=R3D.autoClear,sh=R3D.shadowMap,shU=sh.needsUpdate;let err='';
+ R3D.getViewport(vp);R3D.getScissor(sc);
+ try{scene.traverse(o=>{if(o!==scene&&o.visible===false){o.visible=true;shown.push(o)}if((o.isMesh||o.isLine||o.isPoints||o.isSprite)&&o.frustumCulled!==false){o.frustumCulled=false;unc.push(o)}});
+  R3D.setViewport(0,0,1,1);R3D.setScissor(0,0,1,1);R3D.setScissorTest(true);R3D.autoClear=true;sh.needsUpdate=true;
+  R3D.render(scene,cam)}catch(e){err=String(e&&e.message||e).slice(0,200)}
+ finally{for(const o of shown)o.visible=false;for(const o of unc)o.frustumCulled=true;
+  R3D.setScissorTest(st);R3D.setScissor(sc);R3D.setViewport(vp);R3D.autoClear=ac;sh.needsUpdate=shU||sh.autoUpdate===false}
+ const t1=performance.now(),ln=gfxLink(),r={tag,ms:Math.round(performance.now()-a),drawMs:Math.round(t1-a),newPrograms:(info.programs?info.programs.length:0)-p0,linked:ln,shown:shown.length,objects:unc.length,err};
+ PRIME.log.push(r);if(PRIME.log.length>10)PRIME.log.shift();return r}
+if(typeof gfxWarm==='function'){const gw0=gfxWarm;gfxWarm=function(tag){const r=gw0.apply(this,arguments);try{if(PRIME.on&&!(typeof GFXW!=='undefined'&&!GFXW.on)){if(tag==='first-frame'||tag==='start')gfxPrime(tag);else PRIME.log.push({tag,linked:gfxLink()})}}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}return r};
+ if(typeof window!=='undefined')window.gfxWarm=gfxWarm}
+if(typeof window!=='undefined')window.PRIMEDBG=PRIME;
