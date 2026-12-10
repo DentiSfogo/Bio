@@ -111,6 +111,10 @@ Evidence: text in `bio-ops/evidence/<milestone>/`, binaries (screenshots, logs, 
   - Experience a2365e2964e17e3ac: finish current slice + input-trap audit, then park;
   - QA a28770e13febeced2: after the 1680c6c queue, p0-baseline-1680c6c.md (3 real-input runs; long tasks, stuck, below-floor, pose, blocked steps).
   Reactor GLB (job_EawxtguxLZtr9votJxUDd8uQ) integration waits until P0 is closed; campus waits except the time-critical Marble generation.
+- 2026-12-10 13:1x LEAD SESSION (owner brief "Principal Game Engineer & Technical Director", goal: verified slice, P0 fixes, three.js milestone; checkpoint after 20 turns).
+  - Recovered and committed the Experience dirty tree (ec6df6d: P0 input safety, card anatomy v2, solid HUD chrome) and Fable's perf overlay 23f95a6 → 749d4de; gate check `perf-overlay` + perf-profile STAIRS guard (82e174a, pushed). Gate --no-browser PASSED (52 PASS) in clean wt scratchpad/wt-82e174a (log bio-release/v5.1/lead/gate-82e174a.txt).
+  - Measured (45c01cc p0-baseline run1): JS per frame 2–9 ms update + 10–15 ms submit; the rest is SwiftShader raster (GAP class) → the VPS cannot reproduce a GPU freeze; badge freeze investigated with tools/qa/badge-probe.js (GL programs/textures before/after the badge, ?perf=1). Blocker: talk-alex focus null (Alex hotspot never focusable), "NPC.trainer absent".
+  - Running: Gameplay (talk-alex + stuck spots, commits "P0 gameplay slice 3"), Engine (three.js M-T1 in /home/bio-dev/BIO-three-modern, branch bio/three-modern, doc docs/THREE-MODERNIZATION.md). Fable informed of ownership + base 82e174a.
 - Next actions (priority order):
   1. QA sign-off of candidate 3ff03ed (or a newer integration commit) → `BIO_BUILD_ROOT=<clean worktree> node tools/preview/publish.js --candidate --qualified=<file>`.
   2. World: F01 draw calls (P2 939, P3 1,464, P4 2,077 → ≤150), Marble visibly rendered in WB1 with status, closed WB1 room; three.js MIT row for vendor/*.js.
