@@ -2,7 +2,7 @@
    produces is speed x the time the key was really down, whether the frame rate is 1, 4 or 60 fps; short taps are not stretched to a
    whole frame; the legacy key state (cleared on focus loss) releases the key.                  node sim/test/regression-wb101-input.js */
 const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('assert/strict');
-const g=fs.readFileSync(path.join(__dirname,'..','wb101-game.js'),'utf8'),a=g.indexOf('const WBK='),b=g.indexOf('/* observation handles for tests');
+const g=fs.readFileSync(path.join(__dirname,'..','wb101-game.js'),'utf8'),a=g.indexOf('const WBK='),b=g.indexOf('/* ---------- movement safety net');
 assert(a>0&&b>a);
 const KEYS={},W3={joy:{x:0,y:0}},seen=[];let worldPre=dt=>{seen.push({fwd:-W3.joy.y,side:W3.joy.x,keysW:!!KEYS.KeyW,dt})};
 const ctx={KEYS,W3,addEventListener(){},performance:{now:()=>0},console,worldPre};vm.createContext(ctx);
