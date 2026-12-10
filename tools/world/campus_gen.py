@@ -250,7 +250,8 @@ def site():
     B.quad('grass', [(-900, -.05, -900), (-900, -.05, 900), (900, -.05, 900), (900, -.05, -900)], (0, 1, 0))
     for r in ((18.0, -6.0, 25.5, 20.5), (36.5, -6.0, 44.0, 21.0), (-46.0, -14.0, -18.1, 17.0), (-18.1, -21.0, 18.0, -5.45), (18.0, -21.0, 25.5, -6.0), (-18.1, 14.85, 18.0, 16.6)):   # forecourt (both sides of the road), dock yard, service strips; no quad overlaps a road
         B.quad('paving', [(r[0], 0, r[1]), (r[0], 0, r[3]), (r[2], 0, r[3]), (r[2], 0, r[1])], (0, 1, 0)); B.plan.append(('paved', *r, ''))
-    J['walk'] += [[18.0, -6.0, 27.5, 21.0], [27.5, -6.0, 44.0, 21.0], [-30.0, -8.0, -18.1, 10.0]]
+    J['walk'] += [[18.0, -6.0, 27.5, 21.0], [27.5, -6.0, 44.0, 21.0], [-36.0, -8.0, -18.1, 10.0],
+                  [27.5, -14.0, 34.6, 57.0]]      # the site road: from the gate lodge up to the forecourt and on to the tank farm corner
 
     # B0, our own building: hall (four floors) and the single-storey wing with rooms and Garderobe. Exterior shell only.
     HX0, HX1, HZ0, HZ1, HH = -18.1, 18.0, -5.45, 4.8, 19.2; AZ1, AH = 14.85, 5.3

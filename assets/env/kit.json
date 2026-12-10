@@ -1,0 +1,162 @@
+{
+ "note": "BIO material kit, made by tools/env/make_textures.py (procedural, no photographs, no licence). Maps: _n normal (+Y up), _orm ao/roughness/metalness, _c base colour.",
+ "materials": {
+  "ss_brush": {
+   "tile": [
+    0.5,
+    0.5
+   ],
+   "colour": "#c7ccd0",
+   "normalScale": 1.0,
+   "note": "stainless steel, #4 brushed, grain along u",
+   "maps": [
+    "n",
+    "orm"
+   ],
+   "roughness": [
+    0.195,
+    0.285
+   ],
+   "metalness": 1.0,
+   "bytes": 37716
+  },
+  "ss_bead": {
+   "tile": [
+    0.25,
+    0.25
+   ],
+   "colour": "#bfc5c9",
+   "normalScale": 1.0,
+   "note": "stainless steel, bead blasted (matt)",
+   "maps": [
+    "n",
+    "orm"
+   ],
+   "roughness": [
+    0.395,
+    0.442
+   ],
+   "metalness": 1.0,
+   "bytes": 17510
+  },
+  "epoxy": {
+   "tile": [
+    4.0,
+    4.0
+   ],
+   "colour": "#ffffff",
+   "normalScale": 1.0,
+   "note": "self-levelling epoxy floor, RAL 7035, satin",
+   "maps": [
+    "n",
+    "orm",
+    "c"
+   ],
+   "roughness": [
+    0.325,
+    0.418
+   ],
+   "metalness": 0.0,
+   "bytes": 17754
+  },
+  "powder": {
+   "tile": [
+    0.25,
+    0.25
+   ],
+   "colour": "#ffffff",
+   "normalScale": 1.0,
+   "note": "powder coat, fine orange peel (colour set per use)",
+   "maps": [
+    "n",
+    "orm"
+   ],
+   "roughness": [
+    0.45,
+    0.48
+   ],
+   "metalness": 0.0,
+   "bytes": 11502
+  },
+  "panel": {
+   "tile": [
+    1.2,
+    3.0
+   ],
+   "colour": "#ffffff",
+   "normalScale": 1.0,
+   "note": "cleanroom sandwich panel 1.20 m, flush silicone joint",
+   "maps": [
+    "n",
+    "orm",
+    "c"
+   ],
+   "roughness": [
+    0.369,
+    0.392
+   ],
+   "metalness": 0.0,
+   "bytes": 36562
+  },
+  "galv": {
+   "tile": [
+    0.6,
+    0.6
+   ],
+   "colour": "#ffffff",
+   "normalScale": 1.0,
+   "note": "hot-dip galvanised steel, spangle",
+   "maps": [
+    "n",
+    "orm",
+    "c"
+   ],
+   "roughness": [
+    0.349,
+    0.451
+   ],
+   "metalness": 0.9,
+   "bytes": 65598
+  },
+  "rubber": {
+   "tile": [
+    0.25,
+    0.25
+   ],
+   "colour": "#22262a",
+   "normalScale": 1.0,
+   "note": "EPDM / seals, matt",
+   "maps": [
+    "n",
+    "orm"
+   ],
+   "roughness": [
+    0.802,
+    0.839
+   ],
+   "metalness": 0.0,
+   "bytes": 23422
+  },
+  "concrete": {
+   "tile": [
+    2.0,
+    2.0
+   ],
+   "colour": "#ffffff",
+   "normalScale": 1.0,
+   "note": "sealed trowelled concrete",
+   "maps": [
+    "n",
+    "orm",
+    "c"
+   ],
+   "roughness": [
+    0.698,
+    0.78
+   ],
+   "metalness": 0.0,
+   "bytes": 34756
+  }
+ },
+ "bytes": 244820
+}

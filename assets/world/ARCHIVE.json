@@ -1,0 +1,154 @@
+{
+ "note": "World assets kept locally (World Labs ends Marble and its API on 2027-01-08). Folder: /home/bio-dev/bio-release/v5.1/world-archive. Check: python3 tools/world/archive.py verify",
+ "spent_cu": 606,
+ "files": [
+  {
+   "file": "marble/wb1-marble-500k.spz",
+   "bytes": 7471187,
+   "sha256": "847d2fcc54c329fee82fe1ac48b6c76878878f76ff3583ccdb358722f15c0e89",
+   "kind": "gaussian splat (spz v3)",
+   "points": 454004,
+   "sh_degree": 0,
+   "fractional_bits": 12,
+   "raw_bytes": 9080096,
+   "what": "Marble 1.1 world, WB1 weighing room, single view (v1): east side empty, floaters. Kept as reference only.",
+   "provider": "Scenario -> World Labs Marble 1.1",
+   "model": "model_worldlabs-marble-1-1",
+   "job": "job_aG4RN2rmqNkaJQ7QPoi2qwHj",
+   "asset": "asset_718kTFqkJ2L7L5mGyAZdhqMM",
+   "created": "2026-12-09T22:20:53Z",
+   "cu": 256,
+   "input": "keyart/wb1-keyart.jpg",
+   "use": "interior splat, retired (owner 2026-12-10: Marble is for the exterior)"
+  },
+  {
+   "file": "marble/wb1-marble-pano-500k.spz",
+   "bytes": 7653700,
+   "sha256": "d7e2684ca27ec1082581261255fb34d692072bd205a278da63903902211f7963",
+   "kind": "gaussian splat (spz v3)",
+   "points": 488844,
+   "sh_degree": 0,
+   "fractional_bits": 12,
+   "raw_bytes": 9776896,
+   "what": "Marble 1.1 world, WB1 weighing room from our own 360 degree panorama (v2, isPano): closed room.",
+   "provider": "Scenario -> World Labs Marble 1.1",
+   "model": "model_worldlabs-marble-1-1",
+   "job": "job_UR4yWzThJQTMZSqNvW4Kh11A",
+   "asset": "asset_HJWHxCj13J7GdgatCx5yMyBg",
+   "created": "2026-12-09T23:46:41Z",
+   "cu": 256,
+   "input": "Scenario asset_KNpdUmMD4TkNM84vep3btv5G (360 degree WB1 panorama)",
+   "use": "runtime copy assets/wb1_splat.bin, opt-in ?splat=1"
+  },
+  {
+   "file": "marble/wb1_splat.bin",
+   "bytes": 2312876,
+   "sha256": "74062cfca0be8bf61c371237a241e70d0f01049dbe5016bca203330ea4c9913a",
+   "kind": "binary",
+   "what": "Runtime splat file of the game (converted, aligned and cropped from the v2 world by sim/wb101-world.js tooling).",
+   "provider": "derived",
+   "use": "?splat=1"
+  },
+  {
+   "file": "panorama/wb1-reflection-pano.jpg",
+   "bytes": 1420435,
+   "sha256": "85402158e9de2b28bc7781ceb8590d5e99d1eb234f312830667de45cd35cc147",
+   "kind": "image (jpeg)",
+   "size": [
+    2048,
+    1024
+   ],
+   "what": "Interior reflection panorama (stainless reflections, PMREM source).",
+   "provider": "Scenario skybox",
+   "use": "assets/gmp_env_wb1.jpg is its 1024x512 copy"
+  },
+  {
+   "file": "keyart/wb1-keyart.jpg",
+   "bytes": 1195553,
+   "sha256": "8810ec2da167c0a4401cd2915eba1f4903d53a7a78cf3726f2e2eb436437eeac",
+   "kind": "image (jpeg)",
+   "size": [
+    1536,
+    1024
+   ],
+   "what": "WB1 key art (world input v1, art reference).",
+   "provider": "Scenario gpt-image-2",
+   "cu": 47
+  },
+  {
+   "file": "keyart/garderobe-keyart.jpg",
+   "bytes": 1090531,
+   "sha256": "ceb10f1b10adc621b0ce1be98df018b0f38e6f815860a5dd54bbeedc217d4458",
+   "kind": "image (jpeg)",
+   "size": [
+    1536,
+    1024
+   ],
+   "what": "Garderobe key art (art reference).",
+   "provider": "Scenario gpt-image-2",
+   "cu": 47
+  },
+  {
+   "file": "exterior/exterior-reference-board.jpg",
+   "bytes": 363221,
+   "sha256": "d9d8c7f79c2cab38488d3e6af5db011bc431cd306e403166129aa90766a2f5e7",
+   "kind": "image (jpeg)",
+   "size": [
+    1920,
+    780
+   ],
+   "what": "Exterior reference board (existing frames only, 0 CU).",
+   "provider": "own frames"
+  },
+  {
+   "file": "exterior/scenario-job-spec.md",
+   "bytes": 4221,
+   "sha256": "a73dba984c5ebaf33bfabd8a627e256b96fbf2d13bb15f5143ab2efe4331ba1f",
+   "kind": "text",
+   "what": "Exterior campus world: job spec and dry-run quotes (not run).",
+   "provider": "own"
+  },
+  {
+   "file": "exterior/research-marble-spark.md",
+   "bytes": 23372,
+   "sha256": "5e29b046cc34fe0a5dc79e851a6912a5016af7aa92db74b027b9f53b09de6fc2",
+   "kind": "text",
+   "what": "Marble end of life 2027-01-08, Spark needs three >= r179, HY World and other replacements: sources and findings.",
+   "provider": "own"
+  },
+  {
+   "file": "campus/campus.glb",
+   "bytes": 952680,
+   "sha256": "681fcc3b7be447f2c7c7146db3a33cacffbf7a935eadc5e130c2df6ba765b01e",
+   "kind": "glb",
+   "meshes": 15,
+   "primitives": 15,
+   "materials": 15,
+   "nodes": 15,
+   "images": 15,
+   "what": "Exterior campus as real geometry (tools/world/campus_gen.py, deterministic, 0 CU).",
+   "provider": "own generator",
+   "use": "sim/campus-world.js"
+  },
+  {
+   "file": "campus/campus.json",
+   "bytes": 1281,
+   "sha256": "01fa6a444b037416dc556d28c1d076e04fb92b7ed31a83fca44770619411cb76",
+   "kind": "json",
+   "what": "Campus data: colliders, walkable areas, shell openings, viewpoints.",
+   "provider": "own generator"
+  },
+  {
+   "file": "campus/campus-plan.png",
+   "bytes": 43143,
+   "sha256": "44de93c17adc5f6ad976fcca72ff04a6ca3f979ad83d1c6354cde5e68b4128ee",
+   "kind": "image (png)",
+   "size": [
+    1840,
+    1328
+   ],
+   "what": "Site plan.",
+   "provider": "own generator"
+  }
+ ]
+}
