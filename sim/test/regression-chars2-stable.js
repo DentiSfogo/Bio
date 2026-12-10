@@ -159,14 +159,15 @@ ok('turn on the spot: a captured turn for a heading change over 40 deg, the body
  n.look=true;PL.x=30;PL.z=30;sameActions();return out.join(' ')});
 
 ok('point: one gesture per request, to the side the thing is on, arm out at chest height with the index finger (not a wave); a walk order interrupts it',()=>{halt(n);n.x=0;n.z=0;n.ry=0;PL.x=30;PL.z=30;run(1.5,1/60);
- const hand=k=>wy(B[k])-rest[k];ch.aim={x:2,y:1.1,z:1};let up=0;run(1.2,1/60,()=>{up=Math.max(up,hand('LHand'))});assert.equal(ch.an.cur,'point_l','target on her left: left hand');assert.ok(up>.25,'the left hand rises ('+up.toFixed(2)+' m)');
+ const idleY={LHand:wy(B.LHand),RHand:wy(B.RHand)},hand=k=>wy(B[k])-idleY[k];   /* rise from where the hand hangs in idle */
+ ch.aim={x:2,y:1.1,z:1};let up=0;run(1.2,1/60,()=>{up=Math.max(up,hand('LHand'))});assert.equal(ch.an.cur,'point_l','target on her left: left hand');assert.ok(up>.3,'the left hand rises from where it hung ('+up.toFixed(2)+' m)');
  {const P=k=>new THREE.Vector3().setFromMatrixPosition(B[k].matrixWorld),h=P('LHand'),u=P('LUpperArm'),hd=P('Head'),reach=Math.hypot(h.x-u.x,h.z-u.z),bear=Math.atan2(h.x-u.x,h.z-u.z);
   assert.ok(h.y<u.y+.03&&h.y>u.y-.25,'the hand is at chest to shoulder height, never above the shoulder (hand '+h.y.toFixed(2)+' m, shoulder '+u.y.toFixed(2)+' m, head '+hd.y.toFixed(2)+' m)');assert.ok(reach>.42,'the arm is extended ('+reach.toFixed(2)+' m from the shoulder)');
   assert.ok(bear>.5&&bear<1.3,'the arm goes out to her left and forward ('+(bear*57.3).toFixed(0)+' deg)');
   const bend=k=>2*Math.acos(Math.min(1,Math.abs(B[k].quaternion.w)));assert.ok(bend('LFinger11')<.4&&bend('LFinger21')>.9&&bend('LFinger31')>.9,'index finger out, the others closed (index '+(bend('LFinger11')*57.3).toFixed(0)+' deg, middle '+(bend('LFinger21')*57.3).toFixed(0)+' deg)');
   run(.4,1/60);const h2=P('LHand');assert.ok(h2.distanceTo(h)<.02,'the gesture is held still ('+(h2.distanceTo(h)*100).toFixed(1)+' cm in 0.4 s)');up=Math.max(up,hand('LHand'))}
  run(4.5,1/60);assert.equal(ch.an.cur,'idle','back to idle when the gesture has played');const n1=ch.an.n;run(6,1/60);assert.equal(ch.an.n,n1,'the same request is not gestured twice');
- ch.aim=null;run(.2,1/60);ch.aim={x:-2,y:1.1,z:1};let upR=0;run(1.6,1/60,()=>{upR=Math.max(upR,hand('RHand'))});assert.equal(ch.an.cur,'point_r','target on her right: right hand');assert.ok(upR>.25,'the right hand rises ('+upR.toFixed(2)+' m)');
+ ch.aim=null;run(.2,1/60);ch.aim={x:-2,y:1.1,z:1};let upR=0;run(1.6,1/60,()=>{upR=Math.max(upR,hand('RHand'))});assert.equal(ch.an.cur,'point_r','target on her right: right hand');assert.ok(upR>.3,'the right hand rises from where it hung ('+upR.toFixed(2)+' m)');
  go(n,[[0,4]],1.35);run(.6,1/60);assert.ok(/^walk/.test(ch.an.cur),'a walk order interrupts the gesture ('+ch.an.cur+')');run(4,1/60);ch.aim=null;run(4,1/60);
  ch.aim={x:n.x+.2,y:1.1,z:n.z+3};const n2=ch.an.n;run(2,1/60);assert.equal(ch.an.n,n2,'a thing straight ahead is not gestured at with a side gesture');ch.aim=null;run(.3,1/60);return 'hand up L '+up.toFixed(2)+' m, R '+upR.toFixed(2)+' m'});
 

@@ -272,8 +272,9 @@ function csSub(clip,key,f0,f1,fps){const tr=[];for(const t of clip.tracks){const
    - Pointing: the library has no pointing take (its "presentation" takes raise an open palm to head height and read as a wave).
      This one is authored on top of the idle take: one arm rises towards the side at chest height, index finger out, the other
      fingers closed; it holds and returns to exactly the idle arm. Arm rotations solved once against the idle pose
-     (bearing 50 deg to the side, 8 deg below the horizontal, elbow bent 14 deg). */
-const CS_FING=/Finger/,CS_PT={L:{UpperArm:[-.2173,.0543,-.4078,.8852],Forearm:[.0091,.0614,-.1101,.992]},R:{UpperArm:[-.2328,.0803,.3873,-.8884],Forearm:[-.0113,-.0626,-.1094,.992]}},
+     (upper arm 58 deg to the side and 16 deg below the horizontal, forearm 20 deg further in: a bent elbow, the hand at 1.24 m,
+     12 cm under the shoulder; a straight horizontal arm reads rigid). */
+const CS_FING=/Finger/,CS_PT={L:{UpperArm:[-.1649,.0618,-.3236,.9297],Forearm:[.0119,.0804,-.152,.985]},R:{UpperArm:[-.1781,.089,.3039,-.9317],Forearm:[-.0148,-.0819,-.1512,.985]}},
  CS_PT_T=[.55,2.0,2.7],CS_CURL={'2':1,'21':1.3,'22':.9,'3':1.05,'31':1.35,'32':.9,'4':1.1,'41':1.35,'42':.9,'01':.35,'02':.45};
 function csHands(L,clip,key){if(L.clips[key])return L.clips[key];const idle=csClip(L,'idle_breathe',null,1);if(!idle)return clip;const by={};for(const t of idle.tracks)by[t.name]=t;
  const z=new THREE.Vector3(0,0,1),tr=clip.tracks.map(t=>{const i=CS_FING.test(t.name)&&by[t.name];if(!i)return t;const k=/Finger(\d)(\d?)/.exec(t.name),th=k[1]==='0',cu=k[2]===''?(th?0:.26):k[2]==='1'?(th?.15:.42):(th?.15:.28);   /* a relaxed hand: the idle fingers, a little more closed */
@@ -333,7 +334,7 @@ function csSimple(c,n,dt){const A=c.an,J=c.L.J.clips,S=c.sm||(c.sm={x:n.x,y:n.y,
   if(S.gait){st=S.gait;if(A.cur===st){const C=J[CS_STATES[st][0]];A.act[st].setEffectiveTimeScale(clamp(Math.max(S.v,.2)/((C.speed||1.3)*c.K.rs*c.s*Math.max(.3,A.act[st].getEffectiveWeight())),.25,1.3))}}}
  else{S.gait=null;const t=c.aim;if(!t)S.ptOk=true;
   /* point: one captured gesture per request, to the side the thing is on; it plays to its end (only a walk order interrupts it) */
-  else if(!S.pt&&!S.tn&&S.ptOk&&CS.t>=S.ptT){const a=csWrap(Math.atan2(t.x-n.x,t.z-n.z)-c.vry),k=Math.abs(a)>.5&&Math.abs(a)<2.7?(a>0?'point_l':'point_r'):null;if(k&&A.act[k]){S.pt=k;S.ptOk=false}}
+  else if(!S.pt&&!S.tn&&S.ptOk&&CS.t>=S.ptT){const a=csWrap(Math.atan2(t.x-n.x,t.z-n.z)-c.vry),k=Math.abs(a)>.45&&Math.abs(a)<1.9?(a>0?'point_l':'point_r'):null;   /* the arm goes out 50 deg to the side: only for things that are there (26..109 deg), never for a thing behind her */if(k&&A.act[k]){S.pt=k;S.ptOk=false}}
   if(S.tn){S.pt=null;st=S.tn.k}
   else if(S.pt){if(A.cur===S.pt&&A.fade<=0&&!A.act[S.pt].isRunning()){S.pt=null;S.ptT=CS.t+3.5}else st=S.pt}
   if(!S.pt&&!S.tn)st=c.spk&&A.act.talk?'talk':c.pose==='listen'&&A.act.listen?'listen':'idle'}
