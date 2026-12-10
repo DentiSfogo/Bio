@@ -541,6 +541,13 @@
         "node",
         "sim/test/regression-nav-cache.js"
       ]
+    },
+    {
+      "name": "gfx-shadow",
+      "command": [
+        "node",
+        "sim/test/regression-gfx-shadow.js"
+      ]
     }
   ]
 }
