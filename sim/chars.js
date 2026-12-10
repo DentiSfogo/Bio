@@ -252,8 +252,13 @@ function csMix(c,dt){let sum=0;for(const l of c.lay){const d=l.tw-l.w,st=l.k*dt;
    Position, heading and collision belong to the game's own mover (npcTick: route, speed, arrival callback). This part only shows it.
    - One action per state, made when the character is made and kept for her lifetime: nothing is uncached or rebuilt while playing
      (three r128 loses the shared bone bindings of the other actions when one is uncached; the next update() then throws).
-   - A state change is one standard three.js crossfade (crossFadeFrom). A running crossfade ends before the next one starts and the
-     latest wish wins, so the weights always add up to 1: the bind pose never shows through, however fast the game changes its mind.
+   - A state change is one linear crossfade of CS_FADE seconds, kept as plain weights (csAnimStep): what is being left loses weight,
+     what is shown has the rest, so the weights add up to 1 by construction and the bind pose never shows through, however fast the
+     game changes its mind. A running crossfade ends before the next one starts (the latest wish wins); only a walk order cuts in.
+   - Lighter and safer (owner 2026-12-10): a state at weight 0 is off the mixer; an invisible character or one further than 60 m
+     is not animated at all, beyond 28 m only the mixer runs (no ground, gaze or face work; 0.1 ms a frame on the build machine, so
+     no frame skipping: it would cost smoothness for nothing measurable); a state without a clip or a pose that is not finite
+     falls back to idle (csFault); while she explains she stands: she turns to the trainee once, then only the head follows.
    - idle (breathing only), walk (three captured cycles, played in place at the speed she really moves), talk, listen, point (a captured
      presenting gesture to her left or right, once per request). The mixer runs on the game's dt. No IK, no procedural arm, no root
      motion. The head turns a little to the trainee (rigid head and neck bones, clamped); the eyes rest in the head and the face
@@ -288,26 +293,27 @@ function csPointClip(L,s,rs){const key='point_'+s+'@'+rs.toFixed(3);if(L.clips[k
    for(let i=0;i<K.length;i++){q.fromArray(ip.evaluate(K[i]));if(f)g.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(z,CS_CURL[k]));else g.fromArray(CS_PT[s][k]);q.slerp(g,w(K[i]));q.toArray(v,i*4)}
    return new THREE.QuaternionKeyframeTrack(t.name,K,v)});
  return L.clips[key]=new THREE.AnimationClip(key,D,tr)}
-function csAnimInit(c){const A=c.an={act:{},off:{},cur:null,want:'idle',fade:0,n:0};
+function csAnimInit(c){const A=c.an={act:{},off:{},w:{},cur:null,want:'idle',fade:0,n:0};
  for(const st in CS_STATES){const S=CS_STATES[st];let clip=S[0]==='@point'?csPointClip(c.L,S[1],c.K.rs):csClip(c.L,S[0],null,c.K.rs);if(!clip)continue;
   if(/^(walk|turn)/.test(st))clip=csHands(c.L,clip,clip.name+':h');
   if(S[1]!=null&&S[2]>0){const key=clip.name+'#'+S[1]+'-'+S[2];clip=c.L.clips[key]||(c.L.clips[key]=csSub(clip,key,S[1],S[2],c.L.J.clips[S[0]].fps))}
   if(S[2]===-1){const C=csTrim(c.L.J.clips[S[0]]);A.off[st]=C._a/C.fps}                 /* a turn starts where the captured body starts to turn */
   const a=c.mixer.clipAction(clip);if(S[1]!=null){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}A.act[st]=a}
- if(A.act.idle){A.act.idle.play();A.cur='idle'}return A}
-function csAnimStep(c,dt){const A=c.an;A.fade=Math.max(0,A.fade-dt);
- /* a state is kept for one crossfade before the next change, except a walk order: the mover is already moving, every frame in a
-    standing pose is a slide (real-browser take p1: two frames = 20 cm). A walk that cuts into a running crossfade takes over from
-    the weights the two actions have at that moment, so the weights still add up to 1 and nothing pops. */
- const pre=A.fade>0&&A.want.charCodeAt(0)===119&&A.cur.charCodeAt(0)!==119;
- if(A.want!==A.cur&&(A.fade<=0||pre)&&A.act[A.want]){const from=A.act[A.cur],to=A.act[A.want],old=pre?A.act[A.prev]:null,lv=a=>{const w=a.getEffectiveWeight();a.stopFading();a.setEffectiveWeight(w);a.fadeOut(CS_FADE)};
-  let w0=-1;if(pre&&old===to){w0=to.getEffectiveWeight();to.stopFading();to.setEffectiveWeight(1)}   /* the walk she had just left is still in the blend: it comes back from where it is, its stride goes on */
-  else{to.reset();if(A.off[A.want])to.time=A.off[A.want];
-   if(from&&A.cur.charCodeAt(0)===119&&A.want.charCodeAt(0)===119)to.time=from.time/from.getClip().duration*to.getClip().duration;   /* walk to walk: the same phase of the stride (all cycles start on the right foot) */
-   to.setEffectiveTimeScale(1);to.setEffectiveWeight(1);to.play()}
-  if(!pre){if(from)to.crossFadeFrom(from,CS_FADE,false)}
-  else{if(old&&old!==to)lv(old);if(from)lv(from);if(w0>=0&&to._scheduleFading)to._scheduleFading(CS_FADE,w0,1);else to.fadeIn(CS_FADE)}
+ if(A.act.idle){A.act.idle.play();A.cur='idle';A.w.idle=1}return A}
+function csAnimStep(c,dt){const A=c.an,W=A.w,wk=s=>s.charCodeAt(0)===119;if(!(dt>=0))dt=0;A.fade=Math.max(0,A.fade-dt);
+ if(!A.act[A.want])A.want='idle';   /* a state without a usable clip: she stands */
+ /* A state is kept for one crossfade before the next change, except a walk order: the mover is already moving, every frame in a
+    standing pose is a slide (real-browser take p1: two frames = 20 cm). */
+ if(A.want!==A.cur&&(A.fade<=0||(wk(A.want)&&!wk(A.cur)))){const from=A.act[A.cur],to=A.act[A.want];
+  if(!(W[A.want]>0&&wk(A.want))){to.reset();if(A.off[A.want])to.time=A.off[A.want];   /* (a walk she had just left is still in the blend: its stride goes on) */
+   if(from&&wk(A.cur)&&wk(A.want))to.time=from.time/from.getClip().duration*to.getClip().duration;   /* walk to walk: the same phase of the stride (all cycles start on the right foot) */
+   to.setEffectiveTimeScale(1);to.play()}
   A.prev=A.cur;A.cur=A.want;A.fade=CS_FADE;A.n++}
+ /* The blend, in plain numbers (no fade schedule of the mixer: real-browser take p2, a walk order in the frame in which the mixer
+    had switched the fading walk off left EVERY weight at 0, she glided in a frozen pose): each state that is being left loses
+    dt/CS_FADE, the state that is shown has the rest. The weights add up to 1 by construction; a state at 0 is taken off the mixer. */
+ {const k=dt/CS_FADE;let rest=0;for(const s in W){if(s===A.cur)continue;const w=W[s]-k,a=A.act[s];if(w>1e-4){W[s]=w;rest+=w;a.setEffectiveWeight(w)}else{delete W[s];a.stop()}}
+  const w=Math.max(0,1-rest),a=A.act[A.cur];W[A.cur]=w;a.enabled=true;a.setEffectiveWeight(w)}
  c.mixer.update(dt)}
 /* which state shows what the game is doing with her */
 const CS_GAITS=['walk_slow','walk','walk_fast'],CS_VMAX=1.9,CS_LAG=.15;   /* m/s: the fastest walk the captured cycles show without sliding; nobody runs in the plant */
@@ -334,10 +340,11 @@ function csSimple(c,n,dt){const A=c.an,J=c.L.J.clips,S=c.sm||(c.sm={x:n.x,y:n.y,
     {const fr=Math.min(a.time*C.fps,C._b),f=(csRootAt(C,'f',fr)-T.f0)*T.sc,l=(csRootAt(C,'l',fr)-T.l0)*T.sc,sy=Math.sin(T.y0),cy=Math.cos(T.y0);S.ox=T.bx+f*sy+l*cy;S.oz=T.bz+f*cy-l*sy}   /* the few centimetres the captured body travels while it turns: shown, so planted feet stay */
     if(a.time*C.fps>=C._b||!a.isRunning()){c.vry=csWrap(T.y0+T.tot);S.tn=null;S.tnT=CS.t+.6}}}
  else{const e=csWrap(ty-c.vry),ad=Math.abs(e)*57.2958,settled=S.v<.05&&A.fade<=0&&A.cur.charCodeAt(0)!==119;
-  if(Math.abs(e)>CS_TURN_MIN&&!S.pt&&CS.t>=S.tnT&&settled){let k=null;   /* only from a settled standing pose: a turn blended into the last step slid the planted foot (p1: 16 cm) */const tot=ty===n.ry?e:e-Math.sign(e)*.28;   /* the mover stops easing 0.3 rad short of the trainee */
+  if(!c.spk)S.al=false;else if(Math.abs(e)<.3)S.al=true;const hold=c.spk&&S.al&&Math.abs(e)<1.9;   /* explaining: once she faces the trainee she stands; only somebody who goes behind her makes her step round */
+  if(Math.abs(e)>CS_TURN_MIN&&!S.pt&&CS.t>=S.tnT&&settled&&!hold){let k=null;   /* only from a settled standing pose: a turn blended into the last step slid the planted foot (p1: 16 cm) */const tot=ty===n.ry?e:e-Math.sign(e)*.28;   /* the mover stops easing 0.3 rad short of the trainee */
    for(const [deg,lim] of CS_TURN_SET)if(ad<lim){k='turn_'+(e>0?'l':'r')+deg;break}
    if(k&&A.act[k]){const C=csTrim(J[CS_STATES[k][0]]);S.tn={k,y0:c.vry,tot,C,f0:csRootAt(C,'f',C._a),l0:csRootAt(C,'l',C._a),bx:S.ox,bz:S.oz,sc:c.K.rs*c.s}}}
-  if(!S.tn&&(settled||Math.abs(e)<=CS_TURN_MIN))c.vry+=Math.sign(e)*Math.min(Math.abs(e),(Math.abs(e)>CS_TURN_MIN?3:2)*dt)}   /* a large change waits for the stand, then steps round: never a body gliding round on the spot */
+  if(!S.tn&&!hold&&(settled||Math.abs(e)<=CS_TURN_MIN))c.vry+=Math.sign(e)*Math.min(Math.abs(e),(Math.abs(e)>CS_TURN_MIN?3:2)*dt)}   /* a large change waits for the stand, then steps round: never a body gliding round on the spot */
  let st='idle';
  if(mv){const v=n.path.length?n.v||1.35:step?1.5:S.gv||1.35;if(!S.gait||Math.abs(v-S.gv)>.3){S.gait=csGait(c,v);S.gv=v}S.pt=null;
   if(S.gait){st=S.gait;if(A.cur===st){const C=J[CS_STATES[st][0]],w=A.act[st].getEffectiveWeight(),wn=A.fade>0?Math.min(1,w+dt/CS_FADE):w;   /* the weight this frame will be drawn with: at 12 frames a second the fade-in is three frames long */
@@ -358,6 +365,12 @@ function csSimple(c,n,dt){const A=c.an,J=c.L.J.clips,S=c.sm||(c.sm={x:n.x,y:n.y,
    standing pose), the whole figure is lifted by exactly that much. No IK: one height, taken from the four foot joints. */
 function csGround(c,n){const B=c.B,F=c.K.fy,s=c.s,e=13;let low=Infinity;for(const k in F){const y=B[k].matrixWorld.elements[e]-F[k]*s;if(y<low)low=y}
  low-=n.y+(c.gy||0)+(c.oy||0);c.gy=low<0&&low>-.5?Math.min(.06,-low):0;c.root.position.y=c.gy+(c.oy||0)}
+/* an animation that gives a pose which is not finite (a damaged clip): the states in the blend are dropped for this character, she
+   stands in idle from this frame on and goes on without them. Idle itself not finite: csFault (new mixer, at most three times). */
+function csBadPose(c){const A=c.an,S=c.sm;if(CS.f.plan||!A||!A.act.idle||(A.cur==='idle'&&Object.keys(A.w).length<2))throw new Error('pose not finite');
+ const lost=[];for(const s in A.act)if(s!=='idle'&&(A.w[s]>0||s===A.cur)){A.act[s].stop();delete A.act[s];lost.push(s)}
+ A.w={idle:1};A.cur=A.want='idle';A.fade=0;const a=A.act.idle;a.enabled=true;a.setEffectiveWeight(1);if(!a.isRunning())a.reset().play();if(S){S.tn=null;S.pt=null;S.gait=null}
+ c.mixer.update(0);c.bad=(c.bad||[]).concat(lost);if(!CS.badLog){CS.badLog='pose not finite: '+lost.join(',');console.warn('chars2: '+CS.badLog+' -> idle')}}
 /* an exception while animating one character (never seen with the cached actions; kept as a net): her mixer is made again, at most
    three times, then she is left alone. Nobody else is affected. */
 function csFault(c,e){c.errN=(c.errN||0)+1;if(!CS.terr){CS.terr=String(e&&e.stack||e);console.warn('chars2 tick',e)}if(c.errN>3){c.off=true;return}
@@ -614,6 +627,7 @@ function csTick(dt){if(!CS.ok||typeof NPC==='undefined')return;dt=Math.min(.1,dt
  for(const id in NPC){const n=NPC[id],c=n.m&&n.m.glb;if(!c||!c.v2||c.off)continue;
   try{c.root.rotation.y=csWrap(c.vry-n.ry);if(!n.vis||!n.m.g.visible)continue;const d=Math.abs(n.x-px)+Math.abs(n.z-pz);if(d>60)continue;
    csUngaze(c);csSpeak(c,n,dt);if(full){csLocoAnim(c,dt);csMix(c,dt)}else{csSimple(c,n,dt);c.root.rotation.y=csWrap(c.vry-n.ry)}
+   {const bl=c.bl||(c.bl=Object.values(c.B));let q=0;for(let i=0;i<bl.length;i++)q+=bl[i].quaternion.x;if(!Number.isFinite(q))csBadPose(c)}   /* one sum over the bones: a pose that is not finite never reaches the screen */
    if(d<28){n.m.g.updateMatrixWorld(true);if(!full)csGround(c,n);if(full&&CS.f.ik)csFeet(c,n,dt);if(full&&CS.f.aim)csAim(c,n,dt);csGazeTarget(c,n);csGaze(c,n,dt);csFace(c,n,dt);
     if(CS.rec&&CS.rec.length<6000&&id===(CS.recId||'trainer')){const l=c.base,A=c.an,a=csWPos(c.B.LToe0,_cv[0]),b=csWPos(c.B.RToe0,_cv[1]);let C=l?l.C:null,fr=l?l.t*l.C.fps:0,lp=l?l.C.loop:true;
      if(!full&&A&&A.cur){const S=CS_STATES[A.cur];C=c.L.J.clips[S[0]==='@point'?'idle_breathe':S[0]];fr=A.act[A.cur].time*C.fps+(S[1]>0?S[1]:0);lp=S[1]==null}

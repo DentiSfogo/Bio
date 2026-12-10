@@ -120,6 +120,25 @@ ok('as recorded in the real game (take p1): a walk order right after a change of
   assert.ok(Math.abs(Math.atan2(Math.sin(ch.vry-2.1),Math.cos(ch.vry-2.1)))<.05,'ends on the heading asked for ('+ch.vry.toFixed(2)+')');assert.equal(ch.an.cur,'idle');
   out.push(Math.round(1/dt)+' fps: start slide '+(slide*100).toFixed(1)+' cm')}
  return out.join('; ')});
+/* Real-browser take p2 (2026-12-10): she glided for 0.8 s in a frozen standing pose before the stride began. Cause: three's fade
+   bookkeeping. A walk order in the one frame in which the mixer had just switched the fading walk action off found it disabled;
+   its weight stayed 0 and so did everybody else's. Not found before because it needs uneven frame times. This sweep gives the
+   order at EVERY frame offset after every kind of change, at even and uneven frame times. */
+ok('a walk order at any moment of any change of state: the blend adds up to 1 in every frame and the stride is fully there one crossfade later',()=>{
+ const sum=()=>{const M=ch.mixer;let s=0;for(let q=0;q<M._nActiveActions;q++)s+=M._actions[q].getEffectiveWeight();return s},end=()=>X.csSpeech({npc:'trainer',phase:'end'});
+ const before={stop:()=>{go(n,[[n.x,n.z+2]],1.35);let g=0;while(n.path.length&&g++<600)frame(1/30)},turn:()=>{n.ry=2.2},talk:()=>X.csSpeech({npc:'trainer',phase:'start',seconds:2}),
+  quiet:()=>{X.csSpeech({npc:'trainer',phase:'start',seconds:2});run(.6,1/60);end()},point:()=>{ch.aim={x:n.x+2,y:1.1,z:n.z+1}}};
+ const DT=[[1/60],[1/12],[.1,.02],[.1,.1,.017],[.033,.1,.008]];let cases=0,late=0,off=0,worst='';
+ for(const name in before)for(const dts of DT)for(let k=0;k<=32;k++){halt(n);n.x=0;n.z=0;n.ry=0;ch.aim=null;end();ch.sm=null;run(1.2,1/60);
+  before[name]();let i=k%dts.length;const dt=()=>dts[i++%dts.length],at=name+' +'+k+' frames at '+dts.map(d=>Math.round(d*1000)).join('/')+' ms';
+  for(let f=0;f<k;f++){frame(dt());const e=Math.abs(sum()-1);if(e>off){off=e;worst=at+' (before the order)'}}
+  go(n,[[n.x+1,n.z+7]],1.35);let t=0,full=-1;for(let f=0;f<30;f++){const d=dt();frame(d);t+=d;const A=ch.an,e=Math.abs(sum()-1);if(e>off){off=e;worst=at+', frame '+f+' after the order'}
+   if(full<0&&A.cur.charCodeAt(0)===119&&A.act[A.cur].enabled&&A.act[A.cur].getEffectiveWeight()>.999)full=t-d}
+  if(full<0||full>.25+.001){late++;if(!worst)worst=at+': stride at full weight after '+(full<0?'never':full.toFixed(2)+' s')}cases++}
+ ch.aim=null;end();halt(n);
+ assert.ok(off<.01,'the weights of the playing actions add up to 1 (off by '+off.toFixed(2)+' in: '+worst+')');assert.equal(late,0,late+' of '+cases+' orders: the stride is not at full weight 0.25 s later ('+worst+')');
+ assert.equal(ch.errN||0,0,'no exception');return cases+' orders, weights off by at most '+off.toFixed(4)});
+
 ok('start and stop: the body eases into the walk and onto the spot, the feet do not slide while the poses blend',()=>{const out=[],mx=ch.mixer,rp=new THREE.Vector3();
  for(const v of[.8,1.35,1.6]){halt(n);n.x=0;n.z=0;n.ry=0;run(1,1/60);let arrived=0,prev=null,slide=[0,0],vmax=0,acc=0,pv=0,lag=0;go(n,[[0,6]],v,()=>arrived++);
   run(6/v+1.6,1/60,t=>{});   /* dry run for the duration, then measured */
@@ -244,6 +263,26 @@ ok('optional ?cs=eyes: the eye turn is bounded and does not add up; ?cs=face: th
   frame(1/60);mx=Math.max(mx,B.LEye.quaternion.angleTo(eyeQ.L),B.REye.quaternion.angleTo(eyeQ.R));for(const k of['v_aa','v_E','v_PP','v_I'])vis=Math.max(vis,faces[0].morphTargetInfluences[ch.md[k]])}
  assert.ok(mx>.05,'the eyes move ('+mx.toFixed(2)+' rad)');assert.ok(mx<.68,'never further than '+mx.toFixed(2)+' rad from rest in 60 s (no accumulation)');assert.ok(vis>.3,'visemes reach the skin part ('+vis.toFixed(2)+')');
  X.csFlags('?cs=none');X.csSpeech({npc:'trainer',phase:'end'});run(.3,1/60);ch.look=null;PL.x=30;PL.z=30;run(.5,1/60);return 'eye turn max '+mx.toFixed(2)+' rad'});
+
+ok('while she explains she stands: she steps round to the trainee once, then no step and no body turn until she has finished or he goes behind her',()=>{
+ halt(n);n.x=0;n.z=0;n.ry=0;n.turn=false;n.look=false;ch.look=null;ch.aim=null;ch.pose=null;ch.vry=0;ch.sm=null;PL.x=30;PL.z=30;PL.vx=PL.vz=0;run(1,1/60);
+ let turns=0,last='';const each=()=>{const s=ch.an.cur;if(/^turn/.test(s)&&s!==last)turns++;last=s},off=a=>Math.abs(X.csWrap(ch.vry-a));
+ X.csSpeech({npc:'trainer',phase:'start',seconds:60});n.ry=1.4;run(3,1/60,each);assert.equal(turns,1,'speech begins while she looks elsewhere: one turn to him');assert.ok(off(1.4)<.05,'she faces him');
+ const y0=ch.vry;n.ry=.2;run(2.5,1/60,each);assert.equal(turns,1,'he moves 69 deg to the side: no step');assert.ok(off(y0)<1e-6,'and no body turn ('+off(y0).toFixed(3)+' rad)');assert.equal(ch.an.cur,'talk');
+ n.ry=1.75;run(1.5,1/60,each);assert.ok(off(y0)<1e-6&&turns===1,'a small change (20 deg) is not followed either while she explains');
+ n.ry=-1.3;run(3,1/60,each);assert.equal(turns,2,'he goes behind her (155 deg): she steps round');assert.ok(off(-1.3)<.05);
+ n.ry=-.2;run(2,1/60,each);assert.equal(turns,2);X.csSpeech({npc:'trainer',phase:'end'});run(3,1/60,each);assert.equal(turns,3,'she has finished: now she turns to him');assert.ok(off(-.2)<.05);
+ n.ry=0;run(2,1/60);return turns+' turns in 17 s, none while explaining to a trainee who is in front or beside her'});
+
+ok('an animation that is not valid: she stands in idle from that frame on, goes on without it, nobody else is affected',()=>{halt(n);X.csSpeech({npc:'trainer',phase:'end'});
+ const n3=mkNpc('third',-4,4),c3=X.csAttach(n3,{ch:'alex'});assert.ok(c3&&c3.an&&c3.an.act.talk);run(.5,1/60);const w0=warns.length,nAct=Object.keys(c3.an.act).length;
+ const tr=c3.an.act.talk.getClip().tracks.find(t=>/Spine|Pelvis|Hips|Thigh/.test(t.name)&&/quaternion/.test(t.name)),keep=tr.values.slice();tr.values.fill(NaN);
+ try{X.csSpeech({npc:'third',phase:'start',seconds:30});run(1,1/60);}finally{tr.values.set(keep)}
+ assert.equal(c3.an.cur,'idle','she is in idle');assert.ok(!c3.an.act.talk&&(c3.bad||[]).includes('talk'),'the state is dropped for her ('+(c3.bad||[]).join()+')');assert.ok(!c3.off&&!c3.errN,'no mixer rebuild needed');
+ const fin=o=>o.matrixWorld.elements.every(Number.isFinite);assert.ok(fin(c3.B.LToe0)&&fin(c3.B.Head),'her pose is finite');assert.ok(warns.length>w0,'it is logged');
+ let sum=0;for(let q=0;q<c3.mixer._nActiveActions;q++)sum+=c3.mixer._actions[q].getEffectiveWeight();assert.ok(Math.abs(sum-1)<1e-6,'weights add up to 1');
+ go(n3,[[-4,7]],1.35);run(4,1/60);assert.ok(Math.hypot(n3.x+4,n3.z-7)<.05&&c3.an.cur==='idle','she still walks and arrives');assert.equal(c3.an.want,'idle','speaking: stands (no talk clip)');
+ assert.ok(ch.an.act.talk&&!ch.bad&&!ch.errN,'the trainer keeps the state');X.csSpeech({npc:'third',phase:'end'});delete X.NPC.third;return 'dropped: '+c3.bad.join()+' of '+nAct+' states'});
 
 ok('an exception while animating one character: she recovers, nobody else is affected',()=>{halt(n);X.csSpeech({npc:'trainer',phase:'end'});ch.aim=null;ch.pose=null;PL.x=30;PL.z=30;PL.vx=PL.vz=0;
  const n2=mkNpc('second',4,4),c2=X.csAttach(n2,{ch:'alex'});assert.ok(c2&&c2.an&&c2!==ch);run(.5,1/60);const w0=warns.length;
