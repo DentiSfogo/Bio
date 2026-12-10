@@ -87,12 +87,14 @@ if(typeof wbOnFrame==='function')wbOnFrame(wbCueFrame);
  const pc0=pgCanStart;pgCanStart=function(S,uid,mid,lvl){if(WBG.starting&&mid==='m1')return {ok:true,why:[]};return pc0.apply(this,arguments)};
  const hv0=hsVisible;hsVisible=function(h){if(!WBG.on)return hv0(h);if(!h)return false;const id=String(h.id);if(id==='ppe'&&WBE.on&&WBE.S&&WBE.S.has('guanti'))return false;
   if(!WBG.pose&&wbgSightBlocked(h))return false;   /* a marker shows and works only with line of sight (walls, closed door leaf, booth walls); hsReach is distance only */
+  /* Alex (guided): the instructor can be addressed (repeat the current explanation). Exam: she is a silent observer, no hotspot, no hints. */
+  if(id==='npc:trainer'){const sn=wbgSn();return !!sn&&sn.mode!=='exam'&&hv0(h)}
   return (id.startsWith('wb:')||id.startsWith('wbe:')||id==='ppe'||id==='npc:op2')&&hv0(h)};
  const hs0=hsSpot;hsSpot=function(h,accept){const sp=WBG.on&&!WBG.pose?wbgBoothSpot(h,accept):null;return sp||hs0.apply(this,arguments)};
  const gv0=gmVerb;gmVerb=function(id){if(!WBG.on)return gv0(id);
   const m={'wb:terminal':'Wägeterminal bedienen','wb:precheck':'Vorkontrolle der Waage','wb:supply':'Etikett am Quellgebinde prüfen','wb:printer':'Etikett drucken','wb:hmi':'Kabinen-HMI bedienen',
    'wb:hood':(wbgSn()&&wbgSn().hood)?'Absaugung ausschalten':'Absaugung einschalten','wb:shield':(wbgSn()&&wbgSn().shield)?'Windschutz öffnen':'Windschutz schliessen',
-   'wb:plate':(wbgSn()&&wbgSn().pan)?'Zielgebinde abnehmen':'Zielgebinde auflegen','npc:op2':'Zweite Person ansprechen','ppe':WBE.on?'Handschuhe aus dem Spind nehmen':'Spind öffnen',
+   'wb:plate':(wbgSn()&&wbgSn().pan)?'Zielgebinde abnehmen':'Zielgebinde auflegen','npc:op2':'Zweite Person ansprechen','npc:trainer':'Alex ansprechen','ppe':WBE.on?'Handschuhe aus dem Spind nehmen':'Spind öffnen',
    'wbe:badge':'Ausweis an den Leser halten','wbe:tuta':'Overall nehmen','wbe:scarpe':'Sicherheitsschuhe anziehen','wbe:casco':'Helm aufsetzen','wbe:occhiali':'Schutzbrille nehmen'};
   return m[id]||gv0(id)};
  const gt0=gmTodoHS;gmTodoHS=function(){if(!WBG.on)return gt0();const o={},n=WBG.now;if(n&&!n.exam&&n.target&&n.kind==='go')o[n.target]=1;return o};
@@ -172,8 +174,16 @@ function wbgUse(id){const sn=wbSnap();if(!sn)return true;
   case 'wb:hood':wbgCmd({action:'hood',value:sn.hood?0:1});return true;
   case 'wb:printer':wbgCmd({action:'applyLabel'});return true;
   case 'wb:hmi':wbgHmiPress();return true;
-  case 'npc:op2':wbgOp2Card();return true}
+  case 'npc:op2':wbgOp2Card();return true;
+  case 'npc:trainer':wbgAlexCard();return true}
  return false}
+/* Talk to Alex (guided only): the card shows the CURRENT step from the WB-101 state (never the legacy trainer text) and "Nochmals erklären" asks the
+   instructor intent layer for a forced 'demonstrate' (same say-line path as the automatic explanation). No state change, no score effect. */
+function wbgAlexCard(){const sn=wbgSn();if(!sn||sn.mode==='exam')return;const n=WBG.now||wbgNow();if(!n||n.exam)return;
+ card({title:'Alex · Ausbilderin (simuliert)',sub:'Einwaage WB-101 · aktueller Schritt',body:`<div class="insq"><div class="who">AL</div><div class="bubble">${esc(n.alex||n.title||'')}</div></div><p class="qs"><b>${esc(n.title||'')}</b>${n.hint?' · '+esc(n.hint):''}</p><p class="qs">Simulierte Person: Alex erklärt nur, sie nimmt dir keine Handlung ab.</p>`,
+  btns:[{l:'Nochmals erklären',fn:()=>wbgAlexAsk()},{l:'Schliessen',c:'big'}]})}
+function wbgAlexAsk(){const sn=wbgSn();if(!sn||sn.mode==='exam')return null;const n=WBG.now||wbgNow();if(!n||n.exam)return null;
+ return wbAlexEmit(sn,'demonstrate',n.target||null,{lookAt:n.target?'target':'player',gesture:n.target?'point':null,reason:'asked',say:'wb_'+n.key,force:true})}
 /* The booth packs plate, supply, terminal, shield and printer within 1.5 m. The prompt shows W3.foc (the hotspot under the crosshair) but E
    used hsActionFocus() with its own score (angle, distance, todo bonus), so E could act on the plate while the prompt and the objective said
    "Etikett ansehen" (E2E run 8: replacement label never opened, the plate prompt was on screen). In a WB-101 session E acts on what the
@@ -459,6 +469,7 @@ function wbgPpeGate(sn){if(sn.flags.ppe||PL.fl!==0||PL.st||PL.lift||WBG.pose)ret
 function wbgTick(){if(!WBG.on||!wbActive())return;const sn=wbSnap();if(!sn)return;
  wbgHsSync();
  if(NPC.op2&&HSI['npc:op2']&&HSI['npc:op2'].lbl&&!HSI['npc:op2'].wbg){HSI['npc:op2'].wbg=1;HSI['npc:op2'].lbl=()=>'Reto Ammann · simuliert'}
+ if(NPC.trainer&&HSI['npc:trainer']&&HSI['npc:trainer'].lbl&&!HSI['npc:trainer'].wbg){HSI['npc:trainer'].wbg=1;HSI['npc:trainer'].lbl=()=>'Alex · Ausbilderin · simuliert'}
  /* PPE from the locker: evaluated once when the locker card closes */
  if($('#card .ppe-locker'))WBG.ppeCard=true;
  if(WBG.ppeCard&&!$('#card .ppe-locker')){WBG.ppeCard=false;const have=ppeHas('base');

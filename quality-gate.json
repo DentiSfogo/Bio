@@ -225,6 +225,13 @@
       ]
     },
     {
+      "name": "wb101-talk",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-talk.js"
+      ]
+    },
+    {
       "name": "wb101-look",
       "command": [
         "node",
