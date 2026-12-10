@@ -513,6 +513,13 @@
         "node",
         "sim/test/regression-gfx-prime.js"
       ]
+    },
+    {
+      "name": "reactor-mount",
+      "command": [
+        "node",
+        "sim/test/regression-reactor-mount.js"
+      ]
     }
   ]
 }
