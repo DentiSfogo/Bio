@@ -128,6 +128,9 @@ if(typeof gfxWarm==='function'){const gw0=gfxWarm;gfxWarm=function(tag){const r=
    if((tag==='load'||tag==='first-frame'||tag==='start')&&np!==PRIME.n){const r=gfxPrime(tag);if(r)PRIME.n=typeof R3D!=='undefined'&&R3D.info.programs?R3D.info.programs.length:np}else PRIME.log.push({tag,linked:gfxLink()})}}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}return r};
  if(typeof window!=='undefined')window.gfxWarm=gfxWarm}
 if(typeof worldInit==='function'){const wi2=worldInit;worldInit=function(){const r=wi2.apply(this,arguments);try{if(PRIME.on&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(typeof gfxWarm==='function')gfxWarm('load')}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}}))}catch(e){}return r}}
+/* diagnostics: program cache keys (which parameter splits a material into several programs) */
+PRIME.keys=()=>((typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.programs)||[]).map(p=>({id:p.id,name:p.name,key:String(p.cacheKey||'')}));
+PRIME.lights=()=>{const L=[];if(typeof scene!=='undefined'&&scene)scene.traverse(o=>{if(o.isLight){let v=o.visible,p=o.parent;while(v&&p){v=p.visible;p=p.parent}L.push({type:o.type,name:o.name||(o.parent&&o.parent.name)||'',vis:v,shadow:!!o.castShadow,i:+(o.intensity||0).toFixed(2)})}});return {lights:L,shadowMap:typeof R3D!=='undefined'?R3D.shadowMap.enabled:null}};
 if(typeof window!=='undefined')window.PRIMEDBG=PRIME;
 /* ---- P0 white screen (owner playtest 2026-12-10): never leave the trainee on an unexplained blank page.
    (1) WebGL context loss (Safari drops the context after a long GPU stall or under memory pressure): three r128 stops drawing and rebuilds its

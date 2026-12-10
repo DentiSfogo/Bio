@@ -152,6 +152,11 @@ function build(root){
  if(U.built)return U;
  root=root||(typeof VIS!=='undefined'&&VIS.WB1&&VIS.WB1.g);if(!root||typeof THREE==='undefined')return null;
  const m=mats(),S=new T.Group();S.name='wb3d-station';root.add(S);U.root=root;U.group=S;const o=U.o;
+ /* P0 freeze (lead 2026-12-10): the booth key light exists from the world build on, as a direct scene child at intensity 0. three counts the VISIBLE
+    lights per type into every lit program's key: adding it when the booth GLB mounted (game start) recompiled + relinked ~50 programs at once
+    (SwiftShader 3.6 s; Mac 50-300 ms per program), and any hidden ancestor would do it again. Same pose as before (booth frame). */
+ if(typeof scene!=='undefined'&&scene){const kl=new T.SpotLight(0xf3f6ff,0,3.2,1.25,.9,1.6);kl.castShadow=false;kl.name='wb3d-keylight';root.updateMatrixWorld(true);
+  kl.position.set(0,1.98,-.45).applyMatrix4(S.matrixWorld);kl.target.position.set(0,.9,-.55).applyMatrix4(S.matrixWorld);scene.add(kl);scene.add(kl.target);kl.target.updateMatrixWorld();U.keyL=kl}
  const parts={},TOPY=.9,PT=.994,CX=0,CZ=-.8;U.PT=PT;let st=parts.bench=new Batch();const part=n=>(st=parts[n]=new Batch());
  const pm=new T.MeshStandardMaterial({map:plateTex(),metalness:.55,roughness:.42,envMapIntensity:.8});pm.name='nameplates';   /* bench top, plate top, plate centre */
  const SS=m.ss,SAT=m.ss,PA=m.paint,PD=m.paintDk,BK=m.black,AL=m.alu;
@@ -411,7 +416,7 @@ function mountBooth(sc){const o=U.o;heroPrep(sc);sc.scale.set(1.3,1,1.1);sc.posi
  const q=(i,w,h,x,y,z,ry)=>{const m=new T.Mesh(plateGeo(w,h,i),U.o.plateMat);m.position.set(x,y,z);m.rotation.y=ry||0;m.name='wb3d-plate-booth'+i;U.group.add(m)};
  q(5,.18,.045,.45,.88,-.3475);q(6,.12,.03,-.5,1.25,-1.178);q(7,.12,.03,-.45,.88,-.3475);
  /* the lit diffuser ceiling is the key light of the booth interior (slice target P6): soft downward spot, level follows snap.hood */
- const kl=new T.SpotLight(0xf3f6ff,1,3.2,1.25,.9,1.6);kl.position.set(0,1.98,-.45);kl.target.position.set(0,.9,-.55);kl.castShadow=false;kl.name='wb3d-keylight';U.group.add(kl);U.group.add(kl.target);U.keyL=kl;
+ if(U.keyL&&!(U.keyL.intensity>0))U.keyL.intensity=1; /* the light itself is created in build() (constant light set) */
  boothDetails();
  o.rib.position.set(0,1.405,-1.17);U.hero.booth=sc;U.k.skey=null;return true}
 function heroCable(){const sc=U.hero.scale,tm=U.hero.terminal;if(!sc||!tm||!U.gland)return;U.root.updateMatrixWorld(true);
