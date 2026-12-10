@@ -1,6 +1,6 @@
 # QA handoff (QA/Release, the one browser queue)
 
-Updated 2026-12-10 04:18 UTC. Only QA starts jobs under `/home/bio-dev/bio-release/v51-browser.lock`; one browser at a time. Each tool takes the lock itself. Exceptions (coordinator): World's Marble probe (`wb1probe.js`, 480×270, timeout 300) and the P0 agent (save/Continue), which has lock priority.
+Updated 2026-12-10 09:26 UTC. Only QA starts jobs under `/home/bio-dev/bio-release/v51-browser.lock`; one browser at a time. Each tool takes the lock itself. Exceptions (coordinator): World's Marble probe (`wb1probe.js`, 480×270, timeout 300) and the P0 agent (save/Continue), which has lock priority.
 Scratch logs live in `/tmp/claude-1003/s/023881550824/scratchpad/qa-review/` (may be cleared). Durable output lives under `/home/bio-dev/bio-release/v5.1/`. Every log line records the loaded build meta.
 Release flow (owner): QA signs function, reproducibility and performance. The owner judges art on his Mac via the candidate preview on 127.0.0.1:8089. The stable preview fe73c3b on :8088 stays untouched.
 
@@ -10,7 +10,8 @@ Release flow (owner): QA signs function, reproducibility and performance. The ow
 | 3ff03ed | `bio-ops/evidence/m1/qa-signoff-3ff03ed.md` | NOT QUALIFIED: functional FAIL (G2), reproducible PASS, performance FAIL |
 | a68bc07 | superseded by 09a295c (wt-cand moved at 23:54); reproducible PASS kept on record | — |
 | 09a295c | `bio-ops/evidence/m1/qa-signoff-09a295c.md` | NOT QUALIFIED, baseline record only (superseded by the recovery build: P0 Continue bug). functional NOT RUN beyond the plate, reproducible PASS, performance FAIL (P4/P5 frame time +43/+42 %, P5 gap 1.56×) |
-| recovery (integration 5) | pending | queue `qa-review/recovery-queue.sh <wt-sha>` ready; starts when the coordinator names the clean worktree |
+| 2cd669e | — (superseded by 1680c6c) | reproducible PASS (`23743a0c…`); P0 fixtures ALL PASS (72/72, `/home/bio-dev/bio-release/v5.1/rc-2cd669e/p0-fixtures/`) |
+| 1680c6c | `bio-ops/evidence/m1/qa-signoff-1680c6c.md` | NOT QUALIFIED (superseded by f975079/45c01cc): reproducible PASS (`179d3907…`); P0 smoke 44 PASS / 1 FAIL (mouse look after Continue); chars2 tick TypeError in every 1680c6c session; tablet, pose pass and E2E NOT RUN |
 
 Performance rule (coordinator 23:52, amended 03:20 for SwiftShader):
 - Non-Marble regression: poses with `?splat=0` against fe73c3b; frame time no worse than +25 %; draw calls must not exceed the baseline; tris within the absolute budget of ≤ 900k per view.
@@ -19,7 +20,10 @@ Performance rule (coordinator 23:52, amended 03:20 for SwiftShader):
 - F01 (≤ 150 calls per view): a listed gap, not a FAIL.
 - Gate: `browser-wb101` timeoutMinutes 40 → 120 (approved by the coordinator, in the working tree).
 
-## Recovery candidate queue (`/tmp/claude-1003/s/023881550824/scratchpad/qa-review/recovery-queue.sh <wt>`; logs in `qa-review/rc/`, output `/home/bio-dev/bio-release/v5.1/rc-<sha>/` and `slice/…/rc-<sha>*`)
+## Status 09:26 UTC
+QA is off the lock until the coordinator calls (owner's freeze at the badge reader is reproduced by the coordinator's own p0-baseline on 45c01cc). My p0-baseline 1680c6c run 1 was aborted on instruction after start + badge OK (no counters recorded). `tools/qa/p0-baseline.js` now snapshots its counters to result.json after every step.
+
+## Recovery candidate queue (historical) (`/tmp/claude-1003/s/023881550824/scratchpad/qa-review/recovery-queue.sh <wt>`; logs in `qa-review/rc/`, output `/home/bio-dev/bio-release/v5.1/rc-<sha>/` and `slice/…/rc-<sha>*`)
 1. P0, New Game + Continue (real input), using `tools/qa/p0-continue.js`:
    - every fixture save;
    - every old build chained in one profile (`wb:3d9a545`, `new:3d9a545`, `wb:b99eeea-wip4`, `new:b99eeea`, `new:fe73c3b` → `cont:cur` → `new:cur`);

@@ -116,7 +116,10 @@ const INSTR=`(()=>{const Q=window.__qa={lt:[],stuck:[],floor:[],alexFeet:[],alex
   requestAnimationFrame(f)};requestAnimationFrame(f)})();`;
 const R={run:RUN,label:LABEL,steps:[],alexFrames:[],blocked:[]};
 const phase=(page,p)=>page.evaluate(p=>{if(window.__qa)window.__qa.phase=p},p);
-async function step(page,name,fn){const t0=Date.now(),g0=await page.evaluate('window.__gt');await phase(page,name);
+/* after every step the page counters are copied to result.json, so a run that freezes or is killed still leaves its data */
+const snap=async page=>{try{R.qa=await Promise.race([page.evaluate(()=>window.__qa),new Promise((_,rj)=>setTimeout(()=>rj(Error('snapshot timeout')),20000))])}catch(e){R.snapErr=String(e).slice(0,120)}try{fs.writeFileSync(path.join(OUTD,'result.json'),JSON.stringify(R,null,1))}catch(e){}};
+async function step(page,name,fn){try{return await step0(page,name,fn)}finally{await snap(page)}}
+async function step0(page,name,fn){const t0=Date.now(),g0=await page.evaluate('window.__gt');await phase(page,name);
  try{const r=await fn();R.steps.push({name,ok:true,sec:Math.round((Date.now()-t0)/1000),gameSec:+((await page.evaluate('window.__gt'))-g0).toFixed(1),info:r===undefined?null:r});say('STEP OK',name);return true}
  catch(e){R.steps.push({name,ok:false,sec:Math.round((Date.now()-t0)/1000),err:String(e).slice(0,400)});R.blocked.push({step:name,err:String(e).slice(0,400),at:await page.evaluate('[SIMDBG.PL.x,SIMDBG.PL.z,SIMDBG.PL.fl]').catch(()=>null)});say('STEP FAIL',name,String(e).slice(0,300));try{await page.screenshot({path:path.join(OUTD,'blocked-'+name+'.png')})}catch(_){};return false}}
 /* face Alex with a real mouse drag and take a frame; record what Alex is doing (intent stream, walking, speaking) */

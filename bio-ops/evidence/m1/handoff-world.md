@@ -127,10 +127,23 @@ Browser captures go through QA only (agent a28770e13febeced2, `tools/qa/slice-pa
   - SwiftShader no longer gates (owner), so this is kept for reference only.
   - Biggest cost drops at P4: no image-based lighting (frame gap 936 → 310 ms) and Lambert instead of Standard (597 ms). Old cells / radius 4 m also gave 356 ms, but the run counts differ.
 
-## In progress / waiting on QA
-- The s0b probe with `prof=1` is queued on the lock: per-frame split at P6, plus the draw-call top list.
-- QA d3: in-game P5/P6 ON/OFF with v2.
-- QA F01 on 09a295c: P4 1295 and P5 663 calls. Use `GPROF.top` to find the largest unbatched contributors.
+## P0 performance, 2026-12-10 (owner: "simplify and stabilize"; not committed)
+- Room-entry freeze, own code: `gmpLook` swapped `scene.environment` per room. The two PMREM maps have different encodings, so every material reading it got a new program at each room boundary.
+  - The swap is now off by default (`?roomenv=1` brings it back for A/B).
+  - The Garderobe atlas gets the room map once as its own `envMap`.
+- Warm-up (`gfxWarm`, sim/gfx.js):
+  - `renderer.compile(scene, cam)` and `initTexture` on every image map.
+  - Runs on the first frame (title), at the start of play, and for the room map if it arrives before play.
+  - No full pass during play. Log: `GFXWDBG.log` = [tag, compile ms, upload ms, new programs, textures]. `?warm=0` turns it off.
+- Batching: a member that changes colour, gets redrawn, moves or hides leaves its batch without a rebuild.
+  - Its index range becomes degenerate (one partial upload). If the batch drew with that member's material, it switches to a live member's.
+  - The 10 s re-merge pass runs only while geometry or texture counts still change, or the last pass merged something. A view change always runs one.
+- No per-frame allocations: culling portal planes are written in place, a moving mesh reuses its zone object, and the merge tick builds no strings.
+- The light scan in `gmpLook` runs every 300 frames at first, then every 3600.
+- Splat when off: the URL is read once and `wbwTick` returns immediately.
+- Unit check: `/home/bio-dev/bio-release/v5.1/m1/world/mrgtest.js` (moved, colour and first-member colour cases, degenerate range, material switch).
+- Targeted long-task check: `/home/bio-dev/bio-release/v5.1/m1/world/lt-check.js`. It walks P3 Garderobe → corridor → hall with a real W key; results are in the next entry.
+- Parked work (premium interiors, shell openings): `/home/bio-dev/bio-release/v5.1/m1/world/wip-premium/premium-interiors-wip.patch`. Not in the main tree.
 
 ## Blockers
 None. There is no spending.

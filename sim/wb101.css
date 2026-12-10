@@ -17,6 +17,18 @@
  --bio-radius:8px;--bio-radius-card:12px;--bio-elev:0 1px 2px rgba(16,20,24,.16),0 8px 24px rgba(16,20,24,.12);
  --bio-s1:4px;--bio-s2:8px;--bio-s3:12px;--bio-s4:16px;--bio-s5:24px;
  --bio-t:150ms;--bio-dock-w:460px;--bio-dock-gap:12px;
+ /* ONE interface system (experience pass 2026-12-10). Rule: CHROME = solid graphite (HUD, tablet shell, cards, menus, dialogs: the device);
+    DOCUMENT/PROCESS FACE = light inset (Batch Record entries, labels, SOP text, HMI faceplates, live values: what the device shows).
+    No glass, no blur, no gradients. Colour only for state, always with text or shape. */
+ --bio-chrome-0:#101418;--bio-chrome-1:#181d22;--bio-chrome-2:#20262c;--bio-chrome-3:#2a3138;--bio-chrome-line:#353e47;--bio-chrome-line-2:#46515b;
+ --bio-chrome-ink:#eef2f5;--bio-chrome-mute:#a7b3bd;--bio-chrome-dim:#83909b;--bio-accent-hi:#8db4f5;--bio-accent-hover:#2a5fba;
+ --bio-alarm-hi:#ff8b7f;--bio-warn-hi:#f3ab3c;--bio-ok-hi:#5ccb8a;--bio-safety-hi:#f2c200;
+ --bio-paper:#ffffff;--bio-paper-2:#f2f4f6;--bio-paper-line:#d3d9df;--bio-paper-ink:#17202a;--bio-paper-mute:#4f5b66;
+ --bio-scrim:rgba(8,11,14,.44);--bio-scrim-light:rgba(8,11,14,.2);
+ --bio-elev-float:0 1px 0 rgba(255,255,255,.05) inset,0 2px 4px rgba(0,0,0,.28),0 18px 44px rgba(0,0,0,.42);
+ /* type scale (px): caps label 11 · secondary 12.5 · body 14 · emphasis 16 · title 18 · value 24 */
+ --bio-fs-cap:11px;--bio-fs-sm:12.5px;--bio-fs-md:14px;--bio-fs-lg:16px;--bio-fs-xl:18px;--bio-fs-val:24px;
+ --bio-ctl:40px;--bio-ctl-lg:48px;
 }
 .wbt,.wbu{font-family:var(--bio-font);font-weight:400;color:var(--bio-hmi-ink)}
 .wbt b,.wbu b,.wbt strong,.wbu strong{font-weight:700}
