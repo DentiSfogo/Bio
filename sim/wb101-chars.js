@@ -136,7 +136,9 @@ function wbcMode(){const sn=typeof wbSnap==='function'?wbSnap():null;if(sn)retur
 function wbcGesture(kind,c,why){if(wbcMode()==='exam')return false;if(!c)return false;const w=wbcPrep(c);if(!w||!w.G[kind]||WBC.playing||c.w>.3)return false;
  const g=w.G[kind],a=g.act;a.reset();a.paused=false;a.time=0;a.setEffectiveWeight(0);a.play();WBC.playing={c,g,kind};WBC.fire++;WBC.last=kind+':'+(why||'');WBC.log.push(WBC.last);if(WBC.log.length>20)WBC.log.shift();return true}
 function wbcAlex(){const n=typeof NPC!=='undefined'&&NPC.trainer,c=n&&n.m&&n.m.glb;return c&&c.alex&&c.mixer?c:null}
-function wbcApprove(why){return wbcGesture('approve',wbcAlex(),why||'approve')}
+function wbcApprove(why){const c=wbiChar();
+ if(c){if(wbcMode()==='exam')return false;const ok=csGesture(c,'nod',{fade:.25});if(ok){csExpr(c,'friendly',2.6);WBC.fire++;WBC.last='approve:'+(why||'');WBC.log.push(WBC.last);if(WBC.log.length>20)WBC.log.shift()}return ok}
+ return wbcGesture('approve',wbcAlex(),why||'approve')}
 function wbcEnsure(){const c=wbcAlex();if(!c)return null;wbcPrep(c);const n=typeof NPC!=='undefined'&&NPC.sl,s=n&&n.m&&n.m.glb;if(s&&s.alex)wbcPrep(s);return c}
 /* Shift lead "Monika Frei" (NPC 'sl', simulated person) is a woman: the MakeHuman operator body is male, so she is dressed on the female Alex rig instead
    (stand-in until a dedicated female character exists; no PPE mounts on this rig, she works in the control room). Visual only. */
@@ -150,4 +152,62 @@ if(typeof wbOnCue==='function')wbOnCue(q=>{const sn=typeof wbSnap==='function'?w
 if(typeof wbOnFrame==='function')wbOnFrame(()=>{try{wbcEnsure()}catch(e){console.warn('wbc',e)}});
 if(typeof BIO!=='undefined'&&BIO.on)BIO.on('wb101:start',()=>{const p=WBC.playing;if(p){p.g.act.paused=true;p.g.act.setEffectiveWeight(0);WBC.playing=null}});
 if(typeof window!=='undefined')window.WBCDBG={WBC,expr:(n)=>{const c=wbcAlex(),w=c&&c.wbc;if(w&&w.face)w.face.expr=n;return !!(w&&w.face)},mesh:()=>typeof ALEX!=='undefined'?ALEX.mesh:null,collide:(x,z,fl)=>typeof collide==='function'?collide(x,z,fl):null,rec:on=>{WBC.rec=on?[]:null;WBC.recT=0},recData:()=>WBC.rec,approve:wbcApprove,explain:()=>wbcGesture('explain',wbcAlex(),'debug'),ensure:wbcEnsure,wants:wbcWants};
+/* ================= INSTRUCTOR BEHAVIOUR for the character system 2 (sim/chars.js) =================
+   Consumes the game's instructor intents (wbOnAlex: guide | wait | demonstrate | observe | respond, sim/wb101-game.js) and turns them into where Alex
+   stands, where she looks and what her hands and face do. The game says WHAT and WHY, this layer decides HOW:
+     guide        walks ahead to a place beside the station (never on the trainee's line to it), turns to the trainee, indicates the station once
+     wait         stays there with eye contact; indicates the station again when the trainee lags
+     demonstrate  stands between station and trainee, indicates the anchor while the line plays, eye contact in between
+     observe      watches the trainee's hands, glances at his face now and then, nods at a correct action (wbcApprove)
+     respond      stops, turns to the trainee, concerned face, a short "no" for a wrong action; indicates the station for an alarm
+   Without a station (tablet, QA review, colleague, done), on another floor and outside a WB-101 run the companion of sim/ux.js keeps her near the
+   trainee. No timers: the clock is the character clock CS.t (advanced by the game loop). She never runs (speed policy in sim/chars.js).        */
+const WBI={i:null,t0:0,spot:null,chk:0,ind:0,indU:0,gq:null,held:false,look0:null,hands:{x:0,y:0,z:0},tp:{x:0,y:0,z:0},err:null,log:[]};
+function wbiChar(){const n=typeof NPC!=='undefined'&&NPC.trainer,c=n&&n.m&&n.m.glb;return c&&c.v2?c:null}
+function wbiWrap(a){while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a}
+function wbiAng(a,b){return Math.atan2(b.x-a.x,b.z-a.z)}
+/* the trainee's place at a station: where he stands when he is there, else the station's interaction stance */
+function wbiTrainee(tg){const d=Math.hypot(PL.x-tg.x,PL.z-tg.z);if(PL.fl===tg.fl&&d<3.4&&d>.5)return {x:PL.x,z:PL.z,fl:tg.fl};
+ const h=typeof HSI!=='undefined'?HSI[tg.id]:null;let p=null;try{p=h&&typeof hsSpot==='function'?hsSpot(h):null}catch(e){}
+ if(p&&Math.hypot(p.x-tg.x,p.z-tg.z)>.5)return {x:p.x,z:p.z,fl:tg.fl};const a=wbiAng(tg,PL);return {x:tg.x+Math.sin(a)*1.5,z:tg.z+Math.cos(a)*1.5,fl:tg.fl}}
+/* the instructor's place: beside the trainee's place, about 60 degrees round the station, with a free view of him and at arm's length plus a step */
+function wbiSpot(n,tg){const P=wbiTrainee(tg),f=Math.atan2(P.x-tg.x,P.z-tg.z),d0=Math.max(1.05,Math.min(1.9,Math.hypot(P.x-tg.x,P.z-tg.z)));let best=null,bs=1e9;
+ for(const th of[1.05,-1.05,1.35,-1.35,.75,-.75,1.65,-1.65])for(const r of[d0,d0+.35,d0-.25,d0+.7]){const a=f+th,q={x:tg.x+Math.sin(a)*r,z:tg.z+Math.cos(a)*r,fl:tg.fl},dp=Math.hypot(q.x-P.x,q.z-P.z);
+  if(dp<1.0||dp>2.7||!navFree(q.x,q.z,q.fl)||!navClear(q,P,q.fl))continue;
+  const sc=Math.abs(Math.abs(th)-1.05)*.7+Math.abs(dp-1.45)*.9+Math.hypot(q.x-n.x,q.z-n.z)*.1+(Math.hypot(q.x-PL.x,q.z-PL.z)<.95?3:0);if(sc<bs){bs=sc;best=q}}
+ return best}
+function wbiGo(n,q){const r=navCompute({x:n.x,z:n.z,fl:n.fl},q);if(!navRouteValid(r))return false;n.path=r.R.slice(1);n.to=q;n.v=2.3;n.cb=null;n.face=null;return true}
+function wbiRelease(c,n){if(!WBI.held)return;WBI.held=false;n.look=WBI.look0;c.aim=null;c.pose=null;c.look=null}
+function wbiTick(){const c=wbiChar(),i=WBI.i;if(!c)return false;const n=NPC.trainer,tg=i&&i.target;
+ if(!i||!tg||tg.x==null||!GM.started||GM.over||!n.vis||typeof wbSnap!=='function'||!wbSnap()||tg.fl!==n.fl||tg.fl!==PL.fl||typeof navCompute!=='function'){wbiRelease(c,n);c.look=i&&GM.started&&!GM.over?'player':null;return false}
+ if(!WBI.held){WBI.held=true;WBI.look0=n.look;n.look=false}
+ const t=CS.t,u=t-WBI.t0,k=i.intent,busy=gmBlocked()||VIEW!=='fp'||PL.st!=null||PL.lift||PL.sg,dpl=Math.hypot(PL.x-n.x,PL.z-n.z),H=WBI.hands,T=WBI.tp;
+ H.x=PL.x-Math.sin(PL.ry)*.42;H.z=PL.z-Math.cos(PL.ry)*.42;H.y=PL.y+1.02;T.x=tg.x;T.z=tg.z;T.y=tg.y==null?n.y+1.1:tg.y;
+ if(k==='respond'&&n.path.length){n.path=[];n.to=null;n.cb=null;n.face=null}
+ const moving=n.path.length>0||c.lo.mode!=='idle';
+ /* her place: chosen when the station changes, checked again about once a second (the trainee may have walked into her or out of sight) */
+ if(!busy&&k!=='respond'&&t>=WBI.chk){WBI.chk=t+1.1;const S=WBI.spot,at=k==='demonstrate'||k==='observe';
+  if(!S||(!moving&&(Math.hypot(S.x-PL.x,S.z-PL.z)<.9||dpl<.8||(at&&(dpl>3.2||!navClear(n,PL,n.fl)))))){const q=wbiSpot(n,tg);if(q)WBI.spot=q}
+  const q=WBI.spot;if(q&&!moving&&Math.hypot(q.x-n.x,q.z-n.z)>.7)wbiGo(n,q)}
+ if(moving){c.aim=null;c.look=null;c.pose=null;return true}
+ const dT=wbiAng(n,tg),dP=wbiAng(n,PL);let want=null,look='player',aim=false,pose=null;
+ if(k==='guide'||k==='wait'){want=dpl<14?dP:null;
+  if(dpl<12&&dpl>2.2&&u>.4&&WBI.ind<(k==='wait'?2:1)&&t>WBI.indU+3){WBI.ind++;WBI.indU=t+1.9}aim=t<WBI.indU}                    /* "over here" */
+ else if(k==='demonstrate'){want=dT+wbiWrap(dP-dT)*.42;const ph=u%9;aim=ph<2.8||(ph>5.2&&ph<7);look=ph<2.2||(ph>5.2&&ph<6.6)?T:'player'}
+ else if(k==='observe'){const dH=wbiAng(n,H);want=dH+wbiWrap(dT-dH)*.3;const ph=(u+2)%8.5;look=c.spk?(ph<5.5?'player':T):(ph<1.3&&!i.exam?'player':H);pose='listen'}
+ else if(k==='respond'){want=dP;aim=u>1.6&&u<4.4&&/alarm|overweight/.test(i.reason)}
+ if(want!=null&&Math.abs(wbiWrap(want-n.ry))>.3)n.ry=want;
+ const g=WBI.gq;if(g){if(t>g.until)WBI.gq=null;else if(Math.abs(wbiWrap(n.ry-c.vry))<.35&&(!g.far||(dpl<12&&dpl>1.5))&&csGesture(c,g.id,{fade:.25}))WBI.gq=null}
+ c.aim=aim&&!c.gest?T:null;c.look=look;c.pose=pose;return true}
+function wbiIntent(i){const c=wbiChar(),p=WBI.i;WBI.i=i;WBI.t0=typeof CS!=='undefined'?CS.t:0;WBI.ind=0;WBI.indU=0;WBI.chk=0;WBI.gq=null;
+ if(!p||!p.target||!i.target||p.target.id!==i.target.id)WBI.spot=null;
+ WBI.log.push(i.seq+':'+i.intent+':'+(i.target?i.target.id:'-')+':'+i.reason);if(WBI.log.length>40)WBI.log.shift();if(!c)return;
+ if(i.intent==='respond'){const calm=/alarm|overweight/.test(i.reason);csExpr(c,calm?'serious':'concerned',4.5);if(!calm)WBI.gq={id:'deny',until:WBI.t0+4}}
+ else if(i.reason==='welcome'){csExpr(c,'friendly',5);WBI.gq={id:'wave',until:WBI.t0+9,far:1}}
+ else if(i.intent==='demonstrate')csExpr(c,'soft',6)}
+function wbiStop(){const c=wbiChar();WBI.i=null;WBI.spot=null;WBI.gq=null;if(c&&typeof NPC!=='undefined'&&NPC.trainer)wbiRelease(c,NPC.trainer)}
+if(typeof wbOnAlex==='function')wbOnAlex(wbiIntent);
+if(typeof BIO!=='undefined'&&BIO.on){BIO.on('wb101:start',wbiStop);BIO.on('wb101:end',wbiStop)}
+if(typeof uxAlexTick==='function'){const u0=uxAlexTick;uxAlexTick=function(){if(WBI.hold)return;/* QA: nobody gives her orders (tools/qa/chars2-*.js) */let own=false;try{own=wbiTick()}catch(e){if(!WBI.err){WBI.err=String(e&&e.stack||e);console.warn('wbi',e)}}if(!own)u0()}}
+if(typeof window!=='undefined')window.WBIDBG={hold:on=>{WBI.hold=!!on;return WBI.hold},WBI,wbiSpot,wbiTrainee,wbiIntent,st:()=>({i:WBI.i&&{intent:WBI.i.intent,target:WBI.i.target&&WBI.i.target.id,reason:WBI.i.reason,seq:WBI.i.seq},held:WBI.held,spot:WBI.spot&&{x:+WBI.spot.x.toFixed(2),z:+WBI.spot.z.toFixed(2)},err:WBI.err,log:WBI.log.slice(-8)})};
 if(typeof module!=='undefined'&&module.exports)module.exports={wbcWants};
