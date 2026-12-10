@@ -499,6 +499,13 @@
         "node",
         "sim/test/regression-reactor-variants.js"
       ]
+    },
+    {
+      "name": "machinery-kit",
+      "command": [
+        "node",
+        "sim/test/regression-machinery-kit.js"
+      ]
     }
   ]
 }
