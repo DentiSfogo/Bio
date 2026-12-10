@@ -26,7 +26,7 @@
  let ldFrame=0,ldGap=0,inPre=0,lc=0,lt=0,plc=0,plt=0,pldF=0,rWrapped=false,rDepth=0;
  /* ---- frame ring ---- */
  const rT=new Float64Array(NF),rGap=new Float32Array(NF),rUpd=new Float32Array(NF),rAn=new Float32Array(NF),rRn=new Float32Array(NF),rLd=new Float32Array(NF),rCl=new Float32Array(NF),rTr=new Float32Array(NF),rSl=new Float32Array(NF*NS),sc=new Float64Array(NF);
- let head=0,nfr=0,prevNow=0,wasHid=false,t0=0,pUpd=0,pAn=0,pRn=0,lastGeo=0,lastTex=0,lastProg=0,heapA=0,heapB=0,hn=0;
+ let head=0,nfr=0,prevNow=0,wasHid=false,t0=0,pUpd=0,pAn=0,pRn=0,lastGeo=0,lastTex=0,lastProg=0,progLog=[],heapA=0,heapB=0,hn=0;
  const counts={SCRIPT:0,ANIM:0,RENDER:0,LOAD:0,GAP:0,NAV:0},sums={n:0,gap:0,upd:0,an:0,rn:0,ld:0,max:0};
  /* ---- hitch ring (preallocated records, overwritten) ---- */
  const H=[];for(let i=0;i<NH;i++)H.push({t:0,cls:'',gap:0,upd:0,anim:0,render:0,load:0,rest:0,top:'',topMs:0,loadName:'',x:0,z:0,fl:0,room:'',play:0,dTex:0,dGeo:0,dProg:0,dHeapMB:0,loaf:'',keys:'',w0:0,w1:0});
@@ -109,7 +109,7 @@
    const i=head;head=(head+1)%NF;if(nfr<NF)nfr++;
    rT[i]=now;rGap[i]=gap;rUpd[i]=upd;rAn[i]=an;rRn[i]=rn;rLd[i]=ld;rCl[i]=plc;rTr[i]=plt;const b=i*NS;for(let k=0;k<NS;k++)rSl[b+k]=PRV[k];
    sums.n++;sums.gap+=gap;sums.upd+=upd;sums.an+=an;sums.rn+=rn;sums.ld+=ld;if(gap>sums.max)sums.max=gap;
-   let dT=0,dG=0,dP=0;if(typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.memory){const m=R3D.info.memory,pr=R3D.info.programs;dT=m.textures-lastTex;dG=m.geometries-lastGeo;dP=(pr?pr.length:0)-lastProg;lastTex=m.textures;lastGeo=m.geometries;lastProg=pr?pr.length:0}
+   let dT=0,dG=0,dP=0;if(typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.memory){const m=R3D.info.memory,pr=R3D.info.programs;dT=m.textures-lastTex;dG=m.geometries-lastGeo;dP=(pr?pr.length:0)-lastProg;if(dP>0&&pr){/* runtime shader programs: which material types were compiled, when and where (owner P0 freeze isolation) */const nm=pr.slice(-dP).map(p=>p.name||'?');progLog.push({t:+((now-t0)/1000).toFixed(1),n:dP,names:nm.slice(0,6),room:typeof PL!=='undefined'?room():'',at:typeof PL!=='undefined'?[+PL.x.toFixed(1),+PL.z.toFixed(1)]:null,gapMs:Math.round(gap)});if(progLog.length>80)progLog.shift()}lastTex=m.textures;lastGeo=m.geometries;lastProg=pr?pr.length:0}
    const cls=classify(gap,upd,an,rn,ld);
    if(cls){let top='',tm=0;for(let k=0;k<NS;k++){if(k===S_RND||k===S_R3D||k===SN.indexOf('worldPre'))continue;if(PRV[k]>tm){tm=PRV[k];top=SN[k]}}
     put(cls,now,gap,upd,an,rn,ld,top,tm,lastLd,'',dT>0?dT:0,dG>0?dG:0,dP>0?dP:0,hn>1?(heapB-heapA)/1048576:0,prevNow,now)}
@@ -152,6 +152,7 @@
    scene:i?{geometries:i.memory.geometries,textures:i.memory.textures,programs:i.programs?i.programs.length:0}:null,characters:chars(),
    totals:{frames:sums.n,frameMsAvg:sums.n?+(sums.gap/sums.n).toFixed(2):0,updateMsAvg:sums.n?+(sums.upd/sums.n).toFixed(2):0,animMsAvg:sums.n?+(sums.an/sums.n).toFixed(2):0,renderMsAvg:sums.n?+(sums.rn/sums.n).toFixed(2):0,loadMsAvg:sums.n?+(sums.ld/sums.n).toFixed(2):0,worstMs:+sums.max.toFixed(1),hitchesByClass:Object.assign({},counts),longTasks,longTaskMs:+longTaskMs.toFixed(0),longAnimationFrameApi:loafOk,tickSelfMs:+selfMs.toFixed(3)},
    scriptsAvgMs:slotAvg(WIN).slice(0,12),loadingNow:loadingNow(),lastStall:lastStall,assetStalls:stalls.slice(),hitches:hitches(),
+   shaderPrograms:{total:i&&i.programs?i.programs.length:0,checkShaderErrors:typeof R3D!=='undefined'&&R3D&&R3D.debug?R3D.debug.checkShaderErrors:null,compiledDuringPlay:progLog.slice()},
    player:typeof PL!=='undefined'?{x:+PL.x.toFixed(2),z:+PL.z.toFixed(2),floor:PL.fl|0,room:room()}:null}}
  /* ---- overlay ---- */
  const box=document.createElement('pre');box.id='perfdiag';

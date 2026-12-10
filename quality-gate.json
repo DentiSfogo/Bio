@@ -443,6 +443,20 @@
         "node",
         "sim/test/regression-perf-tier.js"
       ]
+    },
+    {
+      "name": "chars2-stable",
+      "command": [
+        "node",
+        "sim/test/regression-chars2-stable.js"
+      ]
+    },
+    {
+      "name": "art-kit",
+      "command": [
+        "node",
+        "sim/test/regression-art-kit.js"
+      ]
     }
   ]
 }

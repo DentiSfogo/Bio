@@ -3,7 +3,7 @@ const FLY=[0,4.5,9,13.5];
 let R3D,scene,cam,ctl;const VIS={},FLOWS={},VALV={};let camTween=null,SECT=true;const CLIP=[];
 function init3D(){
  const canvas=$('#c'),stage=$('#stage'),P=Math.PI,V=(x,y,z=0)=>new THREE.Vector3(x,y,z);
- R3D=new THREE.WebGLRenderer({canvas,antialias:true});R3D.setPixelRatio(Math.min(devicePixelRatio,1.75));R3D.outputEncoding=THREE.sRGBEncoding;R3D.toneMapping=THREE.ACESFilmicToneMapping;R3D.toneMappingExposure=.82;
+ R3D=new THREE.WebGLRenderer({canvas,antialias:true});/* production: no synchronous shader status/info-log queries after every link (66 % of boot CPU in the VPS profile, a main-thread stall per new program on Mac/ANGLE); ?shaderdebug=1 restores three.js error checking */R3D.debug.checkShaderErrors=/[?&]shaderdebug=1/.test(location.search);R3D.setPixelRatio(Math.min(devicePixelRatio,1.75));R3D.outputEncoding=THREE.sRGBEncoding;R3D.toneMapping=THREE.ACESFilmicToneMapping;R3D.toneMappingExposure=.82;
  R3D.shadowMap.enabled=true;R3D.shadowMap.type=THREE.PCFSoftShadowMap;R3D.localClippingEnabled=true;
  scene=new THREE.Scene();scene.background=new THREE.Color(0xd9dee2);scene.fog=new THREE.Fog(0xd9dee2,45,120);
  if(THREE.RoomEnvironment){const pm=new THREE.PMREMGenerator(R3D);scene.environment=pm.fromScene(new THREE.RoomEnvironment(),.04).texture}
