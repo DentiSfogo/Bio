@@ -67,7 +67,7 @@ function cullPt(p,b){return p.x>b[0]&&p.x<b[3]&&p.y>b[1]&&p.y<b[4]&&p.z>b[2]&&p.
 function cullZone(o,out){const g=o.geometry;if(!g)return null;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere;if(!s||!isFinite(s.radius))return null;
  const e=o.matrixWorld.elements,c=(out&&out.c||new THREE.Vector3()).copy(s.center).applyMatrix4(o.matrixWorld),r=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
  let z=-1;for(let i=0;i<CULL.rooms.length;i++){const b=CULL.rooms[i].b;if(cullInside(c,r,b)){z=i;break}if(cullSphereBox(c,r,b)){z=-2;break}}
- if(out){out.c=c;out.r=r;out.z=z;out.tx=e[12];out.ty=e[13];out.tz=e[14];return out}return {c,r,z,tx:e[12],ty:e[13],tz:e[14]}}
+ if(out){out.c=c;out.r=r;out.z=z;out.tx=e[12];out.ty=e[13];out.tz=e[14];out.a=e[0];out.b=e[5];out.d=e[10];return out}return {c,r,z,tx:e[12],ty:e[13],tz:e[14],a:e[0],b:e[5],d:e[10]}}
 /* camera state, once per frame: zone of the camera and, per portal room, the 4 inward planes of camera -> opening */
 function cullFrame(){const c=CULL.cam=typeof cam!=='undefined'?cam:null;if(!c)return;const p=c.position;CULL.cx=p.x;CULL.cy=p.y;CULL.cz=p.z;
  CULL.fp=typeof VIEW!=='undefined'&&VIEW==='fp'&&typeof PL!=='undefined'&&!PL.sg&&!(PL.fl>0)&&p.y<2.95;
@@ -81,7 +81,8 @@ function cullFrame(){const c=CULL.cam=typeof cam!=='undefined'?cam:null;if(!c)re
    if(nx*(cx-p.x)+ny*(cy-p.y)+nz*(cz2-p.z)<0){nx=-nx;ny=-ny;nz=-nz}
    const n=pl[i];n[0]=nx;n[1]=ny;n[2]=nz}}}
 function cullKeep(o){let z=o.__cz;const e=o.matrixWorld.elements;
- if(z===undefined||(z&&(z.tx!==e[12]||z.ty!==e[13]||z.tz!==e[14]))){
+ /* zoned again when it moves OR turns / is scaled in place (a door leaf turns about its hinge: its translation never changes) */
+ if(z===undefined||(z&&(z.tx!==e[12]||z.ty!==e[13]||z.tz!==e[14]||z.a!==e[0]||z.b!==e[5]||z.d!==e[10]))){
   /* only objects of the world scene (full-screen quads, PMREM and other helper renders are never touched) */
   let r=o;while(r.parent)r=r.parent;if(typeof scene==='undefined'||r!==scene)return true;z=o.__cz=cullZone(o,z||undefined)}
  if(!z)return true;
@@ -93,8 +94,22 @@ function cullKeep(o){let z=o.__cz;const e=o.matrixWorld.elements;
   const R=CULL.rooms[i],oz=R.door[0][2];if(Math.abs(CULL.cz-oz)<.3)continue;
   for(let k=0;k<4;k++){const n=pl[k];if(n[0]*dx+n[1]*dy+n[2]*dz<-z.r){CULL.portal++;return false}}}
  return true}
+/* Scope (owner review, item 2): the portal and small-detail tests belong to the GAME camera. They ran inside every frustum test
+   of every render: in the shadow pass of each light (casters were culled by what the trainee sees through a door, so a shadow
+   could pop at the door) and for any other camera that draws the world. Now they run only while the world is drawn with the
+   game camera (scene.onBeforeRender / onAfterRender, where the per-frame camera state is also set, once) and not during the
+   shadow pass (shadowMap.render); every other test is three's own. ?shcull=1 keeps the old shadow behaviour for A/B. */
+CULL.main=false;CULL.sh=false;CULL.hk=false;CULL.shc=/[?&]shcull=1/.test(location.search);
+function cullInstall(){if(typeof scene==='undefined'||!scene||typeof R3D==='undefined'||!R3D)return false;
+ if(!scene.__cullH){scene.__cullH=true;const b=scene.onBeforeRender,a=scene.onAfterRender;
+  scene.onBeforeRender=function(r,s,c,t){CULL.main=typeof cam!=='undefined'&&c===cam;if(CULL.main&&CULL.on){CULL.tested=CULL.culled=CULL.portal=CULL.detail=0;cullFrame()}return b.call(this,r,s,c,t)};
+  scene.onAfterRender=function(r,s,c,t){CULL.main=false;return a.call(this,r,s,c,t)}}
+ const sm=R3D.shadowMap;if(sm&&sm.render&&!sm.__cullW){sm.__cullW=true;const sr=sm.render;sm.render=function(l,s,c){CULL.sh=true;try{return sr.call(this,l,s,c)}finally{CULL.sh=false}}}
+ return CULL.hk=true}
+{const wi=worldInit;worldInit=function(){wi();cullInstall()}}
 {const F=THREE.Frustum.prototype,io=F.intersectsObject;F.intersectsObject=function(o){if(!io.call(this,o))return false;if(!CULL.on||o.isSkinnedMesh||o.isInstancedMesh)return true;
-  if(CULL.frame!==(R3D.info.render.frame|0)){CULL.frame=R3D.info.render.frame|0;CULL.tested=CULL.culled=CULL.portal=CULL.detail=0;cullFrame()}
+  if(CULL.hk){if(!CULL.main||(CULL.sh&&!CULL.shc))return true}
+  else if(CULL.frame!==(R3D.info.render.frame|0)){CULL.frame=R3D.info.render.frame|0;CULL.tested=CULL.culled=CULL.portal=CULL.detail=0;cullFrame()}   /* before the hooks are in */
   try{return cullKeep(o)}catch(e){CULL.err=String(e).slice(0,200);CULL.on=false;return true}}}
 window.CULLDBG=CULL;
 /* ---- static batching by material (F01, render recipe "merge by material") ----
@@ -171,7 +186,7 @@ function mrgAtlasPlace(m){const t=m.map,sig=mrgAtlasSig(m);let r=MRG_ATL.tex.get
   c.drawImage(im,0,0,im.width,1,x0,y0-P,w,P);c.drawImage(im,0,im.height-1,im.width,1,x0,y0+h,w,P)}catch(e){return null}
  pg.x+=w+2*P;pg.rh=Math.max(pg.rh,h+2*P);pg.n++;pg.tex.needsUpdate=true;
  const fy=t.flipY!==false;r={pg,ver:t.version,tex:t,ou:x0/W,su:w/W,ov:fy?(W-y0-h)/W:1-y0/W,sv:fy?h/W:-h/W};MRG_ATL.tex.set(t.uuid+'|'+sig,r);return r}
-function mrgMake(key,list){const B={key,list:list.slice(),mesh:null,snap:(()=>{const a=new Float64Array(list.length*6);list.forEach((o,j)=>{const e=o.matrixWorld.elements;a.set([e[0],e[2],e[5],e[12],e[13],e[14]],j*6)});return a})(),mat:list.map(o=>o.material),mc:list.map(o=>mrgMatSnap(o.material)),geo:list.map(o=>o.geometry),atl:list.map(o=>o.__mrgA||null),ir:[],dead:new Uint8Array(list.length),live:list.length,mi:0};B.mesh=mrgBuild(B.list,B.ir);if(B.atl[0])B.mesh.material=B.atl[0].pg.mat;MRG.grp.add(B.mesh);for(const o of B.list)o.__mrgB=B;MRG.batches.push(B);return B}
+function mrgMake(key,list){const B={key,list:list.slice(),mesh:null,snap:(()=>{const a=new Float64Array(list.length*6);list.forEach((o,j)=>{const e=o.matrixWorld.elements;a.set([e[0],e[2],e[5],e[12],e[13],e[14]],j*6)});return a})(),mat:list.map(o=>o.material),mc:list.map(o=>mrgMatSnap(o.material)),geo:list.map(o=>o.geometry),atl:list.map(o=>o.__mrgA||null),ir:[],dead:new Uint8Array(list.length),live:list.length,mi:0};B.mesh=mrgBuild(B.list,B.ir);if(B.atl[0])B.mesh.material=B.atl[0].pg.mat;MRG.grp.add(B.mesh);B.lo=-1;for(let j=0;j<B.list.length;j++){const o=B.list[j];o.__mrgB=B;o.__mrgJ=j;mrgHook(o)}B.mesh.onAfterRender=()=>{B.seen=MRG.f};MRG.batches.push(B);return B}
 /* anisotropic filtering for repeated textures (grating / floor moire at grazing angles): once per texture, after its image is there */
 function gfxAniso(){const mx=Math.min(8,R3D.capabilities.getMaxAnisotropy?R3D.capabilities.getMaxAnisotropy():1);if(mx<=1)return;
  scene.traverse(o=>{const m=o.material;if(!m||Array.isArray(m))return;for(const k of['map','normalMap','roughnessMap','metalnessMap','aoMap']){const t=m[k];
@@ -186,20 +201,37 @@ function mrgMatSnap(m){const c=m.color,e=m.emissive;return c?[c.r,c.g,c.b,e?e.r:
 function mrgMatChanged(B,j){const m=B.mat[j],c=m.color,e=m.emissive,q=B.mc[j];if(!q)return false;
  return c.r!==q[0]||c.g!==q[1]||c.b!==q[2]||(e&&(e.r!==q[3]||e.g!==q[4]||e.b!==q[5]||m.emissiveIntensity!==q[6]))}
 function mrgMark(){scene.traverse(o=>{if(o.isMesh&&!o.__mrgB){o.__mrgT=mrgSig(o);const m=o.material;o.__mrgTV=m&&m.map?m.map.version:-1}})}
-/* per frame: an original that moved / hid / left the scene leaves its batch for good, the batch rebuilds */
-function mrgWatch(){for(let i=MRG.batches.length-1;i>=0;i--){const B=MRG.batches[i];let lo=-1,hi=-1;
-  for(let j=0;j<B.list.length;j++){if(B.dead[j])continue;const o=B.list[j];
-   const why=!mrgEffVis(o)?'hidden':!mrgSame(o,B.snap,j)?'moved':o.material!==B.mat[j]?'material-swap':o.geometry!==B.geo[j]?'geometry-swap':(B.atl[j]&&(o.material.map!==B.atl[j].tex||o.material.map.version!==B.atl[j].ver))?'texture-redraw':(B.mat[j].color&&mrgMatChanged(B,j))?'colour':'';
-   if(!why)continue;
-   /* P0 perf: the member leaves WITHOUT a rebuild: its triangles in the batch become degenerate (one partial index upload),
-      the original renders on its own again */
-   o.__mrgLeft=why;o.__mergeNo=true;o.__mrgB=null;B.dead[j]=1;B.live--;const r=B.ir[j],ia=B.mesh.geometry.index;ia.array.fill(r[2],r[0],r[0]+r[1]);lo=lo<0?r[0]:Math.min(lo,r[0]);hi=Math.max(hi,r[0]+r[1]);MRG.left++}
-  if(lo<0)continue;
-  if(B.live<1){MRG.grp.remove(B.mesh);B.mesh.geometry.dispose();for(const o of B.list)o.__mrgB=null;MRG.batches.splice(i,1);continue}
-  const ia=B.mesh.geometry.index;ia.updateRange.offset=lo;ia.updateRange.count=hi-lo;ia.needsUpdate=true;
-  /* the batch drew with a member's material that just changed: switch to a live member's own material (same signature) */
-  if(!B.atl[0]&&B.dead[B.mi]){const k=B.dead.findIndex(d=>!d);if(k>=0){B.mi=k;B.mesh.material=B.mat[k]}}}
- MRG.n=MRG.batches.length}
+/* Watch: a batch member that changes leaves its batch for good (its triangles in the batch become degenerate with one partial
+   index upload, the original renders on its own again). No scan of every member in every frame (owner review, item 3):
+   - hidden, shown, taken out of the scene: the visible flag of every member and of each of its ancestors reports its own change
+     (mrgHook), three's own 'removed' event reports the rest -> looked at in the next frame, only what was reported;
+   - code that moves or changes a member can report it: mrgDirty(object) (the member or any ancestor);
+   - moved or recoloured without a report: the members of the batches that were DRAWN in the last frame are compared (six numbers
+     of the world matrix, the colour). A batch that is not drawn cannot show a stale state; it is compared in the frame after it
+     is drawn again;
+   - everything else (material or geometry swap, texture redraw, batches off screen): one thirtieth of all members per frame. */
+MRG.dq=[];MRG.tq=[];MRG.f=0;MRG.ac=[0,0];MRG.chk=0;MRG.wms=0;MRG.wn=0;MRG.all=/[?&]mrgw=all/.test(location.search);   /* ?mrgw=all: every member in every frame, as before (for A/B measurement only) */
+function mrgRemoved(e){MRG.dq.push(e.target)}
+function mrgHook(o){for(let p=o;p&&p!==scene&&!p.__mrgH;p=p.parent){p.__mrgH=true;p.__mrgV=p.visible;p.addEventListener('removed',mrgRemoved);
+  Object.defineProperty(p,'visible',{configurable:true,enumerable:true,get(){return this.__mrgV},set(v){if(v!==this.__mrgV){this.__mrgV=v;MRG.dq.push(this)}}})}}
+function mrgDirty(o){if(o&&o.isObject3D)MRG.dq.push(o)}
+function mrgWhyLeft(B,j,full){const o=B.list[j];if(full&&!mrgEffVis(o))return 'hidden';if(!mrgSame(o,B.snap,j))return 'moved';
+ if(full){if(o.material!==B.mat[j])return 'material-swap';if(o.geometry!==B.geo[j])return 'geometry-swap';if(B.atl[j]&&(o.material.map!==B.atl[j].tex||o.material.map.version!==B.atl[j].ver))return 'texture-redraw'}
+ return B.mat[j].color&&mrgMatChanged(B,j)?'colour':''}
+function mrgLeave(B,j,why){const o=B.list[j];o.__mrgLeft=why;o.__mergeNo=true;o.__mrgB=null;B.dead[j]=1;B.live--;const r=B.ir[j];B.mesh.geometry.index.array.fill(r[2],r[0],r[0]+r[1]);
+ if(!(B.lo>=0)){B.lo=r[0];B.hi=r[0]+r[1];MRG.tq.push(B)}else{B.lo=Math.min(B.lo,r[0]);B.hi=Math.max(B.hi,r[0]+r[1])}MRG.left++}
+function mrgWatch(){const Bs=MRG.batches,f=++MRG.f;let chk=0;
+ if(MRG.dq.length){const q=MRG.dq;MRG.dq=[];const one=c=>{const B=c.__mrgB;if(!B)return;const j=c.__mrgJ;if(B.dead[j]||B.list[j]!==c)return;chk++;const w=mrgWhyLeft(B,j,true);if(w)mrgLeave(B,j,w)};for(const d of q)d.traverse(one)}
+ for(let i=0;i<Bs.length;i++){const B=Bs[i];if(!MRG.all&&!(B.seen>=f-1))continue;const n=B.list.length;for(let j=0;j<n;j++){if(B.dead[j])continue;chk++;const w=mrgWhyLeft(B,j,MRG.all);if(w)mrgLeave(B,j,w)}}
+ {let n=Math.max(8,Math.ceil((MRG.src||0)/30)),hop=Bs.length+1,a=MRG.ac;while(n>0&&hop>0&&Bs.length){if(a[0]>=Bs.length){a[0]=0;a[1]=0}const B=Bs[a[0]];if(a[1]>=B.list.length){a[0]++;a[1]=0;hop--;continue}
+   const j=a[1]++;n--;if(B.dead[j])continue;chk++;const w=mrgWhyLeft(B,j,true);if(w)mrgLeave(B,j,w)}}
+ if(MRG.tq.length){for(const B of MRG.tq){const i=Bs.indexOf(B),lo=B.lo;B.lo=-1;if(i<0)continue;
+   if(B.live<1){MRG.grp.remove(B.mesh);B.mesh.geometry.dispose();for(const o of B.list)o.__mrgB=null;Bs.splice(i,1);continue}
+   const ia=B.mesh.geometry.index,hi=B.hi;ia.updateRange.offset=lo;ia.updateRange.count=hi-lo;ia.needsUpdate=true;
+   /* the batch drew with a member's material that just changed: switch to a live member's own material (same signature) */
+   if(!B.atl[0]&&B.dead[B.mi]){const k=B.dead.findIndex(d=>!d);if(k>=0){B.mi=k;B.mesh.material=B.mat[k]}}}
+  MRG.tq.length=0}
+ MRG.n=Bs.length;MRG.chk=chk}
 /* passes (render scheduling only, no process values): mark 1.5 s after start / after a view change / every 10 s,
    merge what stayed still and visible 2 s (and >= 3 frames) later */
 function mrgTick(){if(!MRG.on||MRG.err||typeof scene==='undefined')return;const now=performance.now(),f=R3D.info.render.frame|0;if(!MRG.t0)MRG.t0=now;
@@ -209,7 +241,7 @@ function mrgTick(){if(!MRG.on||MRG.err||typeof scene==='undefined')return;const 
     textures uploaded since the last pass, or the last pass still merged something); a view change always passes */
  if(MRG.phase===0&&now-MRG.t0>1500){const mem=R3D.info.memory;if(MRG.idle&&mem.geometries===MRG.gg&&mem.textures===MRG.gt){MRG.t0=now;MRG.skipped=(MRG.skipped||0)+1}else{mrgMark();MRG.tm=now;MRG.fm=f;MRG.phase=1}}
  else if(MRG.phase===1&&now-MRG.tm>2000&&f-MRG.fm>=3){const n0=MRG.batches.length;mrgRun();MRG.idle=MRG.batches.length===n0;MRG.gg=R3D.info.memory.geometries;MRG.gt=R3D.info.memory.textures;MRG.phase=0;MRG.t0=now+8500}
- if(MRG.batches.length)mrgWatch()}
+ if(MRG.batches.length){const a=performance.now();mrgWatch();MRG.wms+=performance.now()-a;MRG.wn++}}
 {const wp=worldPre;worldPre=function(dt){wp(dt);try{const a=performance.now();mrgTick();MRG.ms=performance.now()-a;if(MRG.ms>(MRG.maxMs||0))MRG.maxMs=Math.round(MRG.ms)}catch(e){MRG.err=String(e&&e.message||e).slice(0,200);console.warn('merge',e);
   for(const B of MRG.batches){for(const o of B.list)o.__mrgB=null;MRG.grp&&MRG.grp.remove(B.mesh)}MRG.batches=[]}}}
 {const F=THREE.Frustum.prototype,io2=F.intersectsObject;F.intersectsObject=function(o){if(o.__mrgB)return false;return io2.call(this,o)}}
@@ -236,7 +268,7 @@ window.gfxWarm=gfxWarm;
 window.MRGDBG=MRG;window.MRGATL=MRG_ATL;
 /* raster-cost A/B switches (diagnostics only): ?aniso=1 no anisotropic filtering, ?nmap=0 strips normal/roughness/metalness/ao maps,
    ?pbr=0 swaps MeshStandardMaterial for MeshLambertMaterial (same colour/map/emissive); applied before each batching pass */
-const GDBG={aniso1:/[?&]aniso=1/.test(location.search),nmap0:/[?&]nmap=0/.test(location.search),pbr0:/[?&]pbr=0/.test(location.search),lam:new Map(),n:0};window.GDBG=GDBG;
+const GDBG={aniso1:/[?&]aniso=1/.test(location.search),nmap0:/[?&]nmap=0/.test(location.search),pbr0:/[?&]pbr=0/.test(location.search),lam:new Map(),n:0};window.GDBG=GDBG;GDBG.mrg=()=>({batches:MRG.batches.length,members:MRG.src|0,live:MRG.batches.reduce((a,b)=>a+b.live,0),checked:MRG.chk,frame:MRG.f,left:MRG.left,all:MRG.all,watchMs:MRG.wn?+(MRG.wms/MRG.wn).toFixed(4):0,watchN:MRG.wn,reset(){MRG.wms=0;MRG.wn=0;MRG.maxMs=0},ms:+(MRG.ms||0).toFixed(3),maxMs:MRG.maxMs||0});window.mrgDirty=mrgDirty;
 function gdbgMats(){if(!GDBG.nmap0&&!GDBG.pbr0)return;scene.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material))return;let m=o.material;
  if(GDBG.nmap0&&(m.normalMap||m.roughnessMap||m.metalnessMap||m.aoMap||m.bumpMap)){m.normalMap=m.roughnessMap=m.metalnessMap=m.aoMap=m.bumpMap=null;m.needsUpdate=true;GDBG.n++}
  if(GDBG.pbr0&&m.isMeshStandardMaterial&&!o.isSkinnedMesh){let l=GDBG.lam.get(m);if(!l){l=new THREE.MeshLambertMaterial({color:m.color,map:m.map,emissive:m.emissive,emissiveMap:m.emissiveMap,emissiveIntensity:m.emissiveIntensity,
