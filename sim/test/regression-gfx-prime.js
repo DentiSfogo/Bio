@@ -19,9 +19,9 @@ function run(search,warmOn){
   getPixelRatio(){return 1},setPixelRatio(){}};
  const warmLog=[];const ctx={R3D,scene,cam:{},THREE:{Vector4:function(){return V(0,0,0,0)},PCFSoftShadowMap:2,PCFShadowMap:1},performance:{now:()=>0},
   console:{log(){},warn(){},error:console.error},window:{devicePixelRatio:1},location:{search},localStorage:{getItem(){return null},setItem(){}},navigator:{webdriver:false},
-  document:{hidden:false,createElement:()=>({style:{}}),body:{appendChild(){}}},URLSearchParams,worldInit(){},GFXW:{on:warmOn}};
+  document:{hidden:false,createElement:()=>({style:{}}),body:{appendChild(){}}},URLSearchParams,worldInit(){},GFXW:{on:warmOn},requestAnimationFrame:f=>raf.push(f)};const raf=[];
  vm.createContext(ctx);vm.runInContext('function gfxWarm(tag){warmLog.push(tag)};'+src+';this.gw=function(t){return gfxWarm(t)};this.P=PRIME;',Object.assign(ctx,{warmLog}));
- return {ctx,R3D,hidden,m1,m2,m3,progs,get seen(){return seen},vp,sc,get scis(){return scis},warmLog}}
+ return {raf,ctx,R3D,hidden,m1,m2,m3,progs,get seen(){return seen},vp,sc,get scis(){return scis},warmLog}}
 
 const t=run('',true);t.ctx.gw('first-frame');
 ok(t.warmLog[0]==='first-frame','original gfxWarm still runs (compile + texture upload)');
@@ -34,5 +34,13 @@ const n0=t.progs.length;t.ctx.gw('env');ok(t.progs.length===n0&&t.progs.every(p=
 t.R3D.info.programs.push({u:0,a:0,getUniforms(){this.u++},getAttributes(){this.a++}});t.ctx.gw('env2');ok(t.progs[t.progs.length-1].u===1,'late warm tag links a new program');
 ok(t.ctx.P.log.length===3&&t.ctx.P.log[0].tag==='first-frame'&&t.ctx.P.log[0].shown===2,'prime log records the pass ('+JSON.stringify(t.ctx.P.log[0])+')');
 const off=run('?prime=0',true);off.ctx.gw('start');ok(off.seen===null&&off.progs.every(p=>p.u===0),'?prime=0: no priming, no forced link');
+/* the title menu never runs worldPre (static backdrop): the warm-up + priming run 2 frames after the world is built ('load'), and the in-play
+   'first-frame'/'start' passes only link unless the program set changed */
+const L=run('',true);L.ctx.worldInit();for(let i=0;i<2;i++)L.raf.splice(0).forEach(f=>f(0));
+ok(L.warmLog[0]==='load'&&!!L.seen&&L.ctx.P.log[0].tag==='load','world built -> warm-up + priming draw on the loading/title screen (tag load)');
+const nL=L.progs.length;L.seen&&(L.ctx.__s=1);const before=L.ctx.P.log.length;L.ctx.gw('first-frame');
+ok(L.progs.length===nL&&L.ctx.P.log.length===before+1&&L.ctx.P.log[before].linked===0&&L.ctx.P.log[before].drawMs===undefined,'in-play first-frame with an unchanged program set: no second priming draw');
+L.R3D.info.programs.push({u:0,a:0,getUniforms(){this.u++},getAttributes(){this.a++}});L.ctx.gw('start');
+ok(L.ctx.P.log[L.ctx.P.log.length-1].tag==='start'&&L.ctx.P.log[L.ctx.P.log.length-1].drawMs!==undefined,'program set changed -> start primes again');
 const w0=run('',false);w0.ctx.gw('start');ok(w0.seen===null,'?warm=0: no priming');
 console.log(fail?'\nFAILED '+fail:'\nALL OK');process.exit(fail?1:0);

@@ -109,7 +109,7 @@ window.PERFDBG=PERF;
    paid its links inside one frame. gfxWarm (gfx.js) now (1) forces the link of every known program and (2) at the two quiet warm moments
    (title 'first-frame', 'start') draws EVERY mesh once into a 1x1 scissored viewport with culling off and hidden nodes shown (shadow pass
    included), so the GPU builds its pipelines before play. Everything it touches is restored in the same call. ?prime=0 off (A/B). ---- */
-const PRIME={on:!/[?&]prime=0/.test(typeof location!=='undefined'?location.search:''),linked:new WeakSet(),log:[]};
+const PRIME={on:!/[?&]prime=0/.test(typeof location!=='undefined'?location.search:''),linked:new WeakSet(),log:[],n:-1};
 function gfxLink(){const P=(typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.programs)||[];let n=0;
  for(const p of P){if(!p||PRIME.linked.has(p))continue;PRIME.linked.add(p);try{p.getUniforms();p.getAttributes();n++}catch(e){}}return n}
 function gfxPrime(tag){if(typeof R3D==='undefined'||!R3D||typeof scene==='undefined'||!scene||typeof cam==='undefined'||!cam)return null;
@@ -123,8 +123,11 @@ function gfxPrime(tag){if(typeof R3D==='undefined'||!R3D||typeof scene==='undefi
   R3D.setScissorTest(st);R3D.setScissor(sc);R3D.setViewport(vp);R3D.autoClear=ac;sh.needsUpdate=shU||sh.autoUpdate===false}
  const t1=performance.now(),ln=gfxLink(),r={tag,ms:Math.round(performance.now()-a),drawMs:Math.round(t1-a),newPrograms:(info.programs?info.programs.length:0)-p0,linked:ln,shown:shown.length,objects:unc.length,err};
  PRIME.log.push(r);if(PRIME.log.length>10)PRIME.log.shift();return r}
-if(typeof gfxWarm==='function'){const gw0=gfxWarm;gfxWarm=function(tag){const r=gw0.apply(this,arguments);try{if(PRIME.on&&!(typeof GFXW!=='undefined'&&!GFXW.on)){if(tag==='first-frame'||tag==='start')gfxPrime(tag);else PRIME.log.push({tag,linked:gfxLink()})}}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}return r};
+if(typeof gfxWarm==='function'){const gw0=gfxWarm;gfxWarm=function(tag){const r=gw0.apply(this,arguments);try{if(PRIME.on&&!(typeof GFXW!=='undefined'&&!GFXW.on)){const np=typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.programs?R3D.info.programs.length:0;
+   /* full priming draw only when the program set changed since the last one (the in-play 'first-frame'/'start' passes after a 'load' prime are then a link check) */
+   if((tag==='load'||tag==='first-frame'||tag==='start')&&np!==PRIME.n){const r=gfxPrime(tag);if(r)PRIME.n=typeof R3D!=='undefined'&&R3D.info.programs?R3D.info.programs.length:np}else PRIME.log.push({tag,linked:gfxLink()})}}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}return r};
  if(typeof window!=='undefined')window.gfxWarm=gfxWarm}
+if(typeof worldInit==='function'){const wi2=worldInit;worldInit=function(){const r=wi2.apply(this,arguments);try{if(PRIME.on&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(typeof gfxWarm==='function')gfxWarm('load')}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}}))}catch(e){}return r}}
 if(typeof window!=='undefined')window.PRIMEDBG=PRIME;
 /* ---- P0 white screen (owner playtest 2026-12-10): never leave the trainee on an unexplained blank page.
    (1) WebGL context loss (Safari drops the context after a long GPU stall or under memory pressure): three r128 stops drawing and rebuilds its
