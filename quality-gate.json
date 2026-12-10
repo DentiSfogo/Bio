@@ -485,6 +485,13 @@
         "node",
         "sim/test/regression-gfx-cull.js"
       ]
+    },
+    {
+      "name": "p0-ui",
+      "command": [
+        "node",
+        "sim/test/regression-p0-ui.js"
+      ]
     }
   ]
 }

@@ -6,7 +6,7 @@ const {open}=require('./harness');
  const click=async s=>{await js('(()=>{const e=document.querySelector('+JSON.stringify(s)+');if(e)e.scrollIntoView({block:"nearest"});return !!e})()');await wait(async()=>{const p=await at(s);return p&&p.hit&&!p.off},s,30000);await tap(s)};
  const shown=s=>js('(()=>{const e=document.querySelector('+JSON.stringify(s)+');return !!e&&e.getBoundingClientRect().width>0&&getComputedStyle(e).visibility!=="hidden"})()');
  try{await h.viewport(1440,900);await h.load(true);await wait(()=>js('!!document.querySelector(".gt-home-art")&&document.querySelector(".gt-home-art").naturalWidth>0'),'local title artwork',30000);await shot('01-title');
-  await click('#gt-ac');await wait(()=>shown('#card .pg3-path'),'Academy V3',30000);await wait(()=>js('document.querySelectorAll("#card .pg3-photo").length===6&&[...document.querySelectorAll("#card .pg3-photo")].every(x=>x.getAttribute("src").startsWith("data:image/webp;base64,"))'),'six local academy illustrations',30000);await shot('02-academy');
+  await click('#gt-ac');await wait(()=>shown('#card .pg3-path'),'Academy V3',30000);await wait(()=>js('document.querySelectorAll("#card .pg3-pic").length===6&&[...document.querySelectorAll("#card .pg3-pic")].every(x=>!!x.querySelector("svg"))'),'six local academy line-art illustrations (photos removed on purpose: sim/lesson.js F07, no stock photos)',30000);await shot('02-academy');
   assert.ok(await js('document.querySelectorAll("#card [data-pgs]:disabled").length>0'),'prerequisites remain enforced');
   await h.key('Tab');
   assert.ok(await js('document.querySelector("#card").contains(document.activeElement)'));

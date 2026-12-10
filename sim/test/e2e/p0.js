@@ -96,7 +96,7 @@ try{
  await check('clamp: carried back to the hook it disconnects',async()=>{const ok=await dragTo(G,'#hx .hx-drop');return ok&&!(await gOn())});
 
  /* --- navigation: the floor trail never crosses a wall --- */
- await check('navigation: no trail segment crosses a wall (ground floor sample)',async()=>{const r=await js('NAVDBG.audit?NAVDBG.audit():null');if(!r)return false;console.log('   nav audit',JSON.stringify(r).slice(0,300));return r.paths>40&&r.blocked===0});
+ await check('navigation: no trail segment crosses a wall (ground floor sample)',async()=>{const r=await js('NAVDBG.audit?NAVDBG.audit(0):null');if(!r)return false;console.log('   nav audit',JSON.stringify(r).slice(0,300));return r.paths>40&&r.blocked===0});
 
  /* A failed manual interaction must not contaminate the separate touch checks. Keep the unexpected overlay a reported failure. */
  await check('manual interactions leave no unexpected blocking card',async()=>{const s=await handState();if(s.card)console.log('   unexpected card',s.card);return !s.card});
