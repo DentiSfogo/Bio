@@ -1,36 +1,80 @@
-/* ================= campus-world: the exterior campus round the plant (World) =================
-   assets/world/campus.glb + campus.json, made by tools/world/campus_gen.py (deterministic, real geometry, 15 draw calls, 13.6k
-   triangles): production blocks, forecourt with gate and security lodge, roads and paths, tank farm, pipe bridges, loading dock,
-   lawns, a valley backdrop and a sky dome. Game coordinates in metres, origin = centre of the production hall; the plant's own
-   exterior shell is part of it (with the openings listed in campus.json: clerestory, east glazing, dock gate, entrance).
-   OPT-IN for now (?campus=1): the interior shell has no openings yet and the arrival walk is not in the game flow (lead: gameplay,
-   collision, shell). What this module does when it is on:
-     - loads the GLB once after the world is built, static (no per-frame work except: sky and backdrop follow the camera position);
+/* ================= campus-world: the site round the plant (World) =================
+   assets/world/campus.glb + campus.json, made by tools/world/campus_gen.py (deterministic, real geometry; draw calls and triangles
+   in campus.json "budget"): Bau 3 from outside, the neighbouring production blocks, forecourt with gate and lodge, roads and
+   paths, tank farm, pipe bridges, loading dock, car park, lawns, a valley backdrop and a sky dome. Game coordinates in metres,
+   origin = centre of the production floor.
+   ON BY DEFAULT (?campus=0 switches it off). What the trainee sees of it today: the site through the glazing of Bau 3 (the south
+   windows of the hall, the ribbon windows of the upper floors, the glazed east gable: sim/art-shell.js) and round the open
+   overview (key M). The arrival walk (entrance door, forecourt, collision) belongs to gameplay and comes next: CAMPUS.data
+   carries colliders / walk / openings for it; nothing is registered in the game's collision or navigation from here.
+   What this module does:
+     - loads the GLB once after the world is built; static, no per-frame work except: sky and backdrop follow the camera, and
+       the two visibility rules below (a handful of comparisons);
+     - REPLACES the plant's first outdoor props (scene.js "ESTERNO": four tanks, nitrogen tank, cooling tower, rack stub, grey
+       neighbour boxes, asphalt) and cuts the 120 x 70 m ground slab down to the building: both before the static batches are built;
+     - Bau 3's own outside: walls (nodes b0w_*) are drawn only in first person / QA views from OUTSIDE the building (inside, the
+       interior shell is the wall); the roof and its plant (b0r_*) only in first person and not from the ground floor inside.
+       The open overview shows neither: it is a cutaway;
      - sits 2 cm below the interior floor level so no outdoor surface can fight the plant floor under the building;
-     - publishes the site data for the game side: CAMPUS.data = {colliders, walk, openings, views} (nothing is registered in the
-       game's collision or navigation from here);
-     - CAMPUSDBG.view(name) shows a named viewpoint of campus.json through the game's own renderer (QA frames, tools/qa/campus-shots.js).
+     - no silent fallback: if the file is missing or does not load, CAMPUS.err says why, the first props and the slab come back
+       and the glazing returns to translucent daylight panels (artShellGlass);
+     - CAMPUSDBG.view(name) shows a named viewpoint of campus.json through the game's own renderer (tools/qa/campus-shots.js).
    Gaussian splats (photographic surroundings) are a later layer on top of this geometry, never a replacement for it. */
-const CAMPUS={on:false,ok:false,g:null,data:null,err:null,follow:[],hold:null,stats:null};
-try{CAMPUS.on=new URLSearchParams(location.search).get('campus')==='1'}catch(e){}
+const CAMPUS={on:true,ok:false,g:null,data:null,err:null,follow:[],walls:[],roof:[],old:[],slab:null,hold:null,stats:null,vw:null,vr:null};
+try{CAMPUS.on=new URLSearchParams(location.search).get('campus')!=='0'}catch(e){}
+function campusWanted(){return CAMPUS.on&&!CAMPUS.err&&typeof ASSET!=='undefined'&&!!ASSET.world_campus&&!!ASSET.world_campus_json&&!!THREE.GLTFLoader}
 function campusBytes(v){if(/^data:/.test(v)){const b=atob(v.slice(v.indexOf(',')+1)),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return Promise.resolve(u.buffer)}return fetch(v).then(r=>{if(!r.ok)throw new Error(v+' '+r.status);return r.arrayBuffer()})}
-function campusLoad(){if(!CAMPUS.on||CAMPUS.g||CAMPUS.loading||typeof ASSET==='undefined'||!ASSET.world_campus||!THREE.GLTFLoader)return;CAMPUS.loading=true;
- try{CAMPUS.data=JSON.parse(ASSET.world_campus_json)}catch(e){CAMPUS.err='campus.json: '+e.message;return}
+/* the first outdoor props stand where the site is now: every mesh added straight to the scene whose centre lies outside Bau 3
+   (the two rack posts in the east gable included: 0.7 m margin on that side). Only what is visible is taken, and remembered. */
+function campusOld(hide){const b=CAMPUS.data.b0;
+ if(hide){CAMPUS.old=[];for(const o of scene.children){if(!o.isMesh||!o.visible||o.userData.art)continue;const p=o.position;if(p.x>b.x1-.7||p.x<b.x0||p.z<b.z0||p.z>b.z1){o.visible=false;CAMPUS.old.push(o)}}}
+ else{for(const o of CAMPUS.old)o.visible=true;CAMPUS.old=[]}}
+/* the ground slab of the first scene (120 x 70 m of concrete round the plant) becomes the slab under the building: same
+   material, same texel density and phase (the uv of the smaller plane are the full slab's at the same place) */
+function campusSlab(on){const b=CAMPUS.data.b0;let s=CAMPUS.slab;
+ if(!s||s.o.parent===null){s=null;scene.traverse(o=>{if(!s&&o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.width===120&&o.geometry.parameters.height===70)s={o,g0:o.geometry,p0:o.position.clone()}});CAMPUS.slab=s;if(!s)return false}
+ if(!on){s.o.geometry=s.g0;s.o.position.copy(s.p0);return true}
+ if(!s.g1){const w=b.x1-b.x0,d=b.z1-b.z0,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,g=new THREE.PlaneGeometry(w,d),u=g.attributes.uv;
+  for(let i=0;i<u.count;i++)u.setXY(i,((u.getX(i)-.5)*w+cx-s.p0.x)/120+.5,((u.getY(i)-.5)*d-(cz-s.p0.z))/70+.5);s.g1=g;s.c=[cx,cz]}
+ s.o.geometry=s.g1;s.o.position.set(s.c[0],s.p0.y,s.c[1]);return true}
+function campusFail(msg){CAMPUS.err=msg;CAMPUS.ok=false;CAMPUS.loading=false;console.warn('campus: '+msg);
+ try{if(CAMPUS.data){campusOld(false);campusSlab(false)}if(typeof artShellGlass==='function')artShellGlass(false)}catch(e){console.warn('campus',e)}}
+/* Bau 3 from outside: walls only when the camera is outside the building, the roof not from the ground floor inside */
+function campusVis(){if(!CAMPUS.ok||typeof cam==='undefined'||!cam)return;const b=CAMPUS.data.b0,H=CAMPUS.hold,fp=!!H||(typeof VIEW!=='undefined'&&VIEW==='fp'),p=H?H.cam.position:cam.position;
+ const inside=p.x>b.x0&&p.x<b.x1&&p.z>b.z0&&p.z<b.z1&&p.y<(p.z>b.wing.z0?b.wing.h:b.h),w=fp&&!inside,r=fp&&(!inside||p.y>b.wing.h-1.2);
+ if(w!==CAMPUS.vw){CAMPUS.vw=w;for(const o of CAMPUS.walls)o.visible=w}
+ if(r!==CAMPUS.vr){CAMPUS.vr=r;for(const o of CAMPUS.roof)o.visible=r}
+ for(const o of CAMPUS.follow){o.position.x=p.x;o.position.z=p.z}}
+function campusLoad(){if(!CAMPUS.on||CAMPUS.err||typeof ASSET==='undefined'||!THREE.GLTFLoader)return;
+ if(!ASSET.world_campus||!ASSET.world_campus_json){CAMPUS.err='not in this build (BIO_CAMPUS=0)';return}
+ if(!CAMPUS.data){try{CAMPUS.data=JSON.parse(ASSET.world_campus_json)}catch(e){campusFail('campus.json: '+e.message);return}}
+ /* scene-dependent part, again after a world rebuild: first props away, slab cut, the loaded site attached */
+ campusOld(true);campusSlab(true);
+ if(CAMPUS.g){if(CAMPUS.g.parent!==scene){scene.add(CAMPUS.g);CAMPUS.vw=CAMPUS.vr=null}return}
+ if(CAMPUS.loading)return;CAMPUS.loading=true;
  campusBytes(ASSET.world_campus).then(buf=>new Promise((res,rej)=>new THREE.GLTFLoader().parse(buf,'',res,rej))).then(g=>{const G=g.scene;G.name='campus';let tris=0,meshes=0;
   G.traverse(o=>{o.userData.art=true;if(!o.isMesh)return;meshes++;tris+=o.geometry.index?o.geometry.index.count/3:0;o.castShadow=o.receiveShadow=false;o.raycast=()=>{};
    const far=/^(sky|backdrop)$/.test(o.name);if(far){o.material.fog=false;o.material.depthWrite=false;o.material.toneMapped=false;o.renderOrder=-20;o.frustumCulled=false;CAMPUS.follow.push(o)}
    else{o.matrixAutoUpdate=false;o.updateMatrix()}
-   if(o.material.isMeshStandardMaterial)o.material.envMapIntensity=o.name==='glass'?1.4:.6});
-  G.position.y=-.02;scene.add(G);CAMPUS.g=G;CAMPUS.ok=true;CAMPUS.stats={meshes,tris:Math.round(tris)};if(typeof gfxWarm==='function'&&typeof GFXW!=='undefined')GFXW.want=GFXW.want||'campus'})
- .catch(e=>{CAMPUS.err=String(e&&e.message||e);console.warn('campus',e)})}
-{const wi=worldInit,wp=worldPre;worldInit=function(){wi();try{campusLoad()}catch(e){console.warn('campus',e)}};
- worldPre=function(dt){wp(dt);if(CAMPUS.ok&&typeof cam!=='undefined'&&cam){const p=CAMPUS.hold?CAMPUS.hold.cam.position:cam.position;for(const o of CAMPUS.follow){o.position.x=p.x;o.position.z=p.z}}}}
+   if(/^b0w_/.test(o.name))CAMPUS.walls.push(o);else if(/^b0r_/.test(o.name))CAMPUS.roof.push(o);
+   if(o.material.isMeshStandardMaterial)o.material.envMapIntensity=/glass$/.test(o.name)?1.4:.6});
+  G.position.y=-.02;scene.add(G);CAMPUS.g=G;CAMPUS.ok=true;CAMPUS.loading=false;CAMPUS.stats={meshes,tris:Math.round(tris)};campusVis();
+  /* its two shader programs and textures are compiled and primed now if play has not begun (loading / title screen), else at the next warm-up */
+  if(typeof gfxWarm==='function'){if(typeof GM!=='undefined'&&GM.started){if(typeof GFXW!=='undefined')GFXW.want=GFXW.want||'campus'}else gfxWarm('load')}})
+ .catch(e=>campusFail(String(e&&e.message||e)))}
+{const wi=worldInit,wp=worldPre;worldInit=function(){wi();try{campusLoad()}catch(e){campusFail(String(e&&e.message||e))}};
+ worldPre=function(dt){wp(dt);campusVis()}}
 /* QA: one named viewpoint through the game's renderer. While a view is held, the scene is drawn from that camera instead of the
    trainee's (R3D.render is wrapped only for that time); view(null) gives the game its camera back. */
 if(typeof window!=='undefined')window.CAMPUSDBG={CAMPUS,
- state:()=>({on:CAMPUS.on,ok:CAMPUS.ok,err:CAMPUS.err,stats:CAMPUS.stats,views:CAMPUS.data?Object.keys(CAMPUS.data.views):[],hold:CAMPUS.hold?CAMPUS.hold.name:null}),
- view:name=>{const H=CAMPUS.hold;if(H){R3D.render=H.r0;if(typeof scene!=='undefined'&&scene.fog&&H.fog){scene.fog.near=H.fog[0];scene.fog.far=H.fog[1]}CAMPUS.hold=null}if(name==null)return true;
+ state:()=>({on:CAMPUS.on,ok:CAMPUS.ok,err:CAMPUS.err,stats:CAMPUS.stats,views:CAMPUS.data?Object.keys(CAMPUS.data.views):[],hold:CAMPUS.hold?CAMPUS.hold.name:null,
+  old:CAMPUS.old.length,slab:!!(CAMPUS.slab&&CAMPUS.slab.g1&&CAMPUS.slab.o.geometry===CAMPUS.slab.g1),walls:CAMPUS.walls.length,roof:CAMPUS.roof.length,wallsOn:CAMPUS.vw,roofOn:CAMPUS.vr,glass:typeof ART!=='undefined'?!!ART.glass:null}),
+ view:name=>{const H=CAMPUS.hold;if(H){R3D.render=H.r0;if(typeof scene!=='undefined'&&scene.fog&&H.fog){scene.fog.near=H.fog[0];scene.fog.far=H.fog[1]}CAMPUS.hold=null;campusVis()}if(name==null)return true;
   const v=CAMPUS.data&&CAMPUS.data.views[name];if(!v||!CAMPUS.ok)return false;const c=new THREE.PerspectiveCamera(55,cam.aspect,.2,900);c.position.set(v[0],v[1],v[2]);c.lookAt(v[3],v[4],v[5]);c.updateMatrixWorld(true);
   const r0=R3D.render,fog=scene.fog?[scene.fog.near,scene.fog.far]:null;if(scene.fog){scene.fog.near=120;scene.fog.far=700}   /* outdoors: haze over hundreds of metres, not the indoor fog */
-  CAMPUS.hold={name,cam:c,r0,fog};R3D.render=function(s,k){c.aspect=cam.aspect;c.updateProjectionMatrix();return r0.call(this,s,s===scene&&k===cam?c:k)};return true},
+  CAMPUS.hold={name,cam:c,r0,fog};campusVis();R3D.render=function(s,k){c.aspect=cam.aspect;c.updateProjectionMatrix();return r0.call(this,s,s===scene&&k===cam?c:k)};return true},
+ /* what else stands outside the building and is still drawn (leftovers of earlier outdoor dressing would show up here) */
+ outside:()=>{const b=CAMPUS.data&&CAMPUS.data.b0,L=[];if(!b)return L;const bx=new THREE.Box3(),c=new THREE.Vector3();
+  scene.traverse(o=>{if(!o.isMesh||o.name==='mrg-batch')return;for(let p=o;p;p=p.parent){if(p.visible===false||p===CAMPUS.g)return}
+   bx.setFromObject(o);if(bx.isEmpty())return;bx.getCenter(c);if(c.x>b.x1+.3||c.x<b.x0-.3||c.z<b.z0-.3||c.z>b.z1+.3)L.push([o.name||(o.parent&&o.parent.name)||o.geometry.type,+c.x.toFixed(1),+c.y.toFixed(1),+c.z.toFixed(1)])});return L},
  info:()=>{const inf=R3D.info,ar=inf.autoReset;inf.autoReset=false;inf.reset();try{R3D.render(scene,cam)}finally{inf.autoReset=ar}return {calls:inf.render.calls,triangles:inf.render.triangles}}};

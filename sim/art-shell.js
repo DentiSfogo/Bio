@@ -8,9 +8,12 @@ function artShell(){const G=new THREE.Group();G.name='art-shell';(W3.props.fpOnl
  M.wallH=artStd(0xffffff,{map:wallT(),roughness:.6,envMapIntensity:.4});
  const ceilT=artCv(128,128,(x,w,h)=>{x.fillStyle='#e6e8e8';x.fillRect(0,0,w,h);x.fillStyle='rgba(0,0,0,.04)';for(let i=0;i<260;i++)x.fillRect(Math.random()*w,Math.random()*h,2,2);x.strokeStyle='#aeb4b8';x.lineWidth=3;x.strokeRect(0,0,w,h)});
  M.ceil=artStd(0xffffff,{map:ceilT,roughness:.9,envMapIntensity:.2,side:THREE.DoubleSide});
- /* translucent daylight panel (polycarbonate): bright and soft; the cartoon outdoors is not shown through it */
+ /* glazing: clear glass when the site outside is real geometry (sim/campus-world.js), else a translucent daylight panel
+    (polycarbonate): bright and soft. One material and ONE merged mesh for every pane of the building (BW, built at the end), so
+    the glazing is a single draw call whichever look it has; artShellGlass switches the look, never the shader program. */
  const winT=artCv(16,128,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#f3f7fa');g.addColorStop(1,'#d3e0ea');x.fillStyle=g;x.fillRect(0,0,w,h)});
  M.win=new THREE.MeshBasicMaterial({map:winT,toneMapped:false,fog:false});M.frame=artStd(0x3b454c,{roughness:.5,metalness:.6});
+ const BW=artBatch(),gl=(w,h,x,y,z,ry)=>BW.add(gPl(),M.win,artMat4(x,y,z,0,ry,0,w,h,1));
  const gW=w=>{const k=Math.max(1,Math.round(w/1.2*100)/100);return ag('wallH'+k,()=>{const g=new THREE.PlaneGeometry(1,1),u=g.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,u.getX(i)*k);return g})};
  const pl=(mat,w,h,x,y,z,ry,rx,cast)=>{const m=new THREE.Mesh(mat===M.wallH?gW(w):gPl(),mat);m.scale.set(w,h,1);m.position.set(x,y,z);m.rotation.set(rx||0,ry||0,0);m.castShadow=cast!==false;m.receiveShadow=true;G.add(m);return m};
  const cy=4.5,hole=[-16.5,-14.3,4.7,6.6];
@@ -20,20 +23,31 @@ function artShell(){const G=new THREE.Group();G.name='art-shell';(W3.props.fpOnl
  /* hall front wall: base and head bands, ribbon windows between piers */
  wp(X0,X1,0,1.5,ZB,M.wallH);wp(X0,X1,3.6,4.5,ZB,M.wallH);
  const fb=new THREE.Group();G.add(fb);const B0=artBatch();
- for(let x=X0+.1;x<X1-1;x+=3.5){wp(x,x+.4,1.5,3.6,ZB,M.wallH);wp(x+3.1,x+3.5,1.5,3.6,ZB,M.wallH);pl(M.win,2.7,2.1,x+1.75,2.55,ZB-.02,Math.PI,0,false);B0.box(M.frame,x+1.75,3.6,ZB-.05,2.8,.07,.1);B0.box(M.frame,x+1.75,1.5,ZB-.05,2.8,.07,.1);B0.box(M.frame,x+1.75,2.55,ZB-.05,.06,2.1,.1)}
+ for(let x=X0+.1;x<X1-1;x+=3.5){wp(x,x+.4,1.5,3.6,ZB,M.wallH);wp(x+3.1,x+3.5,1.5,3.6,ZB,M.wallH);gl(2.7,2.1,x+1.75,2.55,ZB-.02,Math.PI);B0.box(M.frame,x+1.75,3.6,ZB-.05,2.8,.07,.1);B0.box(M.frame,x+1.75,1.5,ZB-.05,2.8,.07,.1);B0.box(M.frame,x+1.75,2.55,ZB-.05,.06,2.1,.1)}
  /* side walls of the hall */
  pl(M.wallH,ZB-4.6,4.5,X0-.06,2.25,(ZB+4.6)/2,Math.PI/2);pl(M.wallH,ZB-4.6,4.5,X1,2.25,(ZB+4.6)/2,-Math.PI/2);
  /* facade of the plant floors */
  for(let f=1;f<4;f++){const y0=FLY[f]-.3,y1=f<3?FLY[f+1]-.3:FLY[3]+4.3;
-  for(const [xa,xb] of[[X0,hole[0]],[hole[1],X1]]){wp(xa,xb,y0,y0+1.3,ZF,M.wallH);wp(xa,xb,y0+3.2,y1,ZF,M.wallH);pl(M.win,xb-xa,1.9,(xa+xb)/2,y0+2.25,ZF-.02,Math.PI,0,false);
+  for(const [xa,xb] of[[X0,hole[0]],[hole[1],X1]]){wp(xa,xb,y0,y0+1.3,ZF,M.wallH);wp(xa,xb,y0+3.2,y1,ZF,M.wallH);gl(xb-xa,1.9,(xa+xb)/2,y0+2.25,ZF-.02,Math.PI);
    B0.box(M.frame,(xa+xb)/2,y0+1.3,ZF-.05,xb-xa,.07,.1);B0.box(M.frame,(xa+xb)/2,y0+3.2,ZF-.05,xb-xa,.07,.1);for(let x=Math.ceil(xa/3.5)*3.5;x<=xb;x+=3.5)B0.box(M.frame,x,y0+2.25,ZF-.05,.1,1.9,.12)}}
- pl(M.wallH,ZF+5.2,18.3-4.5,X1+.02,4.5+(18.3-4.5)/2,(ZF-5.2)/2,-Math.PI/2);
+ /* east gable of the plant: one glazed bay per floor, z -3.7 .. 3.7 with mullions at 0 and +-1.85: the same openings as the
+    exterior facade (tools/world/campus_gen.py; campus.json openings hall-east, east-1..3). The ground floor used to be open to
+    the yard; it now has a 0.9 m sill wall and glazing up to 4.2 m. Render only: the navigation boundary (x 17.6) does not move. */
+ {const xe=X1+.02,za=-5.2,E0=-3.7,E1=3.7,ew=(z0,z1,y0,y1)=>{if(y1-y0>.01)pl(M.wallH,z1-z0,y1-y0,xe,(y0+y1)/2,(z0+z1)/2,-Math.PI/2)};
+  const bay=(yb,yt,y0,y1)=>{ew(za,ZF,yb,y0);ew(za,ZF,y1,yt);ew(za,E0,y0,y1);ew(E1,ZF,y0,y1);gl(E1-E0,y1-y0,xe-.02,(y0+y1)/2,0,-Math.PI/2);
+   for(const y of[y0,y1])B0.box(M.frame,xe-.05,y,0,.1,.07,E1-E0+.1);for(const z of[E0,-1.85,0,1.85,E1])B0.box(M.frame,xe-.05,(y0+y1)/2,z,.1,y1-y0,.08)};
+  bay(0,FLY[1]-.3,.9,FLY[1]-.3);for(let f=1;f<4;f++){const y0=FLY[f]-.3;bay(y0,f<3?FLY[f+1]-.3:18.3,y0+1.3,y0+3.2)}}
  const roof=pl(M.ceil,X1-X0,ZF+5.2,(X0+X1)/2,FLY[3]+4.35,(ZF-5.2)/2,0,Math.PI/2);roof.material=M.ceil.clone();roof.material.map=ceilT.clone();roof.material.map.needsUpdate=true;roof.material.map.repeat.set((X1-X0)/1.2,(ZF+5.2)/1.2);
  /* ceiling light fixtures (batched emissive panels) */
  /* flush 0.6 x 0.6 m LED panels in a thin white-aluminium frame (key art wb1/garderobe), two per bay along the walkway */
  {const lf=artStd(0xe4e7e8,{roughness:.35,metalness:.6});for(const z of[6.0,10.8])for(let x=-15.5;x<17;x+=4.2)if(!(x>-17&&x<-13.8&&z<7))for(const dx of[-.45,.45]){B0.box(lf,x+dx,4.462,z,.66,.025,.66);B0.box(M.lamp,x+dx,4.452,z,.6,.02,.6)}}
  for(let x=-16;x<17;x+=4.2)for(const z of[-2.6,2.2])B0.box(M.lampC,x,FLY[3]+4.3,z,1.2,.05,.3);
- B0.build(G,{shadow:false})}
+ B0.build(G,{shadow:false});
+ BW.build(G,{shadow:false});{const g=G.children[G.children.length-1];g.name='art-shell-glass';g.renderOrder=-10;g.receiveShadow=false;ART.glassMesh=g}
+ artShellGlass(typeof campusWanted==='function'&&campusWanted())}
+/* glazing look: clear glass over the real site (on=true), or the translucent daylight panel when there is nothing to show outside.
+   The same material and shader program either way: only opacity, the transparent flag and depth writing change. */
+function artShellGlass(on){const m=ART.M.win;if(!m)return;on=!!on;m.transparent=on;m.opacity=on?.14:1;m.depthWrite=!on;m.needsUpdate=true;ART.glass=on}
 
 /* two movable point lights; colour temperature and strength follow the area the player is in */
 /* one neutral LED white (~4300 K) everywhere: no warm/blue mood per room (docs/ART_DIRECTION.md); only the strength and reach differ */

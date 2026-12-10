@@ -23,11 +23,11 @@ ok('physically plausible: a surface is a metal or it is not; no mirror, nothing 
  return 'lowest roughness '+Math.min(...Object.values(M.materials).map(e=>e.roughness[0]))});
 
 ok('no clock, no random numbers, no timers in the art modules; the kit can be switched off',()=>{for(const[n,s]of[['art-kit.js',kit],['campus-world.js',campus]])for(const w of['Math.random','setTimeout','setInterval','Date.now','performance.now','requestAnimationFrame'])assert.ok(!s.includes(w),n+' uses '+w);
- assert.ok(kit.includes("get('kit');if(v==='0')KIT.on=false"),'?kit=0 switches the kit off');assert.ok(campus.includes("get('campus')==='1'"),'campus is opt-in');return '?kit=0, ?campus=1'});
+ assert.ok(kit.includes("get('kit');if(v==='0')KIT.on=false"),'?kit=0 switches the kit off');assert.ok(campus.includes("get('campus')!=='0'"),'the campus is on unless ?campus=0 (owner 2026-12-10: the exterior must show in the default build)');return '?kit=0, ?campus=0'});
 
-ok('the build carries the kit; the campus only when asked for',()=>{const b=rd('build.js'),sh=rd('sim/shell.html');assert.ok(b.includes("['ART_KIT','art-kit.js']")&&sh.includes('/*ART_KIT*/'),'module ART_KIT wired');assert.ok(b.includes("['CAMPUS','campus-world.js']")&&sh.includes('/*CAMPUS*/'),'module CAMPUS wired');
- assert.ok(b.includes("process.env.BIO_CAMPUS==='1'"),'campus assets are embedded only with BIO_CAMPUS=1');
- if(!ex('index.html'))return 'index.html not built here: embedding NOT CHECKED';const h=rd('index.html');for(const k of Object.keys(SET))assert.ok(h.includes('kit_'+k+'_n'),'index.html has no kit_'+k+'_n (run node build.js)');return 'index.html has all '+Object.keys(SET).length+' sets'});
+ok('the build carries the kit and the campus (BIO_CAMPUS=0 leaves the campus out)',()=>{const b=rd('build.js'),sh=rd('sim/shell.html');assert.ok(b.includes("['ART_KIT','art-kit.js']")&&sh.includes('/*ART_KIT*/'),'module ART_KIT wired');assert.ok(b.includes("['CAMPUS','campus-world.js']")&&sh.includes('/*CAMPUS*/'),'module CAMPUS wired');
+ assert.ok(b.includes("process.env.BIO_CAMPUS!=='0'"),'campus assets are embedded unless BIO_CAMPUS=0');
+ if(!ex('index.html'))return 'index.html not built here: embedding NOT CHECKED';const h=rd('index.html');for(const k of Object.keys(SET))assert.ok(h.includes('kit_'+k+'_n'),'index.html has no kit_'+k+'_n (run node build.js)');assert.ok(h.includes('world_campus_json'),'index.html has no campus (run node build.js)');return 'index.html has all '+Object.keys(SET).length+' sets and the campus'});
 
 ok('the world archive manifest matches the campus files in the tree',()=>{const A=JSON.parse(rd('assets/world/ARCHIVE.json')),sha=f=>crypto.createHash('sha256').update(fs.readFileSync(path.join(D,f))).digest('hex');let n=0;
  for(const f of['campus.glb','campus.json','campus-plan.png']){const e=A.files.find(x=>x.file.endsWith(f));assert.ok(e,f+' is not in ARCHIVE.json');assert.strictEqual(e.sha256,sha('assets/world/'+f),f+' changed after the archive was built (python3 tools/world/archive.py build)');n++}

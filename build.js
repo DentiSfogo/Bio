@@ -21,8 +21,10 @@ const AD=path.join(__dirname,'assets'),MIME={jpg:'image/jpeg',png:'image/png',we
 const assets={};for(const f of fs.readdirSync(AD)){const e=f.split('.').pop();if(!MIME[e])continue;assets[f.replace(/\.[^.]+$/,'')]='data:'+MIME[e]+';base64,'+fs.readFileSync(path.join(AD,f)).toString('base64')}
 /* changing-room Tripo GLBs: replaced by the procedural room (sim/art-spog.js SPOG_TRIPO=false), not shipped unless BIO_SPOG_TRIPO=1 (-1.3 MB) */
 const PSKIP=process.env.BIO_SPOG_TRIPO==='1'?{dcsconsole:1}:{dcsconsole:1,lockers:1,bench:1,ppestation:1,cart:1};  /* cart.glb: no reference in sim/ (the cart is built procedurally) */
-/* exterior campus (sim/campus-world.js, opt-in ?campus=1): embedded only in builds made with BIO_CAMPUS=1 until the arrival walk is in the game flow (+1.3 MB) */
-if(process.env.BIO_CAMPUS==='1'){const WD=path.join(AD,'world');assets.world_campus='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(WD,'campus.glb')).toString('base64');assets.world_campus_json=fs.readFileSync(path.join(WD,'campus.json'),'utf8')}
+/* exterior campus (sim/campus-world.js, on by default; ?campus=0 switches it off at run time): the site seen through the glazing of Bau 3 and round the
+   overview. Embedded in every build (about +1.5 MB of base64) so that it needs nothing from the publisher; BIO_CAMPUS=0 leaves it out (the module then
+   reports 'not in this build' and the glazing stays translucent). campusBytes() also accepts a file URL if it is made a lazy asset later. */
+if(process.env.BIO_CAMPUS!=='0'){const WD=path.join(AD,'world');assets.world_campus='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(WD,'campus.glb')).toString('base64');assets.world_campus_json=fs.readFileSync(path.join(WD,'campus.json'),'utf8')}
 /* material kit (sim/art-kit.js): assets/env/kit_*.webp, made by tools/env/make_textures.py */
 {const ED=path.join(AD,'env');if(fs.existsSync(ED))for(const f of fs.readdirSync(ED))if(/^kit_.*\.webp$/.test(f))assets[f.replace('.webp','')]='data:image/webp;base64,'+fs.readFileSync(path.join(ED,f)).toString('base64')}
 const PD=path.join(AD,'props');if(fs.existsSync(PD))for(const f of fs.readdirSync(PD))if(f.endsWith('.glb')&&!PSKIP[f.replace('.glb','')])assets['prop_'+f.replace('.glb','')]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(PD,f)).toString('base64');
