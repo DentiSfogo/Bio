@@ -86,7 +86,7 @@ if(typeof wbOnFrame==='function')wbOnFrame(wbCueFrame);
 {const adv0=advance;advance=function(){if(WBG.on)return;return adv0.apply(this,arguments)};
  const pc0=pgCanStart;pgCanStart=function(S,uid,mid,lvl){if(WBG.starting&&mid==='m1')return {ok:true,why:[]};return pc0.apply(this,arguments)};
  const hv0=hsVisible;hsVisible=function(h){if(!WBG.on)return hv0(h);if(!h)return false;const id=String(h.id);if(id==='ppe'&&WBE.on&&WBE.S&&WBE.S.has('guanti'))return false;
-  if(id.startsWith('wb:')&&!WBG.pose&&wbgBehindWall(PL))return false;   /* booth hotspots are used from inside the booth, not through its wall (hsReach is distance only) */
+  if(!WBG.pose&&wbgSightBlocked(h))return false;   /* a marker shows and works only with line of sight (walls, closed door leaf, booth walls); hsReach is distance only */
   return (id.startsWith('wb:')||id.startsWith('wbe:')||id==='ppe'||id==='npc:op2')&&hv0(h)};
  const hs0=hsSpot;hsSpot=function(h,accept){const sp=WBG.on&&!WBG.pose?wbgBoothSpot(h,accept):null;return sp||hs0.apply(this,arguments)};
  const gv0=gmVerb;gmVerb=function(id){if(!WBG.on)return gv0(id);
@@ -107,6 +107,27 @@ if(typeof wbOnFrame==='function')wbOnFrame(wbCueFrame);
    (collider reaches z 0.5), the open side is +z. Spots inside the booth, in front of the bench, with >= 0.3 m clearance to every collider. */
 const WBG_STAND=[[-13.5,1.2],[-12.85,1.2],[-13.5,1.7]];
 function wbgBehindWall(p){return !!p&&p.fl===0&&p.z<1.85&&p.z>-4.3&&(p.x>-12.1||p.x<-14.9||p.z<-.8)}
+/* Line of sight for ALL hotspots of a WB-101 session (owner P0 2026-12-10: "the interaction marker appears through the wall" at the Garderobe entrance).
+   Walls = thin long NAV rects (<= 0.35 x >= 0.6 m: room walls, booth walls, the closed door leaf); furniture and machinery do not block sight. An open doorway is
+   a gap, so a marker inside the Garderobe shows from the doorway and through the open door, never through the wall. A wall the hotspot is mounted on (hotspot within
+   0.15 m of the rect) does not count, the booth rule (wbgBehindWall) still covers switches on the booth walls. */
+function wbgSegHitsRect(x0,z0,x1,z1,q){let t0=0,t1=1;const dx=x1-x0,dz=z1-z0;
+ for(const[p,d,lo,hi]of[[x0,dx,q[0],q[2]],[z0,dz,q[1],q[3]]]){if(Math.abs(d)<1e-9){if(p<lo||p>hi)return false}else{let a=(lo-p)/d,b=(hi-p)/d;if(a>b){const c=a;a=b;b=c}t0=Math.max(t0,a);t1=Math.min(t1,b);if(t0>t1)return false}}return true}
+function wbgWallBetween(x0,z0,x1,z1,rects){for(const q of rects){const w=q[2]-q[0],d=q[3]-q[1];if(Math.min(w,d)>.35||Math.max(w,d)<.6)continue;
+  if(x1>q[0]-.15&&x1<q[2]+.15&&z1>q[1]-.15&&z1<q[3]+.15)continue;if(x0>q[0]-.05&&x0<q[2]+.05&&z0>q[1]-.05&&z0<q[3]+.05)continue;
+  if(wbgSegHitsRect(x0,z0,x1,z1,q))return true}return false}
+function wbgSightBlocked(h){if(!WBG.on||!h||h.fl!==PL.fl||PL.st!=null||PL.lift||typeof NAV==='undefined'||!NAV[PL.fl])return false;
+ const id=String(h.id);if(id.indexOf('wb:')===0&&wbgBehindWall(PL))return true;const q=hsPos(h),R=NAV[PL.fl].r;if(wbgWallBetween(PL.x,PL.z,q.x,q.z,R))return true;
+ /* no marker through a doorway either: from another room it shows only once the player stands in the doorway (a straight walk at it from the hall hits the jamb) */
+ if(typeof roomOf==='function'&&roomOf(PL)!==roomOf({x:q.x,z:q.z,fl:h.fl}))return !wbgInDoorway(PL,R);return false}
+/* doorways = gaps of 0.4-3 m between two collinear thin wall pieces (world.js rects; the Garderobe door, the lab doors); zone = gap +-0.3 m along, +-0.7 m across */
+function wbgInDoorway(p,rects){const th=[];for(const q of rects){const w=q[2]-q[0],d=q[3]-q[1];if(Math.min(w,d)<=.35&&Math.max(w,d)>=.6)th.push(q)}
+ for(let i=0;i<th.length;i++)for(let j=i+1;j<th.length;j++){let a=th[i],b=th[j];
+  if(a[2]-a[0]>a[3]-a[1]&&b[2]-b[0]>b[3]-b[1]&&Math.abs((a[1]+a[3])/2-(b[1]+b[3])/2)<.15){if(a[0]>b[0]){const c=a;a=b;b=c}const lo=a[2],hi=b[0],gap=hi-lo,zc=(a[1]+a[3])/2;
+   if(gap>.4&&gap<3&&p.x>lo-.3&&p.x<hi+.3&&Math.abs(p.z-zc)<.7)return true}
+  else if(a[2]-a[0]<=a[3]-a[1]&&b[2]-b[0]<=b[3]-b[1]&&Math.abs((a[0]+a[2])/2-(b[0]+b[2])/2)<.15){if(a[1]>b[1]){const c=a;a=b;b=c}const lo=a[3],hi=b[1],gap=hi-lo,xc=(a[0]+a[2])/2;
+   if(gap>.4&&gap<3&&p.z>lo-.3&&p.z<hi+.3&&Math.abs(p.x-xc)<.7)return true}}
+ return false}
 function wbgBoothSpot(h,accept){if(!h||String(h.id).indexOf('wb:')!==0||h.fl!==0)return null;const q=hsPos(h),c=[];
  for(const s of WBG_STAND){if(typeof navFree==='function'&&!navFree(s[0],s[1],0))continue;const p={x:s[0],z:s[1],fl:0};if(accept&&!accept(p))continue;c.push({s,d:PL.fl===0?Math.hypot(s[0]-PL.x,s[1]-PL.z):0})}
  if(!c.length)return null;c.sort((a,b)=>a.d-b.d);const s=c[0].s,dx=q.x-s[0],dz=q.z-s[1];
@@ -286,7 +307,7 @@ const WBE_ITEMS=[{k:'tuta',hs:'wbe:tuta',ppe:'tuta',n:'Overall'},{k:'scarpe',hs:
 /* positions of the existing Garderobe props (sim/art-spog.js): hook rail with coveralls x 13.25 z 9.0-10.1 · shoe rack under the bench x 13.6-14.8 z 10.95 ·
    helmet shelf x 13.4 z 8.98-10.5 y 2.03 · glasses dispenser (15.97, 1.32, 8.31) · locker 'ppe' (15.3, 1.35, 11.85, world.js) · badge reader on the wall west of the door frame (x 13.985) */
 const WBE_POS={badge:[13.8,1.25,8.12],tuta:[13.4,1.35,9.55],scarpe:[14.2,.5,10.95],casco:[13.45,1.95,9.74],occhiali:[15.97,1.32,8.38]};
-const WBE_GATE_DEBOUNCE=30,WBE_DOOR=[14.0,8.15,15.2,8.25];
+const WBE_GATE_DEBOUNCE=30,WBE_DOOR=[13.85,8.15,15.35,8.25];
 function wbeCreate(mode,saved){
  const S=saved?JSON.parse(JSON.stringify(saved)):{badge:false,worn:[],err:{order:0,badge:0,gate:0},log:[],seq:0,lastGate:null,lastReason:''};S.mode=mode;
  const exam=mode==='exam',done=()=>S.worn.length===WBE_ITEMS.length,next=()=>!S.badge?'badge':done()?null:WBE_ITEMS[S.worn.length].k,
@@ -598,16 +619,19 @@ try{addEventListener('keydown',e=>{if(WBK.CODES.includes(e.code))wbkDown(e.code,
    Characters never take part (owner/lead 2026-12-10, a fail-safe so that no character bug can trap the player): collide() only knows NAV rects/circles,
    no NPC or Alex collider exists and no character module may add one (regression-wb101-safety.js checks both).
    ?safe=0 turns the automatic part off (the manual reset stays).                                                                       */
-const WBS={rec:[],still:0,wx:0,wz:0,wfl:0,n:0,last:null},WBS_T=2.0,WBS_MOVE=.1,WBS_REC=.6,WBS_FAR=.8;
+const WBS={rec:[],still:0,wx:0,wz:0,wfl:0,n:0,last:null},WBS_T=2.0,WBS_MOVE=.15,WBS_REC=.6,WBS_FAR=.8;
 function wbsStep(S,o){
  if(o.busy){S.still=0;S.wx=o.x;S.wz=o.z;S.wfl=o.fl;return null}
  if(!Number.isFinite(o.x)||!Number.isFinite(o.z)||!Number.isFinite(o.y))return {a:'void'};
  if(!o.free)return {a:'inside'};
  if(o.y<o.floorY-.05)return {a:'floor'};
  const l=S.rec[S.rec.length-1];if(!l||l.fl!==o.fl||Math.hypot(l.x-o.x,l.z-o.z)>=WBS_REC){S.rec.push({x:o.x,z:o.z,fl:o.fl});if(S.rec.length>10)S.rec.shift()}
- if(!o.held){S.still=0;S.wx=o.x;S.wz=o.z;S.wfl=o.fl;return null}
- if(o.fl!==S.wfl||Math.hypot(o.x-S.wx,o.z-S.wz)>WBS_MOVE){S.wx=o.x;S.wz=o.z;S.wfl=o.fl;S.still=0;return null}
- S.still+=o.dt;if(S.still>=WBS_T){S.still=0;return {a:'stuck'}}return null}
+ /* progress = ANY position change: the distance walked since the window opened counts (sliding along a jamb, a wall or the door leaf is progress);
+    only a player that really stands still for WBS_T seconds with a key held is stuck */
+ const d=S.lx===undefined||o.fl!==S.wfl?0:Math.hypot(o.x-S.lx,o.z-S.lz);S.lx=o.x;S.lz=o.z;S.wx=o.x;S.wz=o.z;S.wfl=o.fl;
+ if(!o.held){S.still=0;S.path=0;return null}
+ S.path=(S.path||0)+d;if(S.path>=WBS_MOVE){S.path=0;S.still=0;return null}
+ S.still+=o.dt;if(S.still>=WBS_T){S.still=0;S.path=0;return {a:'stuck'}}return null}
 /* where to put the player: last recorded valid position >= WBS_FAR away, else the nearest free point on a ring search, else null */
 function wbsTarget(S,x,z,fl,far){
  for(let i=S.rec.length-1;i>=0;i--){const r=S.rec[i];if(r.fl===fl&&(!far||!Number.isFinite(x)||Math.hypot(r.x-x,r.z-z)>=WBS_FAR)&&navFree(r.x,r.z,r.fl))return r}
@@ -615,11 +639,19 @@ function wbsTarget(S,x,z,fl,far){
  for(let rad=.25;rad<=3;rad+=.25)for(let k=0;k<16;k++){const a=k*Math.PI/8,px=cx+Math.sin(a)*rad,pz=cz+Math.cos(a)*rad;if(Math.hypot(px-cx,pz-cz)>=(far?WBS_FAR:0)&&navFree(px,pz,fl))return {x:px,z:pz,fl}}
  return null}
 function wbsFloorOk(fl){return fl===0||fl===1||fl===2||fl===3}
+/* the way on: 1.2 m along the planner route from here to the standing spot of the current objective (guided/practice only: the exam gives no hint).
+   Never touches the controller, the entrance record or the score: only PL moves. */
+function wbsObjectiveHS(){try{const n=WBG.on?wbgNow():null;if(n&&!n.exam&&n.target&&HSI[n.target])return HSI[n.target];if(typeof W3!=='undefined'&&W3.way&&HSI[W3.way]&&!(n&&n.exam))return HSI[W3.way]}catch(e){}return null}
+function wbsAlong(path,len){let acc=0;for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i],d=Math.hypot(b.x-a.x,b.z-a.z);if(acc+d>=len){const k=(len-acc)/(d||1);return {x:a.x+(b.x-a.x)*k,z:a.z+(b.z-a.z)*k}}acc+=d}return path.length?{x:path[path.length-1].x,z:path[path.length-1].z}:null}
+function wbsForward(fl){const h=wbsObjectiveHS();if(!h||h.fl!==fl||typeof navLeg!=='function'||typeof hsSpot!=='function')return null;
+ const sp=hsSpot(h,p=>navFree(p.x,p.z,fl));if(!sp)return null;const path=navLeg({x:PL.x,z:PL.z},{x:sp.x,z:sp.z},fl);if(!path||path.length<2)return null;
+ let total=0;for(let i=1;i<path.length;i++)total+=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);if(total<.6)return null;
+ const p=wbsAlong(path,Math.min(1.2,total));if(!p||!navFree(p.x,p.z,fl)||Math.hypot(p.x-PL.x,p.z-PL.z)<.4)return null;return {x:p.x,z:p.z,fl}}
 function wbsApply(act,why){
  const fl=wbsFloorOk(PL.fl)?PL.fl:0;let note=false;
  if(act==='floor'){PL.y=FLY[fl];WBS.last={act,why};return}
  if(act==='inside'){const q=collide(PL.x,PL.z,fl);if(navFree(q[0],q[1],fl)){PL.x=q[0];PL.z=q[1];PL.y=FLY[fl];PL.vx=PL.vz=0;WBS.last={act,why};return}act='void'}
- const t=wbsTarget(WBS,PL.x,PL.z,fl,act!=='void')||wbsTarget(WBS,NaN,NaN,0,false)||{x:WBG_ENTRY.x,z:WBG_ENTRY.z,fl:0};
+ const t=(act==='stuck'&&wbsForward(fl))||wbsTarget(WBS,PL.x,PL.z,fl,act!=='void')||wbsTarget(WBS,NaN,NaN,0,false)||{x:WBG_ENTRY.x,z:WBG_ENTRY.z,fl:0};
  PL.vx=PL.vz=0;PL.lift=null;PL.sg=null;teleport({x:t.x,z:t.z,fl:t.fl},PL.ry);WBS.n++;WBS.last={act,why,x:t.x,z:t.z,fl:t.fl};WBS.still=0;WBS.wx=PL.x;WBS.wz=PL.z;WBS.wfl=PL.fl;
  if(typeof toast==='function')toast('Position zurückgesetzt');try{BIO.emit('wb101:safe',{act,why,x:t.x,z:t.z,fl:t.fl})}catch(e){}}
 function wbsReset(){if(!W3.ok||!GM.started||GM.over||WBG.pose)return false;if(PL.st!=null)return false;wbsApply('stuck','manual');return true}
@@ -650,4 +682,4 @@ try{document.addEventListener('pointerdown',e=>{WBL.d=null;WBL.drag=false;if(e.p
 function wbgFreeHands(){try{if(typeof hxCancel==='function'&&typeof HX!=='undefined'&&HX.mode!=='idle')hxCancel('session')}catch(e){}}
 
 /* observation handles for tests (the game scripts live in a block scope: consts are not window properties) */
-window.WBGDBG={NAV,wbsStep,wbsTarget,wbsReset,WBS,wbgBoothSpot,wbgBehindWall,WBG_STAND,WBG,WBALEX,WBE,WBE_ITEMS,wbeDo,wbDoorState,wbgNow,wbgOp2Ask,wbgUse,WBCUE,W3,WBR,hsReach,hsPos,WBK,wbkInput,WBTXT:typeof WBTXT!=='undefined'?WBTXT:null};
+window.WBGDBG={wbgSightBlocked,wbgWallBetween,wbsForward,NAV,wbsStep,wbsTarget,wbsReset,WBS,wbgBoothSpot,wbgBehindWall,WBG_STAND,WBG,WBALEX,WBE,WBE_ITEMS,wbeDo,wbDoorState,wbgNow,wbgOp2Ask,wbgUse,WBCUE,W3,WBR,hsReach,hsPos,WBK,wbkInput,WBTXT:typeof WBTXT!=='undefined'?WBTXT:null};
