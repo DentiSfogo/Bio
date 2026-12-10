@@ -534,6 +534,27 @@
         "node",
         "sim/test/regression-stairs.js"
       ]
+    },
+    {
+      "name": "nav-cache",
+      "command": [
+        "node",
+        "sim/test/regression-nav-cache.js"
+      ]
+    },
+    {
+      "name": "gfx-shadow",
+      "command": [
+        "node",
+        "sim/test/regression-gfx-shadow.js"
+      ]
+    },
+    {
+      "name": "nav-edges",
+      "command": [
+        "node",
+        "sim/test/regression-nav-edges.js"
+      ]
     }
   ]
 }
