@@ -57,6 +57,16 @@ function wbuiWho(a){const P=typeof WB101_CFG!=='undefined'?WB101_CFG.people:{};
  if(a==='simulated_reviewer')return ((P.reviewer||'QA').split(' · ')[0])+' (simuliert)';if(a==='simulation')return 'System (simuliert)';return a||'';}
 const wbuiT=s=>{s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const wbuiN=(v,p)=>v==null?'----':(Math.round(v*Math.pow(10,p))/Math.pow(10,p)).toFixed(p).replace('.',',').replace('-','−');
+/* tolerance status, the same words on every WB-101 display (docked terminal, 3D indicator, 3D faceplate, tablet widget).
+   ISA-101 calm normal: dosing below the Soll is the normal working state (neutral, shows the rest to the Soll); only a value above the
+   tolerance band is abnormal (warn). Reads wbSnap() only: balance quality and net, inTolerance, deltaU (0,1 g units). */
+function wbuiTol(sn){const B=sn&&sn.balance;
+ if(!B||B.quality!=='good')return {k:'na',t:'Kein gültiger Wert',v:'----',warn:false};
+ if(B.net==null||sn.deltaU==null)return {k:'na',t:'Abweichung vom Soll',v:'----',warn:false};
+ const d=sn.deltaU/10;
+ if(sn.inTolerance)return {k:'in',t:'in Toleranz · Abweichung',v:(d>0?'+':'')+wbuiN(d,1)+' g',warn:false};
+ if(d<0)return {k:'under',t:'unter Soll · Rest',v:wbuiN(-d,1)+' g',warn:false};
+ return {k:'over',t:'über Toleranz · Abweichung',v:'+'+wbuiN(d,1)+' g',warn:true}}
 const wbuiSet=(el,tx)=>{if(el&&el.textContent!==tx)el.textContent=tx};
 const wbuiAttr=(el,k,v)=>{if(!el)return;if(v==null||v===false){if(el.hasAttribute(k))el.removeAttribute(k)}else if(el.getAttribute(k)!==String(v))el.setAttribute(k,v)};
 const wbuiCls=(el,c,on)=>{if(el&&el.classList.contains(c)!==!!on)el.classList.toggle(c,!!on)};
@@ -155,15 +165,14 @@ function wbuiRender(sn){
  const stable=!!sn.stable&&!bad;wbuiCls(R.stab,'un',!stable);wbuiSet(R.stabt,bad?'KEIN WERT':stable?'STABIL':'UNSTABIL');
  wbuiSet(R.gross,T.GROSS?wbuiN(T.GROSS.value,T.GROSS.precision):'----');wbuiSet(R.tare,T.TARE?wbuiN(T.TARE.value,T.TARE.precision):'----');
  wbuiSet(R.sp,T.SP?wbuiN(T.SP.value,T.SP.precision):'----');wbuiSet(R.tol,T.TOL?wbuiN(T.TOL.value,T.TOL.precision):'----');
- const out=!bad&&!sn.inTolerance&&B.net!=null;
- wbuiCls(R.tolw,'out',out);
- wbuiSet(R.tolt,bad?'Abweichung vom Soll: ----':out?'ausserhalb Toleranz · Abweichung':'in Toleranz · Abweichung');
- wbuiSet(R.dev,bad||sn.deltaU==null?'----':(sn.deltaU>0?'+':'')+wbuiN(sn.deltaU/10,1)+' g');
+ const TS=wbuiTol(sn);
+ wbuiCls(R.tolw,'out',TS.warn);wbuiAttr(R.tolw,'data-k',TS.k);
+ wbuiSet(R.tolt,TS.t);wbuiSet(R.dev,TS.v);
  /* analog bars: coarse 0..120 % of Soll; fine ± 10 x Toleranz around Soll (display scales only) */
  const sp=T.SP?T.SP.value:0,tol=T.TOL?T.TOL.value:0,top=sp*1.2||1,fr=tol*10||1;
  wbuiCls(R.mk1,'na',bad||pv==null);wbuiCls(R.mk2,'na',bad||pv==null);
  if(!bad&&pv!=null){R.mk1.style.left=Math.max(0,Math.min(100,pv/top*100)).toFixed(2)+'%';
-  const dv=pv-sp,pc=Math.max(0,Math.min(100,50+dv/fr*50));R.mk2.style.left=pc.toFixed(2)+'%';wbuiCls(R.mk2,'out',!sn.inTolerance);wbuiCls(R.mk1,'out',!sn.inTolerance);
+  const dv=pv-sp,pc=Math.max(0,Math.min(100,50+dv/fr*50));R.mk2.style.left=pc.toFixed(2)+'%';wbuiCls(R.mk2,'out',TS.warn);wbuiCls(R.mk1,'out',TS.warn);wbuiCls(R.mk2,'in',TS.k==='in');
   R.cl.hidden=!(dv<-fr);R.cr.hidden=!(dv>fr)}else{R.cl.hidden=R.cr.hidden=true}
  R.band1.style.left=((sp-tol)/top*100).toFixed(2)+'%';R.band1.style.width=(2*tol/top*100).toFixed(2)+'%';
  R.band2.style.left='45%';R.band2.style.width='10%';
@@ -213,9 +222,15 @@ function wbTerminalOpen(){
 function wbTerminalClose(){
  if(!WBUI.el)return false;
  WBUI.on=false;WBUI.el.classList.remove('on');WBUI.el.setAttribute('aria-hidden','true');
+ {const a=document.activeElement;if(a&&WBUI.el.contains(a)&&a.blur)a.blur()}
  const app=document.getElementById('app');if(app)app.classList.remove('wb-on');
  return true}
 
+/* Esc closes the top layer (P0): a card, dialog, menu, sight glass or DCS above the terminal goes first through the gmEsc chain; with none of
+   them open, the docked terminal (z 9, above the tablet) closes before the tablet. */
+{const e0=typeof gmEsc==='function'?gmEsc:null;if(e0)gmEsc=function(){const a=document.getElementById('app');
+ if(WBUI.on&&!(typeof gmBlocked==='function'&&gmBlocked())&&!(typeof PL!=='undefined'&&PL&&PL.sg)&&!(a&&a.classList.contains('dcs-on'))){wbTerminalClose();return}
+ return e0.apply(this,arguments)}}
 /* ---------- dialog cards ---------- */
 const wbuiOk=()=>typeof card==='function'&&wbActive();
 const wbuiTop=sn=>`<div class="wbu-top">${wbuiModeBadge(sn)}<span>Auftrag ${esc(sn.order.id)} · Charge ${esc(sn.order.batch)}</span></div>`;
@@ -398,15 +413,15 @@ function wbuiCanvasDraw(c,sn){
  g.fillStyle=stable?'#1b2026':'rgba(0,0,0,0)';g.strokeStyle=stable?'#1b2026':'#4d5761';g.lineWidth=3*u;g.fillRect(W-250*u,fy+14*u,14*u,14*u);g.strokeRect(W-250*u,fy+14*u,14*u,14*u);
  txt(bad?'KEIN WERT':stable?'STABIL':'UNSTABIL',W-228*u,fy+28*u,F(700,17),stable?'#1b2026':'#4d5761');
  txt('g',W-40*u,fy+122*u,F(600,36),'#4d5761','right');txt(wbuiN(pv,NET?NET.precision:1),W-92*u,fy+130*u,F(600,118,NUM),bad?'#7a3fa0':'#1b2026','right');
- const out=!bad&&!sn.inTolerance&&B.net!=null;
- txt((bad?'Abweichung vom Soll: ----':(out?'ausserhalb Toleranz · Abweichung ':'in Toleranz · Abweichung ')+(sn.deltaU>0?'+':'')+wbuiN(sn.deltaU/10,1)+' g'),W-40*u,fy+158*u,F(600,20),out?'#8a5200':'#4d5761','right');
+ const TS=wbuiTol(sn);
+ txt(TS.t+' '+TS.v,W-40*u,fy+158*u,F(600,20),TS.warn?'#8a5200':'#4d5761','right');
  const cells=[['Brutto',T.GROSS],['Tara',T.TARE],['Soll',T.SP],['Toleranz ±',T.TOL]],cw=(W-40*u)/4;
  cells.forEach((cl,i)=>{const x=20*u+i*cw;txt(cl[0],x+18*u,fy+190*u,F(400,15),'#4d5761');txt(cl[1]?wbuiN(cl[1].value,cl[1].precision)+' g':'----',x+cw-18*u,fy+218*u,F(600,30,NUM),'#1b2026','right')});
  /* analog bar: fine range, Soll +- 10 x Toleranz; tolerance band in the middle, PV marker */
  const by=fy+fh+16*u,sp=T.SP?T.SP.value:0,tol=T.TOL?T.TOL.value:0,fr=tol*10||1,x0=20*u,bw=W-40*u;
  g.fillStyle='#fff';g.fillRect(x0,by,bw,26*u);g.strokeStyle='#8f969d';g.lineWidth=1.5*u;g.strokeRect(x0,by,bw,26*u);
  g.fillStyle='#c9ced3';g.fillRect(x0+bw*.45,by,bw*.1,26*u);g.fillStyle='#5d666e';g.fillRect(x0+bw*.45,by,1.5*u,26*u);g.fillRect(x0+bw*.55,by,1.5*u,26*u);
- if(!bad&&pv!=null){const dv=pv-sp,pc=Math.max(0,Math.min(1,.5+dv/fr*.5));g.fillStyle=sn.inTolerance?'#1b2026':'#8a5200';g.fillRect(x0+bw*pc-5*u,by-6*u,10*u,38*u)}
+ if(!bad&&pv!=null){const dv=pv-sp,pc=Math.max(0,Math.min(1,.5+dv/fr*.5));g.fillStyle=TS.warn?'#8a5200':'#1b2026';g.fillRect(x0+bw*pc-5*u,by-6*u,10*u,38*u)}
  txt('−'+wbuiN(fr,1)+' g',x0,by+46*u,F(400,15),'#4d5761');txt('Soll',x0+bw/2,by+46*u,F(400,15),'#4d5761','center');txt('+'+wbuiN(fr,1)+' g',x0+bw,by+46*u,F(400,15),'#4d5761','right');
  /* feed requested vs actual + station facts */
  const fq=sn.feed.requested,fa=sn.feed.actual;txt('Dosierung: Anf. '+(WBUI_FEED[fq]||fq)+' · Ist '+(WBUI_FEED[fa]||fa),20*u,by+84*u,F(700,22,MONO),fq!==fa?'#8a5200':'#1b2026');
@@ -440,22 +455,26 @@ function wbuiIndicatorDraw(c,sn){
   const str=wbuiN(pv,NET?NET.precision:1),unitW=.2*H;let size=.56*H;g.font=`600 ${Math.round(size)}px ${NUM}`;const avail=W-2*m-unitW;const mw=g.measureText(str).width;if(mw>avail)size*=avail/mw;
   txt('g',W-m,.56*H,F(600,.15),'#4d5761','right');
   g.font=`600 ${Math.round(size)}px ${NUM}`;g.fillStyle=bad?'#7a3fa0':'#1b2026';g.textAlign='right';g.textBaseline='alphabetic';g.fillText(str,W-m-unitW,.585*H);
-  const out=!bad&&!sn.inTolerance&&B.net!=null;
-  txt(bad?'Kein gültiger Wert':(out?'ausserhalb Toleranz · ':'in Toleranz · ')+'Abweichung '+(sn.deltaU>0?'+':'')+wbuiN(sn.deltaU/10,1)+' g',W-m,.675*H,F(600,.06),out?'#8a5200':'#4d5761','right');
+  const TS=wbuiTol(sn);
+  txt(TS.k==='na'?TS.t:TS.t+' '+TS.v,W-m,.675*H,F(600,.06),TS.warn?'#8a5200':'#4d5761','right');
   /* tolerance bar: Soll +- 10 x Toleranz, tolerance band in the middle, PV marker */
   const sp=T.SP?T.SP.value:0,tol=T.TOL?T.TOL.value:0,fr=tol*10||1,x0=m,bw=W-2*m,by=.72*H,bh=.075*H;
   g.fillStyle='#fff';g.fillRect(x0,by,bw,bh);g.strokeStyle='#7c858c';g.lineWidth=Math.max(2,.004*H);g.strokeRect(x0,by,bw,bh);
-  if(!bad&&pv!=null){const pc0=Math.max(0,Math.min(1,.5+(pv-sp)/fr*.5));g.fillStyle=sn.inTolerance?'#2a9d8f':'#c98a2b';g.fillRect(x0,by,bw*pc0,bh)}
+  if(!bad&&pv!=null){const pc0=Math.max(0,Math.min(1,.5+(pv-sp)/fr*.5));g.fillStyle=TS.warn?'#c98a2b':TS.k==='in'?'#6b757d':'#b4bcc2';g.fillRect(x0,by,bw*pc0,bh)}
   g.fillStyle='rgba(60,70,78,.28)';g.fillRect(x0+bw*.45,by,bw*.1,bh);g.fillStyle='#3d464d';g.fillRect(x0+bw*.45,by,Math.max(2,.004*H),bh);g.fillRect(x0+bw*.55,by,Math.max(2,.004*H),bh);
-  if(!bad&&pv!=null){const pc=Math.max(0,Math.min(1,.5+(pv-sp)/fr*.5));g.fillStyle=sn.inTolerance?'#1b2026':'#8a5200';g.fillRect(x0+bw*pc-.008*H,by-.016*H,.016*H,bh+.032*H)}
+  if(!bad&&pv!=null){const pc=Math.max(0,Math.min(1,.5+(pv-sp)/fr*.5));g.fillStyle=TS.warn?'#8a5200':'#1b2026';g.fillRect(x0+bw*pc-.008*H,by-.016*H,.016*H,bh+.032*H)}
   const ly=by+bh+.055*H;txt('−'+wbuiN(fr,1)+' g',x0,ly,F(400,.042),'#4d5761');txt('Soll '+wbuiN(sp,1)+' g',x0+bw/2,ly,F(600,.042),'#1b2026','center');txt('+'+wbuiN(fr,1)+' g',x0+bw,ly,F(400,.042),'#4d5761','right');
   /* facts row: stable indicator, Brutto, Tara, feed requested vs actual */
   const fq=sn.feed.requested,fa=sn.feed.actual,ry=.975*H,sq=.036*H;
-  g.fillStyle=stable?'#1b2026':'rgba(0,0,0,0)';g.strokeStyle=stable?'#1b2026':'#4d5761';g.lineWidth=Math.max(2,.004*H);g.fillRect(m,ry-sq,sq,sq);g.strokeRect(m,ry-sq,sq,sq);
-  txt(bad?'KEIN WERT':stable?'STABIL':'UNSTABIL',m+sq*1.6,ry,F(700,.045),stable?'#1b2026':'#4d5761');
   const gv=T.GROSS?wbuiN(T.GROSS.value,T.GROSS.precision)+' g':'----',tv=T.TARE?wbuiN(T.TARE.value,T.TARE.precision)+' g':'----';
-  txt('Brutto '+gv,W*.36,ry,F(600,.045),'#1b2026');txt('Tara '+tv,W*.58,ry,F(600,.045),'#1b2026');
-  txt('Dosierung '+(WBUI_FEED[fa]||fa)+(fq!==fa?' (Anf. '+(WBUI_FEED[fq]||fq)+')':''),W-m,ry,F(600,.045),fq!==fa?'#8a5200':'#1b2026','right')}
+  /* facts row: measured and justified between the margins, the font shrinks before two facts can touch */
+  const facts=[[bad?'KEIN WERT':stable?'STABIL':'UNSTABIL',700,stable?'#1b2026':'#4d5761',sq*1.6],['Brutto '+gv,600,'#1b2026',0],['Tara '+tv,600,'#1b2026',0],
+   ['Dosierung '+(WBUI_FEED[fa]||fa)+(fq!==fa?' (Anf. '+(WBUI_FEED[fq]||fq)+')':''),600,fq!==fa?'#8a5200':'#1b2026',0]];
+  let fs=.045;const meas=()=>facts.map(f=>{g.font=F(f[1],fs);return g.measureText(f[0]).width+f[3]}),gap=.05*H;let ws=meas();
+  while(ws.reduce((a,b)=>a+b,0)+gap*(facts.length-1)>W-2*m&&fs>.03){fs-=.002;ws=meas()}
+  const sum=ws.reduce((a,b)=>a+b,0),sp2=Math.max(gap,(W-2*m-sum)/(facts.length-1));let fx=m;
+  g.fillStyle=stable?'#1b2026':'rgba(0,0,0,0)';g.strokeStyle=stable?'#1b2026':'#4d5761';g.lineWidth=Math.max(2,.004*H);g.fillRect(m,ry-sq,sq,sq);g.strokeRect(m,ry-sq,sq,sq);
+  facts.forEach((f,i)=>{txt(f[0],fx+f[3],ry,F(f[1],fs),f[2]);fx+=ws[i]+sp2})}
 function wbuiCanvasRedraw(sn){for(const c of WBUI_CV.list){try{(c.style==='faceplate'?wbuiCanvasDraw:c.style==='booth'?wbuiBoothDraw:wbuiIndicatorDraw)(c,sn===undefined?wbSnap():sn)}catch(e){console.error('wb101 canvas',e)}if(c.texture)c.texture.needsUpdate=true}}
 /* wbTerminalCanvas(w,h,{style:'indicator'|'faceplate', aspect:'hero'|number}): aspect 'hero' = 2048x875 (2.34:1 display glass of the hero terminal); a number sets h=w/aspect when h is omitted */
 function wbTerminalCanvas(w,h,opt){

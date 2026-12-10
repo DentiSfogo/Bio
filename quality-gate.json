@@ -218,6 +218,13 @@
       ]
     },
     {
+      "name": "wb101-doorway",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-doorway.js"
+      ]
+    },
+    {
       "name": "wb101-look",
       "command": [
         "node",
@@ -414,6 +421,13 @@
       "command": [
         "node",
         "sim/test/regression-wb101-instructor.js"
+      ]
+    },
+    {
+      "name": "perf-overlay",
+      "command": [
+        "node",
+        "sim/test/regression-perf.js"
       ]
     }
   ]

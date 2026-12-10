@@ -184,7 +184,8 @@ const TOS_I={task:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.
  eqp:'<circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M7 13h1.5M12 8v1.5M16.5 13H15"/>'};
 const TOS_N={task:['Compito','Aufgaben','Il prossimo passo e come farlo','Nächster Schritt und wie'],br:['Batch record','Batch Record','MBR-SIM-APAP-001 · lotto SIM-0001','MBR-SIM-APAP-001 · Charge SIM-0001'],
  ord:['Ordine','Auftrag','Ordine di produzione PO-4471','Produktionsauftrag PO-4471'],dev:['Deviazioni','Abweichungen','Segnalare e documentare','Melden und dokumentieren'],
- smp:['Campioni','Proben','Prelievi e risultati','Probenahmen und Resultate'],man:['Manuale','Handbuch','Istruzioni e principi','Anweisungen und Grundsätze'],eqp:['Impianti','Anlagen','Stato degli apparecchi','Status der Apparate']};
+ smp:['Campioni','Proben','Prelievi e risultati','Probenahmen und Resultate'],man:['Manuale','Handbuch','Istruzioni e principi','Anweisungen und Grundsätze'],eqp:['Impianti','Anlagen','Stato degli apparecchi','Status der Apparate'],
+ wb:['Pesata','Einwaage','Pesata WB-101 · cabina di pesata','Einwaage WB-101 · Wägekabine'],alm:['Allarmi','Alarme','Allarmi attivi e storico','Aktive Alarme und Verlauf'],trd:['Trend','Trends','Netto e cabina, ultimi minuti','Netto und Kabine, letzte Minuten']};
 function tosArt(k){const a=typeof ASSET!=='undefined'&&ASSET['bio_app_'+k];return a?`<img class="tos-art" src="${a}" alt="" aria-hidden="true">`:`<svg class="tos-i" viewBox="0 0 24 24" aria-hidden="true">${TOS_I[k]||TOS_I.br}</svg>`}
 function tosDock(){const tabs=$('#ttabs');if(!tabs)return;tabs.classList.add('tos-dock');tabs.setAttribute('role','tablist');
  tabs.querySelectorAll('button[data-tt]').forEach(b=>{const k=b.dataset.tt;b.setAttribute('role','tab');b.setAttribute('aria-selected',b.classList.contains('on')?'true':'false');

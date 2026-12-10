@@ -20,7 +20,7 @@ const T=ctx.T,PL=T.PL;
 const S=()=>({rec:[],still:0,wx:0,wz:0,wfl:0});
 const o=(x,z,extra)=>Object.assign({dt:.5,held:true,x,z,y:0,fl:0,floorY:0,free:true,busy:false},extra);
 /* 1. watchdog: 2 s of held input without progress -> stuck; progress, no input, busy never trigger */
-{const s=S();let r=null;for(let i=0;i<4;i++)r=T.wbsStep(s,o(1,1));assert.equal(r,null,'1.5 s is not enough');r=T.wbsStep(s,o(1,1));assert.deepEqual(JSON.parse(JSON.stringify(r)),{a:'stuck'},'2 s held without progress');
+{const s=S();let r=null;for(let i=0;i<3;i++)r=T.wbsStep(s,o(1,1));assert.equal(r,null,'1.5 s is not enough');r=T.wbsStep(s,o(1,1));assert.deepEqual(JSON.parse(JSON.stringify(r)),{a:'stuck'},'2 s held without progress');
  const s2=S();for(let i=0;i<20;i++)assert.equal(T.wbsStep(s2,o(1+i*.2,1)),null,'sliding along a wall is progress');
  const s3=S();for(let i=0;i<20;i++)assert.equal(T.wbsStep(s3,o(1,1,{held:false})),null,'no input');
  const s4=S();for(let i=0;i<20;i++)assert.equal(T.wbsStep(s4,o(1,1,{busy:true})),null,'card/lift/stairs');}

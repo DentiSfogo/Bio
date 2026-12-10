@@ -7,7 +7,7 @@
    Persistence: UI preferences only (open app, scroll position per app) in localStorage 'bio-tos-v1'. See sim/tablet-os.css. */
 const TOSX={home:false,last:'br',cur:null,hist:[],rec:null,restored:false,scroll:{},note:null,seen:{},read:{},has:false,trs:[],trk:null,KEY:'bio-tos-v1',built:false,sig:''};
 const TOSX_APPS=['task','br','ord','dev','smp','man','eqp','wb','alm','trd'];
-const TOSX_GRID=['task','wb','br','alm','ord','dev','smp','eqp','trd','man'];/* launcher order; alm and trd are native apps without a dock tab */
+const TOSX_GRID=['task','wb','br','ord','dev','smp','eqp','man','alm','trd'];/* order of the one app-control set (dock and home grid); alm and trd are native apps (no legacy panel) */
 const TOSX_ALWAYS=['alm','trd'];
 const tosxWbOn=()=>typeof WBG!=='undefined'&&!!WBG.on&&typeof wbActive==='function'&&wbActive();
 /* launcher tiles = the apps this tablet really has right now (dock buttons that are visible); during a WB-101 session: its tablet panel + the Batch Record view */
@@ -25,24 +25,31 @@ const tosxFmt=(v,p)=>v==null?'----':(Math.round(v*Math.pow(10,p))/Math.pow(10,p)
 function tosxBuild(){
  const br=$('#brw'),scr=br&&br.querySelector('.scr');if(!scr||TOSX.built)return;TOSX.built=true;br.classList.add('tos');
  const bar=document.createElement('div');bar.id='tos-bar';
- bar.innerHTML=`<button type="button" id="tos-back-btn" aria-label="Zurück" title="Zurück">${tosxI('back')}</button><button type="button" id="tos-home-btn" aria-label="Start" title="Start (Übersicht aller Apps)">${tosxI('home')}</button><b id="tos-clk">–</b><span class="tos-sep"></span><span id="tos-area"></span><span class="tos-role" id="tos-role"></span><span class="sp"></span>${tosxI('wifi','tosx-i s')}${tosxI('batt','tosx-i s')}<span class="tos-al" id="tos-al" title="Alarme">${tosxI('bell','tosx-i s')}<b id="tos-aln">0</b></span><button type="button" id="tos-close" aria-label="Tablet wegstecken" title="Tablet wegstecken (Esc)">${tosxI('x')}</button>`;
+ /* status bar: only what the simulation knows (sim clock, area, training/exam mode, alarm count); no decorative wifi/battery glyphs */
+ bar.innerHTML=`<button type="button" id="tos-back-btn" aria-label="Zurück" title="Zurück (Rücktaste)">${tosxI('back')}</button><button type="button" id="tos-home-btn" aria-label="Start" title="Start: alle Apps">${tosxI('home')}</button><b id="tos-clk">–</b><span class="tos-sep"></span><span id="tos-area"></span><span class="tos-role" id="tos-role"></span><span class="sp"></span><span class="tos-al" id="tos-al" title="Alarme">${tosxI('bell','tosx-i s')}<b id="tos-aln">0</b></span><button type="button" id="tos-close" aria-label="Tablet wegstecken" title="Tablet wegstecken (Esc)">${tosxI('x')}</button>`;
  scr.insertBefore(bar,scr.firstChild);
  const note=document.createElement('div');note.id='tos-note';note.hidden=true;note.setAttribute('role','alert');
  note.innerHTML=`<i class="pr"></i><span class="tos-nic" id="tos-nic"></span><div><b id="tos-nt"></b><span id="tos-nx"></span></div><time id="tos-ntm"></time><button type="button" id="tos-nclose" aria-label="Meldung schliessen">${tosxI('x','tosx-i s')}</button>`;
- scr.appendChild(note);
+ scr.insertBefore(note,bar.nextSibling);
+ /* ONE set of app controls: the dock buttons (#ttabs) ARE the launcher. On the home screen they are laid out as tiles, inside an app as the dock.
+    The home screen adds only what the dock cannot show: the highest alarm, the live process value and "Weiter". */
  const home=document.createElement('div');home.id='tos-home';home.hidden=true;
- home.innerHTML=`<div class="tos-hl"><div class="tos-grid" id="tos-grid"></div><button type="button" id="tos-resume" hidden></button></div><div class="tos-hr"><section class="tos-alc" id="tos-alc" aria-label="Alarme"></section><div class="tos-wid" id="tos-wid"></div></div>`;scr.appendChild(home);
+ home.innerHTML=`<button type="button" id="tos-resume" hidden></button><section class="tos-alc" id="tos-alc" aria-label="Alarme"></section><div class="tos-wid" id="tos-wid"></div><button type="button" class="tos-qa" id="tos-unstuck" hidden></button>`;scr.appendChild(home);
  const wa=document.createElement('div');wa.id='tos-wbapp';wa.className='tos-app';wa.hidden=true;scr.insertBefore(wa,$('#ttabs'));
  $('#tos-home-btn').onclick=()=>tosxHome(!TOSX.home);$('#tos-back-btn').onclick=tosxBack;
  $('#tos-close').onclick=()=>gmTablet(false);
- $('#tos-grid').innerHTML=TOSX_GRID.map(k=>`<button type="button" class="tos-tile" data-app="${k}"><span class="tos-ic">${tosxI(k)}<em hidden></em></span><span class="tos-lb">${esc(tosxL(k,0))}</span></button>`).join('');
- $('#tos-grid').addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(b)tosxOpen(b.dataset.app)});
+ tosxNativeTabs();
  $('#tos-nclose').onclick=()=>{if(TOSX.note&&TOSX.note.key)tosxMarkRead(TOSX.note.key);TOSX.note=null;tosxNote();if(TOSX.home)tosxHomeRender()};
+ $('#tos-unstuck').onclick=()=>{gmTablet(false);if(typeof bioUnstuck==='function')bioUnstuck()};
  $('#tos-resume').onclick=()=>{if(TOSX.last&&TOSX_APPS.includes(TOSX.last))tosxOpen(TOSX.last)};
  $('#tos-alc').addEventListener('click',()=>tosxOpen('alm'));
  const wd=$('#tos-wid');wd.addEventListener('click',()=>tosxOpen('trd'));wd.setAttribute('role','button');wd.tabIndex=0;wd.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tosxOpen('trd')}});
- /* WB-101 session: the dock buttons of the seven apps open the session-scoped native apps; Einwaage stays the Gameplay panel */
- $('#ttabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tt]');if(!b||!tosxWbOn()||b.dataset.tt==='wb')return;e.stopPropagation();e.preventDefault();tosxOpen(b.dataset.tt)},true);
+ /* Alarme and Trends are native apps (no legacy panel); in a WB-101 session the seven apps are the session-scoped native views; Einwaage stays the Gameplay panel */
+ $('#ttabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tt]');if(!b)return;const k=b.dataset.tt;if(!(TOSX_ALWAYS.includes(k)||(tosxWbOn()&&k!=='wb')))return;e.stopPropagation();e.preventDefault();tosxOpen(k)},true);
+ /* keyboard: on the home screen the arrow keys move through the tile grid in two dimensions (left/right also in the dock: bioTabs); Backspace = back */
+ $('#ttabs').addEventListener('keydown',e=>{if(!TOSX.home||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;const t=[...$('#ttabs').querySelectorAll('button[data-tt]')].filter(b=>b.offsetParent!==null);const i=t.indexOf(document.activeElement);if(i<0)return;
+  const cols=Math.max(1,getComputedStyle($('#ttabs')).gridTemplateColumns.split(' ').filter(Boolean).length),j=i+(e.key==='ArrowDown'?cols:-cols);e.preventDefault();e.stopPropagation();if(j>=0&&j<t.length)t[j].focus()},true);
+ br.addEventListener('keydown',e=>{if(e.key!=='Backspace'||e.target.closest('input,textarea,select,[contenteditable]'))return;if(!$('#app').classList.contains('tab-on'))return;e.preventDefault();tosxBack()});
  wa.addEventListener('click',e=>{const r=e.target.closest('[data-rec]'),a=e.target.closest('[data-act]');
   if(r){TOSX.rec=r.dataset.rec;tosxNativeRender(true);tosxSave()}
   else if(a){if(a.dataset.act==='recback'){TOSX.rec=null;tosxNativeRender(true);tosxSave()}else if(a.dataset.act==='openrec'&&typeof wbRecordOpen==='function')wbRecordOpen();else if(a.dataset.act==='ack'&&typeof wbCmd==='function')wbCmd({action:'ack'});else if(a.dataset.act==='readall'){for(const x of tosxAlarms())TOSX.read[x.key]=1;tosxSave();tosxNativeRender(true);tosxNote()}}
@@ -71,20 +78,37 @@ function tosxHome(on,quiet){
  tosxSave()}
 function tosxRestoreScroll(){const k=TOSX.cur,p=TOSX_ALWAYS.includes(k)||(tosxWbOn()&&k!=='wb')?$('#tos-wbapp'):$('#tt-'+(k||GM.tt||'br'));if(p&&TOSX.scroll[k]!=null)p.scrollTop=TOSX.scroll[k]}
 function tosxHomeRender(){
- const g=$('#tos-grid'),wb=tosxWbOn();
- for(const t of g.querySelectorAll('.tos-tile')){const k=t.dataset.app,e=t.querySelector('em'),src=k==='dev'&&!wb?$('#devn'):null,n=src&&!src.hidden?src.textContent:'';
-  e.hidden=!n;e.textContent=n;t.classList.toggle('off',k==='wb'&&!wb);t.classList.toggle('cur',k===TOSX.cur);t.setAttribute('aria-label',tosxL(k,0)+(k==='wb'&&!wb?' (keine Wägesitzung aktiv)':''))}
- tosxAlarmCard();tosxResume();tosxWidget()}
+ const wb=tosxWbOn();
+ for(const b of document.querySelectorAll('#ttabs button[data-tt]')){const k=b.dataset.tt;b.classList.toggle('cur',k===TOSX.cur);b.classList.toggle('off',k==='wb'&&!wb)}
+ tosxAlarmCard();tosxResume();tosxWidget();tosxUnstuck()}
+/* P0 system quick action: "Position zurücksetzen" (same action as key R and the menu entry); closes the tablet first so the player sees the result */
+function tosxUnstuck(){const b=$('#tos-unstuck');if(!b)return;const ok=typeof bioUnstuckOk==='function'&&bioUnstuckOk();b.hidden=!ok;if(!ok||b.dataset.on)return;b.dataset.on='1';
+ b.innerHTML=bioIcon('locate-fixed','tos-btn-i')+'<span><b>Position zurücksetzen</b><small>zurück auf den Weg · der Fortschritt bleibt</small></span><kbd>R</kbd>';b.setAttribute('aria-label','Position zurücksetzen (Taste R)')}
+/* Alarme + Trends join the one app-control set (#ttabs); every button gets its full German label as aria-label/title (the visible label may wrap,
+   never truncate), and the set is kept in the launcher order TOSX_GRID (re-appended only when another module inserted a button out of order) */
+function tosxNativeTabs(){const tabs=$('#ttabs');if(!tabs)return;
+ for(const k of TOSX_ALWAYS)if(!tabs.querySelector('button[data-tt="'+k+'"]')){const b=document.createElement('button');b.type='button';b.dataset.tt=k;b.className='tos-x';b.setAttribute('role','tab');b.setAttribute('aria-selected','false');b.innerHTML='<span class="tos-lbl">'+esc(tosxL(k,0))+'</span>'+(k==='alm'?'<em hidden></em>':'');tabs.appendChild(b)}
+ const bs=[...tabs.querySelectorAll(':scope>button[data-tt]')],rank=k=>{const i=TOSX_GRID.indexOf(k);return i<0?99:i},want=bs.slice().sort((a,b)=>rank(a.dataset.tt)-rank(b.dataset.tt));
+ if(want.some((b,i)=>b!==bs[i])){const f=document.activeElement;for(const b of want)tabs.appendChild(b);if(f&&f.isConnected&&tabs.contains(f))f.focus({preventScroll:true})}
+ for(const b of want){const k=b.dataset.tt,l=tosxL(k,0);if(b.getAttribute('aria-label')!==l){b.setAttribute('aria-label',l);b.title=l}
+  /* the visible label is a span (legacy buttons carry a bare text node: wrap it once, the text stays the same for tests and the guide) */
+  if(!b.querySelector('.tos-lbl')){for(const n of [...b.childNodes])if(n.nodeType===3&&n.textContent.trim()){const s=document.createElement('span');s.className='tos-lbl';s.textContent=n.textContent.trim();n.replaceWith(s)}
+   const sp=b.querySelector(':scope>span:not(.tos-lbl)');if(sp&&!sp.querySelector('*')&&!b.querySelector('.tos-lbl'))sp.classList.add('tos-lbl')}
+  const lb=b.querySelector('.tos-lbl'),lg=typeof LANG!=='undefined'&&LANG==='it'?'it':'de-CH';if(lb&&lb.lang!==lg)lb.lang=lg}}
+/* mode chip: what the simulation is running (training or exam), never a hard-coded person */
+function tosxMode(){const sn=typeof wbActive==='function'&&wbActive()?wbSnap():null;return (sn&&sn.mode==='exam')||(typeof MODE!=='undefined'&&MODE==='exam')?'Prüfung':'Training'}
 /* the one live widget: WB-101 net weight against the tolerance, straight from the controller */
 /* widget: see the home block at the end of this file (tosxWidget) */
 /* status bar: clock = game clock, area = current location, role, alarm count (legacy alarms + WB-101 alarm) */
 function tosxBar(){
  const c=$('#tos-clk');if(!c)return;const set=(el,v)=>{if(el&&el.textContent!==v)el.textContent=v};
  set(c,($('#clk')||{}).textContent||'–');set($('#tos-area'),(($('#loc')||{}).textContent||'').trim());
- set($('#tos-role'),'Operator · simuliert');
+ set($('#tos-role'),tosxMode());$('#tos-role').classList.toggle('exam',tosxMode()==='Prüfung');
  let n=0;const m=/(\d+)\s*$/.exec(($('#bell')||{}).textContent||'');if(m)n=+m[1];
  const sn=typeof wbActive==='function'&&wbActive()?wbSnap():null;if(sn&&sn.balance.alarm)n++;
  set($('#tos-aln'),String(n));$('#tos-al').classList.toggle('on',n>0);
+ /* unread-alarm badge on the Alarme app button (only while the tablet is in the hand) */
+ const ab=$('#ttabs button[data-tt="alm"] em');if(ab&&$('#app').classList.contains('tab-on')){const un=tosxAlarms().filter(x=>x.unread&&x.state!=='hist').length;if(ab.hidden!==!un)ab.hidden=!un;set(ab,un?String(un):'')}
  if(TOSX.home)tosxWidget()}
 /* notification banner: red bar = active alarm, amber = critical mistake; it leaves when its cause is gone (no timer) */
 function tosxLegacyAlarms(){
@@ -178,7 +202,7 @@ function tosxSwitch(k){TOSX.cur=k;TOSX.last=k;TOSX.has=true;const p=$('#tt-'+k);
 if(typeof wbOnFrame==='function')wbOnFrame(sn=>{try{tosxSample(sn);if(TOSX.home)tosxHomeRender();tosxBar();tosxNote();tosxNativeRender(false)}catch(e){}});
 if(typeof BIO!=='undefined'&&BIO.on){BIO.on('wb101:event',tosxOnEvent);BIO.on('wb101:start',()=>{TOSX.note=null;TOSX.rec=null;TOSX.trs=[];TOSX.trk=null;try{tosxNote();tosxNativeRender(true)}catch(e){}})}
 /* dock icons: Lucide, same glyph as the launcher tile */
-function tosxDockIcons(){for(const b of document.querySelectorAll('#ttabs button[data-tt]')){const k=b.dataset.tt;if(b.dataset.ic===k&&b.querySelector('.bio-i'))continue;b.dataset.ic=k;const old=b.querySelector('svg,.tos-art');if(old)old.remove();b.insertAdjacentHTML('afterbegin',bioIcon(TOSX_L[k]||TOSX_L.task,'tos-i'))}}
+function tosxDockIcons(){try{tosxNativeTabs()}catch(e){}for(const b of document.querySelectorAll('#ttabs button[data-tt]')){const k=b.dataset.tt;if(b.dataset.ic===k&&b.querySelector('.bio-i'))continue;b.dataset.ic=k;const old=b.querySelector('svg,.tos-art');if(old)old.remove();b.insertAdjacentHTML('afterbegin',bioIcon(TOSX_L[k]||TOSX_L.task,'tos-i'))}}
 {const dk=typeof tosDock==='function'?tosDock:null;if(dk)tosDock=function(){const r=dk.apply(this,arguments);try{tosxDockIcons()}catch(e){}return r}}
 tosxLoad();try{tosxBuild();tosxDockIcons()}catch(e){console.error('tos build',e)}
 /* opening the tablet: first time after a load the last app (or the launcher) comes back; scroll position is restored */
@@ -187,7 +211,7 @@ tosxLoad();try{tosxBuild();tosxDockIcons()}catch(e){console.error('tos build',e)
    /* default view = the launcher: the first time the tablet opens after a load it shows the home screen (last app offered as "Weiter"); later openings come back to where the player left it */
    if(!TOSX.restored){TOSX.restored=true;TOSX.opened=true;tosxHome(true)}
    else if(TOSX.home)tosxHomeRender();else{tosxRestoreScroll();tosxNativeRender(true)}}
-  else tosxSave()}catch(e){console.error('tos open',e)}return r}}
+  else{tosxSave();const a=document.activeElement;if(a&&a.closest&&a.closest('#brw')&&a.blur)a.blur()}}catch(e){console.error('tos open',e)}return r}}
 
 /* ================= legacy apps outside the WB-101 session, re-rendered with the OS list/detail components =================
    Same data and actions as before (cardDev, takeSample/QC, MAN pages, gmDoc); only the presentation is rebuilt. Panels get .tos-leg so they share the app surface. */
@@ -242,7 +266,7 @@ function tosxAlarms(){
 function tosxAlarmCard(){
  const el=$('#tos-alc');if(!el)return;const L=tosxAlarms(),act=L.filter(x=>x.state!=='hist').sort((a,b)=>(a.state==='unack'?0:1)-(b.state==='unack'?0:1)||a.prio-b.prio),top=act[0],un=L.filter(x=>x.unread&&x.state!=='hist').length;
  const sig=top?[top.key,top.state,top.text,top.when,un,act.length].join('|'):'none';if(el.dataset.sig===sig)return;el.dataset.sig=sig;
- const ab=$('#tos-grid .tos-tile[data-app="alm"] em');if(ab){ab.hidden=!un;ab.textContent=un||''}
+ const ab=$('#ttabs button[data-tt="alm"] em');if(ab){ab.hidden=!un;ab.textContent=un||''}
  if(!top){el.className='tos-alc none';el.innerHTML=`<button type="button" class="tos-alc-b">${bioIcon('circle-check','tos-alc-i')}<span><b>Keine Alarme</b><small>Es steht nichts an</small></span></button>`;return}
  const P=TOSX_PR[top.prio]||TOSX_PR[3];el.className='tos-alc '+P.c+(top.state==='ack'?' ack':'')+(top.unread?' unread':'');
  el.innerHTML=`<button type="button" class="tos-alc-b">${tosxI(P.i,'tosx-i tos-alc-i')}<span><b>${esc(top.title)}</b><small>${esc(top.text)}</small><small class="tw">${esc(top.when)}${top.state==='ack'?' · quittiert':''}${top.unread?' · neu':''}</small></span>${act.length>1?`<em>+${act.length-1}</em>`:''}</button>`}
@@ -270,7 +294,7 @@ function tosxWidget(){
  const w=$('#tos-wid');if(!w)return;const sn=typeof wbSnap==='function'&&typeof wbActive==='function'&&wbActive()?wbSnap():null;
  if(!sn){if(w.dataset.sig==='none')return;w.dataset.sig='none';w.className='tos-wid empty';w.innerHTML=`<div class="wh"><span>Trend · Netto WB-101</span><span class="ws">keine Daten</span></div><p class="we">${bioIcon('chart-line','tos-btn-i')}Keine Wägesitzung aktiv. Der Trend erscheint, sobald die Einwaage läuft.</p>`;return}
  const S=tosxSeries(),T=S.T,B=sn.balance,bad=B.quality!=='good',sp=T.SP.value,tol=T.TOL.value,fr=tol*10,pv=T.NET.value;
- const pc=bad||pv==null?null:Math.max(0,Math.min(100,50+(pv-sp)/fr*50)),out=!bad&&!sn.inTolerance,st=B.alarm?'ALARM':bad?'KEIN WERT':out?'ausserhalb Toleranz':'in Toleranz';
+ const pc=bad||pv==null?null:Math.max(0,Math.min(100,50+(pv-sp)/fr*50)),TS=typeof wbuiTol==='function'?wbuiTol(sn):{k:'na',t:'',warn:!bad&&!sn.inTolerance},out=TS.warn,st=B.alarm?'ALARM':bad?'KEIN WERT':TS.k==='over'?'über Toleranz':TS.k==='under'?'unter Soll':TS.k==='in'?'in Toleranz':'Kein Wert';
  const bo=T.AIRFLOW&&T.DP?`Luftstrom ${tosxFmt(T.AIRFLOW.value,2)} m/s · ΔP ${tosxFmt(T.DP.value,0)} Pa`:'';
  const sig=[tosxFmt(pv,1),st,pc==null?'':pc.toFixed(1),S.net.pts.length,Math.floor(S.now),bo].join('|');if(w.dataset.sig===sig)return;w.dataset.sig=sig;
  w.className='tos-wid'+(B.alarm?' al':out?' out':'');

@@ -15,7 +15,12 @@ function bioDialogSetup(){
  if(!c.contains(document.activeElement)){if(!BIOUI.opener&&document.activeElement&&document.activeElement!==document.body)BIOUI.opener=document.activeElement;
   const f=bioFocusable(c),pri=c.querySelector('.cft .pri,.cft .big,.cft button:last-child');(pri&&pri.offsetParent!==null?pri:f[0])?.focus({preventScroll:true})}}
 {const c0=card;card=function(o){const r=c0.apply(this,arguments);try{bioDialogSetup()}catch(e){console.error('bio dialog',e)}return r}}
-{const x0=closeCard;closeCard=function(){const r=x0.apply(this,arguments);try{const o=BIOUI.opener;BIOUI.opener=null;if(o&&o.isConnected&&$('#card').hidden)o.focus({preventScroll:true})}catch(e){}return r}}
+/* focus returns to the control that opened the card only while that control is still visible and usable (P0: the tablet or the terminal may have
+   closed meanwhile; a hidden focused button would take the next Enter/Space). Otherwise focus is released to the page so movement keys work. */
+function bioFocusBackOk(o){if(!o||!o.isConnected||o.disabled)return false;if(o.closest&&o.closest('[aria-hidden="true"],[inert],[hidden]'))return false;
+ if(o.getClientRects&&!o.getClientRects().length)return false;const app=document.getElementById('app');if(o.closest&&o.closest('#brw')&&app&&!app.classList.contains('tab-on'))return false;return true}
+{const x0=closeCard;closeCard=function(){const r=x0.apply(this,arguments);try{const o=BIOUI.opener;BIOUI.opener=null;if(!$('#card').hidden)return r;
+ if(bioFocusBackOk(o))o.focus({preventScroll:true});else{const a=document.activeElement;if(a&&a!==document.body&&a.blur&&!bioFocusBackOk(a))a.blur()}}catch(e){}return r}}
 /* ---- Dialog with an explicit confirmation state (AlertDialog result): icon, message, one button; used after a decision is recorded ---- */
 function bioConfirm(o){card({title:o.title||'Erfasst',sub:o.sub||'',body:`<div class="bio-conf" role="status">${bioIcon('circle-check','bio-conf-i')}<div><b>${esc(o.message||'')}</b>${o.detail?`<p>${esc(o.detail)}</p>`:''}</div></div>`,btns:[{l:o.button||'Weiter',c:'pri',fn:o.fn}]})}
 /* ---- Toast stack: newest first, max 3, kinds ok/info/warn/alarm (shape + colour), manual close ---- */
@@ -40,13 +45,20 @@ function bioMenu(o){
   after:()=>{const ul=$('#card .bio-menu');if(!ul)return;const bs=[...ul.querySelectorAll('.bio-mi')];
    bs.forEach((b,i)=>{b.onclick=()=>{closeCard();const f=items[i].fn;if(f)f()};b.onkeydown=e=>{const k=e.key;if(k==='ArrowDown'||k==='ArrowUp'){e.preventDefault();bs[(i+(k==='ArrowDown'?1:-1)+bs.length)%bs.length].focus()}}});
    if(bs[0])bs[0].focus({preventScroll:true})}})}
+/* P0 "Position zurücksetzen": one visible unstuck action (menu, tablet home, help) = Gameplay's wbsReset (same as key R): it moves the player
+   forward onto the route and never changes progress. Shown while a shift runs; a refusal (stairs, camera pose) is said, not swallowed. */
+try{if(typeof BIOI!=='undefined'&&!BIOI['locate-fixed'])BIOI['locate-fixed']='<line x1="2" x2="5" y1="12" y2="12" /><line x1="19" x2="22" y1="12" y2="12" /><line x1="12" x2="12" y1="2" y2="5" /><line x1="12" x2="12" y1="19" y2="22" /><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="3" />'}catch(e){}
+function bioUnstuckOk(){return typeof wbsReset==='function'&&typeof GM!=='undefined'&&!!GM.started&&!GM.over}
+function bioUnstuck(){if(!bioUnstuckOk())return false;let ok=false;try{ok=wbsReset()}catch(e){console.error('unstuck',e)}
+ if(!ok&&typeof toast==='function')toast(acL('Ora non è possibile: scendi dalle scale e riprova.','Gerade nicht möglich: Treppe verlassen und noch einmal versuchen.'));return ok}
 /* main menu: same actions as the legacy menu, rebuilt as the component */
 {const m0=typeof gmMenuBtn==='function'?gmMenuBtn:null;if(m0)gmMenuBtn=function(){
  try{const on=b=>acL(b?'sì':'no',b?'ein':'aus');
-  bioMenu({title:t('Menu'),note:t('Tasti')+': W A S D · '+t('frecce')+' · E · Tab · M · T · Esc',items:[
+  bioMenu({title:t('Menu'),note:t('Tasti')+': W A S D · '+t('frecce')+' · E · Tab · M · T · H'+(bioUnstuckOk()?' · R':'')+' · Esc',items:[
    {icon:'clipboard-list',label:'Schichtübergabe',fn:()=>shiftHandover()},
    GM.training?null:{icon:'eye',label:acL('Avvia visita','Besuch starten'),fn:()=>shiftVisitMenu()},
    GM.lvl<2?{icon:'graduation-cap',label:'Fachtrainer',fn:()=>shiftTrainer()}:null,
+   bioUnstuckOk()?{icon:'locate-fixed',label:'Position zurücksetzen',sub:acL('Tasto R · torni sul percorso, i progressi restano','Taste R · zurück auf den Weg, der Fortschritt bleibt'),value:'R',fn:()=>bioUnstuck()}:null,
    {icon:'file-text',label:t('Batch record completo (documento)'),fn:()=>{delete $('#brdoc').dataset.scrolled;brDoc()}},
    {icon:'layout-grid',label:t('Vista in sezione degli apparecchi'),value:on(!!SECT),fn:()=>setSection(!SECT)},
    {icon:'languages',label:t('Lingua'),value:LANG==='it'?'Italiano':'Deutsch',fn:()=>setLang(LANG==='it'?'de':'it')},
@@ -111,3 +123,50 @@ function bioWizardA11y(){const b=$('#card .cbox.dv-wizard .cbd');if(!b)return;
 
 /* plant panel phase rail: expose the current step to assistive technology (the markup is re-rendered by plantui.js, so apply after each card()) */
 {const c1=card;card=function(o){const r=c1.apply(this,arguments);try{const rl=$('#card .pu-phase-rail');if(rl){rl.setAttribute('role','list');rl.querySelectorAll(':scope>div').forEach(x=>{x.setAttribute('role','listitem');if(x.classList.contains('active'))x.setAttribute('aria-current','step')})}}catch(e){}return r}}
+
+/* ---- Card anatomy v2 (experience pass 2026-12-10): every card() gets the same header (kind icon · context line · title · why), a body, and an
+   action bar with secondary actions left and at most ONE primary action right. Presentation only: ids, data-cb, handlers and the card() API are
+   unchanged; the context line is read from state (WB-101 order line of the session card, else the area the player stands in, #loc). ---- */
+const BIO_CK=[
+ [/^(SiFo|LOTO|LMRA)\b|PSA|Schutzausr|Sicherheit/i,'safety','shield-alert'],
+ [/Abweichung|^DEV-|Alarm|verloren|Störung/i,'alarm','triangle-alert'],
+ [/Ergebnis|Bewertung|Erfasst|Schichtübergabe/i,'result','clipboard-check'],
+ [/Etikett|Statusschild|Cartellino|Status/i,'label','barcode'],
+ [/Batch Record|Dokument|Auftrag|Protokoll/i,'doc','file-text'],
+ [/simuliert|Kolleg|Telefon|Inspekt|OP2/i,'person','user-round'],
+ [/Menü|^Menu|Audio|Einstellung/i,'menu','layout-grid'],
+ [/Wägekabine|Waage|WB-101|Vorkontrolle|Wagen|Labor|Stazione|Station/i,'equip','scale'],
+ [/Willkommen|Benvenuto/i,'intro','info']];
+function bioCardKind(o,title){if(o&&o.kind){const f=BIO_CK.find(k=>k[1]===o.kind);if(f)return f}return BIO_CK.find(k=>k[0].test(title))||[null,'info','info']}
+/* action bar order: dismiss actions (Schliessen, Abbrechen, Zurück…) left; the other actions right; the ONE primary action last.
+   Primary = the last button the caller marked big/pri/acc, unless that is a dismiss while real actions exist (then none is promoted:
+   the card offers equal choices, e.g. Reto: Zweitkontrolle / Zweites Visum). Decision pairs (ok/ko) are never coloured as a hint. */
+const BIO_DISMISS=/^(schliessen|chiudi|abbrechen|annulla|zurück|indietro|später|nicht jetzt|ok, verstanden)$/i;
+function bioCardActions(bs){const L=bs.map(b=>({c:b.c||'',dis:BIO_DISMISS.test(String(b.l||'').trim())}));let k=-1;L.forEach((b,i)=>{if(/(^|\s)(big|pri|acc)(\s|$)/.test(b.c))k=i});
+ if(k>=0&&L[k].dis&&L.some(b=>!b.dis))k=-1;
+ const acts=L.map((b,i)=>i).filter(i=>!L[i].dis&&i!==k),push=acts.length?acts[0]:k>=0?k:L.length-1;
+ return {pri:k,dismiss:L.map((b,i)=>i).filter(i=>L[i].dis&&i!==k),push}}
+function bioCardPrimary(cls){return bioCardActions(cls.map(c=>({c,l:''}))).pri}
+function bioCardDecorate(o){
+ const c=$('#card');if(!c||c.hidden)return;const box=c.querySelector('.cbox'),hd=box&&box.querySelector('.chd');if(!hd)return;
+ const h=hd.querySelector('h3'),K=bioCardKind(o,h?h.textContent:'');box.classList.add('bio-card');if(box.dataset.kind!==K[1])box.dataset.kind=K[1];
+ let ic=hd.querySelector(':scope>.bio-cic');if(!ic){ic=document.createElement('span');ic.className='bio-cic';ic.setAttribute('aria-hidden','true');hd.prepend(ic)}
+ if(ic.dataset.k!==K[2]){ic.dataset.k=K[2];ic.innerHTML=bioIcon(K[2],'bio-cic-i')}
+ const top=box.querySelector('.cbd .wbu-top'),area=typeof GM!=='undefined'&&GM.started?(($('#loc')||{}).textContent||'').trim():'';
+ const ctx=o&&o.ctx?String(o.ctx):top?'WB-101 · '+top.textContent.replace(/\s+/g,' ').trim():area;
+ let cx=hd.querySelector(':scope>.bio-ctx');
+ if(ctx){if(!cx){cx=document.createElement('span');cx.className='bio-ctx';hd.insertBefore(cx,hd.querySelector(':scope>div'))}if(cx.textContent!==ctx)cx.textContent=ctx}else if(cx)cx.remove();
+ box.classList.toggle('bio-ctx-on',!!ctx);
+ const x=hd.querySelector('#cx');if(x&&!x.querySelector('svg')){x.innerHTML=bioIcon('x','bio-cx-i');x.classList.add('bio-x')}
+ const ft=box.querySelector('.cft');if(ft){const bs=[...ft.querySelectorAll(':scope>button')],A=bioCardActions(bs.map(b=>({c:b.className,l:b.textContent})));
+  bs.forEach((b,i)=>{b.classList.toggle('bio-pri',i===A.pri);b.classList.toggle('bio-sec',i!==A.pri);b.classList.toggle('bio-dismiss',A.dismiss.includes(i));b.classList.toggle('bio-end',i===A.push)});
+  ft.classList.toggle('bio-nopri',A.pri<0)}}
+{const c2=card;card=function(o){const r=c2.apply(this,arguments);try{bioCardDecorate(o||{})}catch(e){console.error('bio card',e)}return r}}
+
+/* P0 input safety: world.js ignores every key typed into an input, textarea or select, so Esc inside a card field (deviation text, signature)
+   or a tablet field closed nothing. Esc there now runs the same gmEsc chain (top layer first). #dlg and the terminal handle their own Esc;
+   the menu card handles it in cardMenuKey (stops propagation). IME composition is left alone. */
+function bioEscFromField(e){if(e.key!=='Escape'||e.defaultPrevented||e.isComposing)return false;const tg=e.target;
+ if(!tg||!tg.closest||!/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName||''))return false;if(tg.closest('#dlg,#wbt'))return false;
+ if(!tg.closest('#card,#brw,#brdoc'))return false;if(typeof gmEsc!=='function')return false;e.preventDefault();gmEsc();return true}
+try{document.addEventListener('keydown',e=>{try{bioEscFromField(e)}catch(x){console.error('bio esc',x)}})}catch(e){}

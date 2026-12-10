@@ -63,25 +63,27 @@ try{if(new URLSearchParams(location.search).get('cull')==='0')CULL.on=false}catc
 function cullSphereBox(c,r,b){const dx=Math.max(b[0]-c.x,0,c.x-b[3]),dy=Math.max(b[1]-c.y,0,c.y-b[4]),dz=Math.max(b[2]-c.z,0,c.z-b[5]);return dx*dx+dy*dy+dz*dz<=r*r}
 function cullInside(c,r,b){return c.x-r>=b[0]-.05&&c.x+r<=b[3]+.05&&c.y-r>=b[1]-.05&&c.y+r<=b[4]+.05&&c.z-r>=b[2]-.05&&c.z+r<=b[5]+.05}
 function cullPt(p,b){return p.x>b[0]&&p.x<b[3]&&p.y>b[1]&&p.y<b[4]&&p.z>b[2]&&p.z<b[5]}
-function cullZone(o){const g=o.geometry;if(!g)return null;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere;if(!s||!isFinite(s.radius))return null;
- const e=o.matrixWorld.elements,c=s.center.clone().applyMatrix4(o.matrixWorld),r=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
+/* zone of a mesh; 'out' (the mesh's previous zone object) is reused in place, so moving meshes allocate nothing per frame */
+function cullZone(o,out){const g=o.geometry;if(!g)return null;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere;if(!s||!isFinite(s.radius))return null;
+ const e=o.matrixWorld.elements,c=(out&&out.c||new THREE.Vector3()).copy(s.center).applyMatrix4(o.matrixWorld),r=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
  let z=-1;for(let i=0;i<CULL.rooms.length;i++){const b=CULL.rooms[i].b;if(cullInside(c,r,b)){z=i;break}if(cullSphereBox(c,r,b)){z=-2;break}}
- return {c,r,z,tx:e[12],ty:e[13],tz:e[14]}}
+ if(out){out.c=c;out.r=r;out.z=z;out.tx=e[12];out.ty=e[13];out.tz=e[14];return out}return {c,r,z,tx:e[12],ty:e[13],tz:e[14]}}
 /* camera state, once per frame: zone of the camera and, per portal room, the 4 inward planes of camera -> opening */
 function cullFrame(){const c=CULL.cam=typeof cam!=='undefined'?cam:null;if(!c)return;const p=c.position;CULL.cx=p.x;CULL.cy=p.y;CULL.cz=p.z;
  CULL.fp=typeof VIEW!=='undefined'&&VIEW==='fp'&&typeof PL!=='undefined'&&!PL.sg&&!(PL.fl>0)&&p.y<2.95;
- let cz=-1;CULL.rooms.forEach((R,i)=>{if(cullPt(p,R.b))cz=i});CULL.camZ=cz;
+ let cz=-1;for(let i=0;i<CULL.rooms.length;i++)if(cullPt(p,CULL.rooms[i].b))cz=i;CULL.camZ=cz;
  const dbh=R3D.getDrawingBufferSize(CULL.v2||(CULL.v2=new THREE.Vector2())).y;CULL.f=dbh/2/Math.tan((c.fov||60)*Math.PI/360);
- CULL.P=CULL.rooms.map(R=>{const q=R.door,ctr=[0,0,0];for(const v of q)for(let k=0;k<3;k++)ctr[k]+=v[k]/4;const pl=[];
+ /* portal planes written in place (P0 perf: no per-frame arrays) */
+ if(CULL.P.length!==CULL.rooms.length)CULL.P=CULL.rooms.map(()=>[[0,0,0],[0,0,0],[0,0,0],[0,0,0]]);
+ for(let r=0;r<CULL.rooms.length;r++){const q=CULL.rooms[r].door,pl=CULL.P[r];let cx=0,cy=0,cz2=0;for(let k=0;k<4;k++){cx+=q[k][0]/4;cy+=q[k][1]/4;cz2+=q[k][2]/4}
   for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],ax=a[0]-p.x,ay=a[1]-p.y,az=a[2]-p.z,bx=b[0]-p.x,by=b[1]-p.y,bz=b[2]-p.z;
-   let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
-   if(nx*(ctr[0]-p.x)+ny*(ctr[1]-p.y)+nz*(ctr[2]-p.z)<0){nx=-nx;ny=-ny;nz=-nz}
-   pl.push([nx,ny,nz])}
-  return pl})}
+   let nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;const l=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;nx/=l;ny/=l;nz/=l;
+   if(nx*(cx-p.x)+ny*(cy-p.y)+nz*(cz2-p.z)<0){nx=-nx;ny=-ny;nz=-nz}
+   const n=pl[i];n[0]=nx;n[1]=ny;n[2]=nz}}}
 function cullKeep(o){let z=o.__cz;const e=o.matrixWorld.elements;
  if(z===undefined||(z&&(z.tx!==e[12]||z.ty!==e[13]||z.tz!==e[14]))){
   /* only objects of the world scene (full-screen quads, PMREM and other helper renders are never touched) */
-  let r=o;while(r.parent)r=r.parent;if(typeof scene==='undefined'||r!==scene)return true;z=o.__cz=cullZone(o)}
+  let r=o;while(r.parent)r=r.parent;if(typeof scene==='undefined'||r!==scene)return true;z=o.__cz=cullZone(o,z||undefined)}
  if(!z)return true;
  CULL.tested++;const dx=z.c.x-CULL.cx,dy=z.c.y-CULL.cy,dz=z.c.z-CULL.cz,d=Math.sqrt(dx*dx+dy*dy+dz*dz);
  if(d>z.r&&z.r*CULL.f<1.5*(d-z.r)){CULL.detail++;return false}
@@ -89,7 +91,7 @@ function cullKeep(o){let z=o.__cz;const e=o.matrixWorld.elements;
  for(let i=0;i<CULL.rooms.length;i++){if((CULL.camZ===i)===(z.z===i))continue;const pl=CULL.P[i];
   /* opening plane: if the camera stands within 0.3 m of it, skip (the pyramid degenerates) */
   const R=CULL.rooms[i],oz=R.door[0][2];if(Math.abs(CULL.cz-oz)<.3)continue;
-  for(const n of pl)if(n[0]*dx+n[1]*dy+n[2]*dz<-z.r){CULL.portal++;return false}}
+  for(let k=0;k<4;k++){const n=pl[k];if(n[0]*dx+n[1]*dy+n[2]*dz<-z.r){CULL.portal++;return false}}}
  return true}
 {const F=THREE.Frustum.prototype,io=F.intersectsObject;F.intersectsObject=function(o){if(!io.call(this,o))return false;if(!CULL.on||o.isSkinnedMesh||o.isInstancedMesh)return true;
   if(CULL.frame!==(R3D.info.render.frame|0)){CULL.frame=R3D.info.render.frame|0;CULL.tested=CULL.culled=CULL.portal=CULL.detail=0;cullFrame()}
@@ -103,7 +105,7 @@ window.CULLDBG=CULL;
    parent) or leaves the scene; it then renders on its own again. Excluded: skinned / instanced / morph / transparent /
    multi-material / renderOrder / custom onBeforeRender / shader materials / radius > 9 m. Plain untextured materials batch by
    visible properties, static image textures via the sign atlas (?atlas=0 off). ?merge=0 switches it off. */
-const MRG={small:/[?&]mrgc=8/.test(location.search),atlas:!/[?&]atlas=0/.test(location.search),rmax:(+(/[?&]mrgr=([\d.]+)/.exec(location.search)||[])[1])||9,on:true,phase:0,t0:0,tm:0,fm:0,view:'',passes:0,snap:null,batches:[],n:0,src:0,err:null,rebuilt:0,grp:null};
+const MRG={left:0,small:/[?&]mrgc=8/.test(location.search),atlas:!/[?&]atlas=0/.test(location.search),rmax:(+(/[?&]mrgr=([\d.]+)/.exec(location.search)||[])[1])||9,on:true,phase:0,t0:0,tm:0,fm:0,view:'',passes:0,snap:null,batches:[],n:0,src:0,err:null,rebuilt:0,grp:null};
 try{if(new URLSearchParams(location.search).get('merge')==='0')MRG.on=false}catch(e){}
 const MRG_ATTR={position:3,normal:3,uv:2,uv2:2,color:0};
 function mrgSig(o){const e=o.matrixWorld.elements;return e[0]+','+e[2]+','+e[5]+','+e[12]+','+e[13]+','+e[14]}
@@ -130,7 +132,7 @@ function mrgMatSig(m){if(m.__mrgSig!==undefined&&m.__mrgSigV===mrgMatVals(m))ret
  m.__mrgSig=sig;m.__mrgSigV=mrgMatVals(m);return sig}
 function mrgMatVals(m){const c=m.color,e=m.emissive;return (c?c.r+'/'+c.g+'/'+c.b:'')+'|'+(e?e.r+'/'+e.g+'/'+e.b+'/'+m.emissiveIntensity:'')}
 function mrgKey(o){const g=o.geometry,a=g.attributes;let sig='';for(const k of Object.keys(a).sort())sig+=k+a[k].itemSize;return mrgMatSig(o.material)+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+sig}
-function mrgBuild(list){const first=list[0],g0=first.geometry,names=Object.keys(g0.attributes);let nv=0,ni=0;
+function mrgBuild(list,ir){const first=list[0],g0=first.geometry,names=Object.keys(g0.attributes);let nv=0,ni=0;ir=ir||[];
  for(const o of list){const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
  const out={};for(const k of names)out[k]=new Float32Array(nv*g0.attributes[k].itemSize);const idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);
  const v=new THREE.Vector3(),nm=new THREE.Matrix3();let vo=0,io=0;
@@ -141,8 +143,9 @@ function mrgBuild(list){const first=list[0],g0=first.geometry,names=Object.keys(
    const AT=k==='uv'&&o.__mrgA;if(AT){for(let i=0;i<c;i++){o2[(vo+i)*2]=AT.ou+AT.su*at.getX(i);o2[(vo+i)*2+1]=AT.ov+AT.sv*at.getY(i)}}
    else if(!at.isInterleavedBufferAttribute&&!at.normalized&&at.array instanceof Float32Array)o2.set(at.array.subarray(0,c*n),vo*n);
    else for(let i=0;i<c;i++){o2[(vo+i)*n]=at.getX(i);if(n>1)o2[(vo+i)*n+1]=at.getY(i);if(n>2)o2[(vo+i)*n+2]=at.getZ(i);if(n>3)o2[(vo+i)*n+3]=at.getW(i)}}
-  if(g.index){const s=g.index.array;for(let i=0;i<g.index.count;i+=3){idx[io+i]=s[i]+vo;idx[io+i+1]=(flip?s[i+2]:s[i+1])+vo;idx[io+i+2]=(flip?s[i+1]:s[i+2])+vo}io+=g.index.count}
+  const i0=io;if(g.index){const s=g.index.array;for(let i=0;i<g.index.count;i+=3){idx[io+i]=s[i]+vo;idx[io+i+1]=(flip?s[i+2]:s[i+1])+vo;idx[io+i+2]=(flip?s[i+1]:s[i+2])+vo}io+=g.index.count}
   else{for(let i=0;i<c;i+=3){idx[io+i]=vo+i;idx[io+i+1]=vo+(flip?i+2:i+1);idx[io+i+2]=vo+(flip?i+1:i+2)}io+=c}
+  ir.push([i0,io-i0,vo])
   vo+=c}
  const G=new THREE.BufferGeometry();for(const k of names)G.setAttribute(k,new THREE.BufferAttribute(out[k],g0.attributes[k].itemSize));G.setIndex(new THREE.BufferAttribute(idx,1));G.computeBoundingSphere();
  const m=new THREE.Mesh(G,first.material);m.castShadow=first.castShadow;m.receiveShadow=first.receiveShadow;m.matrixAutoUpdate=false;m.raycast=()=>{};m.name='mrg-batch';m.__mergeNo=true;return m}
@@ -168,7 +171,7 @@ function mrgAtlasPlace(m){const t=m.map,sig=mrgAtlasSig(m);let r=MRG_ATL.tex.get
   c.drawImage(im,0,0,im.width,1,x0,y0-P,w,P);c.drawImage(im,0,im.height-1,im.width,1,x0,y0+h,w,P)}catch(e){return null}
  pg.x+=w+2*P;pg.rh=Math.max(pg.rh,h+2*P);pg.n++;pg.tex.needsUpdate=true;
  const fy=t.flipY!==false;r={pg,ver:t.version,tex:t,ou:x0/W,su:w/W,ov:fy?(W-y0-h)/W:1-y0/W,sv:fy?h/W:-h/W};MRG_ATL.tex.set(t.uuid+'|'+sig,r);return r}
-function mrgMake(key,list){const B={key,list:list.slice(),mesh:null,snap:(()=>{const a=new Float64Array(list.length*6);list.forEach((o,j)=>{const e=o.matrixWorld.elements;a.set([e[0],e[2],e[5],e[12],e[13],e[14]],j*6)});return a})(),mat:list.map(o=>o.material),mc:list.map(o=>mrgMatSnap(o.material)),geo:list.map(o=>o.geometry),atl:list.map(o=>o.__mrgA||null)};B.mesh=mrgBuild(B.list);if(B.atl[0])B.mesh.material=B.atl[0].pg.mat;MRG.grp.add(B.mesh);for(const o of B.list)o.__mrgB=B;MRG.batches.push(B);return B}
+function mrgMake(key,list){const B={key,list:list.slice(),mesh:null,snap:(()=>{const a=new Float64Array(list.length*6);list.forEach((o,j)=>{const e=o.matrixWorld.elements;a.set([e[0],e[2],e[5],e[12],e[13],e[14]],j*6)});return a})(),mat:list.map(o=>o.material),mc:list.map(o=>mrgMatSnap(o.material)),geo:list.map(o=>o.geometry),atl:list.map(o=>o.__mrgA||null),ir:[],dead:new Uint8Array(list.length),live:list.length,mi:0};B.mesh=mrgBuild(B.list,B.ir);if(B.atl[0])B.mesh.material=B.atl[0].pg.mat;MRG.grp.add(B.mesh);for(const o of B.list)o.__mrgB=B;MRG.batches.push(B);return B}
 /* anisotropic filtering for repeated textures (grating / floor moire at grazing angles): once per texture, after its image is there */
 function gfxAniso(){const mx=Math.min(8,R3D.capabilities.getMaxAnisotropy?R3D.capabilities.getMaxAnisotropy():1);if(mx<=1)return;
  scene.traverse(o=>{const m=o.material;if(!m||Array.isArray(m))return;for(const k of['map','normalMap','roughnessMap','metalnessMap','aoMap']){const t=m[k];
@@ -184,20 +187,52 @@ function mrgMatChanged(B,j){const m=B.mat[j],c=m.color,e=m.emissive,q=B.mc[j];if
  return c.r!==q[0]||c.g!==q[1]||c.b!==q[2]||(e&&(e.r!==q[3]||e.g!==q[4]||e.b!==q[5]||m.emissiveIntensity!==q[6]))}
 function mrgMark(){scene.traverse(o=>{if(o.isMesh&&!o.__mrgB){o.__mrgT=mrgSig(o);const m=o.material;o.__mrgTV=m&&m.map?m.map.version:-1}})}
 /* per frame: an original that moved / hid / left the scene leaves its batch for good, the batch rebuilds */
-function mrgWatch(){for(let i=MRG.batches.length-1;i>=0;i--){const B=MRG.batches[i];let bad=null;
-  for(let j=0;j<B.list.length;j++){const o=B.list[j];if(!mrgEffVis(o)||!mrgSame(o,B.snap,j)||o.material!==B.mat[j]||o.geometry!==B.geo[j]||(B.mat[j].color&&mrgMatChanged(B,j))||(B.atl[j]&&(o.material.map!==B.atl[j].tex||o.material.map.version!==B.atl[j].ver))){(bad||(bad=[])).push(o)}}
-  if(!bad)continue;for(const o of bad){const j=B.list.indexOf(o);o.__mrgLeft=!mrgEffVis(o)?'hidden':!mrgSame(o,B.snap,j)?'moved':o.material!==B.mat[j]?'material-swap':o.geometry!==B.geo[j]?'geometry-swap':B.atl[j]&&(o.material.map!==B.atl[j].tex||o.material.map.version!==B.atl[j].ver)?'texture-redraw':'colour';o.__mergeNo=true;o.__mrgB=null}MRG.grp.remove(B.mesh);B.mesh.geometry.dispose();MRG.batches.splice(i,1);MRG.rebuilt++;
-  const keep=B.list.filter(o=>!bad.includes(o));for(const o of keep)o.__mrgB=null;if(keep.length>=2)mrgMake(B.key,keep)}MRG.n=MRG.batches.length}
+function mrgWatch(){for(let i=MRG.batches.length-1;i>=0;i--){const B=MRG.batches[i];let lo=-1,hi=-1;
+  for(let j=0;j<B.list.length;j++){if(B.dead[j])continue;const o=B.list[j];
+   const why=!mrgEffVis(o)?'hidden':!mrgSame(o,B.snap,j)?'moved':o.material!==B.mat[j]?'material-swap':o.geometry!==B.geo[j]?'geometry-swap':(B.atl[j]&&(o.material.map!==B.atl[j].tex||o.material.map.version!==B.atl[j].ver))?'texture-redraw':(B.mat[j].color&&mrgMatChanged(B,j))?'colour':'';
+   if(!why)continue;
+   /* P0 perf: the member leaves WITHOUT a rebuild: its triangles in the batch become degenerate (one partial index upload),
+      the original renders on its own again */
+   o.__mrgLeft=why;o.__mergeNo=true;o.__mrgB=null;B.dead[j]=1;B.live--;const r=B.ir[j],ia=B.mesh.geometry.index;ia.array.fill(r[2],r[0],r[0]+r[1]);lo=lo<0?r[0]:Math.min(lo,r[0]);hi=Math.max(hi,r[0]+r[1]);MRG.left++}
+  if(lo<0)continue;
+  if(B.live<1){MRG.grp.remove(B.mesh);B.mesh.geometry.dispose();for(const o of B.list)o.__mrgB=null;MRG.batches.splice(i,1);continue}
+  const ia=B.mesh.geometry.index;ia.updateRange.offset=lo;ia.updateRange.count=hi-lo;ia.needsUpdate=true;
+  /* the batch drew with a member's material that just changed: switch to a live member's own material (same signature) */
+  if(!B.atl[0]&&B.dead[B.mi]){const k=B.dead.findIndex(d=>!d);if(k>=0){B.mi=k;B.mesh.material=B.mat[k]}}}
+ MRG.n=MRG.batches.length}
 /* passes (render scheduling only, no process values): mark 1.5 s after start / after a view change / every 10 s,
    merge what stayed still and visible 2 s (and >= 3 frames) later */
 function mrgTick(){if(!MRG.on||MRG.err||typeof scene==='undefined')return;const now=performance.now(),f=R3D.info.render.frame|0;if(!MRG.t0)MRG.t0=now;
- const v=(typeof VIEW!=='undefined'?VIEW:'')+(typeof GM!=='undefined'&&GM.started?'1':'0');if(v!==MRG.view){MRG.view=v;MRG.phase=0;MRG.t0=now}
- if(MRG.phase===0&&now-MRG.t0>1500){mrgMark();MRG.tm=now;MRG.fm=f;MRG.phase=1}
- else if(MRG.phase===1&&now-MRG.tm>2000&&f-MRG.fm>=3){mrgRun();MRG.phase=0;MRG.t0=now+8500}
+ /* view key without per-frame strings: view name + started flag */
+ const vw=typeof VIEW!=='undefined'?VIEW:'',st=typeof GM!=='undefined'&&!!GM.started;if(vw!==MRG.view||st!==MRG.st){MRG.view=vw;MRG.st=st;MRG.phase=0;MRG.t0=now;MRG.idle=false}
+ /* P0 perf: a pass = 3-4 full scene traversals; the 10 s re-pass only runs while the scene still changes (new geometry or
+    textures uploaded since the last pass, or the last pass still merged something); a view change always passes */
+ if(MRG.phase===0&&now-MRG.t0>1500){const mem=R3D.info.memory;if(MRG.idle&&mem.geometries===MRG.gg&&mem.textures===MRG.gt){MRG.t0=now;MRG.skipped=(MRG.skipped||0)+1}else{mrgMark();MRG.tm=now;MRG.fm=f;MRG.phase=1}}
+ else if(MRG.phase===1&&now-MRG.tm>2000&&f-MRG.fm>=3){const n0=MRG.batches.length;mrgRun();MRG.idle=MRG.batches.length===n0;MRG.gg=R3D.info.memory.geometries;MRG.gt=R3D.info.memory.textures;MRG.phase=0;MRG.t0=now+8500}
  if(MRG.batches.length)mrgWatch()}
 {const wp=worldPre;worldPre=function(dt){wp(dt);try{const a=performance.now();mrgTick();MRG.ms=performance.now()-a;if(MRG.ms>(MRG.maxMs||0))MRG.maxMs=Math.round(MRG.ms)}catch(e){MRG.err=String(e&&e.message||e).slice(0,200);console.warn('merge',e);
   for(const B of MRG.batches){for(const o of B.list)o.__mrgB=null;MRG.grp&&MRG.grp.remove(B.mesh)}MRG.batches=[]}}}
 {const F=THREE.Frustum.prototype,io2=F.intersectsObject;F.intersectsObject=function(o){if(o.__mrgB)return false;return io2.call(this,o)}}
+/* ---- P0 perf: shader / texture warm-up. A program compiles (Mac: ANGLE -> Metal, 50-300 ms each) and a texture uploads the
+   first time something is drawn; walking into a new room used to pay that mid-move. renderer.compile() builds the program of
+   EVERY material in the scene (visible or not, fp-only shells included) and initTexture() uploads every image map, at three
+   quiet moments: the first frame (title screen, right after the loading screen), the start of play, and whenever a module
+   announces late materials (gfxWarm('reason'), e.g. the room environment map). Cached programs cost nothing. ?warm=0 off. ---- */
+const GFXW={on:!/[?&]warm=0/.test(location.search),f:0,st:false,want:'',log:[],tex:new Set()};window.GFXWDBG=GFXW;
+const GFXW_MAPS=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','lightMap'];
+function gfxWarm(tag){if(!GFXW.on){GFXW.want='';return}if(typeof R3D==='undefined'||!R3D||typeof scene==='undefined'||typeof cam==='undefined'||!cam){GFXW.want=GFXW.want||tag;return}
+ const a=performance.now(),info=R3D.info,p0=info.programs?info.programs.length:0;let tx=0;GFXW.want='';
+ try{R3D.compile(scene,cam)}catch(e){GFXW.err=String(e&&e.message||e).slice(0,200)}
+ const t1=performance.now();
+ try{scene.traverse(o=>{const ms=o.material;if(!ms)return;const L=Array.isArray(ms)?ms:[ms];for(const m of L)for(const k of GFXW_MAPS){const t=m[k];
+  if(!t||!t.isTexture||t.isCubeTexture||t.isVideoTexture||GFXW.tex.has(t))continue;const im=t.image;if(!im||!(im.width>0||(im.data&&im.data.length))||im.complete===false)continue;
+  GFXW.tex.add(t);try{R3D.initTexture(t);tx++}catch(e){}}})}catch(e){GFXW.err=String(e&&e.message||e).slice(0,200)}
+ GFXW.log.push([tag,Math.round(t1-a),Math.round(performance.now()-t1),(info.programs?info.programs.length:0)-p0,tx]);if(GFXW.log.length>20)GFXW.log.shift()}
+window.gfxWarm=gfxWarm;
+{const wp=worldPre;worldPre=function(dt){wp(dt);if(!GFXW.on)return;GFXW.f++;
+  /* during play only the one 'start' pass runs: a full pass re-derives every material's program key (O(materials)) */
+  const st=typeof GM!=='undefined'&&!!GM.started;if(GFXW.f===2)gfxWarm('first-frame');else if(st&&!GFXW.st)GFXW.want='start';
+  if(GFXW.want&&GFXW.f>2&&(!st||GFXW.want==='start'))gfxWarm(GFXW.want);GFXW.st=st}}
 window.MRGDBG=MRG;window.MRGATL=MRG_ATL;
 /* raster-cost A/B switches (diagnostics only): ?aniso=1 no anisotropic filtering, ?nmap=0 strips normal/roughness/metalness/ao maps,
    ?pbr=0 swaps MeshStandardMaterial for MeshLambertMaterial (same colour/map/emissive); applied before each batching pass */

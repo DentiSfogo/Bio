@@ -19,7 +19,7 @@ function buildNav(){
  r(0,-13.35,9.55,-10.15,13.45);r(0,-9.75,12.35,-8.45,13.25);r(0,-7.85,11.9,-2.95,13.2);c(0,-8.2,7.9,1.15);
  r(0,-2.25,7.55,-.8,7.65);r(0,.8,7.55,2.85,7.65);r(0,-2.25,7.6,-2.15,12.2);r(0,2.75,7.6,2.85,12.2);r(0,-2.1,11.2,2.2,12.02);
  r(0,4.15,7.55,11.25,7.65);r(0,6.65,7.34,7.35,7.55);r(0,4.15,7.6,4.25,12.2);r(0,11.15,7.6,11.25,12.2);r(0,5.35,8.25,10.65,9.15);r(0,5.35,10.05,10.65,10.95);
- r(0,13.15,8.15,14.0,8.25);r(0,15.2,8.15,17.25,8.25);r(0,13.15,8.2,13.25,12.45);r(0,17.15,8.2,17.25,12.45);r(0,13.15,12.35,17.25,12.45);r(0,13.3,11.85,17.1,12.35);
+ r(0,13.15,8.15,13.85,8.25);r(0,15.35,8.15,17.25,8.25);/* Garderobe door: collision gap 1.5 m (visual opening 14.0-15.2): 0.9 m clear for the 0.3 m player, the camera stays 0.15 m from the jamb (near plane 0.1) */r(0,13.15,8.2,13.25,12.45);r(0,17.15,8.2,17.25,12.45);r(0,13.15,12.35,17.25,12.45);r(0,13.3,11.85,17.1,12.35);
  // piano 1
  c(1,E.F0.x,0,.62);r(1,-3.1,-.9,-.85,.9);c(1,E.F1.x,0,.62);c(1,E.N1.x,0,1.32);c(1,-3.9,0,.14);c(1,9.6,0,.14);c(1,15.8,-3.2,.12);
  // piano 2: teste dei reattori nelle aperture
@@ -296,7 +296,7 @@ const ICON={ppe:'<path d="M4 14a8 8 0 0 1 16 0v2H4z"/><path d="M2 16h20"/>',dcs:
 function hsVisible(h){return !h.vis||h.vis()}
 function hsTick(){const el=$('#hsl');if(VIEW!=='fp'||PL.sg){W3.foc=null;$('#prompt').hidden=true;return}hsDyn();const w=R3D.domElement.clientWidth,hh=R3D.domElement.clientHeight,p=V3(0,0,0),fx=-Math.sin(PL.ry),fz=-Math.cos(PL.ry);let best=null,bs=1e9;
  const todo=typeof gmTodoHS==='function'?gmTodoHS():{};
- for(const h of HS){let m=h.el;const q=hsPos(h),dy=q.y-(PL.y+PL.eye),dx=q.x-PL.x,dz=q.z-PL.z,d=Math.hypot(dx,dz),near=Math.abs(q.y-PL.y-1.2)<2.6&&d<11&&hsVisible(h),isWay=W3.way===h.id;
+ for(const h of HS){let m=h.el;const q=hsPos(h),dy=q.y-(PL.y+PL.eye),dx=q.x-PL.x,dz=q.z-PL.z,d=Math.hypot(dx,dz),near=Math.abs(q.y-PL.y-1.2)<2.6&&d<11&&hsVisible(h),isWay=W3.way===h.id&&!(typeof wbgSightBlocked==='function'&&wbgSightBlocked(h));
   if(!near&&!isWay){if(m)m.style.display='none';continue}
   if(!m){m=h.el=document.createElement('button');m.className='hsm';m.innerHTML=`<i><svg viewBox="0 0 24 24">${ICON[h.ic]||ICON.eye}</svg></i><span></span>`;m.onclick=e=>{e.stopPropagation();if(W3.foc===h||hsReach(h))gmUse(h.id);else if(!hsGo(h))toast(t('Avvicinati per usarlo'))};if(typeof hxMarker==='function')hxMarker(h,m);el.appendChild(m)}
   p.set(q.x,q.y,q.z).project(cam);if(p.z>1||Math.abs(p.x)>1.1||Math.abs(p.y)>1.1||!near){m.style.display='none';continue}
