@@ -112,7 +112,7 @@ const ckRow=s=>s.id+' · '+t(s.op);
 /* ---- tablet tab «Aufgabe»: the current action as an operator checklist, separate from the batch record ---- */
 const CKT={sig:'',viewKey:''};
 function ckTabInit(){const tabs=$('#ttabs');if(!tabs||$('#tt-task'))return;
- const b=document.createElement('button');b.dataset.tt='task';b.textContent=acL('Compito','Aufgabe');b.className='ck-tabbtn';tabs.prepend(b);b.onclick=()=>ttab('task');
+ const b=document.createElement('button');b.dataset.tt='task';b.textContent=acL('Compito','Aufgaben');b.className='ck-tabbtn';tabs.prepend(b);b.onclick=()=>ttab('task');
  const p=document.createElement('div');p.className='tpan';p.id='tt-task';p.hidden=true;p.setAttribute('aria-live','polite');$('#tt-br').before(p)}
 {const tt0=ttab;ttab=function(k){ckTabInit();if(k!=='task'){const p=$('#tt-task');if(p)p.hidden=true;$$('#ttabs button[data-tt="task"]').forEach(b=>b.classList.remove('on'));tt0(k);return}
   GM.tt='task';$$('#ttabs button').forEach(b=>b.classList.toggle('on',b.dataset.tt==='task'));for(const q of['br','dev','smp','man','ord','eqp'])if($('#tt-'+q))$('#tt-'+q).hidden=true;$('#tt-task').hidden=false;CKT.sig='';ckRender()}}
@@ -182,7 +182,7 @@ const TOS_I={task:'<path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7.
  smp:'<path d="M9 3h6M10 3v6L5 19a1.5 1.5 0 0 0 1.3 2h11.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7.5 15h9"/>',
  man:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19a2 2 0 0 1 2-2h13M8 7h7"/>',
  eqp:'<circle cx="12" cy="13" r="8"/><path d="M12 13l4-4M7 13h1.5M12 8v1.5M16.5 13H15"/>'};
-const TOS_N={task:['Compito','Aufgabe','Il prossimo passo e come farlo','Nächster Schritt und wie'],br:['Batch record','Batch Record','MBR-SIM-APAP-001 · lotto SIM-0001','MBR-SIM-APAP-001 · Charge SIM-0001'],
+const TOS_N={task:['Compito','Aufgaben','Il prossimo passo e come farlo','Nächster Schritt und wie'],br:['Batch record','Batch Record','MBR-SIM-APAP-001 · lotto SIM-0001','MBR-SIM-APAP-001 · Charge SIM-0001'],
  ord:['Ordine','Auftrag','Ordine di produzione PO-4471','Produktionsauftrag PO-4471'],dev:['Deviazioni','Abweichungen','Segnalare e documentare','Melden und dokumentieren'],
  smp:['Campioni','Proben','Prelievi e risultati','Probenahmen und Resultate'],man:['Manuale','Handbuch','Istruzioni e principi','Anweisungen und Grundsätze'],eqp:['Impianti','Anlagen','Stato degli apparecchi','Status der Apparate']};
 function tosArt(k){const a=typeof ASSET!=='undefined'&&ASSET['bio_app_'+k];return a?`<img class="tos-art" src="${a}" alt="" aria-hidden="true">`:`<svg class="tos-i" viewBox="0 0 24 24" aria-hidden="true">${TOS_I[k]||TOS_I.br}</svg>`}

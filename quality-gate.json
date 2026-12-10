@@ -183,6 +183,13 @@
       ]
     },
     {
+      "name": "tablet-home",
+      "command": [
+        "node",
+        "sim/test/regression-tablet-home.js"
+      ]
+    },
+    {
       "name": "wb101-hmi",
       "command": [
         "node",
@@ -204,6 +211,13 @@
       ]
     },
     {
+      "name": "wb101-hmi",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-hmi.js"
+      ]
+    },
+    {
       "name": "wb101-entry",
       "command": [
         "node",
@@ -215,6 +229,13 @@
       "command": [
         "node",
         "sim/test/regression-wb101-alex.js"
+      ]
+    },
+    {
+      "name": "hall-machinery",
+      "command": [
+        "node",
+        "sim/test/regression-hallmx.js"
       ]
     },
     {
@@ -236,6 +257,13 @@
       "command": [
         "node",
         "sim/test/regression-progress.js"
+      ]
+    },
+    {
+      "name": "save-migration",
+      "command": [
+        "node",
+        "sim/test/regression-save-migration.js"
       ]
     },
     {

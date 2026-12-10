@@ -1,29 +1,34 @@
 /* ================= wb101-world: Scenario Marble world as the visual shell of the WB1 dispensing room =================
    WHERE IT IS RENDERED (playable location, ground floor, world metres, y up):
    - Room: WB1 dispensing room, x -16.30..-10.75, z -1.00..3.35, ceiling 3.60 m (art-rooms.js gmpWb1Room). The WB-101
-     booth and station stand inside it (back wall z -1.00); the Marble splats are its walls, ceiling, lights, ΔP gauge and
-     the material-lock door on the back wall (the real epoxy floor and the real, interactive station are not splats).
+     booth and station stand inside it (back wall z -1.00); the Marble splats are its four walls, ceiling, lights and
+     the material-lock door (the real epoxy floor and the real, interactive station are not splats).
    - Entrance: open bay on the south side, x -14.95..-10.75 at z 3.35, clear height 2.35 m, facing the hall aisle (z 3.85).
    - Route from the Garderobe: leave the Garderobe by its door (x 14.0..15.2, z 8.2) into the corridor (z 4.7..7.5),
      walk west along the corridor / hall aisle (z ~3.85) for ~28 m to x ~ -13, turn north and step through the bay.
    - Poses: P5 (-13.5, 3.9, ry 0, pitch -0.10) looks into the room through the bay; P6 is the operator at the station
      (wb:plate spot) inside the room. index.html?pose=P5 / ?pose=P6.
    Shown whenever the player or the camera is in the room or in front of it (x -18..-7.5, z -2.5..7.6, ground floor):
-   then the PBR walls/ceiling of art-rooms.js (GMP.wb1.GW) are hidden; colliders stay the real geometry (artBlock).
+   the splat walls sit 3 cm inside the PBR walls/ceiling of art-rooms.js, which stay as backstop behind any gap in the
+   reconstruction; colliders stay the real geometry (artBlock).
    No silent fallback: if the splats cannot render (asset missing, no DecompressionStream, decode error, still loading)
    the reason goes to console.warn, window.__marble={on,n,reason,visible} and the ?perf=1 overlay line
-   ("Marble WB1: on · 93.3k splats · sort x ms" / "Marble WB1: OFF · <reason>"); the PBR shell then shows. ?splat=0 is only the
+   ("Marble WB1: on · 150.0k splats · sort x ms" / "Marble WB1: OFF · <reason>"); the PBR shell alone then shows. ?splat=0 is only the
    explicit A/B comparison switch (reason "?splat=0"). All render tiers draw it.
-   Source: Scenario Marble 1.1 world generated from the WB1 key art (wb1-marble-500k.spz, 454k Gaussians, SH0).
-   Offline (scratch tool pack-world.js, reproducible): yaw -17.5 deg, uniform scale 1.144 so the splat room's side walls
-   meet the WB1 room walls; 17 bytes per splat (uint16 position, rgba, log scales, int8 quaternion), gzip -> assets/wb1_splat.bin.
+   Source (v2): Scenario Marble 1.1 world generated from our 360 deg WB1 panorama (isPano, wb1-marble-pano-500k.spz,
+   489k Gaussians, SH0; the panorama camera sits at the room centre). Offline (scratch tool pack-world2.js, reproducible):
+   yaw -7.5 deg and a per-axis scale (x 2.614, y 2.380, z 1.865 with z mirrored) that puts the reconstructed side walls,
+   back/booth wall, front wall, floor and ceiling onto the WB1 room planes, inset 3 cm; covariances transformed exactly
+   (L S L^T, re-decomposed by Jacobi into rotation + 3 scales); 17 bytes per splat -> gzip -> assets/wb1_splat.bin.
+   (v1, from the WB1 key art, had no east/south walls and was replaced after CPU reference renders from P5 / room poses.)
    Runtime: a real Gaussian splat renderer (technique of antimatter15/splat, MIT, ported to three.js r128 ShaderMaterial):
    per splat centre + full 3D covariance (quaternion and 3 scales) + colour in a float data texture, one instanced quad per
    splat, EWA projection to a 2D ellipse in the vertex shader, exp(-r^2/2) alpha, premultiplied back-to-front blending,
    depth tested against the real station / floor (no depth write), CPU 16-bit counting sort when the camera moves or turns.
    Math checked offline against a CPU reference renderer (scratch ewacpu.js) from the P5 and room poses.
-   Crop (pack-world.js): room only; no floor layer; booth volume x -15.05..-11.95, z -0.95..1.9 and the strip
-   x -12.2..-10.95, z < 2.5 removed up to y 3.45 (the real booth, drum and east wall stand there); 93.3k splats. */
+   Crop (pack-world2.js): room box only; floor layer (y < 3.5 cm); the baked booth (x -15.05..-11.95, z -0.95..1.9,
+   y < 3.45; the real booth and station stand there); the south bay opening (x -14.95..-10.75, z > 3.0, y < 2.35) so the
+   hall stays visible; importance order alpha x area, first 150k splats. */
 const WBW={on:false,ready:false,mesh:null,n:0,N:0,err:null,ms:0,reason:'loading',warned:'',tier:'',cap:0,worker:null,busy:false,want:false,
  sortMs:0,sortMax:0,sorts:0,od:0,slowT:0,slowN:0,fastT:0,lastT:0,steps:0,box:null,fr:null,pm:null,inView:false};
 /* splat budget per level; the ceiling is the gfx tier, the governor moves between levels; 'min' only after a frame > 1 s at 'low' */
@@ -155,7 +160,7 @@ function wbwTick(){if(typeof cam==='undefined'||!cam)return;const w=typeof GMP!=
  M.cap=WBW.cap;M.tierN=WBW.tierN||0;M.forceN=WBW.forceN||0;M.capN=WBW.capN||0;M.steps=WBW.steps;M.frameMs=WBW.lastDt||0;M.maxFrameMs=WBW.maxDt||0;
  M.sortMs=WBW.sortMs;M.sortMaxMs=WBW.sortMax;M.sorts=WBW.sorts;M.overdraw=WBW.od;M.maxQuadPx=WBW.maxR||0;M.loadMs=WBW.ms;M.worker=WBW.workerInfo||'';
  if(WBW.mesh)WBW.mesh.visible=on&&vis&&WBW.n>0;
- if(on===WBW.on)return;WBW.on=on;if(w&&w.GW)w.GW.visible=!on}
+ if(on===WBW.on)return;WBW.on=on;if(w&&w.GW)w.GW.visible=true}
 /* ?perf=1: one status line above the perf overlay of wb101-game.js (Marble, post stack, culling) */
 function wbwPerfLine(){let q=null;try{q=new URLSearchParams(location.search).get('perf')}catch(e){}if(q!=='1')return;
  const el=document.createElement('div');el.id='wbw-perf';el.style.cssText='position:fixed;left:8px;bottom:58px;z-index:99;font:600 11px/15px ui-monospace,Menlo,monospace;color:#d7f5e0;background:rgba(8,12,16,.72);padding:4px 8px;border-radius:5px;pointer-events:none;white-space:pre';document.body.appendChild(el);

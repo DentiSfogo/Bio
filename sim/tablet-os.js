@@ -5,19 +5,21 @@
    clock = #clk, alarms = #bell + wbSnap(), widget = wbSnap()/wbTags(). The app panels and ttab() are the existing ones
    (tests and the guide keep working); the launcher is an overlay that opens them through the same dock buttons.
    Persistence: UI preferences only (open app, scroll position per app) in localStorage 'bio-tos-v1'. See sim/tablet-os.css. */
-const TOSX={home:false,last:'br',cur:null,hist:[],rec:null,restored:false,scroll:{},note:null,seen:{},KEY:'bio-tos-v1',built:false,sig:''};
-const TOSX_APPS=['task','br','ord','dev','smp','man','eqp','wb'];
+const TOSX={home:false,last:'br',cur:null,hist:[],rec:null,restored:false,scroll:{},note:null,seen:{},read:{},has:false,trs:[],trk:null,KEY:'bio-tos-v1',built:false,sig:''};
+const TOSX_APPS=['task','br','ord','dev','smp','man','eqp','wb','alm','trd'];
+const TOSX_GRID=['task','wb','br','alm','ord','dev','smp','eqp','trd','man'];/* launcher order; alm and trd are native apps without a dock tab */
+const TOSX_ALWAYS=['alm','trd'];
 const tosxWbOn=()=>typeof WBG!=='undefined'&&!!WBG.on&&typeof wbActive==='function'&&wbActive();
 /* launcher tiles = the apps this tablet really has right now (dock buttons that are visible); during a WB-101 session: its tablet panel + the Batch Record view */
 /* glyphs: 24 px grid, 1.8 px stroke, round caps (the existing TOS_I paths are reused where they exist) */
 /* Lucide glyphs (sim/bio-icons.js) */
-const TOSX_L={task:'clipboard-check',br:'file-signature',ord:'file-text',dev:'file-warning',smp:'flask-conical',man:'book-open',eqp:'factory',wb:'scale',rec:'file-signature',home:'house',back:'arrow-left',bell:'bell',wifi:'wifi',batt:'battery-full',x:'x',hi:'diamond',mid:'triangle-alert',lo:'square'};
+const TOSX_L={task:'clipboard-check',br:'file-signature',ord:'file-text',dev:'file-warning',smp:'flask-conical',man:'book-open',eqp:'factory',wb:'scale',alm:'bell',trd:'chart-line',rec:'file-signature',home:'house',back:'arrow-left',bell:'bell',wifi:'wifi',batt:'battery-full',x:'x',hi:'diamond',mid:'triangle-alert',lo:'square'};
 const tosxI=(k,c)=>bioIcon(TOSX_L[k]||TOSX_L.task,'tosx-i '+(c&&c!=='tosx-i'?c.replace('tosx-i','').trim():''));
-const tosxName=k=>k==='wb'?['Einwaage','Einwaage','','']:(typeof TOS_N!=='undefined'&&TOS_N[k])||[k,k,'',''];
+const tosxName=k=>k==='wb'?['Einwaage','Einwaage','','']:k==='alm'?['Allarmi','Alarme','','']:k==='trd'?['Trend','Trends','','']:(typeof TOS_N!=='undefined'&&TOS_N[k])||[k,k,'',''];
 const tosxGlyph=k=>k==='rec'?'br':k;
 const tosxL=(k,i)=>{const n=tosxName(k);return acL(n[i*2],n[i*2+1])};
-function tosxSave(){try{localStorage.setItem(TOSX.KEY,JSON.stringify({home:TOSX.home,last:TOSX.last,rec:TOSX.rec,scroll:TOSX.scroll}))}catch(e){}}
-function tosxLoad(){try{const o=JSON.parse(localStorage.getItem(TOSX.KEY)||'null');if(o){TOSX.last=TOSX_APPS.includes(o.last)?o.last:'br';TOSX.home=!!o.home;TOSX.rec=typeof o.rec==='string'?o.rec:null;TOSX.scroll=o.scroll&&typeof o.scroll==='object'?o.scroll:{}}}catch(e){}}
+function tosxSave(){try{localStorage.setItem(TOSX.KEY,JSON.stringify({home:TOSX.home,last:TOSX.last,rec:TOSX.rec,scroll:TOSX.scroll,read:TOSX.read,has:TOSX.has}))}catch(e){}}
+function tosxLoad(){try{const o=JSON.parse(localStorage.getItem(TOSX.KEY)||'null');if(o){TOSX.has=o.has===true;TOSX.last=TOSX_APPS.includes(o.last)?o.last:'br';TOSX.home=!!o.home;TOSX.rec=typeof o.rec==='string'?o.rec:null;TOSX.scroll=o.scroll&&typeof o.scroll==='object'?o.scroll:{};TOSX.read=o.read&&typeof o.read==='object'&&!Array.isArray(o.read)?Object.fromEntries(Object.entries(o.read).filter(([k,v])=>v===1&&typeof k==='string').slice(-200)):{}}}catch(e){}}
 const tosxFmt=(v,p)=>v==null?'----':(Math.round(v*Math.pow(10,p))/Math.pow(10,p)).toFixed(p).replace('.',',').replace('-','−');
 
 function tosxBuild(){
@@ -29,19 +31,22 @@ function tosxBuild(){
  note.innerHTML=`<i class="pr"></i><span class="tos-nic" id="tos-nic"></span><div><b id="tos-nt"></b><span id="tos-nx"></span></div><time id="tos-ntm"></time><button type="button" id="tos-nclose" aria-label="Meldung schliessen">${tosxI('x','tosx-i s')}</button>`;
  scr.appendChild(note);
  const home=document.createElement('div');home.id='tos-home';home.hidden=true;
- home.innerHTML=`<div class="tos-grid" id="tos-grid"></div><div class="tos-wid" id="tos-wid" hidden></div>`;scr.appendChild(home);
+ home.innerHTML=`<div class="tos-hl"><div class="tos-grid" id="tos-grid"></div><button type="button" id="tos-resume" hidden></button></div><div class="tos-hr"><section class="tos-alc" id="tos-alc" aria-label="Alarme"></section><div class="tos-wid" id="tos-wid"></div></div>`;scr.appendChild(home);
  const wa=document.createElement('div');wa.id='tos-wbapp';wa.className='tos-app';wa.hidden=true;scr.insertBefore(wa,$('#ttabs'));
  $('#tos-home-btn').onclick=()=>tosxHome(!TOSX.home);$('#tos-back-btn').onclick=tosxBack;
  $('#tos-close').onclick=()=>gmTablet(false);
- $('#tos-grid').innerHTML=TOSX_APPS.map(k=>`<button type="button" class="tos-tile" data-app="${k}"><span class="tos-ic">${tosxI(k)}<em hidden></em></span><span class="tos-lb">${esc(tosxL(k,0))}</span></button>`).join('');
+ $('#tos-grid').innerHTML=TOSX_GRID.map(k=>`<button type="button" class="tos-tile" data-app="${k}"><span class="tos-ic">${tosxI(k)}<em hidden></em></span><span class="tos-lb">${esc(tosxL(k,0))}</span></button>`).join('');
  $('#tos-grid').addEventListener('click',e=>{const b=e.target.closest('[data-app]');if(b)tosxOpen(b.dataset.app)});
- $('#tos-nclose').onclick=()=>{TOSX.note=null;tosxNote()};
- const wd=$('#tos-wid');wd.addEventListener('click',()=>tosxOpen('wb'));wd.setAttribute('role','button');wd.tabIndex=0;wd.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tosxOpen('wb')}});
+ $('#tos-nclose').onclick=()=>{if(TOSX.note&&TOSX.note.key)tosxMarkRead(TOSX.note.key);TOSX.note=null;tosxNote();if(TOSX.home)tosxHomeRender()};
+ $('#tos-resume').onclick=()=>{if(TOSX.last&&TOSX_APPS.includes(TOSX.last))tosxOpen(TOSX.last)};
+ $('#tos-alc').addEventListener('click',()=>tosxOpen('alm'));
+ const wd=$('#tos-wid');wd.addEventListener('click',()=>tosxOpen('trd'));wd.setAttribute('role','button');wd.tabIndex=0;wd.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tosxOpen('trd')}});
  /* WB-101 session: the dock buttons of the seven apps open the session-scoped native apps; Einwaage stays the Gameplay panel */
  $('#ttabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tt]');if(!b||!tosxWbOn()||b.dataset.tt==='wb')return;e.stopPropagation();e.preventDefault();tosxOpen(b.dataset.tt)},true);
  wa.addEventListener('click',e=>{const r=e.target.closest('[data-rec]'),a=e.target.closest('[data-act]');
   if(r){TOSX.rec=r.dataset.rec;tosxNativeRender(true);tosxSave()}
-  else if(a){if(a.dataset.act==='recback'){TOSX.rec=null;tosxNativeRender(true);tosxSave()}else if(a.dataset.act==='openrec'&&typeof wbRecordOpen==='function')wbRecordOpen();else if(a.dataset.act==='ack'&&typeof wbCmd==='function')wbCmd({action:'ack'})}});
+  else if(a){if(a.dataset.act==='recback'){TOSX.rec=null;tosxNativeRender(true);tosxSave()}else if(a.dataset.act==='openrec'&&typeof wbRecordOpen==='function')wbRecordOpen();else if(a.dataset.act==='ack'&&typeof wbCmd==='function')wbCmd({action:'ack'});else if(a.dataset.act==='readall'){for(const x of tosxAlarms())TOSX.read[x.key]=1;tosxSave();tosxNativeRender(true);tosxNote()}}
+  const rd=e.target.closest('[data-read]');if(rd){tosxMarkRead(rd.dataset.read);tosxNativeRender(true);tosxNote()}});
  /* per-app scroll position is kept while the app is closed or the tablet is put away */
  const sv=p=>p.addEventListener('scroll',()=>{if(TOSX.cur)TOSX.scroll[TOSX.cur]=p.scrollTop},{passive:true});
  for(const p of scr.querySelectorAll('.tpan'))sv(p);sv(wa);
@@ -51,8 +56,8 @@ function tosxOpen(k,fromBack){
  if(!TOSX_APPS.includes(k))return;
  if(k==='wb'&&!tosxWbOn()){if(typeof toast==='function')toast('Keine Wägesitzung aktiv. Die Einwaage WB-101 startest du im Training.');return}
  if(!fromBack&&TOSX.cur&&TOSX.cur!==k)TOSX.hist.push(TOSX.cur);if(TOSX.hist.length>12)TOSX.hist.shift();
- tosxHome(false,true);TOSX.cur=k;TOSX.last=k;
- if(tosxWbOn()&&k!=='wb')tosxNative(k);
+ tosxHome(false,true);TOSX.cur=k;TOSX.last=k;TOSX.has=true;
+ if(TOSX_ALWAYS.includes(k)||(tosxWbOn()&&k!=='wb'))tosxNative(k);
  else{tosxNativeOff();const b=document.querySelector('#ttabs [data-tt="'+k+'"]');if(b&&getComputedStyle(b).display!=='none')b.click();else ttab(k)}
  tosxSave()}
 function tosxBack(){
@@ -64,27 +69,19 @@ function tosxHome(on,quiet){
  if(on)tosxHomeRender();else if(!quiet)tosxRestoreScroll();
  const bk=$('#tos-back-btn');if(bk)bk.disabled=!on&&!TOSX.hist.length;
  tosxSave()}
-function tosxRestoreScroll(){const k=TOSX.cur,p=tosxWbOn()&&k!=='wb'?$('#tos-wbapp'):$('#tt-'+(k||GM.tt||'br'));if(p&&TOSX.scroll[k]!=null)p.scrollTop=TOSX.scroll[k]}
+function tosxRestoreScroll(){const k=TOSX.cur,p=TOSX_ALWAYS.includes(k)||(tosxWbOn()&&k!=='wb')?$('#tos-wbapp'):$('#tt-'+(k||GM.tt||'br'));if(p&&TOSX.scroll[k]!=null)p.scrollTop=TOSX.scroll[k]}
 function tosxHomeRender(){
  const g=$('#tos-grid'),wb=tosxWbOn();
  for(const t of g.querySelectorAll('.tos-tile')){const k=t.dataset.app,e=t.querySelector('em'),src=k==='dev'&&!wb?$('#devn'):null,n=src&&!src.hidden?src.textContent:'';
   e.hidden=!n;e.textContent=n;t.classList.toggle('off',k==='wb'&&!wb);t.classList.toggle('cur',k===TOSX.cur);t.setAttribute('aria-label',tosxL(k,0)+(k==='wb'&&!wb?' (keine Wägesitzung aktiv)':''))}
- tosxWidget()}
+ tosxAlarmCard();tosxResume();tosxWidget()}
 /* the one live widget: WB-101 net weight against the tolerance, straight from the controller */
-function tosxWidget(){
- const w=$('#tos-wid');if(!w)return;const sn=typeof wbSnap==='function'&&wbActive()?wbSnap():null;if(!sn){w.hidden=true;return}
- const T={};for(const x of wbTags())T[x.id.split('.').pop()]=x;const B=sn.balance,bad=B.quality!=='good',sp=T.SP.value,tol=T.TOL.value,fr=tol*10,pv=T.NET.value;
- const pc=bad||pv==null?null:Math.max(0,Math.min(100,50+(pv-sp)/fr*50));
- const out=!bad&&!sn.inTolerance,st=B.alarm?'ALARM':bad?'KEIN WERT':out?'ausserhalb Toleranz':'in Toleranz';
- const sig=[tosxFmt(pv,1),st,pc==null?'':pc.toFixed(1)].join('|');if(w.dataset.sig===sig&&!w.hidden)return;w.dataset.sig=sig;w.hidden=false;
- w.className='tos-wid'+(B.alarm?' al':out?' out':'');
- w.innerHTML=`<div class="wh"><span>WB-101 · Netto</span><span class="ws">${esc(st)}</span></div><div class="wv"><b>${tosxFmt(pv,1)}</b><span>g</span></div>
-  <div class="wbar"><i class="band"></i>${pc==null?'':`<i class="mk" style="left:${pc.toFixed(2)}%"></i>`}</div><div class="wc"><span>−${tosxFmt(fr,1)}</span><span>Soll ${tosxFmt(sp,1)} g ± ${tosxFmt(tol,1)}</span><span>+${tosxFmt(fr,1)}</span></div>`}
+/* widget: see the home block at the end of this file (tosxWidget) */
 /* status bar: clock = game clock, area = current location, role, alarm count (legacy alarms + WB-101 alarm) */
 function tosxBar(){
  const c=$('#tos-clk');if(!c)return;const set=(el,v)=>{if(el&&el.textContent!==v)el.textContent=v};
  set(c,($('#clk')||{}).textContent||'–');set($('#tos-area'),(($('#loc')||{}).textContent||'').trim());
- set($('#tos-role'),(typeof F!=='undefined'&&F.sig&&F.sig.op?'Operator':'Operator'));
+ set($('#tos-role'),'Operator · simuliert');
  let n=0;const m=/(\d+)\s*$/.exec(($('#bell')||{}).textContent||'');if(m)n=+m[1];
  const sn=typeof wbActive==='function'&&wbActive()?wbSnap():null;if(sn&&sn.balance.alarm)n++;
  set($('#tos-aln'),String(n));$('#tos-al').classList.toggle('on',n>0);
@@ -94,12 +91,12 @@ function tosxLegacyAlarms(){
  if(typeof AP==='undefined')return;
  if(TOSX.note&&TOSX.note.ap!=null&&AP[TOSX.note.ap]&&AP[TOSX.note.ap].st!=='UNACK')TOSX.note=null;
  if(TOSX.note)return;
- for(const a of AP){if(a.st!=='UNACK'||TOSX.seen[a.i]===a.tOn)continue;TOSX.seen[a.i]=a.tOn;
-  TOSX.note={kind:a.pri===1?'red':a.pri===2?'amber':'blue',ap:a.i,title:'Alarm · '+tagOf(a.e,a.k)+' · Priorität '+a.pri,text:t(a.d),time:($('#clk')||{}).textContent||''};break}}
+ for(const a of AP){if(a.st!=='UNACK'||TOSX.seen[a.i]===a.tOn||TOSX.read['ap:'+a.i+':'+a.tOn])continue;TOSX.seen[a.i]=a.tOn;
+  TOSX.note={kind:a.pri===1?'red':a.pri===2?'amber':'blue',ap:a.i,key:'ap:'+a.i+':'+a.tOn,title:'Alarm · '+tagOf(a.e,a.k)+' · Priorität '+a.pri,text:t(a.d),time:($('#clk')||{}).textContent||''};break}}
 function tosxNote(){
  const el=$('#tos-note');if(!el)return;tosxLegacyAlarms();
  /* WB-101 alarm: one alarm language (wbAlarmView): same text, priority and ack state as terminal, booth HMI and HUD */
- {const av=typeof wbAlarmView==='function'&&typeof wbActive==='function'&&wbActive()?wbAlarmView():null;if(av)TOSX.note={kind:'red',alarm:true,title:(av.state==='ack'?'Alarm quittiert':'Alarm')+' · WB-101',text:av.text,time:av.when}}
+ {const av=typeof wbAlarmView==='function'&&typeof wbActive==='function'&&wbActive()?wbAlarmView():null;if(av){const key='wb:'+av.since;if(!TOSX.read[key])TOSX.note={kind:'red',alarm:true,key,title:(av.state==='ack'?'Alarm quittiert':'Alarm')+' · WB-101',text:av.text,time:av.when};else if(TOSX.note&&TOSX.note.alarm&&TOSX.note.key===key)TOSX.note=null}}
  const n=TOSX.note;
  if(n&&n.alarm&&typeof wbActive==='function'&&wbActive()&&!wbSnap().balance.alarm)TOSX.note=null;
  const x=TOSX.note;el.hidden=!x;if(!x)return;el.className=x.kind;const ic=$('#tos-nic'),shape=x.kind==='red'?'hi':x.kind==='amber'?'mid':'lo';if(ic.dataset.k!==shape){ic.dataset.k=shape;ic.innerHTML=tosxI(shape,'tosx-i n')}$('#tos-nt').textContent=x.title;$('#tos-nx').textContent=x.text;$('#tos-ntm').textContent=x.time}
@@ -121,6 +118,7 @@ function tosxNative(k){
 const tosxRow=(ic,t,sub,r,cls,attr)=>`<${attr?'button type="button"':'div'} class="tos-li ${cls||''}" ${attr||''}>${bioIcon(ic,'tos-li-i')}<span class="tos-li-t"><b>${esc(t)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span>${r?`<span class="tos-li-r">${r}</span>`:''}</${attr?'button':'div'}>`;
 const tosxHead=(t,sub)=>`<header class="tos-ah"><h2>${esc(t)}</h2>${sub?`<p>${esc(sub)}</p>`:''}</header>`;
 function tosxNativeHtml(k){
+ if(k==='alm')return tosxAlmHtml();if(k==='trd')return tosxTrdHtml();
  const sn=wbSnap(),rc=wbRecord(),ex=sn.mode==='exam',T=typeof WBTXT!=='undefined'?WBTXT:null,O=sn.order,g=u=>tosxFmt(u/10,1)+' g';
  const sub=`Einwaage WB-101 · ${ex?'Prüfung':'geführt'} · Sitzungszeit ${tosxMS(sn.seconds)}`;
  if(k==='task'){
@@ -134,7 +132,7 @@ function tosxNativeHtml(k){
  if(k==='br'){
   const lines=rc.lines;
   if(TOSX.rec){const l=lines.find(x=>x.id===TOSX.rec);if(l){
-   return tosxHead(l.id+' · Eintrag',sub)+`<div class="tos-card"><b>${esc(l.text)}</b><dl class="tos-dl"><dt>Status</dt><dd>${l.done?'erfüllt':'offen'}</dd><dt>Wert</dt><dd>${esc(l.value||'–')}</dd><dt>Durch</dt><dd>${l.done?esc(tosxWho(l.by)):'–'}</dd><dt>Zeit</dt><dd>${l.done?tosxMS(l.at):'–'}</dd>${(l.id==='W3'||l.id==='W5')?`<dt>Zweites Visum</dt><dd>${l.visum2?esc(tosxWho(l.visum2.by))+' · '+tosxMS(l.visum2.at):'ausstehend'}</dd>`:''}</dl></div><button type="button" class="bio-btn" data-act="recback">${bioIcon('arrow-left')} Alle Einträge</button>`}}
+   return tosxHead(l.id+' · Eintrag',sub)+`<div class="tos-card"><b>${esc(l.text)}</b><dl class="tos-dl"><dt>Status</dt><dd>${l.done?'erfüllt':'offen'}</dd><dt>Wert</dt><dd>${esc(l.value||'–')}</dd><dt>Durch</dt><dd>${l.done?esc(tosxWho(l.by)):'–'}</dd><dt>Zeit</dt><dd>${l.done?tosxMS(l.at):'–'}</dd>${(l.id==='W3'||l.id==='W5')?`<dt>Zweites Visum</dt><dd>${l.visum2?esc(tosxWho(l.visum2.by))+' · '+tosxMS(l.visum2.at):'ausstehend'}</dd>`:''}</dl></div><button type="button" class="bio-btn" data-act="recback">${bioIcon('arrow-left','tos-btn-i')} Alle Einträge</button>`}}
   return tosxHead('Batch Record',rc.title)+`<div class="tos-list">${lines.map(l=>tosxRow(l.done?'circle-check':'square',l.id+' · '+l.text,l.done?(tosxWho(l.by)+' · '+tosxMS(l.at)):'offen',(l.id==='W3'||l.id==='W5')&&l.done&&!l.visum2?'<span class="bio-badge warn">Visum ausstehend</span>':'',l.done?'done':'',`data-rec="${l.id}"`)).join('')}</div>
    <p class="tos-note">${esc(rc.note)}</p><button type="button" class="bio-btn pri" data-act="openrec">Vollständigen Batch Record öffnen</button>`}
  if(k==='ord'){
@@ -168,17 +166,17 @@ function tosxNativeHtml(k){
   return h}
  return ''}
 function tosxNativeRender(force){
- const w=$('#tos-wbapp');if(!w||w.hidden||!tosxWbOn()||!TOSX.cur||TOSX.cur==='wb')return;
+ const w=$('#tos-wbapp');if(!w||w.hidden||!TOSX.cur||TOSX.cur==='wb'||(!tosxWbOn()&&!TOSX_ALWAYS.includes(TOSX.cur)))return;
  let h='';try{h=tosxNativeHtml(TOSX.cur)}catch(e){h=`<div class="tos-card"><b>Anzeige nicht verfügbar</b></div>`;console.error('tos native',e)}
  if(!force&&w.dataset.h===h)return;const st=w.scrollTop;w.dataset.h=h;w.innerHTML=h;w.scrollTop=st}
 
 /* app transition: a 150 ms ease on the panel that just became active (state change only) */
-function tosxSwitch(k){TOSX.cur=k;TOSX.last=k;const p=$('#tt-'+k);if(p){p.classList.remove('tos-in');void p.offsetWidth;p.classList.add('tos-in');if(TOSX.scroll[k]!=null)p.scrollTop=TOSX.scroll[k]}tosxSave()}
+function tosxSwitch(k){TOSX.cur=k;TOSX.last=k;TOSX.has=true;const p=$('#tt-'+k);if(p){p.classList.remove('tos-in');void p.offsetWidth;p.classList.add('tos-in');if(TOSX.scroll[k]!=null)p.scrollTop=TOSX.scroll[k]}tosxSave()}
 /* legacy ttab() (dock, guide, tests): keep the OS state in step with it */
 {const t0=ttab;ttab=function(k){const r=t0.apply(this,arguments);try{tosxBuild();tosxNativeOff();if(TOSX.home)tosxHome(false,true);const kk=GM.tt||k;if(TOSX.cur&&TOSX.cur!==kk&&TOSX.hist[TOSX.hist.length-1]!==TOSX.cur)TOSX.hist.push(TOSX.cur);tosxSwitch(kk);const sc=$('#brw .scr');if(sc)sc.dataset.app=kk}catch(e){console.error('tos',e)}return r}}
-{const u0=uxTabletStatus;uxTabletStatus=function(){const r=u0.apply(this,arguments);try{tosxBuild();tosxBar();tosxNote()}catch(e){console.error('tos bar',e)}return r}}
-if(typeof wbOnFrame==='function')wbOnFrame(()=>{try{if(TOSX.home)tosxWidget();tosxBar();tosxNote();tosxNativeRender(false)}catch(e){}});
-if(typeof BIO!=='undefined'&&BIO.on){BIO.on('wb101:event',tosxOnEvent);BIO.on('wb101:start',()=>{TOSX.note=null;TOSX.rec=null;try{tosxNote();tosxNativeRender(true)}catch(e){}})}
+{const u0=uxTabletStatus;uxTabletStatus=function(){const r=u0.apply(this,arguments);try{tosxBuild();tosxBar();tosxNote();if(TOSX.home)tosxHomeRender();else tosxNativeRender(false)}catch(e){console.error('tos bar',e)}return r}}
+if(typeof wbOnFrame==='function')wbOnFrame(sn=>{try{tosxSample(sn);if(TOSX.home)tosxHomeRender();tosxBar();tosxNote();tosxNativeRender(false)}catch(e){}});
+if(typeof BIO!=='undefined'&&BIO.on){BIO.on('wb101:event',tosxOnEvent);BIO.on('wb101:start',()=>{TOSX.note=null;TOSX.rec=null;TOSX.trs=[];TOSX.trk=null;try{tosxNote();tosxNativeRender(true)}catch(e){}})}
 /* dock icons: Lucide, same glyph as the launcher tile */
 function tosxDockIcons(){for(const b of document.querySelectorAll('#ttabs button[data-tt]')){const k=b.dataset.tt;if(b.dataset.ic===k&&b.querySelector('.bio-i'))continue;b.dataset.ic=k;const old=b.querySelector('svg,.tos-art');if(old)old.remove();b.insertAdjacentHTML('afterbegin',bioIcon(TOSX_L[k]||TOSX_L.task,'tos-i'))}}
 {const dk=typeof tosDock==='function'?tosDock:null;if(dk)tosDock=function(){const r=dk.apply(this,arguments);try{tosxDockIcons()}catch(e){}return r}}
@@ -186,7 +184,8 @@ tosxLoad();try{tosxBuild();tosxDockIcons()}catch(e){console.error('tos build',e)
 /* opening the tablet: first time after a load the last app (or the launcher) comes back; scroll position is restored */
 {const gt=gmTablet;gmTablet=function(on){const r=gt.apply(this,arguments);try{
   if($('#app').classList.contains('tab-on')){tosxBuild();tosxDockIcons();tosxBar();
-   if(!TOSX.restored){TOSX.restored=true;if(TOSX.home)tosxHome(true);else if(TOSX.last&&TOSX.last!==GM.tt&&!(TOSX.last==='wb'&&!tosxWbOn()))tosxOpen(TOSX.last,true)}
+   /* default view = the launcher: the first time the tablet opens after a load it shows the home screen (last app offered as "Weiter"); later openings come back to where the player left it */
+   if(!TOSX.restored){TOSX.restored=true;TOSX.opened=true;tosxHome(true)}
    else if(TOSX.home)tosxHomeRender();else{tosxRestoreScroll();tosxNativeRender(true)}}
   else tosxSave()}catch(e){console.error('tos open',e)}return r}}
 
@@ -226,3 +225,76 @@ if(typeof uxOrd==='function')uxOrd=function(){const el=$('#tt-ord');if(!el)retur
  $('#ux-doc').onclick=()=>gmDoc()};
 ['#tt-br','#tt-task','#tt-eqp'].forEach(q=>{const e=$(q);if(e)pane(e)});
 }
+
+
+/* ================= launcher v2: header, alarm card, live trend widget, Alarme and Trends apps (round 4) =================
+   Values only from the controller (wbSnap / wbTags / wbTrend) and the legacy alarm list (AP); the booth history is sampled from wbTags once per virtual
+   second (controller clock, never a wall-clock timer) and is empty until the session runs: "keine Daten". Read state of alarms persists in 'bio-tos-v1'. */
+const TOSX_PR={1:{c:'red',i:'hi',n:'hoch'},2:{c:'amber',i:'mid',n:'mittel'},3:{c:'blue',i:'lo',n:'niedrig'}};
+const tosxMM=v=>Math.floor(v/60)+':'+String(Math.floor(v%60)).padStart(2,'0');
+function tosxMarkRead(key){TOSX.read[key]=1;const k=Object.keys(TOSX.read);if(k.length>200)for(const x of k.slice(0,k.length-200))delete TOSX.read[x];tosxSave()}
+function tosxAlarms(){
+ const L=[],wb=typeof wbActive==='function'&&wbActive(),av=wb&&typeof wbAlarmView==='function'?wbAlarmView():null;
+ if(av)L.push({key:'wb:'+av.since,prio:1,state:av.state,title:'Alarm · WB-101',text:av.text,when:av.when,src:'wb'});
+ if(typeof AP!=='undefined')for(const a of AP){if(a.st==='N')continue;L.push({key:'ap:'+a.i+':'+a.tOn,prio:a.pri,state:a.st==='UNACK'?'unack':a.st==='ACK'?'ack':'rtn',title:'Alarm · '+tagOf(a.e,a.k)+' · Priorität '+a.pri,text:t(a.d),when:a.tOn!=null&&typeof dts==='function'?dts(a.tOn).slice(11):'',src:'ap'})}
+ if(wb){const r=wbRecord();for(const x of (r&&r.exceptions||[]).filter(x=>x.action==='sensor_alarm'&&x.outcome==='active')){const key='wb:'+x.at;if(av&&key==='wb:'+av.since)continue;L.push({key,prio:1,state:'hist',title:'Alarm · WB-101',text:'Alarm Messsignal beendet',when:'seit '+tosxMM(x.at),src:'wb'})}}
+ for(const x of L)x.unread=!TOSX.read[x.key];return L}
+function tosxAlarmCard(){
+ const el=$('#tos-alc');if(!el)return;const L=tosxAlarms(),act=L.filter(x=>x.state!=='hist').sort((a,b)=>(a.state==='unack'?0:1)-(b.state==='unack'?0:1)||a.prio-b.prio),top=act[0],un=L.filter(x=>x.unread&&x.state!=='hist').length;
+ const sig=top?[top.key,top.state,top.text,top.when,un,act.length].join('|'):'none';if(el.dataset.sig===sig)return;el.dataset.sig=sig;
+ const ab=$('#tos-grid .tos-tile[data-app="alm"] em');if(ab){ab.hidden=!un;ab.textContent=un||''}
+ if(!top){el.className='tos-alc none';el.innerHTML=`<button type="button" class="tos-alc-b">${bioIcon('circle-check','tos-alc-i')}<span><b>Keine Alarme</b><small>Es steht nichts an</small></span></button>`;return}
+ const P=TOSX_PR[top.prio]||TOSX_PR[3];el.className='tos-alc '+P.c+(top.state==='ack'?' ack':'')+(top.unread?' unread':'');
+ el.innerHTML=`<button type="button" class="tos-alc-b">${tosxI(P.i,'tosx-i tos-alc-i')}<span><b>${esc(top.title)}</b><small>${esc(top.text)}</small><small class="tw">${esc(top.when)}${top.state==='ack'?' · quittiert':''}${top.unread?' · neu':''}</small></span>${act.length>1?`<em>+${act.length-1}</em>`:''}</button>`}
+function tosxResume(){
+ const b=$('#tos-resume');if(!b)return;const k=TOSX.last,ok=TOSX.has&&TOSX_APPS.includes(k)&&!(k==='wb'&&!tosxWbOn());b.hidden=!ok;if(!ok)return;
+ const tx='Weiter: '+tosxL(k,0);if(b.dataset.t!==tx){b.dataset.t=tx;b.innerHTML=bioIcon(TOSX_L[k]||'chevron-right','tos-btn-i')+'<span>'+esc(tx)+'</span>'+bioIcon('chevron-right','tos-btn-i')}}
+/* booth history: one sample per virtual second from wbTags (the net history comes from the controller ring wbTrend) */
+function tosxSample(sn){
+ if(!sn)return;const k=Math.floor(sn.seconds);if(k===TOSX.trk)return;TOSX.trk=k;const T={};for(const x of wbTags())T[x.id.split('.').pop()]=x;
+ TOSX.trs.push({t:k,ap:T.AIRFLOW?T.AIRFLOW.value:null,dp:T.DP?T.DP.value:null});if(TOSX.trs.length>180)TOSX.trs.shift()}
+/* sparkline (inline SVG): band = limits, line breaks on missing values, marker = last value (amber outside the limits) */
+function tosxSpark(pts,o){
+ const W=o.w||300,H=o.h||44,pad=3,now=o.now,span=o.span||180,x=t=>pad+(W-2*pad)*Math.max(0,Math.min(1,(t-(now-span))/span)),
+  y=v=>H-pad-(H-2*pad)*Math.max(0,Math.min(1,(v-o.min)/((o.max-o.min)||1))),good=pts.filter(p=>p.v!=null);
+ if(good.length<2)return `<svg class="tos-sp" viewBox="0 0 ${W} ${H}" role="img" aria-label="keine Daten"><text x="${W/2}" y="${H/2+4}" text-anchor="middle" class="tos-sp-e">keine Daten</text></svg>`;
+ let d='',pen=false;for(const p of pts){if(p.v==null){pen=false;continue}d+=(pen?'L':'M')+x(p.t).toFixed(1)+' '+y(p.v).toFixed(1)+' ';pen=true}
+ const last=good[good.length-1],out=(o.lo!=null&&last.v<o.lo)||(o.hi!=null&&last.v>o.hi);
+ return `<svg class="tos-sp${o.dark?' dk':''}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label||'Trend')}">${o.lo!=null&&o.hi!=null?`<rect class="tos-sp-b" x="${pad}" width="${W-2*pad}" y="${y(o.hi).toFixed(1)}" height="${Math.max(1,y(o.lo)-y(o.hi)).toFixed(1)}"/>`:''}<path class="tos-sp-l" d="${d}"/><circle class="tos-sp-m${out?' abn':''}" cx="${x(last.t).toFixed(1)}" cy="${y(last.v).toFixed(1)}" r="3.2"/></svg>`}
+function tosxSeries(){
+ const sn=wbSnap(),T={};for(const x of wbTags())T[x.id.split('.').pop()]=x;const now=sn.seconds;
+ const net=(wbTrend()||[]).map(q=>({t:q.t,v:q.net==null?null:q.net/10}));
+ const mx=Math.max(T.SP.value*1.15,...net.map(p=>p.v==null?0:p.v*1.05));
+ return {sn,T,now,net:{pts:net,min:0,max:mx,lo:T.SP.value-T.TOL.value,hi:T.SP.value+T.TOL.value},ap:{pts:TOSX.trs.map(r=>({t:r.t,v:r.ap})),T:T.AIRFLOW},dp:{pts:TOSX.trs.map(r=>({t:r.t,v:r.dp})),T:T.DP}}}
+function tosxWidget(){
+ const w=$('#tos-wid');if(!w)return;const sn=typeof wbSnap==='function'&&typeof wbActive==='function'&&wbActive()?wbSnap():null;
+ if(!sn){if(w.dataset.sig==='none')return;w.dataset.sig='none';w.className='tos-wid empty';w.innerHTML=`<div class="wh"><span>Trend · Netto WB-101</span><span class="ws">keine Daten</span></div><p class="we">${bioIcon('chart-line','tos-btn-i')}Keine Wägesitzung aktiv. Der Trend erscheint, sobald die Einwaage läuft.</p>`;return}
+ const S=tosxSeries(),T=S.T,B=sn.balance,bad=B.quality!=='good',sp=T.SP.value,tol=T.TOL.value,fr=tol*10,pv=T.NET.value;
+ const pc=bad||pv==null?null:Math.max(0,Math.min(100,50+(pv-sp)/fr*50)),out=!bad&&!sn.inTolerance,st=B.alarm?'ALARM':bad?'KEIN WERT':out?'ausserhalb Toleranz':'in Toleranz';
+ const bo=T.AIRFLOW&&T.DP?`Luftstrom ${tosxFmt(T.AIRFLOW.value,2)} m/s · ΔP ${tosxFmt(T.DP.value,0)} Pa`:'';
+ const sig=[tosxFmt(pv,1),st,pc==null?'':pc.toFixed(1),S.net.pts.length,Math.floor(S.now),bo].join('|');if(w.dataset.sig===sig)return;w.dataset.sig=sig;
+ w.className='tos-wid'+(B.alarm?' al':out?' out':'');
+ w.innerHTML=`<div class="wh"><span>WB-101 · Netto</span><span class="ws">${esc(st)}</span></div><div class="wv"><b>${tosxFmt(pv,1)}</b><span>g</span></div>
+  <div class="wbar"><i class="band"></i>${pc==null?'':`<i class="mk" style="left:${pc.toFixed(2)}%"></i>`}</div><div class="wc"><span>−${tosxFmt(fr,1)}</span><span>Soll ${tosxFmt(sp,1)} g ± ${tosxFmt(tol,1)}</span><span>+${tosxFmt(fr,1)}</span></div>
+  ${tosxSpark(S.net.pts,{now:S.now,min:S.net.min,max:S.net.max,lo:S.net.lo,hi:S.net.hi,w:300,h:40,label:'Netto, letzte 3 Minuten'})}<div class="wc"><span>−3:00</span><span>${esc(bo)}</span><span>jetzt</span></div>`}
+function tosxAlmHtml(){
+ const L=tosxAlarms().sort((a,b)=>(a.state==='hist')-(b.state==='hist')||(a.state==='unack'?0:1)-(b.state==='unack'?0:1)||a.prio-b.prio),un=L.filter(x=>x.unread&&x.state!=='hist').length;
+ let h=tosxHead('Alarme',L.length?(un?un+' ungelesen':'alle gelesen')+' · '+L.filter(x=>x.state!=='hist').length+' aktiv':'Keine Alarme');
+ if(!L.length)return h+`<div class="tos-card ok"><b>Keine Alarme</b><p>Es steht nichts an. Alarme erscheinen hier mit Priorität, Text und Zeit aus der Simulation.</p></div>`;
+ if(un)h+=`<button type="button" class="bio-btn" data-act="readall">${bioIcon('check','tos-btn-i')}Alle als gelesen markieren</button>`;
+ h+=`<div class="tos-list tos-alist">`+L.map(x=>{const P=TOSX_PR[x.prio]||TOSX_PR[3],st=x.state==='unack'?'nicht quittiert':x.state==='ack'?'quittiert':x.state==='rtn'?'zurückgekehrt':'beendet';
+  return `<button type="button" class="tos-li tos-al ${P.c}${x.state==='hist'?' hist':''}${x.unread?' unread':''}" data-read="${esc(x.key)}">${tosxI(P.i,'tosx-i tos-li-i')}<span class="tos-li-t"><b>${esc(x.title)}</b><small>${esc(x.text)}</small><small>Priorität ${P.n} · ${esc(st)}${x.when?' · '+esc(x.when):''}</small></span>${x.unread&&x.state!=='hist'?'<span class="bio-badge info">neu</span>':''}</button>`}).join('')+`</div>`;
+ if(L.some(x=>x.src==='wb'&&x.state==='unack'))h+=`<button type="button" class="bio-btn pri" data-act="ack">${bioIcon('check','tos-btn-i')}Alarm WB-101 quittieren</button>`;
+ return h+`<p class="tos-note">Gelesen ist nicht quittiert: Quittieren bestätigt den Alarm im Prozess, Gelesen merkt sich nur diese Ansicht.</p>`}
+function tosxTrdHtml(){
+ const wb=typeof wbActive==='function'&&wbActive();
+ if(!wb)return tosxHead('Trends','Letzte 3 Minuten Simulationszeit')+`<div class="tos-card"><b>keine Daten</b><p>Keine Wägesitzung aktiv. Netto, Luftstrom und Differenzdruck erscheinen hier, sobald die Einwaage WB-101 läuft.</p></div>`;
+ const S=tosxSeries(),T=S.T,fm=(t,p)=>t&&t.value!=null?tosxFmt(t.value,p)+' '+t.unit:'–';
+ const ch=(name,val,pts,o,note)=>`<section class="tos-card tos-trc"><header><b>${esc(name)}</b><span class="mono">${esc(val)}</span></header>${tosxSpark(pts,Object.assign({now:S.now,w:560,h:96,dark:true,label:name},o))}<div class="tos-trx"><span>−3:00</span><span>${esc(note)}</span><span>jetzt</span></div></section>`;
+ const B=S.sn.balance;
+ return tosxHead('Trends','WB-101 · letzte 3 Minuten Simulationszeit')
+  +ch('Netto',B.quality==='good'?fm(T.NET,1):'kein Wert',S.net.pts,{min:S.net.min,max:S.net.max,lo:S.net.lo,hi:S.net.hi},'Toleranzband '+tosxFmt(S.net.lo,1)+' bis '+tosxFmt(S.net.hi,1)+' g')
+  +ch('Luftstrom',fm(T.AIRFLOW,2),S.ap.pts,{min:T.AIRFLOW.min,max:T.AIRFLOW.max,lo:T.AIRFLOW.lo,hi:T.AIRFLOW.hi},'Grenzen '+tosxFmt(T.AIRFLOW.lo,2)+' bis '+tosxFmt(T.AIRFLOW.hi,2)+' m/s (synthetisch)')
+  +ch('Differenzdruck',fm(T.DP,0),S.dp.pts,{min:T.DP.min,max:T.DP.max,lo:T.DP.lo,hi:T.DP.hi},'Grenzen '+tosxFmt(T.DP.lo,0)+' bis '+tosxFmt(T.DP.hi,0)+' Pa (synthetisch)')}
+
+

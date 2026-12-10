@@ -16,8 +16,8 @@ const WBG_QA_TICKS=80,       /* QA1 answers 8.0 s of virtual station time after 
  WBG_OP2_TICKS=30,           /* OP2 looks at the station for 3.0 s of virtual time before the Visum is sent */
  WBG_MIS={id:'wb101',n:'Einwaage WB-101',d:'Einwaage an der Waage WB-101: Etikett, Vier-Augen-Prinzip, Batch Record.',from:'A1',to:null,dur:'10-15 min'};
 /* fallback hotspot positions = the existing WB1 booth coordinates (sim/world.js buildHS); WB3D.anchor overrides when the 3D station exists */
-const WBG_FB={terminal:[-13.5,1.2,-.5],plate:[-13.5,1.0,-.1],supply:[-14.1,1.0,-.3],printer:[-12.7,1.0,-.2],shield:[-13.5,1.2,.3],hood:[-12.25,1.4,.9],precheck:[-14.0,1.25,-.55]};
-const WBG_ANCH={precheck:'lamp'};
+const WBG_FB={terminal:[-13.5,1.2,-.5],plate:[-13.5,1.0,-.1],supply:[-14.1,1.0,-.3],printer:[-12.7,1.0,-.2],shield:[-13.5,1.2,.3],hood:[-12.25,1.4,.9],precheck:[-14.0,1.25,-.55],hmi:[-12.9,2.2,-.5]};   /* hmi: placeholder only, the hotspot stays hidden until WB3D.anchor.boothHmi and WB3D.hmi.mesh exist */
+const WBG_ANCH={precheck:'lamp',hmi:'boothHmi'};
 const WBG_TARGET={ppe:'ppe',hood:'wb:hood',precheck:'wb:precheck',equipment:'wb:precheck',viewLabel:'wb:supply',label:'wb:supply',reportDeviation:'wb:supply',
  secondCheck:'npc:op2',secondVisum:'npc:op2',placeContainer:'wb:plate',tare:'wb:terminal',start:'wb:terminal',confirmWeight:'wb:terminal',
  dose:'wb:terminal',settle:'wb:terminal',remove:'wb:terminal',ack:'wb:terminal',clearCause:'wb:shield',applyLabel:'wb:printer',
@@ -88,7 +88,7 @@ if(typeof wbOnFrame==='function')wbOnFrame(wbCueFrame);
  const hv0=hsVisible;hsVisible=function(h){if(!WBG.on)return hv0(h);if(!h)return false;const id=String(h.id);if(id==='ppe'&&WBE.on&&WBE.S&&WBE.S.has('guanti'))return false;
   return (id.startsWith('wb:')||id.startsWith('wbe:')||id==='ppe'||id==='npc:op2')&&hv0(h)};
  const gv0=gmVerb;gmVerb=function(id){if(!WBG.on)return gv0(id);
-  const m={'wb:terminal':'Wägeterminal bedienen','wb:precheck':'Vorkontrolle der Waage','wb:supply':'Etikett am Quellgebinde prüfen','wb:printer':'Etikett drucken',
+  const m={'wb:terminal':'Wägeterminal bedienen','wb:precheck':'Vorkontrolle der Waage','wb:supply':'Etikett am Quellgebinde prüfen','wb:printer':'Etikett drucken','wb:hmi':'Kabinen-HMI bedienen',
    'wb:hood':(wbgSn()&&wbgSn().hood)?'Absaugung ausschalten':'Absaugung einschalten','wb:shield':(wbgSn()&&wbgSn().shield)?'Windschutz öffnen':'Windschutz schliessen',
    'wb:plate':(wbgSn()&&wbgSn().pan)?'Zielgebinde abnehmen':'Zielgebinde auflegen','npc:op2':'Zweite Person ansprechen','ppe':WBE.on?'Handschuhe aus dem Spind nehmen':'Spind öffnen',
    'wbe:badge':'Ausweis an den Leser halten','wbe:tuta':'Overall nehmen','wbe:scarpe':'Sicherheitsschuhe anziehen','wbe:casco':'Helm aufsetzen','wbe:occhiali':'Schutzbrille nehmen'};
@@ -107,7 +107,14 @@ function wbgBuildHS(){if(WBG.hs||typeof HS==='undefined')return;WBG.hs={};
  mk('plate','scale',()=>{const s=wbgSn();return s&&s.pan?'Waagschale: Zielgebinde abnehmen':'Waagschale: Zielgebinde auflegen'});
  mk('shield','sw',()=>{const s=wbgSn();return s&&s.shield?'Windschutz öffnen':'Windschutz schliessen'});
  mk('printer','tag',()=>'Etikettendrucker');
- mk('hood','sw',()=>{const s=wbgSn();return s&&s.hood?'Absaugung ausschalten':'Absaugung einschalten'})}
+ mk('hood','sw',()=>{const s=wbgSn();return s&&s.hood?'Absaugung ausschalten':'Absaugung einschalten'});
+ mk('hmi','dcs',()=>'Kabinen-HMI');WBG.hs.hmi.vis=()=>WBG.on&&typeof wbActive==='function'&&wbActive()&&wbgHmiReady()}
+/* Booth HMI (3D mesh 'wb3d-booth-hmi'): E or click (a click while the pointer is locked is E) casts a ray through the crosshair at the mesh and presses the UI canvas via WB3D.press(hit) -> wbCmd */
+const wbgHmiReady=()=>typeof WB3D!=='undefined'&&!!(WB3D.anchor&&WB3D.anchor.boothHmi&&WB3D.hmi&&WB3D.hmi.mesh&&typeof WB3D.press==='function');
+function wbgHmiPress(){if(!wbgHmiReady()){toast('Das Kabinen-HMI ist noch nicht verfügbar.');return null}
+ const rc=new THREE.Raycaster();rc.setFromCamera({x:0,y:0},cam);rc.far=3.2;WB3D.hmi.mesh.updateMatrixWorld(true);const hit=rc.intersectObject(WB3D.hmi.mesh,false)[0];
+ if(!hit||!hit.uv){toast('Zum Bedienen auf das Kabinen-HMI zielen.');return null}
+ return WB3D.press(hit)}
 function wbgHsSync(){if(!WBG.hs)return;const A=typeof WB3D!=='undefined'&&WB3D.anchor?WB3D.anchor:null;if(!A)return;
  for(const k in WBG.hs){const a=A[WBG_ANCH[k]||k];if(a&&isFinite(a.x)&&isFinite(a.z)){const h=WBG.hs[k];h.x=a.x;h.y=a.y;h.z=a.z}}}
 {const wi0=worldInit;worldInit=function(){wi0();try{wbgBuildHS();wbeBuildHS()}catch(e){console.error('wbg hs',e)}}}
@@ -129,6 +136,7 @@ function wbgUse(id){const sn=wbSnap();if(!sn)return true;
   case 'wb:shield':wbgCmd({action:'shield',value:sn.shield?0:1});return true;
   case 'wb:hood':wbgCmd({action:'hood',value:sn.hood?0:1});return true;
   case 'wb:printer':wbgCmd({action:'applyLabel'});return true;
+  case 'wb:hmi':wbgHmiPress();return true;
   case 'npc:op2':wbgOp2Card();return true}
  return false}
 /* The booth packs plate, supply, terminal, shield and printer within 1.5 m. The prompt shows W3.foc (the hotspot under the crosshair) but E
@@ -317,10 +325,13 @@ function wbeBuildHS(){if(WBE.hs||typeof HS==='undefined')return;WBE.hs={};
  mk('badge','tag',()=>'Ausweis an den Leser halten (simuliert)');mk('tuta','ppe',()=>'Overall nehmen');mk('scarpe','ppe',()=>'Sicherheitsschuhe anziehen');
  mk('casco','ppe',()=>'Helm aufsetzen');mk('occhiali','ppe',()=>'Schutzbrille nehmen')}
 /* the closed door leaf is a collider in the doorway (same rect format as the walls, world.js) */
-function wbeDoorRect(want){const r=typeof NAV!=='undefined'&&NAV[0]&&NAV[0].r;if(!r)return;const i=WBE.rect?r.indexOf(WBE.rect):-1;
+/* World's hinged leaf (art-rooms.js gmpDoorSet('spog', 0..1), its own doorway collider while f<0.3) is the one source of truth when it exists; the rect below is only the fallback */
+const wbeWorldDoor=()=>typeof GMPDOOR!=='undefined'&&!!GMPDOOR.spog&&typeof gmpDoorSet==='function';
+const wbeLeafTarget=state=>state==='opening'||state==='open'?1:0;
+function wbeDoorRect(want){const r=typeof NAV!=='undefined'&&NAV[0]&&NAV[0].r;if(!r)return;const i=WBE.rect?r.indexOf(WBE.rect):-1;if(wbeWorldDoor())want=false;
  if(want&&i<0){WBE.rect=WBE_DOOR.slice();r.push(WBE.rect)}else if(!want&&i>=0)r.splice(i,1)}
 function wbDoorState(){const D=WBE.D;return D?{id:'spog',state:D.state,locked:D.state==='locked',reason:D.reason,open:wbeDoorOpen(D),tick:D.tick}:{id:'spog',state:'open',locked:false,reason:'',open:1,tick:0}}
-function wbeDoorEmit(sn){const o=wbDoorState();o.t=sn?sn.seconds:0;try{if(typeof BIO!=='undefined'&&BIO.emit)BIO.emit('door:state',o)}catch(e){}return o}
+function wbeDoorEmit(sn){const o=wbDoorState();o.t=sn?sn.seconds:0;try{if(wbeWorldDoor())gmpDoorSet('spog',wbeLeafTarget(o.state))}catch(e){console.error('wbg door leaf',e)}try{if(typeof BIO!=='undefined'&&BIO.emit)BIO.emit('door:state',o)}catch(e){}return o}
 function wbeSyncPpe(){if(!WBE.S||typeof FLD==='undefined'||!FLD.ppe)return;for(const it of WBE_ITEMS)FLD.ppe[it.ppe]=WBE.S.has(it.k);try{if(typeof avatarGear==='function')avatarGear()}catch(e){}}
 function wbeStart(sn,saved){WBE.S=wbeCreate(sn.mode,saved||null);WBE.on=true;WBE.D=wbeDoorCreate();WBE.D.tick=sn.tick;WBE.entered=false;wbeBuildHS();wbeSyncPpe();wbeDoorRect(true);wbeDoorEmit(sn)}
 function wbeStop(){const was=WBE.on;WBE.on=false;wbeDoorRect(false);if(was&&WBE.D&&WBE.D.state!=='open'){WBE.D.state='open';WBE.D.reason='';wbeDoorEmit(null)}}
@@ -437,7 +448,7 @@ function wbgEnter(o){WBG.on=true;WBG.lvl=o.lvl;WBG.endSent=!!o.ended;WBG.finish=
  GM.mis=WBG_MIS;GM.lvl=o.lvl;GM.end=ST.length;GM.over=false;GM.training=false;GM.name=o.uid;
  FLD.on=false;if(typeof evSetup==='function')evSetup(0);EVS.plan=[];EVS.fired={};ispPlan(0,0,GM.end);
  GM.pg=null;GM.pgDone=true;
- if(NPC.trainer)NPC.trainer.vis=MODE==='guided';
+ if(NPC.trainer)NPC.trainer.vis=true;   /* Alex stays in both modes: guided = instructor, exam = silent observer (only 'observe' intents, say:null, see the intent layer) */
  if(!o.ended&&!o.resumed)wbgStartPos();
  if(!o.ended&&sn){let sv=o.entry||null;if(!sv&&o.resumed&&sn.flags.ppe)sv={badge:true,worn:WBE_ITEMS.map(i=>i.k),err:{order:0,badge:0,gate:0},log:[],seq:0,lastGate:null,lastReason:''};wbeStart(sn,sv)}else wbeStop();
  $('#app').classList.add('wbg');wbgTabletBuild();wbgBuildHS();wbayReset();
@@ -460,15 +471,20 @@ function wbgDrop(){wbeStop();if(!wbActive())return;if(WBG.endSent){WBR.s=null;WB
 function wb101Launch(mode){if(!W3.ok)return false;const lvl=mode==='exam'?2:0;if(typeof closeCard==='function'&&!$('#card').hidden)closeCard();
  if(typeof gtaStart==='function'){gtaStart('wb101',lvl);return !!GM.started&&WBG.on}return gmStart('wb101',lvl,'OP1')!==false}
 if(typeof gtaLabel==='function'){const gl0=gtaLabel;gtaLabel=function(m){return m&&m.id==='wb101'?'Einwaage WB-101':gl0(m)}}
-function wbgResumeGame(d){if(!W3.ok)return false;let g=null;try{g=JSON.parse(localStorage.getItem(WBG.KEY)||'null')}catch(e){g=null}
+/* Save recovery (P0 2026-12-10): nothing of a WB-101 save is deleted unseen. Raw copies go to 'pharma-sim-v3.backup.*' (sim/save.js) before any key is dropped. */
+function wbgBackupKeys(){const ks=[typeof WBR!=='undefined'&&WBR.key,WBG.KEY].filter(Boolean);for(const k of ks){let raw=null;try{raw=localStorage.getItem(k)}catch(e){}if(raw!=null)bsvBackup(localStorage,raw,k.replace(/[^a-z0-9]+/gi,'_'))}}
+function wbgResumeFail(raws,why){for(const r of raws)if(r!=null)bsvBackup(localStorage,r,'wb');const q=bsvQuarantine(localStorage,why);
+ bsvSetNote(localStorage,'Der gespeicherte Einwaage-Spielstand passt nicht zu dieser Programmversion ('+why+'). Er wurde unverändert gesichert'+(q.key?' ('+q.key+')':'')+'. Du kannst ein neues Spiel starten.');
+ try{localStorage.removeItem(WBG.KEY)}catch(e){}try{location.reload()}catch(e){}return false}
+function wbgResumeGame(d){if(!W3.ok)return false;let g=null,rawG=null,rawR=null;try{rawG=localStorage.getItem(WBG.KEY);rawR=localStorage.getItem(WBR.key);g=JSON.parse(rawG||'null')}catch(e){g=null}
  const r=typeof wbResume==='function'?wbResume():{ok:false};
- if(!r.ok||!g||g.v!==1){try{localStorage.removeItem(SK3);localStorage.removeItem(WBG.KEY)}catch(e){}toast('Der Speicherstand der Einwaage ist nicht lesbar. Bitte neu starten.');return false}
+ if(!r.ok||!g||g.v!==1)return wbgResumeFail([rawR,rawG],!r.ok?'Zustand der Einwaage nicht lesbar ('+(r.reason||'?')+')':'Sitzungsdaten fehlen')
  if(!wbgLaunch({lvl:g.lvl,uid:'OP1',ended:g.ended,resumed:true,entry:g.entry||null})){wbEnd();return false}
  if(g.pos)teleport(g.pos,g.pos.ry);
  const sn=wbSnap();if(sn&&sn.flags.reviewed){WBG.resultShown=true;wbgResult()}
  toast('Einwaage fortgesetzt.');return true}
-{const gr0=gmResume;gmResume=function(){let d=null;try{d=JSON.parse(localStorage.getItem(SK3)||'null')}catch(e){d=null}
-  if(d&&d.GM&&d.GM.mis==='wb101')return wbgResumeGame(d);return gr0.apply(this,arguments)}}
+{const gr0=gmResume;gmResume=function(){let L=null;try{L=bsvMigrate(localStorage.getItem(SK3),bsvCtx())}catch(e){L=null}
+  if(L&&L.ok&&L.wb)return wbgResumeGame(L.d);return gr0.apply(this,arguments)}}   /* an unreadable slot goes to gmResume's quarantine path */
 {const sv0=gmSave;gmSave=function(){const r=sv0.apply(this,arguments);try{wbgSaveGame()}catch(e){}return r}}
 /* title screen: the saved game says what it is */
 {const gm0=gmMenu;gmMenu=function(saved){try{const d=JSON.parse(localStorage.getItem(SK3)||'null');if(saved&&d&&d.GM&&d.GM.mis==='wb101')saved='Einwaage WB-101 · fortsetzen'}catch(e){}return gm0.call(this,saved)}}
@@ -501,15 +517,15 @@ const WBG_POSE_CSS='body.wbg-pose #stage>*:not(#c):not(#vig):not(#vigx):not(#fad
 function wbgPoseGo(k){k=String(k||'').toUpperCase();if(!(k in WBG_POSES))return false;
  if(!$('#wbg-pose-css')){const st=document.createElement('style');st.id='wbg-pose-css';st.textContent=WBG_Q.get('hud')==='1'?'':WBG_POSE_CSS;document.head.appendChild(st)}
  document.body.classList.add('wbg-pose');document.body.classList.toggle('wbg-pose-tab',k==='P7');
- WBG.pose=k;window.__pose={name:k,ready:false};let launched=false,stable=0;
+ WBG.pose=k;window.__pose={name:k,ready:false};let launched=false,stable=0,closed=0,wayOff=false;
  const place=()=>{let q=WBG_POSES[k];if(q==='station'){const h=HSI['wb:plate']||HSI['wb:terminal'],sp=h?hsSpot(h):null;if(!sp)return false;q=[sp.x,sp.z,sp.ry,sp.pt]}
   PL.x=q[0];PL.z=q[1];PL.fl=0;PL.y=FLY[0];PL.ry=q[2];PL.pt=q[3];PL.st=null;return true};
  const step=()=>{if(WBG.pose!==k)return;
   if(!(window.SIMDBG&&!document.querySelector('#load')&&W3.ok)){requestAnimationFrame(step);return}
   if(!GM.started){if(!launched){launched=true;try{wb101Launch('guided')}catch(e){console.error('wbg pose launch',e)}}requestAnimationFrame(step);return}
   if(!WBG.on){requestAnimationFrame(step);return}
-  if(!$('#card').hidden&&typeof closeCard==='function')closeCard();
-  if(WBG_Q.get('hud')!=='1'){try{wayTo(null);NPC.trainer&&(NPC.trainer.vis=false)}catch(e){}}
+  if(!$('#card').hidden&&typeof closeCard==='function'&&closed++<3)closeCard();   /* bounded: a card the game re-opens every frame must not turn this loop into a ping-pong */
+  if(WBG_Q.get('hud')!=='1'&&!wayOff){wayOff=true;try{wayTo(null);NPC.trainer&&(NPC.trainer.vis=false)}catch(e){}}
   if(!place()){requestAnimationFrame(step);return}
   const tab=$('#app').classList.contains('tab-on');if(k==='P7'&&!tab)gmTablet(true);else if(k!=='P7'&&tab)gmTablet(false);
   if(++stable<8){requestAnimationFrame(step);return}

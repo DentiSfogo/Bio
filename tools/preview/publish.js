@@ -64,9 +64,18 @@ for(const name of new Set([...text.matchAll(/assets\/voice\/el\/([A-Za-z0-9_-]{1
  const src=path.join(VO,name);if(!fs.existsSync(src))continue;
  const b=fs.readFileSync(src);if(b.length<4||!(b[0]===0x49&&b[1]===0x44&&b[2]===0x33||b[0]===0xff&&(b[1]&0xe0)===0xe0))continue;
  fs.mkdirSync(voDir,{recursive:true});fs.writeFileSync(path.join(voDir,name),b);vo++;voBytes+=b.length}
+/* character files the build loads lazily (assets/characters/rbx-<id>.glb, clips-<f|m>.bin, ?v=<hash prefix>): same rule, only files the
+   build references, plain names from that one folder; a GLB must carry the glTF magic, and the ?v= prefix must match the file's sha256 or sha1. */
+const CH=path.join(root,'assets','characters'),chDir=path.join(dir,'assets','characters');let ch=0,chBytes=0;
+for(const m of text.matchAll(/assets\/characters\/(rbx-[a-z0-9_-]{1,40}\.glb|clips-[fm]\.bin)(?:\?v=([0-9a-f]{6,40}))?/g)){
+ const name=m[1],v=m[2],src=path.join(CH,name);if(!fs.existsSync(src)||fs.existsSync(path.join(chDir,name)))continue;
+ const b=fs.readFileSync(src);if(!b.length)continue;
+ if(name.endsWith('.glb')&&b.subarray(0,4).toString('latin1')!=='glTF'){console.warn('preview: skipped '+name+' (not a GLB)');continue}
+ if(v&&!crypto.createHash('sha256').update(b).digest('hex').startsWith(v)&&!crypto.createHash('sha1').update(b).digest('hex').startsWith(v)){console.warn('preview: skipped '+name+' (hash mismatch)');continue}
+ fs.mkdirSync(chDir,{recursive:true});fs.writeFileSync(path.join(chDir,name),b);ch++;chBytes+=b.length}
 const info={release:id,build:meta,commit,workingTreeChanges:dirty,branch:git(['rev-parse','--abbrev-ref','HEAD']),publishedAt:at,qualification,bytes:html.length,sha256,
  note:'Training-simulator prototype with synthetic content. Simulated people and signatures are labelled as simulated.'};
 fs.writeFileSync(path.join(dir,'build.json'),JSON.stringify(info,null,1)+'\n');
 swap(dir);
 for(const old of releases().slice(0,-8))if(old!==id)fs.rmSync(path.join(REL,old),{recursive:true,force:true});
-console.log(`preview: published ${id} (${(html.length/1048576).toFixed(1)} MB, ${n} inline scripts parsed, sanitizer clean, ${vo} voice files ${(voBytes/1048576).toFixed(1)} MB)`);
+console.log(`preview: published ${id} (${(html.length/1048576).toFixed(1)} MB, ${n} inline scripts parsed, sanitizer clean, ${vo} voice files ${(voBytes/1048576).toFixed(1)} MB, ${ch} character files ${(chBytes/1048576).toFixed(1)} MB)`);

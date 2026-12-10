@@ -97,26 +97,39 @@ function cullKeep(o){let z=o.__cz;const e=o.matrixWorld.elements;
 window.CULLDBG=CULL;
 /* ---- static batching by material (F01, render recipe "merge by material") ----
    Meshes that stayed still for 120 frames are merged per (cell, material, shadow flags, attribute layout) into one mesh;
-   cells = portal rooms (Garderobe, WB1) and an 8 m grid elsewhere, so frustum and portal culling still work. Originals stay in
+   cells = portal rooms (Garderobe, WB1) and a 16 m x storey x 12 m grid elsewhere, so frustum and portal culling still work. Originals stay in
    the scene untouched (visible, raycasts, references, shared materials: colour changes reach the batch); they are only skipped
    by the renderer's frustum test. A batch rebuilds without an original as soon as that original moves, is hidden (itself or a
    parent) or leaves the scene; it then renders on its own again. Excluded: skinned / instanced / morph / transparent /
-   multi-material / renderOrder / custom onBeforeRender / non-float attributes / radius > 4 m. ?merge=0 switches it off. */
-const MRG={on:true,phase:0,t0:0,tm:0,fm:0,view:'',passes:0,snap:null,batches:[],n:0,src:0,err:null,rebuilt:0,grp:null};
+   multi-material / renderOrder / custom onBeforeRender / shader materials / radius > 9 m. Plain untextured materials batch by
+   visible properties, static image textures via the sign atlas (?atlas=0 off). ?merge=0 switches it off. */
+const MRG={small:/[?&]mrgc=8/.test(location.search),atlas:!/[?&]atlas=0/.test(location.search),rmax:(+(/[?&]mrgr=([\d.]+)/.exec(location.search)||[])[1])||9,on:true,phase:0,t0:0,tm:0,fm:0,view:'',passes:0,snap:null,batches:[],n:0,src:0,err:null,rebuilt:0,grp:null};
 try{if(new URLSearchParams(location.search).get('merge')==='0')MRG.on=false}catch(e){}
 const MRG_ATTR={position:3,normal:3,uv:2,uv2:2,color:0};
 function mrgSig(o){const e=o.matrixWorld.elements;return e[0]+','+e[2]+','+e[5]+','+e[12]+','+e[13]+','+e[14]}
 function mrgSame(o,a,j){const e=o.matrixWorld.elements,b=j*6;return a[b]===e[0]&&a[b+1]===e[2]&&a[b+2]===e[5]&&a[b+3]===e[12]&&a[b+4]===e[13]&&a[b+5]===e[14]}
 function mrgEffVis(o){let p=o;while(p){if(!p.visible)return false;if(p===scene)return true;p=p.parent}return false}
-function mrgOk(o){if(!o.isMesh||o.isSkinnedMesh||o.isInstancedMesh||!o.frustumCulled||o.renderOrder||o.__mergeNo||o.__mrgB)return false;
- const m=o.material,g=o.geometry;if(!m||Array.isArray(m)||m.transparent||!g||!g.isBufferGeometry)return false;
- if(o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return false;if(g.morphAttributes&&Object.keys(g.morphAttributes).length)return false;
- const a=g.attributes;if(!a.position||!a.normal)return false;for(const k in a){if(!(k in MRG_ATTR))return false;const at=a[k];if(at.normalized||at.isInterleavedBufferAttribute||!(at.array instanceof Float32Array))return false}
- if(g.index&&g.index.count>196608)return false;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere,e=o.matrixWorld.elements;
- const sc=Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));if(!(s.radius*sc<=4))return false;
- return mrgEffVis(o)}
-function mrgCell(o){const z=cullZone(o);if(!z)return null;if(z.z>=0)return 'r'+z.z;return 'g'+Math.floor(z.c.x/8)+','+Math.floor(z.c.y/6)+','+Math.floor(z.c.z/8)}
-function mrgKey(o){const g=o.geometry,a=g.attributes;let sig='';for(const k of Object.keys(a).sort())sig+=k+a[k].itemSize;return o.material.uuid+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+sig}
+/* batching eligibility; mrgWhy returns '' when the mesh may merge, else the reject class (diagnostics: GPROF.why) */
+function mrgWhy(o){if(!o.isMesh)return 'not-mesh';if(o.isSkinnedMesh)return 'skinned';if(o.isInstancedMesh)return 'instanced';if(o.__mrgB)return 'batched';
+ if(o.__mergeNo)return o.__mrgLeft?'left:'+o.__mrgLeft:'mergeNo(code)';if(!o.frustumCulled)return 'frustumCulled-off';if(o.renderOrder)return 'renderOrder';
+ const m=o.material,g=o.geometry;if(!m)return 'no-material';if(Array.isArray(m))return 'multi-material';if(m.transparent)return 'transparent';if(!g||!g.isBufferGeometry)return 'geometry';
+ if(o.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return 'onBeforeRender';if(g.morphAttributes&&Object.keys(g.morphAttributes).length)return 'morph';
+ if(m.isShaderMaterial||m.isRawShaderMaterial)return 'shader';
+ const a=g.attributes;if(!a.position)return 'no-position';if(!a.normal)return 'no-normal';for(const k in a){if(!(k in MRG_ATTR))return 'attr:'+k;const at=a[k];if(at.isInterleavedBufferAttribute&&!at.data)return 'attr-data'}
+ if(g.index&&g.index.count>196608)return 'big-index';if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere,e=o.matrixWorld.elements;
+ const sc=Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));if(!(s.radius*sc<=MRG.rmax))return 'radius>'+MRG.rmax+'m';
+ return mrgEffVis(o)?'':'hidden'}
+function mrgOk(o){return mrgWhy(o)===''}
+function mrgCell(o){const z=cullZone(o);if(!z)return null;if(z.z>=0)return 'r'+z.z;return MRG.small?'g'+Math.floor(z.c.x/8)+','+Math.floor(z.c.y/6)+','+Math.floor(z.c.z/8):'g'+Math.floor(z.c.x/16)+','+Math.floor(z.c.y/4.5)+','+Math.floor(z.c.z/12)}
+/* material identity for batching: untextured plain materials with equal visible properties batch together (scene code makes
+   one material per mesh); anything with a texture, custom shader hooks or clipping keeps its own identity */
+const MRG_TEX=['map','normalMap','roughnessMap','metalnessMap','aoMap','emissiveMap','alphaMap','bumpMap','displacementMap','lightMap','envMap','specularMap','gradientMap'];
+function mrgMatSig(m){if(m.__mrgSig!==undefined&&m.__mrgSigV===mrgMatVals(m))return m.__mrgSig;let sig=m.uuid;
+ if((m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial||m.isMeshBasicMaterial||m.isMeshLambertMaterial||m.isMeshPhongMaterial)&&m.onBeforeCompile===THREE.Material.prototype.onBeforeCompile&&!(m.clippingPlanes&&m.clippingPlanes.length)&&(!m.defines||Object.keys(m.defines).every(k=>k==='STANDARD'))&&!MRG_TEX.some(k=>m[k]))
+  sig=[m.type,mrgMatVals(m),m.roughness,m.metalness,m.envMapIntensity,m.side,m.flatShading?1:0,m.vertexColors?1:0,m.fog?1:0,m.toneMapped?1:0,m.polygonOffset?m.polygonOffsetFactor+'/'+m.polygonOffsetUnits:0,m.depthWrite?1:0,m.depthTest?1:0,m.wireframe?1:0,m.alphaTest,m.opacity,m.shininess,m.colorWrite?1:0].join(',');
+ m.__mrgSig=sig;m.__mrgSigV=mrgMatVals(m);return sig}
+function mrgMatVals(m){const c=m.color,e=m.emissive;return (c?c.r+'/'+c.g+'/'+c.b:'')+'|'+(e?e.r+'/'+e.g+'/'+e.b+'/'+m.emissiveIntensity:'')}
+function mrgKey(o){const g=o.geometry,a=g.attributes;let sig='';for(const k of Object.keys(a).sort())sig+=k+a[k].itemSize;return mrgMatSig(o.material)+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+sig}
 function mrgBuild(list){const first=list[0],g0=first.geometry,names=Object.keys(g0.attributes);let nv=0,ni=0;
  for(const o of list){const g=o.geometry;nv+=g.attributes.position.count;ni+=g.index?g.index.count:g.attributes.position.count}
  const out={};for(const k of names)out[k]=new Float32Array(nv*g0.attributes[k].itemSize);const idx=nv>65535?new Uint32Array(ni):new Uint16Array(ni);
@@ -124,26 +137,56 @@ function mrgBuild(list){const first=list[0],g0=first.geometry,names=Object.keys(
  for(const o of list){const g=o.geometry,A=g.attributes,c=A.position.count,M=o.matrixWorld;nm.getNormalMatrix(M);const flip=M.determinant()<0;
   for(let i=0;i<c;i++){v.fromBufferAttribute(A.position,i).applyMatrix4(M);out.position.set([v.x,v.y,v.z],(vo+i)*3);
    v.fromBufferAttribute(A.normal,i).applyMatrix3(nm).normalize();out.normal.set([v.x,v.y,v.z],(vo+i)*3)}
-  for(const k of names){if(k==='position'||k==='normal')continue;out[k].set(A[k].array.subarray(0,c*A[k].itemSize),vo*A[k].itemSize)}
+  for(const k of names){if(k==='position'||k==='normal')continue;const at=A[k],n=at.itemSize,o2=out[k];
+   const AT=k==='uv'&&o.__mrgA;if(AT){for(let i=0;i<c;i++){o2[(vo+i)*2]=AT.ou+AT.su*at.getX(i);o2[(vo+i)*2+1]=AT.ov+AT.sv*at.getY(i)}}
+   else if(!at.isInterleavedBufferAttribute&&!at.normalized&&at.array instanceof Float32Array)o2.set(at.array.subarray(0,c*n),vo*n);
+   else for(let i=0;i<c;i++){o2[(vo+i)*n]=at.getX(i);if(n>1)o2[(vo+i)*n+1]=at.getY(i);if(n>2)o2[(vo+i)*n+2]=at.getZ(i);if(n>3)o2[(vo+i)*n+3]=at.getW(i)}}
   if(g.index){const s=g.index.array;for(let i=0;i<g.index.count;i+=3){idx[io+i]=s[i]+vo;idx[io+i+1]=(flip?s[i+2]:s[i+1])+vo;idx[io+i+2]=(flip?s[i+1]:s[i+2])+vo}io+=g.index.count}
   else{for(let i=0;i<c;i+=3){idx[io+i]=vo+i;idx[io+i+1]=vo+(flip?i+2:i+1);idx[io+i+2]=vo+(flip?i+1:i+2)}io+=c}
   vo+=c}
  const G=new THREE.BufferGeometry();for(const k of names)G.setAttribute(k,new THREE.BufferAttribute(out[k],g0.attributes[k].itemSize));G.setIndex(new THREE.BufferAttribute(idx,1));G.computeBoundingSphere();
  const m=new THREE.Mesh(G,first.material);m.castShadow=first.castShadow;m.receiveShadow=first.receiveShadow;m.matrixAutoUpdate=false;m.raycast=()=>{};m.name='mrg-batch';m.__mergeNo=true;return m}
-function mrgMake(key,list){const B={key,list:list.slice(),mesh:null,snap:(()=>{const a=new Float64Array(list.length*6);list.forEach((o,j)=>{const e=o.matrixWorld.elements;a.set([e[0],e[2],e[5],e[12],e[13],e[14]],j*6)});return a})(),mat:list.map(o=>o.material),geo:list.map(o=>o.geometry)};B.mesh=mrgBuild(B.list);MRG.grp.add(B.mesh);for(const o of B.list)o.__mrgB=B;MRG.batches.push(B);return B}
+/* sign / label atlas: plain materials whose only texture is a static image/canvas map (UV inside 0..1, no repeat/offset) are
+   packed into shared 2048 px canvas pages (shelf packing, 6 px edge-replicated padding, mipmaps) so equal-looking signs with
+   different textures merge into one batch per page and cell. A texture that is redrawn (version change) leaves its batch. */
+const MRG_ATL={pages:[],tex:new Map(),W:2048,PAD:6,CAP:640};
+function mrgAtlasSig(m){const t=m.map;return 'A|'+[m.type,mrgMatVals(m),m.roughness,m.metalness,m.envMapIntensity,m.side,m.toneMapped?1:0,m.fog?1:0,m.polygonOffset?m.polygonOffsetFactor+'/'+m.polygonOffsetUnits:0,m.depthWrite?1:0,m.alphaTest,m.opacity,t.encoding,t.magFilter].join(',')}
+function mrgAtlasOk(o){const m=o.material,t=m&&m.map;if(!t||!(m.isMeshBasicMaterial||m.isMeshStandardMaterial&&!m.isMeshPhysicalMaterial))return false;
+ if(m.onBeforeCompile!==THREE.Material.prototype.onBeforeCompile||(m.clippingPlanes&&m.clippingPlanes.length)||m.vertexColors)return false;
+ for(const k of MRG_TEX)if(k!=='map'&&m[k])return false;if(t.isDataTexture||t.isVideoTexture||t.isCompressedTexture||t.isCubeTexture)return false;
+ const im=t.image;if(!im||!(im.width>0&&im.height>0)||im.width>4096||im.height>4096||(im.complete===false))return false;if(typeof HTMLVideoElement!=='undefined'&&im instanceof HTMLVideoElement)return false;
+ if(t.repeat.x!==1||t.repeat.y!==1||t.offset.x||t.offset.y||t.rotation)return false;if(o.__mrgTV!==t.version&&!(t.__mrgAnisoV===t.version&&o.__mrgTV===t.version-1))return false;
+ const uv=o.geometry.attributes.uv;if(!uv)return false;if(uv.__mrgIn===undefined){let ok=true;for(let i=0;i<uv.count&&ok;i++){const u=uv.getX(i),v=uv.getY(i);if(u<-.001||u>1.001||v<-.001||v>1.001)ok=false}uv.__mrgIn=ok}
+ return uv.__mrgIn}
+function mrgAtlasPlace(m){const t=m.map,sig=mrgAtlasSig(m);let r=MRG_ATL.tex.get(t.uuid+'|'+sig);if(r&&r.ver===t.version)return r;
+ const im=t.image,sc=Math.min(1,MRG_ATL.CAP/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*sc)),h=Math.max(1,Math.round(im.height*sc)),P=MRG_ATL.PAD,W=MRG_ATL.W;
+ let pg=null;for(const q of MRG_ATL.pages){if(q.sig!==sig)continue;if(q.x+w+2*P>W){q.x=0;q.y+=q.rh;q.rh=0}if(q.y+h+2*P<=W){pg=q;break}}
+ if(!pg){const cv=document.createElement('canvas');cv.width=cv.height=W;const tex=new THREE.CanvasTexture(cv);tex.encoding=t.encoding;tex.magFilter=t.magFilter;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.flipY=true;
+  try{tex.anisotropy=Math.min(8,R3D.capabilities.getMaxAnisotropy())}catch(e){}const mat=m.clone();mat.map=tex;mat.name='mrg-atlas';
+  pg={id:MRG_ATL.pages.length,sig,cv,cx:cv.getContext('2d'),tex,mat,x:0,y:0,rh:0,n:0};MRG_ATL.pages.push(pg);if(pg.x+w+2*P>W){pg.x=0}}
+ const x0=pg.x+P,y0=pg.y+P,c=pg.cx;try{c.drawImage(im,x0,y0,w,h);c.drawImage(im,0,0,1,im.height,x0-P,y0,P,h);c.drawImage(im,im.width-1,0,1,im.height,x0+w,y0,P,h);
+  c.drawImage(im,0,0,im.width,1,x0,y0-P,w,P);c.drawImage(im,0,im.height-1,im.width,1,x0,y0+h,w,P)}catch(e){return null}
+ pg.x+=w+2*P;pg.rh=Math.max(pg.rh,h+2*P);pg.n++;pg.tex.needsUpdate=true;
+ const fy=t.flipY!==false;r={pg,ver:t.version,tex:t,ou:x0/W,su:w/W,ov:fy?(W-y0-h)/W:1-y0/W,sv:fy?h/W:-h/W};MRG_ATL.tex.set(t.uuid+'|'+sig,r);return r}
+function mrgMake(key,list){const B={key,list:list.slice(),mesh:null,snap:(()=>{const a=new Float64Array(list.length*6);list.forEach((o,j)=>{const e=o.matrixWorld.elements;a.set([e[0],e[2],e[5],e[12],e[13],e[14]],j*6)});return a})(),mat:list.map(o=>o.material),mc:list.map(o=>mrgMatSnap(o.material)),geo:list.map(o=>o.geometry),atl:list.map(o=>o.__mrgA||null)};B.mesh=mrgBuild(B.list);if(B.atl[0])B.mesh.material=B.atl[0].pg.mat;MRG.grp.add(B.mesh);for(const o of B.list)o.__mrgB=B;MRG.batches.push(B);return B}
 /* anisotropic filtering for repeated textures (grating / floor moire at grazing angles): once per texture, after its image is there */
 function gfxAniso(){const mx=Math.min(8,R3D.capabilities.getMaxAnisotropy?R3D.capabilities.getMaxAnisotropy():1);if(mx<=1)return;
  scene.traverse(o=>{const m=o.material;if(!m||Array.isArray(m))return;for(const k of['map','normalMap','roughnessMap','metalnessMap','aoMap']){const t=m[k];
-  if(t&&t.isTexture&&!t.isDataTexture&&t.anisotropy<mx&&t.image&&(t.image.width||t.image.length)){t.anisotropy=mx;t.needsUpdate=true}}})}
-function mrgRun(){try{gfxAniso()}catch(e){}if(!MRG.grp){MRG.grp=new THREE.Group();MRG.grp.name='mrg-static';scene.add(MRG.grp)}
+  if(t&&t.isTexture&&!t.isDataTexture&&t.anisotropy<mx&&t.image&&(t.image.width||t.image.length)){t.anisotropy=mx;t.needsUpdate=true;t.__mrgAnisoV=t.version}}})}
+function mrgRun(){if(!GDBG.aniso1)try{gfxAniso()}catch(e){}try{gdbgMats()}catch(e){}if(!MRG.grp){MRG.grp=new THREE.Group();MRG.grp.name='mrg-static';scene.add(MRG.grp)}
  const groups=new Map();scene.traverse(o=>{if(o===MRG.grp||!mrgOk(o)||!o.__mrgT||o.__mrgT!==mrgSig(o))return;
-  const c=mrgCell(o);if(!c)return;const k=c+'#'+mrgKey(o);let l=groups.get(k);if(!l)groups.set(k,l=[]);l.push(o)});
+  const c=mrgCell(o);if(!c)return;let k=c+'#'+mrgKey(o);o.__mrgA=null;
+  if(MRG.atlas&&mrgAtlasOk(o)){const r=mrgAtlasPlace(o.material);if(r){o.__mrgA=r;const g=o.geometry.attributes;let sg='';for(const q of Object.keys(g).sort())sg+=q+g[q].itemSize;k=c+'#atl'+r.pg.id+'|'+(o.castShadow?1:0)+(o.receiveShadow?1:0)+'|'+sg}}let l=groups.get(k);if(!l)groups.set(k,l=[]);l.push(o)});
  for(const [k,l] of groups)if(l.length>=2)mrgMake(k,l);MRG.passes++;MRG.n=MRG.batches.length;MRG.src=MRG.batches.reduce((a,b)=>a+b.list.length,0)}
-function mrgMark(){scene.traverse(o=>{if(o.isMesh&&!o.__mrgB)o.__mrgT=mrgSig(o)})}
+/* a member's colour / emissive changed (state-bound indicator): it leaves the batch */
+function mrgMatSnap(m){const c=m.color,e=m.emissive;return c?[c.r,c.g,c.b,e?e.r:0,e?e.g:0,e?e.b:0,e?m.emissiveIntensity:0]:null}
+function mrgMatChanged(B,j){const m=B.mat[j],c=m.color,e=m.emissive,q=B.mc[j];if(!q)return false;
+ return c.r!==q[0]||c.g!==q[1]||c.b!==q[2]||(e&&(e.r!==q[3]||e.g!==q[4]||e.b!==q[5]||m.emissiveIntensity!==q[6]))}
+function mrgMark(){scene.traverse(o=>{if(o.isMesh&&!o.__mrgB){o.__mrgT=mrgSig(o);const m=o.material;o.__mrgTV=m&&m.map?m.map.version:-1}})}
 /* per frame: an original that moved / hid / left the scene leaves its batch for good, the batch rebuilds */
 function mrgWatch(){for(let i=MRG.batches.length-1;i>=0;i--){const B=MRG.batches[i];let bad=null;
-  for(let j=0;j<B.list.length;j++){const o=B.list[j];if(!mrgEffVis(o)||!mrgSame(o,B.snap,j)||o.material!==B.mat[j]||o.geometry!==B.geo[j]){(bad||(bad=[])).push(o)}}
-  if(!bad)continue;for(const o of bad){o.__mergeNo=true;o.__mrgB=null}MRG.grp.remove(B.mesh);B.mesh.geometry.dispose();MRG.batches.splice(i,1);MRG.rebuilt++;
+  for(let j=0;j<B.list.length;j++){const o=B.list[j];if(!mrgEffVis(o)||!mrgSame(o,B.snap,j)||o.material!==B.mat[j]||o.geometry!==B.geo[j]||(B.mat[j].color&&mrgMatChanged(B,j))||(B.atl[j]&&(o.material.map!==B.atl[j].tex||o.material.map.version!==B.atl[j].ver))){(bad||(bad=[])).push(o)}}
+  if(!bad)continue;for(const o of bad){const j=B.list.indexOf(o);o.__mrgLeft=!mrgEffVis(o)?'hidden':!mrgSame(o,B.snap,j)?'moved':o.material!==B.mat[j]?'material-swap':o.geometry!==B.geo[j]?'geometry-swap':B.atl[j]&&(o.material.map!==B.atl[j].tex||o.material.map.version!==B.atl[j].ver)?'texture-redraw':'colour';o.__mergeNo=true;o.__mrgB=null}MRG.grp.remove(B.mesh);B.mesh.geometry.dispose();MRG.batches.splice(i,1);MRG.rebuilt++;
   const keep=B.list.filter(o=>!bad.includes(o));for(const o of keep)o.__mrgB=null;if(keep.length>=2)mrgMake(B.key,keep)}MRG.n=MRG.batches.length}
 /* passes (render scheduling only, no process values): mark 1.5 s after start / after a view change / every 10 s,
    merge what stayed still and visible 2 s (and >= 3 frames) later */
@@ -155,10 +198,27 @@ function mrgTick(){if(!MRG.on||MRG.err||typeof scene==='undefined')return;const 
 {const wp=worldPre;worldPre=function(dt){wp(dt);try{const a=performance.now();mrgTick();MRG.ms=performance.now()-a;if(MRG.ms>(MRG.maxMs||0))MRG.maxMs=Math.round(MRG.ms)}catch(e){MRG.err=String(e&&e.message||e).slice(0,200);console.warn('merge',e);
   for(const B of MRG.batches){for(const o of B.list)o.__mrgB=null;MRG.grp&&MRG.grp.remove(B.mesh)}MRG.batches=[]}}}
 {const F=THREE.Frustum.prototype,io2=F.intersectsObject;F.intersectsObject=function(o){if(o.__mrgB)return false;return io2.call(this,o)}}
-window.MRGDBG=MRG;
+window.MRGDBG=MRG;window.MRGATL=MRG_ATL;
+/* raster-cost A/B switches (diagnostics only): ?aniso=1 no anisotropic filtering, ?nmap=0 strips normal/roughness/metalness/ao maps,
+   ?pbr=0 swaps MeshStandardMaterial for MeshLambertMaterial (same colour/map/emissive); applied before each batching pass */
+const GDBG={aniso1:/[?&]aniso=1/.test(location.search),nmap0:/[?&]nmap=0/.test(location.search),pbr0:/[?&]pbr=0/.test(location.search),lam:new Map(),n:0};window.GDBG=GDBG;
+function gdbgMats(){if(!GDBG.nmap0&&!GDBG.pbr0)return;scene.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material))return;let m=o.material;
+ if(GDBG.nmap0&&(m.normalMap||m.roughnessMap||m.metalnessMap||m.aoMap||m.bumpMap)){m.normalMap=m.roughnessMap=m.metalnessMap=m.aoMap=m.bumpMap=null;m.needsUpdate=true;GDBG.n++}
+ if(GDBG.pbr0&&m.isMeshStandardMaterial&&!o.isSkinnedMesh){let l=GDBG.lam.get(m);if(!l){l=new THREE.MeshLambertMaterial({color:m.color,map:m.map,emissive:m.emissive,emissiveMap:m.emissiveMap,emissiveIntensity:m.emissiveIntensity,
+   side:m.side,transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,depthWrite:m.depthWrite,vertexColors:m.vertexColors});l.name=m.name;GDBG.lam.set(m,l)}o.material=l;GDBG.n++}})}
 /* ?prof=1 (VPS diagnostics, render scheduling only): per-frame CPU split worldPre / batching / render and a GPU flush estimate
    (1-pixel readPixels after every 4th render) into window.GPROF.fr = [t, preMs, mrgMs, renderMs, gpuMs, calls, tris] */
 const GPROF={on:/[?&]prof=1/.test(location.search),fr:[],n:0};window.GPROF=GPROF;
+/* GPROF.top(n): draw-call contributors of the last main render, grouped by owning named group + material (diagnostics) */
+/* GPROF.why(): unbatched draws of the last main render by reject class (+ a few example names) */
+GPROF.why=function(){try{const L=R3D.renderLists.get(scene,0),C={};for(const k of['opaque','transmissive','transparent'])for(const it of(L[k]||[])){const o=it.object;if(o.name==='mrg-batch')continue;
+ let r=mrgWhy(o);if(r==='')r=!o.__mrgT?'late(after mark)':o.__mrgT!==mrgSig(o)?'moving':!mrgCell(o)?'no-cell':'single-in-key';
+ let p=o,nm='';while(p&&p!==scene){if(p.name){nm=p.name;break}p=p.parent}const c=C[r]||(C[r]={n:0,ex:{}});c.n++;const en=nm||'(unnamed)';c.ex[en]=(c.ex[en]||0)+1}
+ for(const k in C)C[k].ex=Object.entries(C[k].ex).sort((a,b)=>b[1]-a[1]).slice(0,6);return C}catch(e){return {err:String(e)}}};
+GPROF.top=function(n){try{const L=R3D.renderLists.get(scene,0),C=new Map();let tot=0;
+ for(const k of['opaque','transmissive','transparent'])for(const it of(L[k]||[])){const o=it.object;let p=o,nm='';while(p&&p!==scene){if(p.name){nm=p.name;break}p=p.parent}
+  const m=it.material||o.material,key=(nm||'(unnamed:'+(o.parent&&o.parent.type)+')')+' | '+(m&&(m.name||m.type))+(o.__mrgB===undefined&&o.parent&&o.parent.name==='mrg-static'?' [batch]':'');C.set(key,(C.get(key)||0)+1);tot++}
+ return {total:tot,top:[...C.entries()].sort((a,b)=>b[1]-a[1]).slice(0,n||12)}}catch(e){return {err:String(e)}}};
 if(GPROF.on){{const wp=worldPre;worldPre=function(dt){const a=performance.now();GPROF.t=a;wp(dt);GPROF.pre=performance.now()-a}}
  {const wi=worldInit;worldInit=function(){const r=wi.apply(this,arguments);try{const gl=R3D.getContext(),rr=R3D.render,px=new Uint8Array(4);
   R3D.render=function(sc,cm){const a=performance.now();rr.call(R3D,sc,cm);const b=performance.now();if(sc!==scene)return;let g=-1;
