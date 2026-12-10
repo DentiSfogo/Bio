@@ -141,6 +141,8 @@ function sprSay(l){if(typeof SFX!=='undefined'&&SFX.on===false)return;try{if(SPV
  if(!VXCFG.piper&&!VXCFG.device)return;                       /* no cast recording: subtitle only (see VXCFG) */
  const u=sprClip(l[0]);if(u){try{const a=new Audio(u);a.volume=.9;SPV.cur=a;const p=a.play();if(p&&p.catch)p.catch(()=>{})}catch(e){}return}
  try{const v=sprVoice();if(!v)return;const s=new SpeechSynthesisUtterance(/^de[-_]CH/i.test(v.lang)?l[2]:l[4]);s.voice=v;s.lang=v.lang;s.rate=.96;s.pitch=.92;s.volume=.9;speechSynthesis.speak(s)}catch(e){}}
+/* hidden page: no radio clip or speech keeps playing in the background (owner perf directive: suspend audio when hidden) */
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{if(!document.hidden)return;try{if(SPV.cur){SPV.cur.pause();SPV.cur=null}if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}});
 /* ---- fumetto radio ---- */
 /* the radio colleague is Reto Ammann (OP2, senior operator, sim/plant.js OPS): one person, one cast voice (tools/elevenlabs/cast.json).
    In German the subtitle is exactly what the voice says (Standard German); the dialect text stays in the colleague-lines list. */

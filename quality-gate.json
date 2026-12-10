@@ -429,6 +429,13 @@
         "node",
         "sim/test/regression-perf.js"
       ]
+    },
+    {
+      "name": "perf-tier",
+      "command": [
+        "node",
+        "sim/test/regression-perf-tier.js"
+      ]
     }
   ]
 }

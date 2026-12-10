@@ -9,9 +9,11 @@
    Parametri URL: ?gfx=high|medium|low|auto  ·  ?fps=1 */
 const PERF=(()=>{
  const KEY='pharma-gfx-v1',KFPS='pharma-fps',ORDER=['low','medium','high'];
- /* alto = resa di sempre (pixel ratio ≤1.75, ombre 2048 PCFSoft); medio ≤1.25 / 1024 PCF; basso 1 / nessuna ombra */
- const Q={high:{pr:1.75,size:2048,type:'soft',every:3},medium:{pr:1.25,size:1024,type:'pcf',every:4},low:{pr:1,size:0,type:null,every:0}};
- const S={tier:'high',auto:true,locked:false,ups:0,downs:0,frames:0,sf:0,force:true,applied:null,fps:0,log:[],ro:null};
+ /* Tiers change only pixel ratio, shadow-map size and shadow update rate. Shadow type and enablement are identical in every tier,
+    so a tier change never alters a shader program (owner perf directive 2026-12-10: no recompilation during gameplay).
+    high = pr ≤1.75, 2048, every 3rd frame; medium = ≤1.25, 1024, every 4th; low = 1, 512, every 12th (moving objects keep a coarse shadow). */
+ const Q={high:{pr:1.75,size:2048,type:'soft',every:3},medium:{pr:1.25,size:1024,type:'soft',every:4},low:{pr:1,size:512,type:'soft',every:12}};
+ const S={tier:'high',auto:true,locked:false,ups:0,downs:0,frames:0,sf:0,force:true,applied:null,fps:0,log:[],ro:null,gaps:[],severe:0,recompiles:0};
  const qs=(()=>{try{return new URLSearchParams(location.search)}catch(e){return new URLSearchParams('')}})();
  const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
  const dpr=()=>window.devicePixelRatio||1;
@@ -31,6 +33,7 @@ const PERF=(()=>{
   if(sun){
    if(want.on&&(!prev||prev.size!==want.size)){sun.shadow.mapSize.set(want.size,want.size);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
    if(!want.on&&sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  if(prev&&progChange){S.recompiles++;console.warn('perf: shader program change on tier '+t)}
   if(prev&&progChange)scene.traverse(o=>{const m=o.material;if(!m)return;if(Array.isArray(m))m.forEach(x=>x.needsUpdate=true);else m.needsUpdate=true});
   S.applied=want;S.force=true;S.sf=0;
   /* dopo un cambio il primo tratto è inquinato da ricompilazioni: non si misura */
@@ -46,7 +49,13 @@ const PERF=(()=>{
   else{lowRun=0;if(fps>57){okMs+=W.t;if(okMs>=20000&&S.ups<2&&S.tier!=='high'){if(step(1,'fps '+fps.toFixed(0)))S.ups++}}else okMs=0}}
  function sample(now){
   if(document.hidden||S.freeze){resetWin();return}
-  if(lastT){const d=now-lastT;if(d>1000||d<=0)resetWin();else{W.f++;W.t+=d}}
+  if(lastT){const d=now-lastT;
+   if(d>1000&&now>=warmUntil){
+    /* a frame gap > 1 s while the page is visible is a severe stall: it is recorded (S.gaps, PERFDBG) and counts as a low window
+       instead of being silently discarded (owner review finding). Hidden page and post-tier-change warm-up are excluded above/here. */
+    S.severe++;S.gaps.push({t:Math.round(now),ms:Math.round(d),tier:S.tier});if(S.gaps.length>50)S.gaps.shift();
+    resetWin();lastT=now;if(S.auto){lowRun++;okMs=0;if(lowRun>=2&&step(-1,'gap '+Math.round(d)+' ms'))S.downs++}return}
+   if(d>1000||d<=0)resetWin();else{W.f++;W.t+=d}}
   lastT=now;
   if(now<warmUntil){resetWin();lastT=now;return}
   if(W.t>=2000&&W.f>=4){const fps=W.f*1000/W.t;judge(fps);if(W.t>0)resetWin();lastT=now}}
