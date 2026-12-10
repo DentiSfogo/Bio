@@ -46,5 +46,16 @@ ok(L.ctx.P.log[L.ctx.P.log.length-1].tag==='start'&&L.ctx.P.log[L.ctx.P.log.leng
 const C=run('',true);C.ctx.csApply=function(){C.ctx.__cs=(C.ctx.__cs||0)+1};C.ctx.worldInit();for(let i=0;i<2;i++)C.raf.splice(0).forEach(f=>f(0));
 C.R3D.info.programs.push({u:0,a:0,getUniforms(){this.u++},getAttributes(){this.a++}});C.ctx.csApply();C.raf.splice(0).forEach(f=>f(0));
 const lc=C.ctx.P.log[C.ctx.P.log.length-1];ok(C.ctx.__cs===1&&C.warmLog.includes('chars')&&lc.tag==='chars'&&lc.drawMs!==undefined,'characters attached -> warm + priming draw (tag chars), original csApply still runs');
+/* the player's avatar is rebuilt per PPE set: once the character library is ready, a hidden avatar per body with every gear piece joins one priming draw */
+const G=run('',true);const made=[];G.ctx.CHR={ok:false,S:{}};G.ctx.chrMake=o=>{const r={name:'gear-'+made.length,visible:true,isMesh:true,frustumCulled:true,children:[]};made.push(o);return {root:r}};
+G.ctx.THREE.Group=function(){this.children=[];this.visible=true;this.parent=null;this.add=c=>this.children.push(c)};
+G.ctx.scene.add=function(c){this.children.push(c);c.parent=this};G.ctx.scene.remove=function(c){this.children=this.children.filter(x=>x!==c);c.parent=null};
+G.ctx.gw('load');const nG=G.ctx.P.log.length;G.ctx.gw('first-frame');ok(made.length===0,'library not ready: no gear avatars');
+G.ctx.CHR.ok=true;let inScene=null;const r0=G.R3D.render;G.R3D.render=function(s){inScene=s.children.some(c=>c.name==='prime-gear'&&c.visible&&c.children.length===3);return r0.apply(this,arguments)};
+G.ctx.gw('chars');const lg=G.ctx.P.log[G.ctx.P.log.length-1];
+ok(made.length===3&&made.some(o=>o.mask==='papr'&&o.visor&&o.apron&&o.det&&o.glong)&&made.some(o=>o.mask==='ffp'&&o.helm)&&made.some(o=>o.coat),'3 gear avatars (PAPR+visor+apron+detector+long gloves, FFP+helmet, lab coat)');
+ok(inScene===true&&lg.tag==='chars'&&lg.drawMs!==undefined,'gear avatars drawn (shown) in a priming pass even with an unchanged program set');
+ok(!G.ctx.scene.children.some(c=>c.name==='prime-gear'),'gear avatars removed from the scene after the pass');
+G.ctx.gw('chars');ok(made.length===3,'gear avatars built once');
 const w0=run('',false);w0.ctx.gw('start');ok(w0.seen===null,'?warm=0: no priming');
 console.log(fail?'\nFAILED '+fail:'\nALL OK');process.exit(fail?1:0);

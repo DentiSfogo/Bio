@@ -123,9 +123,21 @@ function gfxPrime(tag){if(typeof R3D==='undefined'||!R3D||typeof scene==='undefi
   R3D.setScissorTest(st);R3D.setScissor(sc);R3D.setViewport(vp);R3D.autoClear=ac;sh.needsUpdate=shU||sh.autoUpdate===false}
  const t1=performance.now(),ln=gfxLink(),r={tag,ms:Math.round(performance.now()-a),drawMs:Math.round(t1-a),newPrograms:(info.programs?info.programs.length:0)-p0,linked:ln,shown:shown.length,objects:unc.length,err};
  PRIME.log.push(r);if(PRIME.log.length>10)PRIME.log.shift();return r}
+/* P0 (lead 2026-12-10, program diff at the WB-101 booth on a57588d: 6 skinned programs compiled there, 2.3 s link on SwiftShader): the player's
+   own avatar is rebuilt (chrSwap -> chrMake) every time the PPE set changes, and each gear piece (PAPR / FFP mask, visor, apron, gas detector,
+   long chemical gloves, helmet, lab coat body) has its own material features. Once the character library is ready, one hidden avatar per body
+   with every gear piece is added for the next priming draw and removed right after it (materials are not disposed: the programs stay cached). */
+function primeGear(){if(PRIME.gear||typeof chrMake!=='function'||typeof CHR==='undefined'||!CHR||!CHR.ok||typeof scene==='undefined'||!scene||typeof scene.add!=='function')return false;
+ PRIME.gear={n:0,err:''};const g=new THREE.Group();g.name='prime-gear';g.visible=false;
+ const all={top:0xf3f5f6,bot:0xf3f5f6,helm:null,glasses:true,mask:'papr',visor:true,apron:true,det:true,badge:0x2f5d8a,gloves:0x2f8f5f,glong:true};
+ for(const o of [all,Object.assign({},all,{helm:0xffffff,mask:'ffp',gloves:0x4a5560,glong:false}),Object.assign({},all,{coat:true})]){
+  try{const c=chrMake(o);if(c&&c.root){g.add(c.root);PRIME.gear.n++}}catch(e){PRIME.gear.err=String(e&&e.message||e).slice(0,120)}}
+ if(!PRIME.gear.n)return false;scene.add(g);PRIME.gearG=g;return true}
+function primeGearDone(){const g=PRIME.gearG;if(g&&g.parent&&typeof g.parent.remove==='function')g.parent.remove(g);PRIME.gearG=null}
 if(typeof gfxWarm==='function'){const gw0=gfxWarm;gfxWarm=function(tag){const r=gw0.apply(this,arguments);try{if(PRIME.on&&!(typeof GFXW!=='undefined'&&!GFXW.on)){const np=typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.programs?R3D.info.programs.length:0;
    /* full priming draw only when the program set changed since the last one (the in-play 'first-frame'/'start' passes after a 'load' prime are then a link check) */
-   if((tag==='load'||tag==='first-frame'||tag==='start'||tag==='chars'||tag==='campus')&&np!==PRIME.n){const r=gfxPrime(tag);if(r)PRIME.n=typeof R3D!=='undefined'&&R3D.info.programs?R3D.info.programs.length:np}else PRIME.log.push({tag,linked:gfxLink()})}}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}return r};
+   const prim=tag==='load'||tag==='first-frame'||tag==='start'||tag==='chars'||tag==='campus',gear=prim&&primeGear();
+   if(prim&&(np!==PRIME.n||gear)){const r=gfxPrime(tag);primeGearDone();if(r)PRIME.n=typeof R3D!=='undefined'&&R3D.info.programs?R3D.info.programs.length:np}else PRIME.log.push({tag,linked:gfxLink()})}}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}return r};
  if(typeof window!=='undefined')window.gfxWarm=gfxWarm}
 /* characters (chars.js) load asynchronously after worldInit: when csApply has attached them, warm + prime once more (tag 'chars'), so their skinned /
    alpha-test / shadow-depth programs are not compiled on their first appearance. csApply is wrapped at worldInit (all modules are loaded by then). */
