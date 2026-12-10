@@ -21,8 +21,14 @@ const AD=path.join(__dirname,'assets'),MIME={jpg:'image/jpeg',png:'image/png',we
 const assets={};for(const f of fs.readdirSync(AD)){const e=f.split('.').pop();if(!MIME[e])continue;assets[f.replace(/\.[^.]+$/,'')]='data:'+MIME[e]+';base64,'+fs.readFileSync(path.join(AD,f)).toString('base64')}
 /* changing-room Tripo GLBs: replaced by the procedural room (sim/art-spog.js SPOG_TRIPO=false), not shipped unless BIO_SPOG_TRIPO=1 (-1.3 MB) */
 const PSKIP=process.env.BIO_SPOG_TRIPO==='1'?{dcsconsole:1}:{dcsconsole:1,lockers:1,bench:1,ppestation:1,cart:1};  /* cart.glb: no reference in sim/ (the cart is built procedurally) */
-/* exterior campus (sim/campus-world.js, opt-in ?campus=1): embedded only in builds made with BIO_CAMPUS=1 until the arrival walk is in the game flow (+1.3 MB) */
-if(process.env.BIO_CAMPUS==='1'){const WD=path.join(AD,'world');assets.world_campus='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(WD,'campus.glb')).toString('base64');assets.world_campus_json=fs.readFileSync(path.join(WD,'campus.json'),'utf8')}
+/* exterior campus (sim/campus-world.js, on by default; ?campus=0 switches it off at run time): the site seen through the glazing of Bau 3 and round the
+   overview. campus.json (3 kB: viewpoints, openings, colliders) is in every build. campus.glb (1.3 MB) is a file next to index.html / index-cdn.html
+   (assets/world/campus.glb?v=<content hash>, fetched while the world is built; tools/preview/publish.js copies it). index-offline.html has no
+   file next to it: without the GLB it says 'not in this build' and keeps the translucent glazing and the first outdoor props.
+   BIO_CAMPUS_EMBED=1 embeds the GLB in all three outputs (+1.8 MB of base64 each): one file for a USB stick, or a page for a host that
+   cannot serve the file yet. BIO_CAMPUS=0 leaves the campus out of every build. */
+const WCAMPUS=process.env.BIO_CAMPUS!=='0'&&fs.existsSync(path.join(AD,'world','campus.glb'))&&fs.existsSync(path.join(AD,'world','campus.json'));
+if(WCAMPUS){assets.world_campus_json=fs.readFileSync(path.join(AD,'world','campus.json'),'utf8');if(process.env.BIO_CAMPUS_EMBED==='1')assets.world_campus='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(AD,'world','campus.glb')).toString('base64')}
 /* material kit (sim/art-kit.js): assets/env/kit_*.webp, made by tools/env/make_textures.py */
 {const ED=path.join(AD,'env');if(fs.existsSync(ED))for(const f of fs.readdirSync(ED))if(/^kit_.*\.webp$/.test(f))assets[f.replace('.webp','')]='data:image/webp;base64,'+fs.readFileSync(path.join(ED,f)).toString('base64')}
 const PD=path.join(AD,'props');if(fs.existsSync(PD))for(const f of fs.readdirSync(PD))if(f.endsWith('.glb')&&!PSKIP[f.replace('.glb','')])assets['prop_'+f.replace('.glb','')]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(PD,f)).toString('base64');
@@ -90,6 +96,7 @@ const lazy=Object.assign({},assets);
 /* characters and their clip data are fetched after the first frame as well (index.html / index-cdn.html); a missing file leaves the previous characters in place */
 for(const k of Object.keys(lazy)){const m=k.match(/^rbx_(?:clips_([a-z])_bin|(?!clips_)([a-z0-9]+))$/);if(!m)continue;const f=m[1]?'clips-'+m[1]+'.bin':'rbx-'+m[2]+'.glb';lazy[k]='assets/characters/'+f+'?v='+require('crypto').createHash('sha256').update(fs.readFileSync(path.join(AD,'characters',f))).digest('hex').slice(0,10)}
 for(const [k,f] of MCH){const F=path.join(AD,'machinery',f);if(fs.existsSync(F))lazy[k]='assets/machinery/'+f+'?v='+require('crypto').createHash('sha256').update(fs.readFileSync(F)).digest('hex').slice(0,10)}
+if(WCAMPUS&&!assets.world_campus)lazy.world_campus='assets/world/campus.glb?v='+require('crypto').createHash('sha256').update(fs.readFileSync(path.join(AD,'world','campus.glb'))).digest('hex').slice(0,10);
 const L=emit(lazy),O=emit(assets);
 fs.writeFileSync(path.join(__dirname,'index-cdn.html'),L.cdn);fs.writeFileSync(path.join(__dirname,'index.html'),L.off);fs.writeFileSync(path.join(__dirname,'index-offline.html'),O.off);
 console.log('index.html',(L.off.length/1024|0)+' kB · index-cdn.html',(L.cdn.length/1024|0)+' kB · index-offline.html',(O.off.length/1024|0)+' kB')
