@@ -260,6 +260,13 @@
       ]
     },
     {
+      "name": "reactor-asset",
+      "command": [
+        "node",
+        "sim/test/regression-reactor-asset.js"
+      ]
+    },
+    {
       "name": "hall-machinery",
       "command": [
         "node",
@@ -428,6 +435,13 @@
       "command": [
         "node",
         "sim/test/regression-perf.js"
+      ]
+    },
+    {
+      "name": "perf-tier",
+      "command": [
+        "node",
+        "sim/test/regression-perf-tier.js"
       ]
     }
   ]
