@@ -146,7 +146,9 @@ async function alexFrame(page,P,tag){const a=await page.evaluate(()=>{const n=SI
   const ok2=ok1&&await step(page,'ppe',async()=>{for(const [hs,k] of [['wbe:tuta','tuta'],['wbe:scarpe','scarpe'],['wbe:casco','casco'],['wbe:occhiali','occhiali']]){await take(hs,k);if(k==='scarpe')await alexFrame(page,P,'03-gowning')}await take('ppe','guanti');if(!(await page.evaluate('wbSnap().flags.ppe===true')))throw Error('ppe not accepted')});
   const ok3=ok2&&await step(page,'nav-corridor',async()=>{const r=await P.walkTo({x:14.6,z:6.2,fl:0});if(!r.ok)throw Error('corridor '+JSON.stringify(r))});
   await alexFrame(page,P,'04-corridor');
-  const ok4=ok3&&await step(page,'nav-hall',async()=>{const r=await P.walkTo({x:0,z:3.5,fl:0});if(!r.ok)throw Error('hall '+JSON.stringify(r))});
+  /* entry review (LMRA): the door post in the corridor, E, four checks, "Freie Bahn"; the card never opens by itself any more */
+  const okL=ok3&&await step(page,'lmra-door',async()=>{await P.useHS('lmra:door',{walk:true});await page.waitForFunction('(()=>{const c=document.querySelector("#card");return !!c&&!c.hidden&&!!c.querySelector(".lmq")})()',null,{timeout:15000});await P.lmra();await page.waitForFunction('CORPDBG.CP.lmra&&!CORPDBG.CP.lmraPend',null,{timeout:15000})});
+  const ok4=okL&&await step(page,'nav-hall',async()=>{const r=await P.walkTo({x:0,z:3.5,fl:0});if(!r.ok)throw Error('hall '+JSON.stringify(r))});
   await alexFrame(page,P,'05-hall');
   const ok5=ok4&&await step(page,'nav-booth',async()=>{const g=await page.evaluate(()=>{const h=SIMDBG.HSI['wb:terminal'],s=GTADBG.spot(h);return {x:s.x,z:s.z,fl:h.fl}});const r=await P.walkTo(g);if(!r.ok)throw Error('booth '+JSON.stringify(r));await P.cards()});
   await alexFrame(page,P,'06-booth');

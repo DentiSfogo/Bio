@@ -26,7 +26,7 @@ assert.ok(w.includes("hxCancel('pointerlocklost')"),'loss of pointer capture can
 console.log('PASS reversible PPE requirements and interrupted object approaches');
 
 /* A pending first-entry LMRA takes precedence over an equipment panel, without skipping any safety task. */
-const cp=pick(read('corp.js'),'function cpEntryReviewDue(','{const p0=worldPost;');
+const cp=pick(read('corp.js'),'function cpEntryReviewDue(','/* The entry review is the player');
 vm.runInNewContext(`const GM={started:true,over:false},PL={sg:null,lift:null},CP={lmra:false,lmraPend:false,lmraAt:0,lmraWait:15000,paNext:1e9},FLD={loc:'spog'},VIEW='fp',E={};let room='prod',blocked=false,opens=0;const roomOf=()=>room,gmBlocked=()=>blocked,performance={now:()=>20000},cpLmra=()=>{opens++;CP.lmra=true;CP.lmraPend=true;CP.lmraAt=20000;blocked=true};`+cp+`assert.equal(cpRequireEntryReview(),true,'fresh equipment action must respect current position even with a stale room');assert.equal(opens,1);assert.equal(cpRequireEntryReview(),true,'existing safety card cannot be replaced');assert.equal(opens,1);blocked=false;assert.equal(cpRequireEntryReview(),true,'unanswered safety review cannot be skipped by opening equipment');assert.equal(opens,2);CP.lmraPend=false;blocked=false;assert.equal(cpRequireEntryReview(),false,'completed review unlocks equipment');CP.lmra=false;room='spog';assert.equal(cpRequireEntryReview(),false,'no production-entry review in changing room');console.log('PASS first-entry safety priority, no duplicate overlay or bypass');`,{assert,console});
 
 /* A short key press cannot inherit the previous render frame's time; sustained gestures still advance at low FPS. */

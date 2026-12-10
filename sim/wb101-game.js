@@ -88,6 +88,7 @@ if(typeof wbOnFrame==='function')wbOnFrame(wbCueFrame);
  const hv0=hsVisible;hsVisible=function(h){if(!WBG.on)return hv0(h);if(!h)return false;const id=String(h.id);if(id==='ppe'&&WBE.on&&WBE.S&&WBE.S.has('guanti'))return false;
   if(!WBG.pose&&wbgSightBlocked(h))return false;   /* a marker shows and works only with line of sight (walls, closed door leaf, booth walls); hsReach is distance only */
   /* Alex (guided): the instructor can be addressed (repeat the current explanation). Exam: she is a silent observer, no hotspot, no hints. */
+  if(id==='lmra:door'){const sn=wbgSn();return !!sn&&sn.mode!=='exam'&&!!sn.flags.ppe&&typeof cpLmraOwed==='function'&&cpLmraOwed()&&hv0(h)}
   if(id==='npc:trainer'){const sn=wbgSn();return !!sn&&sn.mode!=='exam'&&hv0(h)}
   return (id.startsWith('wb:')||id.startsWith('wbe:')||id==='ppe'||id==='npc:op2')&&hv0(h)};
  const hs0=hsSpot;hsSpot=function(h,accept){const sp=WBG.on&&!WBG.pose?wbgBoothSpot(h,accept):null;return sp||hs0.apply(this,arguments)};
@@ -190,7 +191,9 @@ function wbgAlexAsk(){const sn=wbgSn();if(!sn||sn.mode==='exam')return null;cons
    prompt shows, when it is visible and in reach; the legacy choice stays the fallback. */
 {const af0=hsActionFocus;hsActionFocus=function(){const h=af0.apply(this,arguments);if(!WBG.on||gmBlocked())return h;
   const f=W3.foc;return f&&f.fl===PL.fl&&hsVisible(f)&&hsReach(f)?f:h}}
-{const gu0=gmUse;gmUse=function(id){if(WBG.on){if(wbgUse(id))return;if(id!=='ppe')return}return gu0.apply(this,arguments)}}
+{const gu0=gmUse;gmUse=function(id){if(WBG.on){if(id==='lmra:door'){if(typeof cpLmraOwed==='function'&&cpLmraOwed()&&!gmBlocked())cpLmra();return}   /* entry review: the player's own action at the door post, never opened by itself */
+  if(id.startsWith('wb:')&&typeof cpRequireEntryReview==='function'&&cpRequireEntryReview())return;   /* equipment first: the review card opens instead */
+  if(wbgUse(id))return;if(id!=='ppe')return}return gu0.apply(this,arguments)}}
 
 /* ---------- simulated second person (OP2 Reto Ammann): walks to the booth, then the controller action is sent ---------- */
 /* a free spot beside the booth, never on the player's line: candidates around the plate, first one at least 1.8 m from the player */
@@ -409,6 +412,7 @@ function wbgNow(){const sn=wbgSn();if(!sn)return null;
  else if(WBG.op2.task&&(k==='secondCheck'||k==='secondVisum')){kind='wait';target=null;title='Reto Ammann (simuliert) kommt zur Waage';hint='Er prüft und gibt dann die Bestätigung ab.'}
  return {exam:false,key:k,title,hint,alex:x.alex,target,kind,busy:!!WBG.op2.task}}
 {const ob0=uxObjective;uxObjective=function(){if(!WBG.on)return ob0.apply(this,arguments);const n=WBG.now||wbgNow();if(!n||!GM.started||GM.over)return null;
+  {const sn=wbgSn(),o=sn&&sn.mode!=='exam'&&sn.flags.ppe&&typeof cpLmraObjective==='function'?cpLmraObjective():null;if(o)return o}   /* in production without the entry review: LMRA first */
   if(n.exam)return {k:'row',ic:'tab',title:n.title,sub:'Prüfung: du arbeitest ohne Hilfe'};
   if(n.kind==='wait')return {k:'wait',ic:'wait',title:n.title,sub:n.hint};
   if(n.kind==='tab')return {k:'tab',ic:'tab',tab:1,title:n.title,sub:n.hint};

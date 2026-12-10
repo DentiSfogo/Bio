@@ -232,6 +232,13 @@
       ]
     },
     {
+      "name": "lmra-door",
+      "command": [
+        "node",
+        "sim/test/regression-lmra-door.js"
+      ]
+    },
+    {
       "name": "wb101-look",
       "command": [
         "node",
