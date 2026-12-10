@@ -87,3 +87,9 @@ a condizione che l'avviso di copyright e questo avviso di permesso siano inclusi
 
 ## Personaggi (sistema 2): Microsoft Rocketbox
 `assets/characters/rbx-*.glb` e `assets/characters/clips-*.{json,bin}` derivano da **Microsoft Rocketbox** (github.com/microsoft/Microsoft-Rocketbox), **MIT**, Copyright (c) Microsoft Corporation. Testo completo e provenienza: `assets/characters/LICENSE-rocketbox.txt` e `assets/characters/SOURCE.md`. Le parti del corpo generate (prova Alex, Scenario, vedi `bio-ops/CREDITS.md`) sono sintetiche e prive di loghi.
+
+## Generated reactor (Industrial 3D, 2026-12-10)
+
+- `assets/props/reactor.glb` (26 named parts, 19,760 triangles, 943 KB): Scenario Claude Opus 5.5 3D, high effort, job_EawxtguxLZtr9votJxUDd8uQ (400 CU, ledger in `bio-ops/CREDITS.md`), built from four views of a generic,
+  synthetic reactor reference sheet generated with gpt-image-2 in the project's Scenario account (no Lonza or third-party image). Textures re-encoded to 512 px JPEG by `tools/pipeline/glb-optimise-textures.js`.
+  Editable source: `assets/src/reactor.blend` (Blender file delivered with the generation; not embedded in the build). Output of the project's own Scenario account: no third-party licence applies.
