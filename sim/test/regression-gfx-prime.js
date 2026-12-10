@@ -42,5 +42,9 @@ const nL=L.progs.length;L.seen&&(L.ctx.__s=1);const before=L.ctx.P.log.length;L.
 ok(L.progs.length===nL&&L.ctx.P.log.length===before+1&&L.ctx.P.log[before].linked===0&&L.ctx.P.log[before].drawMs===undefined,'in-play first-frame with an unchanged program set: no second priming draw');
 L.R3D.info.programs.push({u:0,a:0,getUniforms(){this.u++},getAttributes(){this.a++}});L.ctx.gw('start');
 ok(L.ctx.P.log[L.ctx.P.log.length-1].tag==='start'&&L.ctx.P.log[L.ctx.P.log.length-1].drawMs!==undefined,'program set changed -> start primes again');
+/* characters attach later (async): csApply -> one more warm + prime ('chars') when the program set changed */
+const C=run('',true);C.ctx.csApply=function(){C.ctx.__cs=(C.ctx.__cs||0)+1};C.ctx.worldInit();for(let i=0;i<2;i++)C.raf.splice(0).forEach(f=>f(0));
+C.R3D.info.programs.push({u:0,a:0,getUniforms(){this.u++},getAttributes(){this.a++}});C.ctx.csApply();C.raf.splice(0).forEach(f=>f(0));
+const lc=C.ctx.P.log[C.ctx.P.log.length-1];ok(C.ctx.__cs===1&&C.warmLog.includes('chars')&&lc.tag==='chars'&&lc.drawMs!==undefined,'characters attached -> warm + priming draw (tag chars), original csApply still runs');
 const w0=run('',false);w0.ctx.gw('start');ok(w0.seen===null,'?warm=0: no priming');
 console.log(fail?'\nFAILED '+fail:'\nALL OK');process.exit(fail?1:0);
