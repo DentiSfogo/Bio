@@ -41,7 +41,7 @@ const SHOW=`(()=>{const s=document.getElementById('slice-hide');if(s)s.remove();
  const frames=async n=>{const f0=await js('window.__gl.frames');await wait(async()=>(await js('window.__gl.frames'))>=f0+n,n+' frames',budget())};
  /* perf per pose: fps, mean frame ms, longest frame gap (rAF) over a 4 s window, draw calls and triangles per frame (PROBE counters) */
  const stats=()=>js(`new Promise(r=>{const g=window.__gl,a={c:g.calls,t:g.tris,f:g.frames},t0=performance.now();let last=t0,gap=0,on=true;const f=n=>{gap=Math.max(gap,n-last);last=n;if(on)requestAnimationFrame(f)};requestAnimationFrame(f);
-   setTimeout(()=>{on=false;const df=g.frames-a.f,dt=performance.now()-t0;r({fps:+(df/(dt/1000)).toFixed(2),frameMs:df?Math.round(dt/df):null,maxGapMs:Math.round(gap),calls:df?Math.round((g.calls-a.c)/df):0,tris:df?Math.round((g.tris-a.t)/df):0})},4000)})`);
+   setTimeout(()=>{on=false;const df=g.frames-a.f,dt=performance.now()-t0;r({fps:+(df/(dt/1000)).toFixed(2),frameMs:df?Math.round(dt/df):null,maxGapMs:Math.round(gap),calls:df?Math.round((g.calls-a.c)/df):0,tris:df?Math.round((g.tris-a.t)/df):0})},${+arg('--window',4000)})})`);/* --window ms: longer windows reduce the 1-frame quantisation at ~1 fps */
  const pin=(x,z,ry,pt)=>js(`(()=>{clearInterval(window.__pin);SIMDBG.teleport({x:${x},z:${z},fl:0},${ry});SIMDBG.PL.pt=${pt};window.__pin=setInterval(()=>{SIMDBG.PL.ry=${ry};SIMDBG.PL.pt=${pt}},10);return 1})()`);
  const capture=async(V,id,name)=>{const base=id.toLowerCase()+'-'+name,f=path.join(LD,base+V.tag+'.png');const r=await cdp('Page.captureScreenshot',{format:'png',fromSurface:true});fs.writeFileSync(f,Buffer.from(r.data,'base64'));
   if(!V.tag&&!arg('--label'))fs.copyFileSync(f,path.join(SL,'poses',base+'.png'));

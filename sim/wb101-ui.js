@@ -469,7 +469,7 @@ function wbTerminalCanvas(w,h,opt){
    wbBoothHmiCanvas(w,h) -> {canvas,ctx,texture,width,height,style:'booth',hit(u,v),press(u,v),last,release()}. Default size 1024x576 (16:9).
    Grey surface, colour only for abnormal states (amber = abnormal, red = alarm). Everything shown comes from wbSnap()/wbTags():
    hood and shield state, pre-check and release interlocks (flags), the active alarm (wbAlarmView) and, when the controller publishes them,
-   the booth tags WB-101.BOOTH.AIRFLOW / .DP / .LIGHT (value, unit, min, max, optional lo/hi limits). Where the controller publishes no value the
+   the booth tags WB-101.BOOTH.AIRFLOW / .DP / .LIGHT (value, unit, min, max, lo/hi limits; synthetic training values). Where the controller publishes no value the
    tile says so ("nicht erfasst"): nothing is invented. Interaction: press(u,v) maps a UV hit to a command and sends it through wbCmd() only
    (hood on/off, alarm acknowledge); the controller validates it, the answer text is shown. u,v are 0..1 from the top-left corner. */
 const WBUI_BH=[{id:'hood',x:.03,y:.17,w:.30,h:.30},{id:'ack',x:.03,y:.74,w:.22,h:.17}];
@@ -503,16 +503,15 @@ function wbuiBoothDraw(c,sn){
  txt(free?'WÄGUNG FREI':'WÄGUNG GESPERRT',X(.685),Y(.455),F(700,.04),free?INK:AMB);
  /* gauges: airflow, differential pressure, light; values only from tags */
  const gauge=(x,y,w,label,t)=>{box(x,y,w,.14,TILE,LINE);txt(label,X(x+.015),Y(y+.05),F(700,.034),MUTE);
-  if(!t||t.value==null){txt('– –',X(x+.015),Y(y+.115),F(700,.06),MUTE);txt('nicht erfasst',X(x+w-.015),Y(y+.115),F(500,.032),MUTE,'right');return}
+  if(!t||t.value==null){txt('– –',X(x+.015),Y(y+.115),F(700,.06),MUTE);txt('nicht erfasst',X(x+w-.015),Y(y+.115),F(500,.034),MUTE,'right');return}
   const lo=t.lo,hi=t.hi,out=(lo!=null&&t.value<lo)||(hi!=null&&t.value>hi)||t.quality!=='good',col=out?AMB:INK;
   txt(wbuiN(t.value,t.precision==null?1:t.precision)+' '+t.unit,X(x+.015),Y(y+.115),F(700,.06),col);
   const bx=X(x+.20),bw=X(w-.215),by=Y(y+.085),bh=Y(.025),sc=v=>bx+bw*Math.max(0,Math.min(1,(v-t.min)/((t.max-t.min)||1)));
   g.fillStyle='#d3d6d8';g.fillRect(bx,by,bw,bh);if(lo!=null&&hi!=null){g.fillStyle='#bfc4c8';g.fillRect(sc(lo),by,sc(hi)-sc(lo),bh)}
   g.strokeStyle=LINE;g.strokeRect(bx,by,bw,bh);g.fillStyle=col;g.fillRect(sc(t.value)-2,by-Y(.012),4,bh+Y(.024));
-  if(lo!=null)txt(wbuiN(lo,t.precision==null?1:t.precision),sc(lo),by-Y(.02),F(500,.026),MUTE,'center');if(hi!=null)txt(wbuiN(hi,t.precision==null?1:t.precision),sc(hi),by-Y(.02),F(500,.026),MUTE,'center')};
+  if(lo!=null)txt(wbuiN(lo,t.precision==null?1:t.precision),sc(lo),by-Y(.02),F(500,.034),MUTE,'center');if(hi!=null)txt(wbuiN(hi,t.precision==null?1:t.precision),sc(hi),by-Y(.02),F(500,.034),MUTE,'center')};
  gauge(.35,.33,.30,'LUFTSTROM',T.AIRFLOW);gauge(.35,.49,.30,'DIFFERENZDRUCK',T.DP);
- box(.67,.49,.30,.14,TILE,LINE);txt('KABINENLICHT',X(.685),Y(.54),F(700,.034),MUTE);
- const L=T.LIGHT;txt(L&&L.value!=null?(L.value?'EIN':'AUS'):'– –',X(.685),Y(.605),F(700,.06),MUTE);if(!L||L.value==null)txt('nicht erfasst',X(.95),Y(.605),F(500,.032),MUTE,'right');
+ gauge(.67,.49,.30,'KABINENLICHT',T.LIGHT);
  /* last command answer (controller wording) */
  if(c.last&&c.lastEv===sn.events)txt(c.last,X(.03),Y(.70),F(600,.036),c.lastOk?MUTE:AMB);
  /* alarm band with acknowledge button */
@@ -525,7 +524,7 @@ function wbuiBoothDraw(c,sn){
   else txt('quittiert',X(.14),Y(ay+.1),F(700,.044),ink,'center')}
  else{box(.03,ay,.94,ah,'#e1e3e5',LINE);txt('Kein Alarm',X(.05),Y(ay+.105),F(500,.043),MUTE)}
  /* status line */
- txt('Quelle: Controller WB-101 · Zustand live',X(.03),Y(.965),F(400,.028),MUTE)}
+ txt('Quelle: Controller WB-101 · Zustand live',X(.03),Y(.965),F(400,.034),MUTE)}
 function wbBoothHmiCanvas(w,h,opt){
  w=w||1024;h=h||Math.round(w*9/16);const cv=document.createElement('canvas');cv.width=w;cv.height=h;
  const c={canvas:cv,ctx:cv.getContext('2d'),texture:null,width:w,height:h,style:'booth',last:'',lastOk:true,hits:[],release(){const i=WBUI_CV.list.indexOf(c);if(i>=0)WBUI_CV.list.splice(i,1)},

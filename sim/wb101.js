@@ -24,6 +24,9 @@ const WB101_CFG={id:'WB-101',cfgVersion:'1.0.0',sop:'SOP-SIM-WB-101 · Version 1
  order:{id:'WA-SIM-0001',batch:'SIM-0001',material:'RM-A',materialName:'Rohstoff A (synthetisch)',lot:'SIM-A-2401',
   targetU:25000,tolU:50},  /* 2500.0 g ± 5.0 g, synthetic */
  precheck:['status','cal','zero','hood'],
+ /* synthetic booth training values (no real plant setpoints): face velocity and differential pressure limits, light, equipment record */
+ booth:{airflow:{nominal:0.50,open:0.34,lo:0.40,hi:0.60,min:0,max:1.0},dp:{nominal:-25,open:-12,lo:-40,hi:-15,min:-60,max:0},lightLx:500,lightLo:300,
+  equipment:{calDue:'2027-03-09',calDueNote:'synthetisch'}},
  identity:['material','lot','status','expiry'],
  today:'2026-12-09',
  people:{operator:'Operator (Lernende Person)',second:'Reto Ammann · simulierter Zweit-Operator',reviewer:'Daniel Huber · simulierte QA-Prüfung'}};
@@ -270,7 +273,11 @@ function wb101Create(opts){
    {id:'WB-101.WI-101.NET',label:'Netto',value:g(v.net),unit:'g',precision:1,min:-cfg.capacityU/10,max:cfg.capacityU/10,t,quality:q,source:'WB-101'},
    {id:'WB-101.WI-101.TARE',label:'Tara',value:g(v.tare),unit:'g',precision:1,min:0,max:cfg.capacityU/10,t,quality:'good',source:'WB-101'},
    {id:'WB-101.WI-101.SP',label:'Soll',value:g(v.target),unit:'g',precision:1,min:0,max:cfg.capacityU/10,t,quality:'good',source:O.id},
-   {id:'WB-101.WI-101.TOL',label:'Toleranz ±',value:g(O.tolU),unit:'g',precision:1,min:0,max:cfg.capacityU/10,t,quality:'good',source:O.id}]}
+   {id:'WB-101.WI-101.TOL',label:'Toleranz ±',value:g(O.tolU),unit:'g',precision:1,min:0,max:cfg.capacityU/10,t,quality:'good',source:O.id},
+   /* booth tags: derived from hood and shield only (hood off -> 0; hood on + shield closed -> nominal; shield open -> below the low limit). Synthetic training limits. */
+   {id:'WB-101.BOOTH.AIRFLOW',label:'Luftstrom',value:S.hood?(S.shield?cfg.booth.airflow.nominal:cfg.booth.airflow.open):0,unit:'m/s',precision:2,min:cfg.booth.airflow.min,max:cfg.booth.airflow.max,lo:cfg.booth.airflow.lo,hi:cfg.booth.airflow.hi,t,quality:'good',source:'WB-101',synthetic:true},
+   {id:'WB-101.BOOTH.DP',label:'Differenzdruck',value:S.hood?(S.shield?cfg.booth.dp.nominal:cfg.booth.dp.open):0,unit:'Pa',precision:0,min:cfg.booth.dp.min,max:cfg.booth.dp.max,lo:cfg.booth.dp.lo,hi:cfg.booth.dp.hi,t,quality:'good',source:'WB-101',synthetic:true},
+   {id:'WB-101.BOOTH.LIGHT',label:'Kabinenlicht',value:cfg.booth.lightLx,unit:'lx',precision:0,min:0,max:1000,lo:cfg.booth.lightLo,t,quality:'good',source:'WB-101',synthetic:true}]}
 
  function snapshot(){
   const v=bal.view(),c=S.cont[S.source];
@@ -281,6 +288,7 @@ function wb101Create(opts){
    flags:{ppe:S.ppe,checked:S.checked,label:S.label,deviation:S.deviation,reported:S.reported,second:S.second,tared:S.tared,weighed:S.weighed,labelled:S.labelled,visum2:S.visum2,reviewed:S.reviewed},
    pre:{...S.pre},pan:S.pan,source:{id:c.id,label:{...c.label},viewed:c.viewed,blocked:c.blocked},
    target:{id:'T1',tareU:S.cont.T1.tareU,fillU:S.cont.T1.fillU,labelApplied:S.cont.T1.labelApplied?{...S.cont.T1.labelApplied}:null},
+   equipment:{calDue:cfg.booth.equipment.calDue,calDueNote:cfg.booth.equipment.calDueNote,zeroAt:(S.events.find(e=>e.action==='precheck'&&e.item==='zero'&&e.accepted)||{}).t??null,zeroJudged:S.pre.zero||null},
    order:{...O},weighedU:S.weighedU,deviations:S.dev.map(d=>({...d})),next:next(),hint:hint(),
    events:S.events.length,lastEvent:S.events.length?{...S.events[S.events.length-1]}:null}}
 

@@ -160,7 +160,7 @@ function tosxNativeHtml(k){
    ${av.state==='unack'?'<button type="button" class="bio-btn pri" data-act="ack">'+bioIcon('check','tos-btn-i')+'Alarm quittieren</button>':'<p class="tos-note">Quittieren behebt die Ursache nicht: '+esc(av.cause)+'.</p>'}</section>`;
   h+=eq('scale','Waage','WB-101 · WI-101',av?(av.state==='ack'?'Alarm quittiert':'Alarm'):bad?'kein Wert':'in Betrieb',!!av||bad,[
     ['Messwert netto',net,bad],['Signalqualität',TOSX_QW[B.quality]||B.quality,bad],['Anzeige',bad?'–':sn.stable?'stabil':'unstabil',false],
-    ['Kalibrierung',pre('cal'),preW('cal')],['Nullpunkt',pre('zero'),preW('zero')],['Kalibrierfälligkeit','nicht erfasst',false]]);
+    ['Kalibrierung',pre('cal'),preW('cal')],['Nullpunkt',sn.equipment&&sn.equipment.zeroAt!=null?(sn.equipment.zeroJudged==='ok'?'in Ordnung':'Mangel')+' · zuletzt '+tosxMS(sn.equipment.zeroAt):pre('zero'),preW('zero')],['Kalibrierung fällig',sn.equipment?sn.equipment.calDue+' ('+sn.equipment.calDueNote+')':'nicht erfasst',false]]);
   h+=eq('factory','Wägekabine','WB-101 · Absaugung',sn.hood?'Absaugung ein':'Absaugung aus',!sn.hood||!sn.shield,[
     ['Absaugung',sn.hood?'ein':'aus',!sn.hood],['Zugluftschutz',sn.shield?'geschlossen':'offen',!sn.shield],opt(T.AIRFLOW,'Luftstrom'),opt(T.DP,'Differenzdruck'),(T.LIGHT&&T.LIGHT.value!=null?['Licht',T.LIGHT.value?'ein':'aus',false]:['Licht','nicht erfasst',false]),['Vorkontrolle Absaugung',pre('hood'),preW('hood')]]);
   h+=eq('workflow','Dosierung','WB-101 · Zuführung',FD[sn.feed.actual]||sn.feed.actual,sn.feed.requested!==sn.feed.actual,[['Angefordert',FD[sn.feed.requested]||sn.feed.requested,false],['Ist',FD[sn.feed.actual]||sn.feed.actual,sn.feed.requested!==sn.feed.actual],['Waagschale',sn.pan?'Zielgebinde':'leer',false]]);

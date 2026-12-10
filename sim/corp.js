@@ -9,7 +9,8 @@
 const CP={lmraPend:false,lmraAt:0,lmraWait:15000,lmraBack:0,lmraLost:null,k:'pharma-audio-v1',unl:false,sil:null,vox:true,paNext:0,paLast:-1,paH:0,first:false,h2:false,lmra:true,
  ios:/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)};
 {let s={};try{s=JSON.parse(localStorage.getItem(CP.k)||'{}')||{}}catch(e){}CP.coarse=!!(window.matchMedia&&matchMedia('(pointer:coarse)').matches);SFX.volume=typeof s.v==='number'?Math.max(0,Math.min(1.5,s.v)):CP.coarse?1.1:.7;CP.compat=s.compat===true;if(s.on===false)SFX.on=false;if(s.vox===false)CP.vox=false}
-function cpSave(){try{localStorage.setItem(CP.k,JSON.stringify({v:SFX.volume,on:SFX.on,vox:CP.vox,compat:!!CP.compat}))}catch(e){}}
+/* SFX.failed (audio.js): the AudioContext could not start, so SFX.on=false is not the user's choice and must not be persisted: keep what was saved before */
+function cpSave(){try{let on=SFX.on;if(SFX.failed){try{on=(JSON.parse(localStorage.getItem(CP.k)||'{}')||{}).on!==false}catch(e){on=true}}localStorage.setItem(CP.k,JSON.stringify({v:SFX.volume,on,vox:CP.vox,compat:!!CP.compat}))}catch(e){}}
 function cpSilent(){try{const sr=22050,n=sr*2,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,s)=>{for(let i=0;i<s.length;i++)b[o+i]=s.charCodeAt(i)};
  w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n,true);
  let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));const a=new Audio();a.preload='auto';a.loop=true;a.setAttribute('playsinline','');a.setAttribute('x-webkit-airplay','deny');try{a.disableRemotePlayback=true}catch(e){}a.src='data:audio/wav;base64,'+btoa(s);CP.sil=a;CP.silErr='';const p=a.play();if(p&&p.catch)p.catch(e=>{CP.silErr=(e&&e.name)||'err'})}catch(e){CP.silErr='x'}}

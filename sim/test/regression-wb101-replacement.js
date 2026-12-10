@@ -6,7 +6,7 @@ const fs=require('fs'),path=require('path'),vm=require('vm'),assert=require('ass
 const D=path.join(__dirname,'..'),rd=f=>fs.readFileSync(path.join(D,f),'utf8'),g=rd('wb101-game.js');
 const cut=(a,b)=>{const i=g.indexOf(a),j=g.indexOf(b,i);assert(i>=0&&j>i,'marker '+a);return g.slice(i,j)};
 const bus={h:{},on(n,f){(bus.h[n]=bus.h[n]||[]).push(f)},emit(n,p){for(const f of bus.h[n]||[])f(p)}};
-const calls=[];const ctx={console,BIO:bus,WBUI:{lab:{r:{},res:null}},toast(){},wbLabelOpen(){calls.push('label')},wbDeviationOpen(){calls.push('deviation')},wbTerminalOpen(){},wbPrecheckOpen(){},wbgOp2Card(){},wbgCmd(){}};
+const calls=[];const ctx={console,BIO:bus,WBE:{on:false},WBUI:{lab:{r:{},res:null}},toast(){},wbLabelOpen(){calls.push('label')},wbDeviationOpen(){calls.push('deviation')},wbTerminalOpen(){},wbPrecheckOpen(){},wbgOp2Card(){},wbgCmd(){}};
 vm.createContext(ctx);vm.runInContext(rd('wb101.js')+';this.W={wb101Create}',ctx);
 const s=ctx.W.wb101Create({mode:'guided',scenario:'wrong-label'});ctx.wbSnap=()=>s.snapshot();
 vm.runInContext(cut('function wbgUse(id)','/* The booth packs plate')+';'+cut('/* Root cause of the "G2 label card','if(typeof BIO!==\'undefined\'&&BIO.on)BIO.on(\'wb101:event\'')+

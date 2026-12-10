@@ -54,8 +54,8 @@ function mats(){if(M)return M;
  const mk=(c,o,name)=>{const m=new T.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:0,envMapIntensity:.9},o));m.name=name;return m};
  M={ss:mk(0xe2e6e9,{metalness:1,roughness:.3,roughnessMap:brush},'ss316'),
   ssSat:mk(0xcfd4d8,{metalness:1,roughness:.38},'ssSatin'),
-  ssB:mk(0xa4abb0,{metalness:1,roughness:.45,map:pbrTex('wb1_ss_c',{srgb:1}),normalMap:pbrTex('wb1_ss_n'),roughnessMap:pbrTex('wb1_ss_r',{invert:1}),envMapIntensity:1.15},'ssBooth'),
-  perf:mk(0xb4bbc0,{metalness:1,roughness:.5,map:pbrTex('wb1_perf_c',{srgb:1}),normalMap:pbrTex('wb1_perf_n'),envMapIntensity:1.0},'perfBooth'),
+  ssB:mk(0x8b9195,{metalness:1,roughness:.45,map:pbrTex('wb1_ss_c',{srgb:1}),normalMap:pbrTex('wb1_ss_n'),roughnessMap:pbrTex('wb1_ss_r',{invert:1}),envMapIntensity:1.15},'ssBooth'),
+  perf:mk(0x9aa0a4,{metalness:1,roughness:.5,map:pbrTex('wb1_perf_c',{srgb:1}),normalMap:pbrTex('wb1_perf_n'),envMapIntensity:1.0},'perfBooth'),
   paint:mk(0xc9cecf,{metalness:.1,roughness:.52},'ral7035'),
   paintDk:mk(0x586068,{metalness:.2,roughness:.55},'ral7011'),
   black:mk(0x1b1d1f,{roughness:.88,envMapIntensity:.4},'rubber'),
@@ -290,6 +290,7 @@ function build(root){
  try{root.children.forEach(c=>{const p=c.geometry&&c.geometry.parameters;if(!p||c===S)return;if((p.width===.8&&p.height===.08)||(p.width===.5&&p.height===.35)||(p.width===.42&&p.height===.2))c.visible=false})}catch(e){}
  root.updateMatrixWorld(true);
  const W=(x,y,z)=>root.localToWorld(new T.Vector3(x,y,z));
+ U.press=(hit)=>{/* hit = three.js raycast intersection with WB3D.hmi.mesh: u, 1-v from the top-left corner -> UI canvas press (wbCmd inside) */const h=U.hmi;if(!h||!hit||!hit.uv)return null;return h.canvas.press(hit.uv.x,1-hit.uv.y)};
  U.anchor={terminal:W(TX-.03,1.18,TZ+.04),plate:W(CX,PT,CZ),supply:W(-.62,TOPY+.19,-.8+.14),printer:W(PX,1.0,PZ),shield:W(CX,1.15,CZ+SD/2),hood:W(1.355,1.4,.4),feeder:W(0,1.8,-1.0),lamp:W(COLX,1.55,COLZ),bench:W(0,.9,-.775)};
  /* collider: the bench block (world coordinates; the booth group is not rotated) */
  try{if(typeof artBlock==='function'&&root.position){const px=root.position.x,pz=root.position.z;artBlock(0,px-1.03,pz-1.25,px+1.03,pz-.3);U.bench=[px-1.03,pz-1.25,px+1.03,pz-.3]}}catch(e){console.warn('wb3d collider',e)}
@@ -394,6 +395,10 @@ function boothDetails(){const m=mats(),B=new Batch(),W=new Batch(),mm=(g,x,y,z,r
  mm(bevBox(.004,.09,.06,.001),DX+.1705,2.70,DZ+.04);mm(cyl(.01,.01,.01,8),DX+.17,2.70,DZ,0,0,PI/2);
  /* earthing strap: flat braid from the damper flange to the canopy plus two lugs */
  mm(bevBox(.016,.34,.003,.001),DX-.2,2.55,DZ-.0,0,0,0);mm(bevBox(.03,.03,.004,.001),DX-.2,2.385,DZ);mm(bevBox(.03,.03,.004,.001),DX-.2,2.715,DZ);
+ /* booth HMI (UI module): 16:9 touch panel on the canopy fascia; stainless bezel is part of the detail batch, the screen shows the UI CanvasTexture */
+ if(typeof wbBoothHmiCanvas==='function'){try{const hc=wbBoothHmiCanvas(1024,576);if(hc&&hc.texture){const PW=.40,PH=.225,PX=.62,PY=2.2,PZ=-.338;mm(bevBox(PW+.03,PH+.03,.012,.004),PX,PY,PZ+.006);
+   const sm=new T.MeshStandardMaterial({color:0x101214,roughness:.2,metalness:0,emissive:0xffffff,emissiveMap:hc.texture,emissiveIntensity:.8,envMapIntensity:.5}),sc2=new T.Mesh(new T.PlaneGeometry(PW,PH),sm);sc2.position.set(PX,PY,PZ+.0126);sc2.name='wb3d-booth-hmi';sc2.castShadow=false;U.group.add(sc2);
+   U.hmi={canvas:hc,mesh:sc2};U.group.updateMatrixWorld(true);U.anchor.boothHmi=U.group.localToWorld(new T.Vector3(PX,PY,PZ+.03))}}catch(e){console.warn('wb3d booth hmi',e)}}
  B.build(U.group,'wb3d-booth-detail');W.build(U.group,'wb3d-booth-weld');
  /* damper handle (state-bound): rod through the housing, lever + wing nut; rotates with the extraction state */
  const dp=new T.Group();dp.name='wb3d-damper';dp.position.set(DX+.17,2.70,DZ);const H=new Batch();H.add(m.alu,cyl(.006,.006,.12,8),X(.06,0,0,0,0,PI/2));H.add(m.alu,bevBox(.012,.15,.02,.003),X(.12,.04,0));H.add(m.alu,cyl(.011,.011,.012,8),X(.13,.04,0,0,0,PI/2));H.build(dp,'wb3d-damper-h');U.group.add(dp);U.damper=dp;dp.rotation.x=1.5}
