@@ -548,6 +548,13 @@
         "node",
         "sim/test/regression-gfx-shadow.js"
       ]
+    },
+    {
+      "name": "nav-edges",
+      "command": [
+        "node",
+        "sim/test/regression-nav-edges.js"
+      ]
     }
   ]
 }
