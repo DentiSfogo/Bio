@@ -67,7 +67,7 @@ function cullPt(p,b){return p.x>b[0]&&p.x<b[3]&&p.y>b[1]&&p.y<b[4]&&p.z>b[2]&&p.
 function cullZone(o,out){const g=o.geometry;if(!g)return null;if(!g.boundingSphere)g.computeBoundingSphere();const s=g.boundingSphere;if(!s||!isFinite(s.radius))return null;
  const e=o.matrixWorld.elements,c=(out&&out.c||new THREE.Vector3()).copy(s.center).applyMatrix4(o.matrixWorld),r=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10]));
  let z=-1;for(let i=0;i<CULL.rooms.length;i++){const b=CULL.rooms[i].b;if(cullInside(c,r,b)){z=i;break}if(cullSphereBox(c,r,b)){z=-2;break}}
- if(out){out.c=c;out.r=r;out.z=z;out.tx=e[12];out.ty=e[13];out.tz=e[14];return out}return {c,r,z,tx:e[12],ty:e[13],tz:e[14]}}
+ if(out){out.c=c;out.r=r;out.z=z;out.tx=e[12];out.ty=e[13];out.tz=e[14];out.a=e[0];out.b=e[5];out.d=e[10];return out}return {c,r,z,tx:e[12],ty:e[13],tz:e[14],a:e[0],b:e[5],d:e[10]}}
 /* camera state, once per frame: zone of the camera and, per portal room, the 4 inward planes of camera -> opening */
 function cullFrame(){const c=CULL.cam=typeof cam!=='undefined'?cam:null;if(!c)return;const p=c.position;CULL.cx=p.x;CULL.cy=p.y;CULL.cz=p.z;
  CULL.fp=typeof VIEW!=='undefined'&&VIEW==='fp'&&typeof PL!=='undefined'&&!PL.sg&&!(PL.fl>0)&&p.y<2.95;
@@ -81,7 +81,8 @@ function cullFrame(){const c=CULL.cam=typeof cam!=='undefined'?cam:null;if(!c)re
    if(nx*(cx-p.x)+ny*(cy-p.y)+nz*(cz2-p.z)<0){nx=-nx;ny=-ny;nz=-nz}
    const n=pl[i];n[0]=nx;n[1]=ny;n[2]=nz}}}
 function cullKeep(o){let z=o.__cz;const e=o.matrixWorld.elements;
- if(z===undefined||(z&&(z.tx!==e[12]||z.ty!==e[13]||z.tz!==e[14]))){
+ /* zoned again when it moves OR turns / is scaled in place (a door leaf turns about its hinge: its translation never changes) */
+ if(z===undefined||(z&&(z.tx!==e[12]||z.ty!==e[13]||z.tz!==e[14]||z.a!==e[0]||z.b!==e[5]||z.d!==e[10]))){
   /* only objects of the world scene (full-screen quads, PMREM and other helper renders are never touched) */
   let r=o;while(r.parent)r=r.parent;if(typeof scene==='undefined'||r!==scene)return true;z=o.__cz=cullZone(o,z||undefined)}
  if(!z)return true;
@@ -93,8 +94,22 @@ function cullKeep(o){let z=o.__cz;const e=o.matrixWorld.elements;
   const R=CULL.rooms[i],oz=R.door[0][2];if(Math.abs(CULL.cz-oz)<.3)continue;
   for(let k=0;k<4;k++){const n=pl[k];if(n[0]*dx+n[1]*dy+n[2]*dz<-z.r){CULL.portal++;return false}}}
  return true}
+/* Scope (owner review, item 2): the portal and small-detail tests belong to the GAME camera. They ran inside every frustum test
+   of every render: in the shadow pass of each light (casters were culled by what the trainee sees through a door, so a shadow
+   could pop at the door) and for any other camera that draws the world. Now they run only while the world is drawn with the
+   game camera (scene.onBeforeRender / onAfterRender, where the per-frame camera state is also set, once) and not during the
+   shadow pass (shadowMap.render); every other test is three's own. ?shcull=1 keeps the old shadow behaviour for A/B. */
+CULL.main=false;CULL.sh=false;CULL.hk=false;CULL.shc=/[?&]shcull=1/.test(location.search);
+function cullInstall(){if(typeof scene==='undefined'||!scene||typeof R3D==='undefined'||!R3D)return false;
+ if(!scene.__cullH){scene.__cullH=true;const b=scene.onBeforeRender,a=scene.onAfterRender;
+  scene.onBeforeRender=function(r,s,c,t){CULL.main=typeof cam!=='undefined'&&c===cam;if(CULL.main&&CULL.on){CULL.tested=CULL.culled=CULL.portal=CULL.detail=0;cullFrame()}return b.call(this,r,s,c,t)};
+  scene.onAfterRender=function(r,s,c,t){CULL.main=false;return a.call(this,r,s,c,t)}}
+ const sm=R3D.shadowMap;if(sm&&sm.render&&!sm.__cullW){sm.__cullW=true;const sr=sm.render;sm.render=function(l,s,c){CULL.sh=true;try{return sr.call(this,l,s,c)}finally{CULL.sh=false}}}
+ return CULL.hk=true}
+{const wi=worldInit;worldInit=function(){wi();cullInstall()}}
 {const F=THREE.Frustum.prototype,io=F.intersectsObject;F.intersectsObject=function(o){if(!io.call(this,o))return false;if(!CULL.on||o.isSkinnedMesh||o.isInstancedMesh)return true;
-  if(CULL.frame!==(R3D.info.render.frame|0)){CULL.frame=R3D.info.render.frame|0;CULL.tested=CULL.culled=CULL.portal=CULL.detail=0;cullFrame()}
+  if(CULL.hk){if(!CULL.main||(CULL.sh&&!CULL.shc))return true}
+  else if(CULL.frame!==(R3D.info.render.frame|0)){CULL.frame=R3D.info.render.frame|0;CULL.tested=CULL.culled=CULL.portal=CULL.detail=0;cullFrame()}   /* before the hooks are in */
   try{return cullKeep(o)}catch(e){CULL.err=String(e).slice(0,200);CULL.on=false;return true}}}
 window.CULLDBG=CULL;
 /* ---- static batching by material (F01, render recipe "merge by material") ----
