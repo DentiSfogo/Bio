@@ -218,12 +218,17 @@ function plMove(dt){if(PL.lift||PL.sg||PL.lock>0){PL.lock=Math.max(0,PL.lock-dt)
  let dx=PL.vx*dt,dz=PL.vz*dt;PL.mv=Math.hypot(PL.vx,PL.vz);
  /* sulla scala si sale più piano che in piano (MOVE.stair); ingresso e uscita senza salti: la posizione lungo la scala parte da
     dove sei e può uscire un poco da 0..1 sul pianerottolo (recupero di 2985c1e, hotfix scale) */
- if(PL.st!=null){const S=STAIRS[PL.st];PL.ss+=dz*MOVE.stair*S.dir/6.6;PL.x+=(S.sx-PL.x)*Math.min(1,dt*6);PL.z=S.za+(S.zb-S.za)*PL.ss;PL.y=FLY[S.f]+4.5*clamp(PL.ss,0,1);
+ if(PL.st!=null){const S=STAIRS[PL.st],al=dz*S.dir,mg=Math.hypot(dx,dz);/* owner P0 2026-12-10: intent within ~70 deg of the flight counts at full pace (looking aside no longer halves the climb) */
+  PL.ss+=(Math.abs(al)>=.34*mg?Math.sign(al)*mg:al)*MOVE.stair/6.6;PL.x+=(S.sx-PL.x)*Math.min(1,dt*6);PL.z=S.za+(S.zb-S.za)*PL.ss;PL.y=FLY[S.f]+4.5*clamp(PL.ss,0,1);
   if(PL.ss<-.0615){PL.st=null;PL.fl=S.f;PL.y=FLY[S.f]}else if(PL.ss>1.12){PL.st=null;PL.fl=S.f+1;PL.y=FLY[S.f+1]}return}
  // (senza comando si prosegue solo per inerzia)
  // ingresso sulle scale
- if(m>=.01)for(const S of STAIRS){if(Math.abs(PL.x-S.sx)>.55)continue;const up=PL.fl===S.f&&(PL.z-S.za)*S.dir>-.75&&(PL.z-S.za)*S.dir<.05&&tz*S.dir>.05,dn=PL.fl===S.f+1&&(PL.z-S.zb)*S.dir<.75&&(PL.z-S.zb)*S.dir>-.05&&tz*S.dir<-.05;
-  if(up||dn){if(cartHeavy()){if(!W3.stw||W3.t-W3.stw>4){W3.stw=W3.t;toast(typeof cartStairsHint==='function'?cartStairsHint():t('Con il carrello non si usano le scale: prendi il montacarichi'))}break}PL.st=S.f;PL.ss=clamp((PL.z-S.za)/(S.zb-S.za),up?-.065:.9,up?.1:1.11);return}}
+ /* owner P0 2026-12-10: the whole flight width enters (0.62 half-width + 0.3 body radius: no invisible wall at the first step, the landings at the
+    feet are only 0.7 m deep); where two flights meet on a landing the one whose centre line is nearest wins */
+ if(m>=.01){let S=null,up=false,best=9;for(const Q of STAIRS){const lx=Math.abs(PL.x-Q.sx);if(lx>.9||lx>=best)continue;
+   const u=PL.fl===Q.f&&(PL.z-Q.za)*Q.dir>-.75&&(PL.z-Q.za)*Q.dir<.05&&tz*Q.dir>.05,d=PL.fl===Q.f+1&&(PL.z-Q.zb)*Q.dir<.75&&(PL.z-Q.zb)*Q.dir>-.05&&tz*Q.dir<-.05;
+   if(u||d){S=Q;up=u;best=lx}}
+  if(S){if(cartHeavy()){if(!W3.stw||W3.t-W3.stw>4){W3.stw=W3.t;toast(typeof cartStairsHint==='function'?cartStairsHint():t('Con il carrello non si usano le scale: prendi il montacarichi'))}}else{PL.st=S.f;PL.ss=clamp((PL.z-S.za)/(S.zb-S.za),up?-.065:.9,up?.1:1.11);return}}}
  const q=collide(PL.x+dx,PL.z+dz,PL.fl);PL.vx=(q[0]-PL.x)/Math.max(dt,1e-4);PL.vz=(q[1]-PL.z)/Math.max(dt,1e-4);PL.x=q[0];PL.z=q[1];PL.y=FLY[PL.fl]}
 function teleport(p,ry){PL.st=null;PL.x=p.x;PL.z=p.z;PL.fl=p.fl;PL.y=FLY[p.fl];if(ry!=null)PL.ry=ry;PL.pt=0;const q=collide(PL.x,PL.z,PL.fl);PL.x=q[0];PL.z=q[1]}
 function liftRide(fl){if(fl===PL.fl||PL.lift)return;PL.lift={y0:PL.y,y1:FLY[fl],fl,k:0};PL.x=-15.4;PL.z=5.3;PL.ry=0;if(typeof sfx==='function')sfx('lift')}
