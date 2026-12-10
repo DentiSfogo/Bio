@@ -178,3 +178,15 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
 - Next (in order): read cpuTop of the badge press (fieldTick 577 ms source) and fix it; first-floor draw calls from floor-calls.json; owner Mac report; doors/floor transitions;
   browser-p0 remaining FAILs (wb1-criteria #pu-com). AFTER P0 (owner 2026-12-10): assess authoritative multiplayer state, persistent profiles, shared checkpoints,
   reconnection (evaluate Colyseus, reuse the single-authority sim state + wbSnap/wbCmd command path), coordinate interfaces with the Experience team; no engine rewrite.
+- Evening update (lead, browser evidence on the VPS, SwiftShader = CPU only):
+  - 1b4c27e warm + prime at world build (title never calls worldPre → gfx.js warm-up ran 5-15 s into play, compile 6.5 s in play, 'start' pass dropped).
+  - 3de88a6 **constant light set**: WB-101 booth SpotLight created at build (scene child, intensity 0); before it was added at game start → every lit
+    program recompiled (title 45 → play 97 programs). Rule (also sent to Fable): never add/remove/hide a light at runtime, change intensity only.
+  - a34a14f characters prime after csApply. Result: program links in play 62 (4.2-6.3 s CPU) → 11-13 at start (129-174 ms); 46-58 at load.
+  - 07d6bd4 **fix of my own false 'Darstellung angehalten' notice** (render hook was never installed: R3D does not exist when perf.js loads; any > 1 s gap
+    armed the watchdog). Was live in 3742872 and a34a14f; fixed + deployed 18:36 UTC. Regression fault covers the load order.
+  - 5805e82 **guidance trail goal cache**: CPU profile of the real badge press: 2.3 s collide < navClear < navAstar under navTick → navFind → hsSpot (A* per
+    candidate spot on every 0.6 m replan while the waypoint was behind the locked door). Regression nav-cache (old: 20 searches / 40 A* per 20 replans).
+  - badge-probe: turn fix ported from p0-baseline (look drag must start on the canvas); 17.3 x stalls were the probe walking into the east wall.
+  - First floor (floor-calls.json c3742872): main pass 811-883, shadow pass ~735 on refresh frames → Fable item 4A static fp shadow map 35b8c3d merged (68ac229).
+  - P1 noted: without pointer lock a look drag that starts on a hotspot marker does not turn the view.
