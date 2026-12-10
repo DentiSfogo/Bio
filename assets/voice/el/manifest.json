@@ -1128,6 +1128,39 @@
    "credits": 58,
    "created": "2026-12-03"
   },
+  "v303d9687": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 entry casco",
+   "text": "Jetzt den Helm.",
+   "sub": "Jetzt den Helm.",
+   "seconds": 1.56,
+   "bytes": 12717,
+   "sha256": "43668921772ada8337aef6927f63aab77a395be00b167a11b56fcf881a34ad53",
+   "words": [
+    [
+     "Jetzt",
+     0,
+     0.4
+    ],
+    [
+     "den",
+     0.56,
+     0.72
+    ],
+    [
+     "Helm.",
+     0.8,
+     1.52
+    ]
+   ],
+   "credits": 15,
+   "created": "2026-12-10"
+  },
   "v307e4f49": {
    "character": "PA",
    "name": "Lautsprecher",
@@ -1901,6 +1934,39 @@
    "words": [],
    "credits": 101,
    "created": "2026-12-03"
+  },
+  "v5dc11945": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 entry occhiali",
+   "text": "Jetzt die Schutzbrille.",
+   "sub": "Jetzt die Schutzbrille.",
+   "seconds": 1.8,
+   "bytes": 14637,
+   "sha256": "c91de8fa2b5964b82b25c3094f434488f20d668d8db1c319b109b33990eec3d2",
+   "words": [
+    [
+     "Jetzt",
+     0,
+     0.48
+    ],
+    [
+     "die",
+     0.56,
+     0.64
+    ],
+    [
+     "Schutzbrille.",
+     0.72,
+     1.76
+    ]
+   ],
+   "credits": 23,
+   "created": "2026-12-10"
   },
   "v5dfb7343": {
    "character": "alex",
@@ -2772,6 +2838,54 @@
    "credits": 120,
    "created": "2026-12-09"
   },
+  "v870b7efb": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 entry guanti",
+   "text": "Zuletzt die Handschuhe aus deinem Spind.",
+   "sub": "Zuletzt die Handschuhe aus deinem Spind.",
+   "seconds": 2.35,
+   "bytes": 19053,
+   "sha256": "2b2f28d26dabc1fd3c05c4a2703ccc6df666a6d08d6e0959bd9ae06e11386c67",
+   "words": [
+    [
+     "Zuletzt",
+     0,
+     0.48
+    ],
+    [
+     "die",
+     0.56,
+     0.64
+    ],
+    [
+     "Handschuhe",
+     0.76,
+     1.12
+    ],
+    [
+     "aus",
+     1.2,
+     1.28
+    ],
+    [
+     "deinem",
+     1.36,
+     1.6
+    ],
+    [
+     "Spind.",
+     1.68,
+     2.4
+    ]
+   ],
+   "credits": 40,
+   "created": "2026-12-10"
+  },
   "v895e2f68": {
    "character": "OP4",
    "name": "Luca Brunner",
@@ -2940,6 +3054,39 @@
    "words": [],
    "credits": 123,
    "created": "2026-12-03"
+  },
+  "v9082f185": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 entry scarpe",
+   "text": "Jetzt die Sicherheitsschuhe.",
+   "sub": "Jetzt die Sicherheitsschuhe.",
+   "seconds": 1.87,
+   "bytes": 15213,
+   "sha256": "58e62c4982a265485e1e37262df2c2e3a6ce2a2c5e22092581bb542423de1bd9",
+   "words": [
+    [
+     "Jetzt",
+     0,
+     0.4
+    ],
+    [
+     "die",
+     0.56,
+     0.64
+    ],
+    [
+     "Sicherheitsschuhe.",
+     0.72,
+     1.92
+    ]
+   ],
+   "credits": 28,
+   "created": "2026-12-10"
   },
   "v908798c7": {
    "character": "alex",
@@ -5742,6 +5889,114 @@
    "credits": 22,
    "created": "2026-12-05"
   },
+  "vf8cb0dae": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 entry tuta",
+   "text": "Zuerst der Overall: Nimm ihn von der Garderobenstange an der Westwand. Danach folgen Sicherheitsschuhe, Helm, Schutzbrille und Handschuhe.",
+   "sub": "Zuerst der Overall: Nimm ihn von der Garderobenstange an der Westwand. Danach folgen Sicherheitsschuhe, Helm, Schutzbrille und Handschuhe.",
+   "seconds": 9.14,
+   "bytes": 73389,
+   "sha256": "aa0f20900b72df555bda0d0a300291998203693e9c48a347578edd18007c86a0",
+   "words": [
+    [
+     "Zuerst",
+     0,
+     0.48
+    ],
+    [
+     "der",
+     0.56,
+     0.64
+    ],
+    [
+     "Overall:",
+     0.72,
+     1.44
+    ],
+    [
+     "Nimm",
+     1.84,
+     2
+    ],
+    [
+     "ihn",
+     2.08,
+     2.16
+    ],
+    [
+     "von",
+     2.24,
+     2.32
+    ],
+    [
+     "der",
+     2.36,
+     2.4
+    ],
+    [
+     "Garderobenstange",
+     2.44,
+     3.36
+    ],
+    [
+     "an",
+     3.4,
+     3.44
+    ],
+    [
+     "der",
+     3.52,
+     3.6
+    ],
+    [
+     "Westwand.",
+     3.76,
+     4.32
+    ],
+    [
+     "Danach",
+     4.72,
+     5.12
+    ],
+    [
+     "folgen",
+     5.2,
+     5.52
+    ],
+    [
+     "Sicherheitsschuhe,",
+     5.6,
+     6.64
+    ],
+    [
+     "Helm,",
+     6.72,
+     7.12
+    ],
+    [
+     "Schutzbrille",
+     7.36,
+     8
+    ],
+    [
+     "und",
+     8.16,
+     8.32
+    ],
+    [
+     "Handschuhe.",
+     8.4,
+     9.2
+    ]
+   ],
+   "credits": 138,
+   "created": "2026-12-10"
+  },
   "vf94a7d72": {
    "character": "OP2",
    "name": "Reto Ammann",
@@ -5808,6 +6063,109 @@
    "sha256": "497a43813f606723acc1f08c919361a58a1848352d54d3fd141a72b64ce78538",
    "credits": 161,
    "created": "2026-12-03"
+  },
+  "vffff21a9": {
+   "character": "alex",
+   "name": "Alex",
+   "voice_id": "pMrwpTuGOma7Nubxs5jo",
+   "voice_name": "Lea Brandt – Explainer",
+   "model": "eleven_v4",
+   "kind": "near",
+   "scene": "WB-101 entry badge",
+   "text": "Wir beginnen am Eingang. Halte deinen Ausweis an den Leser neben der Garderobentür. Der Ausweis ist simuliert.",
+   "sub": "Wir beginnen am Eingang. Halte deinen Ausweis an den Leser neben der Garderobentür. Der Ausweis ist simuliert.",
+   "seconds": 7.32,
+   "bytes": 58797,
+   "sha256": "38a2ede5f5f7f43b35b03cb3c0de52687e5d2fa8a7fa29c628fb1df23f8aa9b8",
+   "words": [
+    [
+     "Wir",
+     0,
+     0.16
+    ],
+    [
+     "beginnen",
+     0.28,
+     0.56
+    ],
+    [
+     "am",
+     0.64,
+     0.72
+    ],
+    [
+     "Eingang.",
+     0.8,
+     1.6
+    ],
+    [
+     "Halte",
+     1.84,
+     2.08
+    ],
+    [
+     "deinen",
+     2.16,
+     2.4
+    ],
+    [
+     "Ausweis",
+     2.48,
+     2.96
+    ],
+    [
+     "an",
+     3.04,
+     3.12
+    ],
+    [
+     "den",
+     3.2,
+     3.28
+    ],
+    [
+     "Leser",
+     3.36,
+     3.76
+    ],
+    [
+     "neben",
+     3.84,
+     4
+    ],
+    [
+     "der",
+     4.08,
+     4.16
+    ],
+    [
+     "Garderobentür.",
+     4.21,
+     5.12
+    ],
+    [
+     "Der",
+     5.52,
+     5.6
+    ],
+    [
+     "Ausweis",
+     5.68,
+     6.24
+    ],
+    [
+     "ist",
+     6.32,
+     6.4
+    ],
+    [
+     "simuliert.",
+     6.52,
+     7.36
+    ]
+   ],
+   "credits": 110,
+   "created": "2026-12-10"
   },
   "wait_1": {
    "character": "OP2",

@@ -24,22 +24,22 @@
 #brw.tos #ux-ab .tos-i{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 /* ---- app content: the apps keep their dark graphite surface (legacy panels are styled for it); the OS chrome around them is light ---- */
 #brw.tos .tpan{background:var(--tos-app)!important;color:var(--tos-ink)}
-#brw.tos .tpan.tos-in,#tos-wbapp.tos-in{animation:tos-in 150ms ease-out}
+#brw.tos .tpan.tos-in,#tos-wbapp.tos-in{animation:tos-in var(--bio-dur,140ms) ease-out}
 @keyframes tos-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 /* ---- frosted dock: the existing seven app tabs ---- */
 #brw.tos #ttabs.tos-dock{background:var(--tos-frost)!important;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line,#d8d3c9);padding:6px 6px 8px!important}
-#brw.tos #ttabs.tos-dock button{background:transparent!important;color:#56626e!important;border-radius:10px;font-weight:600;transition:background 150ms ease-out,color 150ms ease-out}
+#brw.tos #ttabs.tos-dock button{background:transparent!important;color:#56626e!important;border-radius:10px;font-weight:600;transition:background var(--bio-dur,140ms) ease-out,color var(--bio-dur,140ms) ease-out}
 #brw.tos #ttabs.tos-dock button.on{background:#e2e9f4!important;color:var(--tos-blue)!important;box-shadow:none!important}
 #brw.tos #ttabs.tos-dock button svg.tos-i{stroke:currentColor}
 #brw.tos #ttabs.tos-dock button:focus-visible{outline:3px solid var(--tos-blue);outline-offset:-2px}
 #brw.tos #ttabs em{background:var(--bio-alarm,#c4372b);color:#fff}
 /* ---- launcher: 4 x 2 enamel tiles, white monoline glyphs ---- */
 #tos-home{display:none;flex:1 1 auto;min-height:0;overflow:auto;padding:16px 14px 12px;order:50;background:var(--tos-paper)}
-#tos-home:not([hidden]){display:block;animation:tos-in 150ms ease-out}
+#tos-home:not([hidden]){display:block;animation:tos-in var(--bio-dur,140ms) ease-out}
 #brw.tos .scr.tos-home-on .tpan,#brw.tos .scr.tos-home-on #ux-ab{display:none!important}
 .tos-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 8px}
 .tos-tile{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:0;color:#17202a;cursor:pointer;min-width:0;font:600 11px/1.2 var(--bio-font,Archivo,system-ui,sans-serif)}
-.tos-ic{position:relative;width:100%;max-width:74px;aspect-ratio:1;display:grid;place-items:center;border-radius:18px;background:var(--tos-blue);box-shadow:0 1px 2px rgba(16,20,24,.2),0 6px 14px rgba(30,79,160,.22);transition:transform 150ms ease-out}
+.tos-ic{position:relative;width:100%;max-width:74px;aspect-ratio:1;display:grid;place-items:center;border-radius:18px;background:var(--tos-blue);box-shadow:0 1px 2px rgba(16,20,24,.2),0 6px 14px rgba(30,79,160,.22);transition:transform var(--bio-dur,140ms) ease-out}
 .tos-tile:hover .tos-ic,.tos-tile:active .tos-ic{transform:translateY(-1px)}
 .tos-tile.cur .tos-ic{box-shadow:0 0 0 3px #fff,0 0 0 5px var(--tos-blue)}
 .tos-tile.off .tos-ic{background:#9aa9c2;box-shadow:none}.tos-tile.off .tos-lb{color:#6b757e}
@@ -56,7 +56,7 @@
 .tos-wid .mk{position:absolute;top:-3px;bottom:-3px;width:4px;margin-left:-2px;background:#17202a}.tos-wid.out .mk{background:var(--bio-warn-ink,#8a5200)}
 .tos-wid .wc{display:flex;justify-content:space-between;font:400 10.5px var(--bio-font);color:#56626e;margin-top:3px;font-variant-numeric:tabular-nums}
 /* ---- notification banner: priority bar (red = alarm, amber = critical mistake) ---- */
-#tos-note{position:absolute;left:10px;right:10px;top:50px;z-index:5;display:flex;align-items:center;gap:10px;background:#fff;color:#17202a;border-radius:10px;padding:9px 8px 9px 14px;box-shadow:0 1px 2px rgba(16,20,24,.16),0 8px 24px rgba(16,20,24,.16);animation:tos-in 150ms ease-out;overflow:hidden}
+#tos-note{position:absolute;left:10px;right:10px;top:50px;z-index:5;display:flex;align-items:center;gap:10px;background:#fff;color:#17202a;border-radius:10px;padding:9px 8px 9px 14px;box-shadow:0 1px 2px rgba(16,20,24,.16),0 8px 24px rgba(16,20,24,.16);animation:tos-in var(--bio-dur,140ms) ease-out;overflow:hidden}
 #tos-note[hidden]{display:none}#tos-note .pr{position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--bio-alarm,#c4372b)}#tos-note.amber .pr{background:var(--bio-warn,#e08a00)}
 #tos-note .tosx-i.n{flex:none;width:24px;height:24px;fill:none;stroke:var(--bio-alarm,#c4372b);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#tos-note.amber .tosx-i.n{stroke:var(--bio-warn-ink,#8a5200)}
 #tos-note div{flex:1;min-width:0}#tos-note b{display:block;font:700 13.5px var(--bio-font)}#tos-note span{display:block;font:400 12px/1.35 var(--bio-font);color:#3a4651}
@@ -76,7 +76,7 @@
   transform:translateX(-50%);padding:20px 22px;border-radius:34px;z-index:8;
   background:linear-gradient(160deg,#23272b 0%,#15181b 45%,#0e1012 100%);
   box-shadow:0 36px 90px rgba(0,0,0,.6),0 3px 0 #070809,inset 0 0 0 2px #34393e,inset 0 2px 1px rgba(255,255,255,.1)}
- #app.tab-on:not(.dcs-on) #brw.tos{transition:transform .22s ease-out,opacity .22s ease-out}
+ #app.tab-on:not(.dcs-on) #brw.tos{transition:transform var(--bio-dur,140ms) ease-out,opacity var(--bio-dur,140ms) ease-out}
  #app:not(.tab-on):not(.dcs-on) #brw.tos{transform:translate(-50%,calc(100% + 40px));opacity:0;pointer-events:none}
  /* reinforced corner bumpers: four black rubber corner pads with a ridge, drawn inside the frame (no outside lugs) */
  #app:not(.dcs-on) #brw.tos::before,#app:not(.dcs-on) #brw.tos::after,#app:not(.dcs-on) #brw.tos .ux-bump{display:none}
@@ -128,7 +128,7 @@
 #card .cbd .wbu{color-scheme:light;background:#f4f2ee;color:#17202a;border-radius:10px;padding:12px}
 #card .cbox:focus-visible,#card button:focus-visible,#card [tabindex]:focus-visible{outline:3px solid #7aa5f2;outline-offset:2px}
 /* button variants: primary (enamel blue), secondary (outline), quiet (text), destructive, disabled */
-#card .b,.bio-btn{min-height:40px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#eef2f5;font-weight:600;transition:background 150ms ease-out,border-color 150ms ease-out}
+#card .b,.bio-btn{min-height:40px;border-radius:8px;border:1px solid rgba(255,255,255,.28);background:transparent;color:#eef2f5;font-weight:600;transition:background var(--bio-dur,140ms) ease-out,border-color var(--bio-dur,140ms) ease-out}
 #card .b:hover:not(:disabled),.bio-btn:hover:not(:disabled){background:rgba(255,255,255,.08)}
 #card .b.pri,#card .b.big,#card .b.acc,.bio-btn.pri{background:var(--bio-accent,#1e4fa0)!important;border-color:var(--bio-accent,#1e4fa0)!important;color:#fff!important}
 #card .b.pri:hover:not(:disabled),#card .b.big:hover:not(:disabled){background:#2a5fba!important}
@@ -143,7 +143,7 @@
 /* toast stack */
 #bio-toasts{position:fixed;right:14px;bottom:14px;z-index:40;display:flex;flex-direction:column;gap:8px;width:min(360px,calc(100vw - 28px));pointer-events:none}
 .bio-toast{position:relative;pointer-events:auto;display:flex;gap:10px;align-items:flex-start;padding:10px 8px 10px 16px;border-radius:10px;overflow:hidden;color:#eef2f5;
- background:rgba(21,25,30,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 32px rgba(0,0,0,.4);animation:tos-in 150ms ease-out}
+ background:rgba(21,25,30,.9);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 32px rgba(0,0,0,.4);animation:tos-in var(--bio-dur,140ms) ease-out}
 .bio-toast .pr{position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--bio-accent,#1e4fa0)}.bio-toast.ok .pr{background:#2f9d63}.bio-toast.warn .pr{background:#e08a00}.bio-toast.alarm .pr{background:#c4372b}
 .bio-toast-i{width:22px;height:22px;flex:none;margin-top:1px}.bio-toast.ok .bio-toast-i{color:#4cc27f}.bio-toast.warn .bio-toast-i{color:#f0a52b}.bio-toast.alarm .bio-toast-i{color:#ff6b5e}.bio-toast.info .bio-toast-i{color:#7aa5f2}
 .bio-toast div{flex:1;min-width:0}.bio-toast b{display:block;font:700 13px var(--bio-font)}.bio-toast span{display:block;font:400 12.5px/1.4 var(--bio-font);color:#cfd8df}
@@ -197,7 +197,7 @@ button.tos-li{cursor:pointer}button.tos-li:hover{border-color:#5b7184}button.tos
 
 /* ---- menu (command list) and tabs components ---- */
 .bio-menu{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.bio-mi{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;text-align:left;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#eef2f5;font:inherit;cursor:pointer;transition:background 150ms ease-out,border-color 150ms ease-out}
+.bio-mi{display:flex;align-items:center;gap:12px;width:100%;min-height:50px;text-align:left;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#eef2f5;font:inherit;cursor:pointer;transition:background var(--bio-dur,140ms) ease-out,border-color var(--bio-dur,140ms) ease-out}
 .bio-mi:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.28)}.bio-mi:focus-visible{outline:3px solid #7aa5f2;outline-offset:2px}
 .bio-mi-i{width:22px;height:22px;color:#8fb2ec}.bio-mi-t{flex:1;min-width:0}.bio-mi-t b{display:block;font-weight:600;font-size:14px}.bio-mi-t small{display:block;color:#a9b5bf;font-size:12px}
 .bio-mi-go{width:18px;height:18px;color:#7c8b97}.bio-menu-note{margin:12px 2px 0;color:#a9b5bf;font-size:12px}
@@ -341,3 +341,44 @@ button.tos-li{cursor:pointer}button.tos-li:hover{border-color:#5b7184}button.tos
 .tos-eq.abn{border-left:4px solid #e08a00}.tos-eq .tos-dl dd.abn{color:#f0a52b;font-weight:600}
 .tos-eq.alm{border-left:4px solid #c4372b;background:rgba(196,55,43,.14)}.tos-eq.alm.ack{background:rgba(196,55,43,.07)}.tos-eq.alm>header .tos-li-i{color:#ff8b7f}
 .tos-eq .bio-btn{margin-top:10px}
+
+/* ================= launcher v2 (round 4): home screen = header (status bar) + app grid + alarm card + live trend widget ================= */
+.tos-hl{min-width:0}.tos-hr{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tos-lb{font-size:12.5px}
+.tos-grid{grid-template-columns:repeat(5,minmax(0,1fr))}
+#tos-resume{display:flex;align-items:center;gap:8px;margin:14px auto 0;min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--line,#d8d3c9);background:#fff;color:#1e4fa0;font:600 13px var(--bio-font);cursor:pointer;max-width:100%}
+#tos-resume[hidden]{display:none}#tos-resume span{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tos-resume:focus-visible{outline:3px solid var(--tos-blue);outline-offset:2px}
+.tos-alc{border-radius:14px;background:#fff;border:1px solid var(--line,#d8d3c9);box-shadow:0 1px 2px rgba(16,20,24,.08),0 8px 24px rgba(16,20,24,.08);overflow:hidden}
+.tos-alc-b{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;padding:12px 14px;color:#17202a;cursor:pointer;font:inherit}
+.tos-alc-b:focus-visible{outline:3px solid var(--tos-blue);outline-offset:-3px}
+.tos-alc-i{width:26px;height:26px;flex:none;color:#56626e}
+.tos-alc-b>span{flex:1;min-width:0}.tos-alc-b b{display:block;font:700 13px/1.3 var(--bio-font)}.tos-alc-b small{display:block;font:500 12px/1.35 var(--bio-font);color:#3a4651;margin-top:2px}.tos-alc-b small.tw{color:#56626e;font-size:11.5px}
+.tos-alc-b em{flex:none;font:700 11px var(--bio-font);font-style:normal;background:#e9edf1;border-radius:9px;padding:2px 8px;color:#3a4651}
+.tos-alc.red{border-left:6px solid var(--bio-alarm,#c4372b);background:#fdf1ef}.tos-alc.red .tos-alc-i{color:var(--bio-alarm,#c4372b)}
+.tos-alc.amber{border-left:6px solid #e08a00;background:#fdf5e6}.tos-alc.amber .tos-alc-i{color:#e08a00}
+.tos-alc.blue{border-left:6px solid #2f7fa8;background:#eef5fa}.tos-alc.blue .tos-alc-i{color:#2f7fa8}
+.tos-alc.ack{opacity:.88}.tos-alc.none .tos-alc-i{color:#2f9d63}
+.tos-wid .tos-sp{display:block;width:100%;height:40px;margin-top:8px}
+.tos-sp-b{fill:#dde1e5}.tos-sp-l{fill:none;stroke:#3a4651;stroke-width:1.6;stroke-linejoin:round}.tos-sp-m{fill:#17202a}.tos-sp-m.abn{fill:#e08a00}.tos-sp-e{font:500 12px var(--bio-font);fill:#56626e}
+.tos-sp.dk .tos-sp-b{fill:rgba(255,255,255,.1)}.tos-sp.dk .tos-sp-l{stroke:#cfe0ff}.tos-sp.dk .tos-sp-m{fill:#fff}.tos-sp.dk .tos-sp-e{fill:#a3b2be}
+.tos-wid.empty{cursor:default}.tos-wid .we{display:flex;gap:8px;align-items:flex-start;margin:10px 0 2px;color:#56626e;font-size:12.5px;line-height:1.45}
+.tos-trc header{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.tos-trc header .mono{font:600 15px var(--bio-mono,ui-monospace,monospace);font-variant-numeric:tabular-nums}
+.tos-trc .tos-sp{width:100%;height:96px;margin-top:8px}.tos-trx{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--tos-mute);margin-top:4px}
+.tos-al.red{border-left:4px solid #c4372b}.tos-al.amber{border-left:4px solid #e08a00}.tos-al.blue{border-left:4px solid #2f7fa8}.tos-al.red .tos-li-i{color:#ff8b7f}.tos-al.amber .tos-li-i{color:#f0a52b}.tos-al.hist{opacity:.7}.tos-al.unread{background:#233240}
+#tos-wbapp .bio-btn.quiet{border-color:transparent}.tos-alist+.bio-btn,.tos-ah+.bio-btn{margin:0 0 10px}
+/* landscape (device): tiles left, alarm card + trend widget right; legibility at 1280x720 .. 1920x1080 */
+@media(min-width:760px){#app:not(.dcs-on) #tos-home:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) minmax(230px,300px);gap:20px;align-items:start;padding:18px 24px 12px}
+ #app:not(.dcs-on) #tos-home .tos-wid{flex:none;margin-top:0}.tos-lb{font-size:13px}}
+@media(max-height:760px){.tos-ic{max-width:56px;border-radius:14px}.tos-ic .tosx-i{width:28px;height:28px}.tos-grid{gap:8px 6px}.tos-wid .wv b{font-size:28px}.tos-wid .tos-sp{height:30px}}
+@media(max-width:759px){.tos-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.tos-hr{margin-top:14px}}
+@media(prefers-reduced-motion:reduce){.tos-ic{transition:none}}
+/* an icon without an explicit size never grows to the full width of its box (default 18 px, any specific rule wins) */
+:where(.bio-i){width:18px;height:18px}
+
+/* ---- dock layout (CSS only): .scr is one flex column; the dock is its last row, so every pane ends at the dock's top edge and never runs under it.
+   Panes must be allowed to shrink (min-height:0) and scroll internally; the dock never shrinks and never overlays. Instant scrolling (no smooth) so a
+   scripted or real tap right after a scroll hits the element where it is. ---- */
+#brw.tos .scr{display:flex;flex-direction:column;min-height:0;overflow:hidden}
+#brw.tos .scr>.tpan,#brw.tos .scr>#tos-wbapp,#brw.tos .scr>#tos-home{flex:1 1 0;min-height:0;overflow-y:auto;scroll-behavior:auto;scroll-padding-bottom:16px}
+#brw.tos .scr>.tpan,#brw.tos .scr>#tos-wbapp{padding-bottom:20px}
+#brw.tos .scr>#ttabs.tos-dock{order:99;flex:0 0 auto;position:relative;z-index:2}

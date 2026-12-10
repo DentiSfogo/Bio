@@ -61,25 +61,73 @@ Browser captures go through QA only (agent a28770e13febeced2, `tools/qa/slice-pa
   - `tools/route-analysis.js` was run. It analyses guidance stops only, not geometry, and is unchanged.
 - **Licences** (`assets/LICENSE.md`): rows for the gmp_* files, wb1_splat.bin, env_ph_studio.hdr and the vendor post files (three.js MIT, with copyright notice).
 
-## In progress / waiting on QA
-- Round 2b, requested from QA:
-  - P5 and P6 with and without `?splat=0`, one of each with `&perf=1`.
-  - A walk-in frame at the WB1 bay: camera (−12.85, 1.65, 4.3), ry 0.
-  - P2/P3/P4 draw calls with `?cull=0&merge=0` vs the default.
-  - Env A/B: `?env=ph`.
-- Draw-call target: ≤150 calls per view. Loop 1 was P2 939, P3 1,464, P4 2,077, before culling and batching. No browser numbers yet for the new build.
+## Done 2026-12-10 (not committed; the coordinator integrates)
+- **Splat stall fixes** (`sim/wb101-world.js`):
+  - Screen radius clamp: viewport height / 8. Near cull 0.3 m.
+  - Count governor:
+    - 3 frames over 250 ms halve the count; 1 frame over 1 s quarters it; 2 s of frames under 20 ms double it, up to the tier count. Floor 4k.
+    - Going down compacts the current sorted order in place: no re-sort, no blank frame.
+  - `?splatn=N` forces a count, `?splatcap=N` caps it; automated browsers start at 15k.
+  - No per-frame allocation; the buffer is uploaded only when a sort arrives.
+  - `__marble` adds cap/tierN/forceN/frameMs/maxFrameMs/maxQuadPx.
+- **Marble v2** replaces v1. Source: Marble 1.1 isPano from our 360° WB1 panorama, 489k splats.
+  - Fit: `pack-world2.js` aligns all four walls, floor and ceiling (yaw −7.5°, scale x 2.614 / y 2.380 / z 1.865, mirrored z) with an exact covariance transform, inset 3 cm.
+  - Crop: floor, baked booth and the south bay, each feathered over 10 cm (20.7k splats faded, 6.6k dropped).
+  - Result: 150k splats, gz 2.31 MB.
+  - The PBR shell (GW) now stays visible behind the splats as backstop.
+  - Evidence: `/home/bio-dev/bio-release/v5.1/m1/world/splat-ewa/v1-vs-v2/` (CPU renders v1 vs v2, feather before/after).
+  - Default ON only if QA's in-game P5/P6 ON/OFF pair (d3) shows an improvement over the PBR shell; otherwise it becomes opt-in `?splat=1` (coordinator decision).
+- **Garderobe door** (`sim/art-rooms.js`):
+  - Hinged leaf in the Zarge opening x 14.015..15.185, z 8.2; hinge on the east jamb; swings into the corridor.
+  - API: `gmpDoorSet('spog', 0..1)`. The leaf moves in the frame loop (0.9 s per swing); the NAV collider is in place while it is under 0.3 open.
+  - `window.GMPDOOR.spog`. Default open. `__mergeNo`. Node-tested.
+- **Diagnostics** (`sim/gfx.js`):
+  - `?prof=1`: `GPROF.fr` holds per-frame worldPre / batching / render ms, a GPU flush estimate, calls and tris.
+  - `GPROF.top(n)` lists draw-call contributors by owning group + material.
+  - `MRGDBG.ms/maxMs`.
+- **WB1 hang** (QA a68bc07, also with splat=0):
+  - Does not reproduce on 09a295c (QA c1b).
+  - My 480×270 probes (s0, s0m0) answered every evaluate. The only long frames were 1.5–3.6 s at load, with or without batching (0 rebuilds).
+  - Probe tool: `scratchpad/probe/wb1probe.js`, results in `/home/bio-dev/bio-release/v5.1/m1/world/probe/`.
+- Hall data for the 3D agent's `art-hall-machinery.js`: bounds, lanes, props, cull zones.
+- **WB1 hang understood** (probe s0b, P6, 480×270, prof=1):
+  - Main-thread work per frame is small: worldPre 1.3 ms, batching 0.8 ms, render submit 9 ms.
+  - The SwiftShader GPU flush takes 0.8–2.2 s per frame at 393 calls / 285k tris.
+  - So the VPS "hang" is CPU raster that scales with pixels and calls; evaluates queue behind frames. It is not a JS loop.
+  - Batching: 41 rebuilds over 40 s, never per frame.
+- My ceiling LED row at z −2.3 is dropped under the 3D high-bay fittings for x −10.5..14.5; it returns with `?hallmx=0`.
+- **F01 batching by material signature** (`sim/gfx.js`):
+  - Untextured plain materials batch by their visible properties instead of material uuid; scene.js makes one material per mesh.
+  - A member whose colour or emissive changes leaves its batch.
+  - Before the fix, P4 drew 961 calls: 274 already batched (117 of them separately textured Basic signs), 409 unbatched plain meshes.
+  - Node test: `scratchpad/mrgtest.js`.
+  - Also batches quantized, normalized and interleaved attributes (optimised GLBs). Hall cells are 16 m × one storey × 12 m.
+  - P5 after signature batching (before this step): 909 calls. Re-probe (480×270, splat=0, results in `/home/bio-dev/bio-release/v5.1/m1/world/probe/top2P*.json`):
+    - P4: 961 → 854 calls. 200 Standard batches with distinct colours, 154 unbatched under groups, 109 unbatched direct scene meshes, 113 textured Basic signs.
+    - P5: about 380 calls.
+    - Next: list why the remaining 263 are rejected (transparent, radius > 4 m, `__mergeNo`) and atlas the sign textures.
+- **F01 pass 2** (`sim/gfx.js`):
+  - Sign atlas: static image/canvas maps go into 2048 px canvas pages with 6 px padding, mipmaps and UV remap. A redrawn texture leaves its batch. `?atlas=0` turns it off.
+  - `GPROF.why()` logs the reject class per drawn mesh.
+  - Radius limit raised to 9 m; hall cells are 16 m × storey × 12 m.
+  - P4: 854 → 277 calls (why1P4). Remaining classes: big meshes (now allowed), skinned NPCs 38 (characters), singles 28, instanced 9, door 7, transparent 7.
+  - Node tests: `/home/bio-dev/bio-release/v5.1/m1/world/{mrgtest,atltest}.js`.
+- **Exposure and white balance per room** (`sim/art-rooms.js` gmpLook), set from mean colours of cand-09a295c vs t1–t5:
+  - Exposure: hall .88, corridor .95, wb1 1.0, spog 1.04.
+  - Light-colour multipliers (warmer, less green): hall [1,.965,.91], corridor [1,.97,.93], wb1 [1,.975,.94], spog [1,.985,.96].
+  - `?roomlook=0` turns it off.
+- Control room glazing (P4, t4): anodised mullions every 1.17 m, plus sill and head rail on the scene.js glass band (z 7.6, x 4.2..11.2) and on the x 11.2 side. One batch, `gmpCtrlGlass`.
 
-## Next
-0. Read QA's splat=1 / splat=0 frames for P5, P6 and the walk-in. If the room reads wrong (layout, scale, style), write the regeneration brief for a Marble 1.1 rerun from new key art that matches the WB1 bounds. The coordinator spends the credits; bio-world does not.
-1. Read QA's round 2b numbers. If P2–P4 are still above 150 calls, list the largest unmerged materials per view and merge or atlas them.
-2. Tune the exposure and env choice per room against t1–t6, using QA's pairs.
-3. P4: judge the pipe bundle and LED rows on QA's P4 pair. If t4 density is still short, add a second rack level and reuse existing hall props, batched.
+## In progress / waiting on QA
+- The s0b probe with `prof=1` is queued on the lock: per-frame split at P6, plus the draw-call top list.
+- QA d3: in-game P5/P6 ON/OFF with v2.
+- QA F01 on 09a295c: P4 1295 and P5 663 calls. Use `GPROF.top` to find the largest unbatched contributors.
 
 ## Blockers
 None. There is no spending.
 
 ## Files (bio-world)
-`sim/gfx.js`, `sim/art-shell.js`, `sim/art-rooms.js`, `sim/wb101-world.js` (new), `sim/scene.js` (room-shell parts only), `build.js` (MODS and vendor inlining), `sim/shell.html` (placeholder and vendor script tags), `vendor/{EffectComposer,ShaderPass,UnrealBloomPass,CopyShader,LuminosityHighPassShader,FXAAShader}.js`, `assets/gmp_*.jpg`, `assets/wb1_splat.bin`, `assets/env_ph_studio.hdr`, `assets/LICENSE.md` (rows), `docs/SLICE.md` (Marble location section).
+`sim/gfx.js`, `sim/art-shell.js`, `sim/art-rooms.js`, `sim/wb101-world.js` (new), the Garderobe door API in `sim/art-rooms.js`, `sim/scene.js` (room-shell parts only), `build.js` (MODS and vendor inlining), `sim/shell.html` (placeholder and vendor script tags), `vendor/{EffectComposer,ShaderPass,UnrealBloomPass,CopyShader,LuminosityHighPassShader,FXAAShader}.js`, `assets/gmp_*.jpg`, `assets/wb1_splat.bin`, `assets/env_ph_studio.hdr`, `assets/LICENSE.md` (rows), `docs/SLICE.md` (Marble location section).
 
 Scratch tools (not in the repo): `/tmp/claude-1003/s/023881550824/scratchpad/splat/pack-world.js` (SPZ → world pack), `culltest.js` and `mrgtest.js` (unit tests), `hdrdown.js`.
 Downloads: `/home/bio-dev/bio-release/v5.1/reuse/polyhaven/`, `/home/bio-dev/bio-release/v5.1/reuse/three-r128/`.

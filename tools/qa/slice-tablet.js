@@ -67,11 +67,11 @@ const FIX=`;try{Object.defineProperty(navigator,'webdriver',{get:()=>true});loca
   const labels=apps.map(a=>((a.tile||'')+' '+a.l).toLowerCase());
   for(const q of REQ){const hit=labels.findIndex(l=>l.includes(q.toLowerCase()));ok('required app present: '+q,hit>=0,hit>=0?apps[hit].k:'missing');}
   if(launcher&&has('--sizes')){for(const [vw,vh] of [[1280,720],[1440,900],[1512,982],[1920,1080]]){await h.viewport(vw,vh);await sleep(1800);
-    const g=await js(`(()=>{const q=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return {x:Math.round(r.left),y:Math.round(r.top),r:Math.round(r.right),b:Math.round(r.bottom)}};return {brw:q('#brw'),scr:q('#brw .scr'),dock:(()=>{const d=document.querySelector('#dock');if(!d)return null;const s=getComputedStyle(d);return s.display!=='none'&&s.visibility!=='hidden'})()}})()`);
+    const g=await js(`(()=>{const q=s=>{const e=document.querySelector(s);if(!e)return null;const r=e.getBoundingClientRect();return {x:Math.round(r.left),y:Math.round(r.top),r:Math.round(r.right),b:Math.round(r.bottom)}};return {brw:q('#brw'),scr:q('#brw .scr'),dock:(()=>{const d=document.querySelector('#dock');if(!d)return null;const s=getComputedStyle(d);return s.display!=='none'&&s.visibility!=='hidden'&&+s.opacity>0})()}})()`);
     R['geometry'+vw]=g;ok(`no clipping at ${vw}x${vh} (device and screen inside the viewport)`,!!g.brw&&g.brw.x>=0&&g.brw.y>=0&&g.brw.r<=vw&&g.brw.b<=vh&&(!g.scr||(g.scr.r<=vw&&g.scr.b<=vh)),g);
     ok(`dock hidden at ${vw}x${vh} while the tablet is open`,!g.dock,g.dock);await shot(`tablet-${vw}x${vh}`)}
    await h.viewport(960,540);await sleep(1500)}
-  if(launcher){await tap('#tos-home-btn');await sleep(800);ok('Home button shows the launcher',await vis('#tos-grid'));await shot('launcher-home');
+  if(launcher){/* Home toggles: first open an app from the launcher, then Home must bring the launcher back */if(await vis('#tos-grid')){await tap('#tos-grid [data-app="br"]');await sleep(900)}await tap('#tos-home-btn');await sleep(800);ok('Home button shows the launcher (from an open app)',await vis('#tos-grid'));await shot('launcher-home');
    const ls=await js('localStorage.getItem("bio-tos-v1")');ok('bio-tos-v1 keeps the last app',!!ls&&/"last":"[a-z]+"/.test(ls),ls);
    await tap('#tos-close');await sleep(1000);ok('close control closes the tablet',!(await tabOn()));ok('dock visible again after close',dock0?await vis('#dock'):true)}
   else{await key('Tab');await sleep(1000);ok('Tab closes the tablet',!(await tabOn()))}
@@ -84,7 +84,7 @@ const FIX=`;try{Object.defineProperty(navigator,'webdriver',{get:()=>true});loca
     R.reload={before,after,resumedVia:res?'#gt-res':'new start'};ok('after reload the first Tab restores the last app (not the launcher)',!after.home&&(!before.last||after.store.includes('"last":"'+before.last+'"')),R.reload)}catch(e){ok('reload persistence',false,String(e.message).slice(0,160))}}
   if(has('--big')){await h.viewport(1920,1080);await sleep(1500);await key('Tab');await wait(()=>tabOn(),'tablet open 1080',30000);await sleep(1500);await shot('tablet-open-1080');
    R.geometry1080=await js(`(()=>{const r=document.querySelector('#brw').getBoundingClientRect();return {x:Math.round(r.left),y:Math.round(r.top),w:Math.round(r.width),h:Math.round(r.height)}})()`);await key('Escape');await h.viewport(960,540)}
-  if(await js('typeof wbTerminalCanvas==="function"')){for(const [nm,opt] of [['terminal-indicator',''],['terminal-faceplate',",{style:'faceplate'}"]]){const u=await js(`wbTerminalCanvas(1024,640${opt}).toDataURL('image/png')`);const f=path.join(OUT,nm+'.png');fs.writeFileSync(f,Buffer.from(u.split(',')[1],'base64'));R.shots.push(f)}}
+  if(await js('typeof wbTerminalCanvas==="function"')){for(const [nm,opt] of [['terminal-indicator',''],['terminal-faceplate',",{style:'faceplate'}"]]){const u=await js(`(()=>{const r=wbTerminalCanvas(1024,640${opt});const c=r&&(r.toDataURL?r:(r.canvas||r.c||r.cv));return c&&c.toDataURL?c.toDataURL('image/png'):null})()`);if(!u){na('terminal canvas '+nm,'wbTerminalCanvas returned no canvas');continue}const f=path.join(OUT,nm+'.png');fs.writeFileSync(f,Buffer.from(u.split(',')[1],'base64'));R.shots.push(f)}}
   R.errors=h.errors.slice(0,20);ok('no page errors',!h.errors.length,h.errors.slice(0,3));
  }catch(e){R.fatal=String(e.stack||e).slice(0,600);console.error('FATAL',R.fatal);try{await shot('fatal')}catch(_){}}
  R.seconds=Math.round((Date.now()-T0)/1000);R.fails=R.checks.filter(c=>c.result==='FAIL').length;

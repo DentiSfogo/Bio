@@ -98,23 +98,44 @@ async function press(page,sel){await page.locator(sel).first().click()}
   check('boot: title screen, no script errors','1',A.errs.join('|'));
   /* entry: a real Academy button when sim/wb101-academy.js provides one, otherwise the launcher it will call */
   const entry=await page.evaluate(()=>typeof wb101Launch==='function');check('launcher wb101Launch exists',entry);
-  await page.evaluate(()=>{window.__ends=[];BIO.on('wb101:end',e=>window.__ends.push(e));window.__cues=[];wbOnCue(c=>window.__cues.push(c.name+(c.data&&c.data.state?':'+c.data.state:'')));return true});
+  await page.evaluate(()=>{window.__ends=[];BIO.on('wb101:end',e=>window.__ends.push(e));window.__cues=[];wbOnCue(c=>window.__cues.push(c.name+(c.data&&c.data.state?':'+c.data.state:'')));window.__alex=[];BIO.on('wb101:alex',i=>window.__alex.push(i.intent+':'+i.reason+':'+i.step+':'+(i.target?i.target.id:'-')+(i.say?':'+i.say:'')));
+   window.__door=[];BIO.on('door:state',d=>window.__door.push(d.state+(d.reason?':'+d.reason:'')));window.__entry=[];BIO.on('wb101:entry',e=>window.__entry.push(e.action+':'+(e.item||e.where||'')+':'+e.accepted+':'+e.outcome));return true});
   await page.evaluate(()=>wb101Launch('guided'));
   await page.waitForFunction('SIMDBG.GM.started&&WBGDBG.WBG.on&&document.querySelector("#app").dataset.view==="fp"',null,{timeout:240000});
   await P.wait(1.5);
   const t0=await page.evaluate(()=>({t:SIMDBG.SIM.t,step:SIMDBG.SIM.stepI,tick:wbSnap().tick,mode:wbSnap().mode,scn:wbSnap().scenario}));
   check('mission: dedicated WB-101 guided/wrong-label, legacy row untouched',t0.mode==='guided'&&t0.scn==='wrong-label'&&t0.step===0,JSON.stringify(t0));
   await shot(page,'01-start');
-  /* the objective follows wbSnap().next (guided) */
+  /* ---- entrance: hall corridor, the Garderobe door is the PPE interlock ---- */
   await P.cards();
-  const o1=await page.evaluate(()=>({next:wbSnap().next,obj:document.querySelector('#mhud .mh-obj')?.textContent,way:WBGDBG.W3.way}));
-  check('guided objective follows next(): PSA / locker',o1.next==='ppe'&&o1.way==='ppe'&&/PSA/i.test(o1.obj||''),JSON.stringify(o1));
-  /* PPE from the locker */
-  if(!(await P.useCard('ppe','.ppe-locker')))throw Error('locker card did not open');await shot(page,'02-locker');
-  await press(page,'#card .cft button:first-child');await page.waitForTimeout(400);
-  await press(page,'#card .cft button:last-child');
-  await page.waitForFunction('wbSnap().flags.ppe===true',null,{timeout:60000});
-  check('PPE from the locker -> controller ppe accepted',true);
+  const st0=await page.evaluate(()=>({x:SIMDBG.PL.x,z:SIMDBG.PL.z,key:WBGDBG.WBG.now&&WBGDBG.WBG.now.key,way:WBGDBG.W3.way,obj:document.querySelector('#mhud .mh-obj')?.textContent,door:WBGDBG.wbDoorState(),alex:window.__alex.slice(0,2)}));
+  check('entrance: session starts in the hall corridor, objective = badge reader, door locked (badge), Alex guides with the welcome line',st0.z<7&&st0.key==='badge'&&st0.way==='wbe:badge'&&/Ausweis/.test(st0.obj||'')&&st0.door.state==='locked'&&st0.door.reason==='badge'&&st0.alex[0]==='guide:welcome:badge:wbe:badge:wb_welcome',JSON.stringify(st0));
+  /* walk into the closed door: collider holds, buzz + reason, nothing is mutated except the logged denial */
+  const hd=await P.hold('KeyW',s=>s.z>=7.7,{sec:40,stuckSec:6,steer:async s=>{const d2=wrap(Math.atan2(-(14.6-s.x),-(8.6-s.z))-s.ry);if(Math.abs(d2)>.2)await P.turn(d2)}});
+  await P.faceTo(Math.atan2(-(14.6-hd.end.x),-(8.6-hd.end.z)),.1);const hd2=await P.hold('KeyW',()=>false,{sec:4,stuckSec:3});
+  const den=await page.evaluate(()=>({z:SIMDBG.PL.z,sc:WBGDBG.WBE.S.score(),door:WBGDBG.wbDoorState().state,log:WBGDBG.WBE.S.snapshot().log.map(r=>r.outcome)}));
+  check('door locked without badge: the collider holds (z<8.0), interlock denial logged and counted',den.z<8.0&&den.door==='locked'&&den.sc.badgeErrors>=1&&den.log.includes('badge_required'),JSON.stringify(den));await shot(page,'01b-door-locked');
+  /* badge in at the reader (simulated) */
+  await P.useHS('wbe:badge',{walk:true});await page.waitForFunction('WBGDBG.WBE.S.badge()',null,{timeout:30000});
+  check('badge accepted (simulated badge): next step is the coverall',await page.evaluate(()=>WBGDBG.WBG.now?WBGDBG.W3.way==='wbe:tuta'||WBGDBG.WBG.now.key==='tuta':false));
+  /* wrong order before anything is worn: the helmet is refused */
+  await P.useHS('wbe:casco',{walk:true});
+  const wo=await page.evaluate(()=>({worn:WBGDBG.WBE.S.snapshot().worn,sc:WBGDBG.WBE.S.score(),reason:(WBGDBG.WBE.S.snapshot().log.filter(r=>r.outcome==='wrong_order').pop()||{}).reason}));
+  check('wrong order: helmet not taken, reason names the coverall, error counted',wo.worn.length===0&&wo.sc.orderErrors===1&&/Zuerst: Overall/.test(wo.reason||''),JSON.stringify(wo));await shot(page,'02-wrong-order');
+  /* gowning in the fixed order, each item at its own prop */
+  const take=async(id,k)=>{await P.useHS(id,{walk:true});for(let i=0;i<4&&!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k));i++){await page.keyboard.press('KeyE');await page.waitForTimeout(700)}return page.evaluate(k=>WBGDBG.WBE.S.has(k),k)};
+  for(const [hs,k] of [['wbe:tuta','tuta'],['wbe:scarpe','scarpe'],['wbe:casco','casco'],['wbe:occhiali','occhiali']])check('gowning: '+k+' taken at its prop',await take(hs,k));
+  /* interlock F06: four of five items, the exit stays closed */
+  await P.walkTo({x:14.6,z:9.4,fl:0});
+  await P.faceTo(Math.atan2(-(14.6-(await P.st()).x),-(7.6-(await P.st()).z)),.1);await P.hold('KeyW',s=>s.z<8.7,{sec:8,stuckSec:3});
+  const ex1=await page.evaluate(()=>({z:SIMDBG.PL.z,ppe:wbSnap().flags.ppe,sc:WBGDBG.WBE.S.score(),door:WBGDBG.wbDoorState(),log:WBGDBG.WBE.S.snapshot().log.filter(r=>r.outcome==='ppe_incomplete').map(r=>r.reason)}));
+  check('interlock F06: exit door stays closed with gloves missing (z>8.2), buzz + reason names the missing item',ex1.z>8.2&&!ex1.ppe&&ex1.door.state==='locked'&&ex1.door.reason==='ppe'&&ex1.sc.gateDenials>=1&&/Handschuhe/.test(ex1.log[0]||''),JSON.stringify(ex1));await shot(page,'02b-interlock-closed');
+  check('gowning: gloves from the own locker complete the PPE -> controller ppe accepted',await take('ppe','guanti')&&await page.evaluate('wbSnap().flags.ppe===true'));await shot(page,'02c-gowned');
+  const wk=await P.walkTo({x:14.6,z:6.2,fl:0});
+  const dr=await page.evaluate(()=>({z:SIMDBG.PL.z,door:WBGDBG.wbDoorState(),seq:window.__door.slice(),alex:window.__alex.slice(),entry:window.__entry.slice()}));
+  check('PPE complete: the door opened for the player and closed behind him (door:state sequence)',wk.ok&&dr.z<8&&['locked:badge','opening','open','closing','closed','locked:ppe'].every(x=>dr.seq.includes(x)),JSON.stringify(dr.seq));
+  check('Alex intents for the entrance: guide welcome, demonstrate badge and coverall, observe gowning, respond wrong-order and gate-denied',['guide:welcome:badge:wbe:badge:wb_welcome','demonstrate:at-station:badge:wbe:badge:wb_badge','demonstrate:at-station:tuta:wbe:tuta:wb_tuta','observe:gowning:scarpe:wbe:scarpe'].every(x=>dr.alex.includes(x))&&dr.alex.some(x=>x.startsWith('respond:wrong-order'))&&dr.alex.some(x=>x.startsWith('respond:gate-denied')),JSON.stringify(dr.alex));
+  check('entry log is made of real events only (badge, refused casco, 5 items, denials)',dr.entry[0]==='badge::true:badge_ok'&&dr.entry.filter(x=>x.endsWith(':true:worn')).length===5&&dr.entry.some(x=>x.endsWith('wrong_order'))&&dr.entry.some(x=>x.endsWith('ppe_incomplete')),JSON.stringify(dr.entry));
   /* to the booth */
   await P.walkTo(await page.evaluate(()=>{const h=SIMDBG.HSI['wb:terminal'],s=GTADBG.spot(h);return {x:s.x,z:s.z,fl:h.fl}}));await P.cards();
   const o2=await page.evaluate(()=>({next:wbSnap().next,way:WBGDBG.W3.way}));
@@ -204,20 +225,33 @@ async function press(page,sel){await page.locator(sel).first().click()}
 
   /* ================= exam: no hints, reload-resume ================= */
   A=await openPage(srv,chromium);page=A.page;const Q=player(page);
+  await page.evaluate(()=>{window.__alexX=[];BIO.on('wb101:alex',i=>window.__alexX.push(i.intent+':'+i.reason+(i.say?':'+i.say:'')))});
   await page.evaluate(()=>wb101Launch('exam'));
   await page.waitForFunction('SIMDBG.GM.started&&WBGDBG.WBG.on&&document.querySelector("#app").dataset.view==="fp"',null,{timeout:240000});await Q.wait(1.5);await Q.cards();
   const ex=await page.evaluate(()=>({mode:wbSnap().mode,scn:wbSnap().scenario,hint:wbSnap().hint,way:WBGDBG.W3.way,obj:document.querySelector('#mhud .mh-obj')?.textContent||'',tx:[...document.querySelectorAll('#mhud,#uxo,#way,#uxb')].map(e=>e.textContent).join(' ')}));
   const hints=await page.evaluate(()=>Object.values(WBGDBG.WBTXT.next).map(x=>x.hint).filter(Boolean));
   check('exam: controller exam/exam scenario, no hint, no guide arrow, no helpful text',ex.mode==='exam'&&ex.scn==='exam'&&ex.hint===null&&ex.way===null&&!hints.some(h=>ex.tx.includes(h))&&!/PSA|Spind|Absaugung/.test(ex.obj),JSON.stringify(ex));
   await shot(page,'15-exam-start');
-  if(!(await Q.useCard('ppe','.ppe-locker')))throw Error('locker card did not open (exam)');await press(page,'#card .cft button:first-child');await page.waitForTimeout(400);await press(page,'#card .cft button:last-child');
+  /* exam entrance: same props, no hints; a wrong-order attempt is refused and scored */
+  const exe=await page.evaluate(()=>({key:WBGDBG.WBG.now&&WBGDBG.WBG.now.key,way:WBGDBG.W3.way,alex:window.__alexX||null,obj:document.querySelector('#mhud .mh-obj')?.textContent||'',door:WBGDBG.wbDoorState().state}));
+  check('exam entrance: no guide arrow, no Alex line, door locked until the badge',exe.key==='exam'&&exe.way===null&&exe.door==='locked'&&!/Ausweis|Overall|Garderobe/.test(exe.obj),JSON.stringify(exe));
+  await Q.useHS('wbe:badge',{walk:true});await page.waitForFunction('WBGDBG.WBE.S.badge()',null,{timeout:30000});
+  await Q.useHS('wbe:scarpe',{walk:true});
+  const exo=await page.evaluate(()=>{const sc=WBGDBG.WBE.S.score(),l=WBGDBG.WBE.S.snapshot().log.filter(r=>r.outcome==='wrong_order').pop();return {sc,reason:l&&l.reason,said:(window.__alexX||[]).length}});
+  check('exam: wrong order refused with a neutral reason (no hint), counted and flagged as scored',exo.sc.orderErrors===1&&exo.sc.scored===true&&exo.reason==='Falsche Reihenfolge.',JSON.stringify(exo));
+  const takeX=async(id,k)=>{await Q.useHS(id,{walk:true});for(let i=0;i<4&&!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k));i++){await page.keyboard.press('KeyE');await page.waitForTimeout(700)}return page.evaluate(k=>WBGDBG.WBE.S.has(k),k)};
+  for(const [hs,k] of [['wbe:tuta','tuta'],['wbe:scarpe','scarpe'],['wbe:casco','casco'],['wbe:occhiali','occhiali'],['ppe','guanti']])check('exam gowning: '+k,await takeX(hs,k));
   await page.waitForFunction('wbSnap().flags.ppe===true',null,{timeout:60000});
+  const exs=await page.evaluate(()=>({intents:window.__alexX||[],sc:WBGDBG.WBE.S.score()}));
+  check('exam: Alex only observes, never speaks (intents observe/silent), entry errors kept for the result',exs.sc.errors===1&&exs.intents.length>0&&exs.intents.every(x=>x.startsWith('observe:')&&!/:wb_/.test(x)),JSON.stringify(exs));
   const before=await page.evaluate(()=>({tick:wbSnap().tick,ev:wbSnap().events}));
   await page.reload();await page.waitForFunction('!!window.SIMDBG&&!document.querySelector("#load")',null,{timeout:240000});
   await page.waitForSelector('#gt-res',{timeout:60000});await page.click('#gt-res');
   await page.waitForFunction('SIMDBG.GM.started&&WBGDBG.WBG.on',null,{timeout:240000});await Q.wait(1);
   const af=await page.evaluate(()=>({mode:wbSnap().mode,ppe:wbSnap().flags.ppe,tick:wbSnap().tick,ev:wbSnap().events,hint:wbSnap().hint}));
   check('exam: reload -> Continue restores mode, PPE state and event log',af.mode==='exam'&&af.ppe&&af.ev>=before.ev&&af.tick>=before.tick&&af.hint===null,JSON.stringify({before,af}));
+  const en2=await page.evaluate(()=>({sc:WBGDBG.WBE&&WBGDBG.WBE.S?WBGDBG.WBE.S.score():null,on:!!WBGDBG.WBE.on}));
+  check('exam: Continue after PPE keeps the entry record (items, badge, scored error)',en2.sc&&en2.sc.done&&en2.sc.badge&&en2.sc.orderErrors===1,JSON.stringify(en2));
   check('no browser exceptions (exam)',A.errs.length===0,A.errs.join(' | '));
  }catch(e){failed++;console.error('FATAL',e&&e.stack||e);try{if(A)await shot(A.page,'zz-failure')}catch(_){}}
  finally{try{if(A)await A.br.close()}catch(e){}await srv.close()}

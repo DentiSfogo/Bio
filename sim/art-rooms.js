@@ -120,13 +120,37 @@ function gmpHall(G){const M=GMP.M,B=artBatch(),HX0=-17.4,HX1=17.4,L=HX1-HX0,cx=(
    B.box(dark,dx+.2,1.1,z+.205,.03,.18,.02);B.box(dark,dx,1.75,z+.205,.32,.18,.01);B.box(M.trim,dx,.6,z+.205,.36,.2,.01)}};
  for(const x of[-16.0,-6.0,-1.6,5.0])skid(x);cabinet(.6,1.2);cabinet(-13.7,1.8);cabinet(7.9,1.2);cabinet(13.9,1.2)
  const led=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});
- for(const z of[-2.3,.3,2.4])for(let x=-16.6;x<17;x+=3.5){if(x>-16.6&&x<-10.4&&z>-1.3&&z<3.6)continue;
+ for(const z of[-2.3,.3,2.4])for(let x=-16.6;x<17;x+=3.5){if(x>-16.6&&x<-10.4&&z>-1.3&&z<3.6)continue;if(z<-2&&x>-10.5&&x<14.5&&!/[?&]hallmx=0/.test(location.search))continue;/* high-bay fittings of art-hall-machinery.js hang there */
   B.box(M.trim,x,4.33,z,1.42,.06,.17);B.box(led,x,4.296,z,1.36,.012,.11);B.box(M.trim,x,4.42,z,.02,.16,.02)}
  B.build(G,{shadow:false});GMP.stats.hall=1}
 /* Garderobe door (opening x 14.0..15.2, z 8.2): laminate leaf held open flat against the corridor side of the wall, hold-open magnet */
-function gmpSpogDoor(G){const M=GMP.M;if(!M.door)return;const leaf=new THREE.Mesh(new THREE.BoxGeometry(1.16,2.1,.04),M.door);leaf.position.set(15.82,1.06,8.112);leaf.rotation.y=Math.PI;
- leaf.castShadow=false;leaf.receiveShadow=true;G.add(leaf);const B=artBatch();B.box(M.trim,15.27,1.05,8.112,.03,2.1,.05);B.box(M.trim,16.46,1.0,8.12,.06,.1,.05);B.box(M.trim,15.95,1.0,8.075,.16,.025,.03);B.build(G,{shadow:false});
- if(typeof artBlock==='function'){artBlock(0,15.22,8.07,16.5,8.15);if(typeof NG!=='undefined'&&NG.g)NG.g[0]=null}GMP.stats.spogDoor=1}
+/* control room glazing (P4 key art t4: glass-walled control room on the corridor): the scene.js glass band (y 1.0..3.0, z 7.6,
+   x 4.2..11.2, plus the x 11.2 side) gets anodised mullions every ~1.17 m, a sill and a head rail; one batch, no colliders */
+function gmpCtrlGlass(G){const B=artBatch(),al=new THREE.MeshStandardMaterial({color:0x3a4148,roughness:.35,metalness:.8}),Z=7.6;
+ for(let x=4.2+1.17;x<11.15;x+=1.17){if(x>6.45&&x<7.55)continue;B.box(al,x,2.0,Z-.01,.05,2.0,.07)}
+ B.box(al,7.7,1.02,Z-.04,7.0,.04,.1);B.box(al,7.7,2.98,Z-.02,7.0,.05,.08);
+ for(let z=Z+1.15;z<12.15;z+=1.15)B.box(al,11.2,1.5,z,.07,3.0,.05);
+ B.build(G,{shadow:false});GMP.stats.ctrlGlass=1}
+/* Garderobe door: hinged leaf in the Zarge opening (x 14.015..15.185, z 8.2), hinge on the east jamb, swings into the corridor.
+   gmpDoorSet('spog', f) sets the target opening 0 (closed) .. 1 (open 95 deg); the leaf follows in the frame loop (dt, about
+   0.9 s for a full swing) and the doorway collider is in place while the leaf is under 0.3 open. Gameplay drives it from its
+   PPE interlock state, Audio plays the sounds; window.GMPDOOR = {spog:{f, target, blocked}}. Default: open (route unchanged). */
+const GMPDOOR={};window.GMPDOOR=GMPDOOR;
+function gmpSpogDoor(G){const M=GMP.M;if(!M.door)return;const W=1.15,HD=2.18,X0=14.015,HX=15.185,Z=8.2;
+ const piv=new THREE.Group();piv.name='gmp-spog-door';piv.position.set(HX,.02,Z);G.add(piv);
+ const leaf=new THREE.Mesh(new THREE.BoxGeometry(W,HD,.04),M.door);leaf.position.set(-W/2,HD/2,0);leaf.castShadow=false;leaf.receiveShadow=true;piv.add(leaf);
+ const hw=new THREE.MeshStandardMaterial({color:0xc9cdd0,roughness:.3,metalness:.9});
+ for(const sz of[-1,1]){const h=new THREE.Mesh(new THREE.BoxGeometry(.13,.022,.022),hw);h.position.set(-W+.12,1.02,sz*.045);piv.add(h);
+  const r=new THREE.Mesh(new THREE.BoxGeometry(.05,.16,.012),hw);r.position.set(-W+.07,1.0,sz*.027);piv.add(r)}
+ for(const y of[.25,1.9]){const k=new THREE.Mesh(new THREE.CylinderGeometry(.012,.012,.12,8),hw);k.position.set(.0,y,.0);piv.add(k)}
+ piv.traverse(o=>{if(o.isMesh)o.__mergeNo=true});/* moves: never batched (sim/gfx.js) */
+ const rect=[X0-.02,Z-.05,HX+.02,Z+.05];GMPDOOR.spog={piv,f:1,target:1,blocked:false,rect,X0,HX};gmpDoorApply(GMPDOOR.spog);GMP.stats.spogDoor=1}
+function gmpDoorApply(D){D.piv.rotation.y=-D.f*1.66;const want=D.f<.3;if(want===D.blocked)return;D.blocked=want;
+ if(typeof NAV!=='undefined'&&NAV[0]){const r=NAV[0].r,i=r.indexOf(D.rect);if(want&&i<0)r.push(D.rect);if(!want&&i>=0)r.splice(i,1)}
+ if(typeof NG!=='undefined'&&NG.g)NG.g[0]=null}
+function gmpDoorSet(id,f){const D=GMPDOOR[id];if(!D)return false;D.target=Math.max(0,Math.min(1,+f||0));return true}
+function gmpDoorTick(dt){for(const k in GMPDOOR){const D=GMPDOOR[k];if(D.f===D.target)continue;const s=Math.min(1,dt/.9);
+ D.f=D.f<D.target?Math.min(D.target,D.f+s):Math.max(D.target,D.f-s);gmpDoorApply(D)}}
 function gmpWb1Room(G,B,BA){const M=GMP.M,S=GMP.stats,X0=-16.30,X1=-10.75,Z0=-1.00,Z1=3.35,H=3.6,T=.1,XO=-14.95;
  /* GW: the PBR shell parts that the Marble splat shell (sim/wb101-world.js) replaces while it is shown; colliders stay */
  const GW=new THREE.Group();GW.name='gmp-wb1-shell';G.add(GW);const BW=artBatch();GMP.wb1={GW,box:[X0,Z0,X1,Z1,H]};
@@ -201,7 +225,7 @@ function gmpRoute(){const M=GMP.M,S=GMP.stats,G=new THREE.Group();G.name='gmp-ro
   const fb=new THREE.Box3(),fc=new THREE.Vector3(),fs=new THREE.Vector3();scene.traverse(o2=>{if(!o2.isMesh||!o2.visible||!o2.geometry||Array.isArray(o2.material))return;o2.updateMatrixWorld(true);if(!o2.geometry.boundingBox)o2.geometry.computeBoundingBox();
    fb.copy(o2.geometry.boundingBox).applyMatrix4(o2.matrixWorld);fb.getCenter(fc);fb.getSize(fs);
    if(fs.y<.08&&fc.y>.01&&fc.y<.09&&fs.x>3&&fs.z>3&&fc.x>13.2&&fc.x<17.2&&fc.z>8.2&&fc.z<12.4&&o2.material.isMeshStandardMaterial){gmpWorldUV(o2);o2.material=M.floor;S.spogFloor=(S.spogFloor||0)+1}})}
- gmpWb1Room(G,B,BA);try{gmpHall(G)}catch(e){GMP.hallErr=String(e).slice(0,200)}try{gmpSpogDoor(G)}catch(e){GMP.doorErr=String(e).slice(0,200)}
+ gmpWb1Room(G,B,BA);try{gmpHall(G)}catch(e){GMP.hallErr=String(e).slice(0,200)}try{gmpSpogDoor(G)}catch(e){GMP.doorErr=String(e).slice(0,200)}try{gmpCtrlGlass(G)}catch(e){GMP.ctrlErr=String(e).slice(0,200)}
  /* ---- corridor: coves + contact shadows at the Garderobe front wall and the control-room parapet ---- */
  gmpBase(B,BA,13.2,8.14,14.0,8.14,0,-1);gmpBase(B,BA,15.2,8.14,17.2,8.14,0,-1);gmpBase(B,BA,4.2,7.55,11.2,7.55,0,-1);
  /* ---- luminaires: neutral LED white diffusers (no warm/blue cast) ---- */
@@ -219,14 +243,25 @@ function gmpRoute(){const M=GMP.M,S=GMP.stats,G=new THREE.Group();G.name='gmp-ro
    reflects the bright room environment (GMP.env: Scenario WB1 panorama, or Poly Haven studio with ?env=ph) instead of the
    hall HDRI, so stainless lockers, benches and booth read as brushed steel and not as dark metal; exposure per room on top
    of artTick's value (eased, never compounding). ?roomlook=0 switches it off for the A/B pair. */
-const GMPL={k:1,zone:'',lastIn:1,lastOut:-1,envHall:undefined,EXP:{spog:1.06,corr:1.0,wb1:1.04,hall:1.0},off:false};
+/* per-room exposure and white balance (light colour multiplier), tuned against the slice targets t1-t6 by mean colour:
+   hall/corridor read too bright and cool-green against t3/t4/t5 (warm, darker industrial light), Garderobe close to t1/t2 */
+const GMPL={k:1,zone:'',lastIn:1,lastOut:-1,envHall:undefined,EXP:{spog:1.04,corr:.95,wb1:1.0,hall:.88},
+ WB:{spog:[1,.985,.96],corr:[1,.97,.93],wb1:[1,.975,.94],hall:[1,.965,.91]},wb:[1,1,1],L:null,scanF:0,off:false};
 try{GMPL.off=new URLSearchParams(location.search).get('roomlook')==='0'}catch(e){}
+/* ?envmap=0: no image-based lighting anywhere (raster-cost A/B, diagnostics only) */
+try{GMPL.noEnv=new URLSearchParams(location.search).get('envmap')==='0'}catch(e){}
 function gmpZone(p){if(p.y>4.3)return 'hall';if(p.x>13.2&&p.x<17.2&&p.z>8.2&&p.z<12.4)return 'spog';if(p.x>-16.3&&p.x<-10.75&&p.z>-1&&p.z<3.35)return 'wb1';
  if(p.z>4.7&&p.z<7.6)return 'corr';return 'hall'}
 function gmpLook(dt){if(GMPL.off||!GMP.ok||typeof cam==='undefined'||!cam||typeof VIEW==='undefined')return;const fp=VIEW==='fp',z=fp?gmpZone(cam.position):'hall';
  if(GMPL.envHall===undefined)GMPL.envHall=scene.environment;
- GMPL.zone=z;{const want=z!=='hall'&&GMP.env?GMP.env:GMPL.envHall;if(scene.environment!==want)scene.environment=want}
+ GMPL.zone=z;{const want=GMPL.noEnv?null:z!=='hall'&&GMP.env?GMP.env:GMPL.envHall;if(scene.environment!==want)scene.environment=want}
  const k=GMPL.EXP[z]||1;GMPL.k+=(k-GMPL.k)*Math.min(1,dt*3);
- if(R3D.toneMappingExposure!==GMPL.lastOut)GMPL.lastIn=R3D.toneMappingExposure;GMPL.lastOut=R3D.toneMappingExposure=GMPL.lastIn*GMPL.k}
-{const wp=worldPre;worldPre=function(dt){wp(dt);try{gmpLook(dt)}catch(e){if(!GMPL.err)GMPL.err=String(e).slice(0,200)}}}
+ if(R3D.toneMappingExposure!==GMPL.lastOut)GMPL.lastIn=R3D.toneMappingExposure;GMPL.lastOut=R3D.toneMappingExposure=GMPL.lastIn*GMPL.k;
+ /* white balance: every light keeps its own base colour (scanned again every ~300 frames for lights added later) */
+ if(!GMPL.L||++GMPL.scanF>300){GMPL.scanF=0;const L=[];scene.traverse(o=>{if(o.isLight&&o.color&&!o.__wbSkip){if(!o.__wbBase)o.__wbBase=o.color.clone();L.push(o)}});GMPL.L=L}
+ const T=GMPL.WB[z]||[1,1,1],w=GMPL.wb,a=Math.min(1,dt*3);let ch=false;for(let i=0;i<3;i++){const v=w[i]+(T[i]-w[i])*a;if(Math.abs(v-w[i])>1e-5){w[i]=v;ch=true}}
+ if(ch||GMPL.scanF===0)for(const o of GMPL.L){/* someone else recoloured the light since our last write: that colour becomes the new base */
+  if(o.__wbK&&o.color.r!==o.__wbLast)o.__wbBase.setRGB(o.color.r/o.__wbK[0],o.color.g/o.__wbK[1],o.color.b/o.__wbK[2]);
+  o.color.setRGB(o.__wbBase.r*w[0],o.__wbBase.g*w[1],o.__wbBase.b*w[2]);o.__wbK=w.slice();o.__wbLast=o.color.r}}
+{const wp=worldPre;worldPre=function(dt){wp(dt);try{gmpLook(dt)}catch(e){if(!GMPL.err)GMPL.err=String(e).slice(0,200)}try{gmpDoorTick(dt)}catch(e){GMP.doorErr=String(e).slice(0,200)}}}
 window.GMPLDBG=GMPL;

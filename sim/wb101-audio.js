@@ -145,10 +145,11 @@ function wbaVoiceInstall(){
  try{if(typeof WBTXT==='undefined'||typeof vxCode!=='function'||typeof ASSET==='undefined')return 0;
   const man=wbaVoiceManifest(WBTXT,vxCode);WBA.manifest=man;
   const meta=typeof vxElMeta==='function'?vxElMeta():null;WBA.voiceFound=wbaVoiceAlias(man,ASSET,meta);return WBA.voiceFound}catch(e){return 0}}
-/* text of a spoken line by key: 'label' / 'wb_label' -> the WBTXT.voice entry (the recorded text), else the step's Alex line */
-function wbaLineText(txt,key){if(!txt||!key)return null;const id=/^wb_/.test(key)?key:'wb_'+key,v=(txt.voice||[]).find(x=>x.id===id),k=key.replace(/^wb_/,''),e=txt.next&&txt.next[k];return v?v.text:(e&&e.alex)||null}
+/* text of a spoken line by key: 'label' / 'wb_label' -> the WBTXT.voice entry (the recorded text), else the step's Alex line in WBTXT.next, else the entrance/gowning
+   line in WBE_TXT (sim/wb101-game.js: badge, tuta, scarpe, casco, occhiali, guanti; same shape, passed as `ent`) */
+function wbaLineText(txt,key,ent){if(!key)return null;const k=key.replace(/^wb_/,''),id='wb_'+k,v=txt&&(txt.voice||[]).find(x=>x.id===id),e=txt&&txt.next&&txt.next[k],g=ent&&ent[k];return v?v.text:(e&&e.alex)||(g&&g.alex)||null}
 function wbaSay(key){
- try{const tx=wbaLineText(typeof WBTXT!=='undefined'?WBTXT:null,key);if(!tx||typeof uxSay!=='function')return false;
+ try{const tx=wbaLineText(typeof WBTXT!=='undefined'?WBTXT:null,key,typeof WBE_TXT!=='undefined'?WBE_TXT:null);if(!tx||typeof uxSay!=='function')return false;
   wbaVoiceInstall();uxSay(tx,tx);wbaLog('alex:'+key,true);return true}catch(er){return false}}
 
 function wbaOnFrame(sn){

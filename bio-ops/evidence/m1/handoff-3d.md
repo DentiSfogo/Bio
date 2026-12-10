@@ -34,3 +34,9 @@ Status words: PASS / FAIL / BLOCKED / NOT RUN. Gate: `node tools/quality-gate.js
 ## Files
 sim/art-wb101.js, sim/art-spog.js, sim/dev/wb101-station.html, assets/props/wb101_{terminal,scale,printer,feeder,drum,booth}.glb, assets/wb1_{ss_c,ss_n,ss_r,perf_c,perf_n}.jpg, assets/LICENSE.md (section WB-101 station materials), this file.
 Scratch (not in repo): /tmp/claude-1003/s/023881550824/scratchpad/3d/ (shots.js, glbtrim.js, node-hero.js).
+
+## Hall machinery (P4) - sim/art-hall-machinery.js (2026-12-10)
+- Done (code + node regression, NOT yet seen in a browser): new module registered after ART_ROOMS (build.js MODS `ART_HALL_MX`, shell.html placeholder). Generates three overhead pipe racks (insulated/stainless/service-colour pipes, flanged spools, bands, trapeze hangers; y 3.05-3.5, z -3.3 / -0.8 / 1.2, x -10..14), a cable tray (z 1.95, y 3.0), four jacketed vessels on legs with agitator drive, manway, sight glass, nozzles, risers with valves, three with platform + caged ladder + yellow railing, three pump skids on plinths (z -0.9), a four-level low pipe bank at the back wall (z -4.0, x -7.2..13.8, with valves) and six LED high-bay fittings (y 4.1).
+- Budget (measured in node): 32 draw calls (<=40), 31.8k triangles (<=150k). Merged per (12 m cell, material). `?hallmx=0` disables. Colliders registered with artBlock(0,...). GLB reuse (prop_valve) evaluated and skipped: unverified orientation, Tripo material mismatch.
+- Test: sim/test/regression-hallmx.js (gate check `hall-machinery`): budget, lanes, WB1/SPOG boxes, rings, aisle below 2.6 m, determinism.
+- Next: QA capture of P4 (and A/B `?hallmx=0`); tune density/colour after seeing it; check route-analysis with the new colliders.

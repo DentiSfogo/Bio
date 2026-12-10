@@ -26,6 +26,8 @@ Paths are under `/home/bio-dev/bio-release/v5.1/`. UI system targets: `scenario-
 `ui-kit-board-A.jpg`, `icon-sheet-A.png`, `hmi-ref-weighing-terminal.jpg`, `hmi-ref-reactor-dcs.jpg`.
 
 ## Where the Marble world is rendered (WB1, `sim/wb101-world.js`)
+- Garderobe door: hinged leaf in the opening x 14.015..15.185 at z 8.2, hinge on the east jamb, opens into the corridor;
+  `gmpDoorSet('spog', 0..1)` (gameplay, from the PPE interlock) animates it in the frame loop, collider while under 0.3 open.
 - Room: WB1 dispensing room on the ground floor, x −16.30..−10.75, z −1.00..3.35, ceiling 3.60 m (`gmpWb1Room` in
   `sim/art-rooms.js`); the WB-101 booth and station stand inside it against the back wall (z −1.00).
 - Entrance: open bay on the south side, x −14.95..−10.75 at z 3.35, clear height 2.35 m, facing the hall aisle (z 3.85).
@@ -34,8 +36,8 @@ Paths are under `/home/bio-dev/bio-release/v5.1/`. UI system targets: `scenario-
   hall aisle (z ≈ 3.85) for about 28 m to x ≈ −13 → north through the bay.
 - Poses: P5 (−13.5, 3.9, ry 0, pitch −0.10) looks in through the bay; P6 is the operator at the station inside.
 - The splats draw whenever the player or the camera is in or in front of the room (x −18..−7.5, z −2.5..7.6, ground
-  floor); the PBR walls/ceiling are hidden meanwhile, colliders stay real geometry. Status: `window.__marble`
-  `{on,n,reason,visible}`, `?perf=1` line "Marble WB1: on · 93.3k splats · sort … ms" or "OFF · <reason>", console.warn on failure.
+  floor); the splat walls sit 3 cm inside the PBR walls/ceiling, which stay as backstop; colliders stay real geometry. Status: `window.__marble`
+  `{on,n,reason,visible}`, `?perf=1` line "Marble WB1: on · 150.0k splats · sort … ms" (v2 from the 360° WB1 panorama; `?splatn=N` forces a count, `?splatcap=N` caps it) or "OFF · <reason>", console.warn on failure.
   `?splat=0` is the explicit comparison switch only.
 
 ## Art bible (shared by every specialist)

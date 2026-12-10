@@ -86,6 +86,13 @@ ok('full guided run: after the label printing Alex waits at the tablet (review) 
 ok('exam: observe only, never speaks, no respond, target follows the used station (existing anchors)',()=>{const R=session('exam','exam');R.A({action:'ppe',value:1});R.A({action:'tare'});R.A({action:'hood',value:1});R.A({action:'viewLabel'});R.A({action:'label',ratings:BAD});
  assert(R.I.length>=3,R.names().join());for(const i of R.I){assert.equal(i.intent,'observe');assert.equal(i.say,null);assert.equal(i.exam,true);assert.equal(i.lookAt,'hands');assert.equal(i.reason,'exam');assert.equal(i.step,'exam')}
  assert.deepEqual(R.I.map(i=>i.target.id).slice(0,3),['wb:plate','ppe','wb:hood']);R.step(100);assert(!R.I.some(i=>i.intent!=='observe'));assert.equal(spoken.length,0,'exam: Alex says nothing')});
+ok('exam: the trainer stays spawned in wbgEnter (silent observer) in both modes; exam intents are observe only with say:null',()=>{
+ const m=g.match(/if\(NPC\.trainer\)NPC\.trainer\.vis=[^;]+;/);assert(m,'wbgEnter trainer line');
+ for(const MODE of['guided','exam']){const c2={NPC:{trainer:{vis:false}},MODE};vm.createContext(c2);vm.runInContext(m[0],c2);assert.equal(c2.NPC.trainer.vis,true,'trainer visible in '+MODE)}
+ const R=session('exam','exam');R.A({action:'ppe',value:1});R.A({action:'tare'});R.step(100);assert(R.I.length>0&&R.I.every(i=>i.intent==='observe'&&i.say===null&&i.gesture===null&&i.exam===true),R.names().join());assert.equal(spoken.length,0)});
+ok('the six recorded entrance lines (WBE_TXT.*.alex) are unchanged: the voice recordings are keyed by the text hash',()=>{
+ const T=vm.runInContext(cut('const WBE_TXT=','const wbgT=')+';WBE_TXT',vm.createContext({})),lines=['badge','tuta','scarpe','casco','occhiali','guanti'].map(k=>T[k].alex);
+ assert.equal(require('crypto').createHash('sha1').update(lines.join('\n')).digest('hex'),'b23b5881e1ff57c728435ac95020fbe47eb86591','an entrance line changed: the recordings would no longer match')});
 ok('targets are existing anchors: ids from WBG_TARGET (+ booth), positions = WB1 booth/world coordinates',()=>{const R=session('guided');R.near='all';const seen=new Set();
  R.step(1);opening(R);R.A({action:'hood',value:1});for(const i of R.I)if(i.target)seen.add(i.target.id);const ok_=new Set([...Object.values(X.WBG_TARGET),'wb:plate']);
  for(const id of seen)assert(ok_.has(id),'unknown anchor '+id);for(const i of R.I)if(i.target){const k=i.target.id.replace(/^wb:/,'');const f=i.target.id==='ppe'?[15.3,1.35,11.85]:X.WBG_FB[k];

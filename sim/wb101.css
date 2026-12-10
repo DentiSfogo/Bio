@@ -1,7 +1,7 @@
 /* ================= WB-101 VIEWS: design tokens + terminal + dialogs (UI/UX specialist) =================
    Binding: docs/ART_DIRECTION.md "Swiss GMP, calm precision". Normal = neutral grey/white, colour only for state that needs
    attention (and always with text or shape). Everything here is presentation; values come from wbSnap()/wbTags(). */
-:root{
+:root{--bio-dur:140ms;
  /* colour tokens (ART_DIRECTION) */
  --bio-accent:#1e4fa0;--bio-accent-ink:#fff;--bio-safety:#f2c200;--bio-alarm:#c4372b;--bio-warn:#e08a00;--bio-ok:#1f8a4c;--bio-bad:#7a3fa0;
  /* text-safe shades (>= 4.5:1 on the faceplate/white); the fills above are for bands, borders and badges */

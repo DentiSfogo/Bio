@@ -61,6 +61,16 @@ ok('door collider follows the state; door:state events carry id/state/locked/rea
  R.tick(7);R.frame();assert.equal(E.wbDoorState().state,'open');assert.equal(ctx.NAV[0].r.length,0,'collider removed');R.at(14.6,10.6);R.tick(1);R.frame();assert.equal(E.wbDoorState().state,'closing');R.tick(9);R.frame();assert.equal(E.wbDoorState().state,'closed');R.tick(1);R.frame();
  deepEq([E.wbDoorState().state,E.wbDoorState().reason],['locked','ppe']);assert.equal(ctx.NAV[0].r.length,1,'closed behind the player; locked until the PPE is complete');
  const st=L.door.map(d=>d.state);deepEq(st,['locked','closed','opening','open','closing','closed','locked']);for(const d of L.door)assert(['id','state','locked','reason','open','tick','t'].every(k=>k in d),'door:state fields')});
+ok('World door leaf wiring: every door:state drives gmpDoorSet(spog) (locked/closed/closing -> 0, opening/open -> 1); World\'s collider is the only one; fallback rect without it',()=>{
+ const calls=[];ctx.gmpDoorSet=(id,f)=>{calls.push([id,f]);return true};ctx.GMPDOOR={spog:{}};
+ const R=session('guided');R.at(14.6,6.0);R.tick(1);R.frame();R.badge();R.tick(1);R.frame();R.at(14.6,7.5);R.tick(1);R.frame();R.tick(7);R.frame();R.at(14.6,10.6);R.tick(1);R.frame();R.tick(9);R.frame();R.tick(1);R.frame();
+ deepEq(L.door.map(d=>d.state),['locked','closed','opening','open','closing','closed','locked']);deepEq(calls,[['spog',0],['spog',0],['spog',1],['spog',1],['spog',0],['spog',0],['spog',0]]);
+ assert.equal(ctx.NAV[0].r.length,0,'no second collider next to World\'s');
+ E.wbeStop();assert.deepEqual(calls[calls.length-1],['spog',1],'leaving the session restores the default: open');
+ /* fallback: no World door -> own rect, no leaf calls */
+ delete ctx.GMPDOOR;delete ctx.gmpDoorSet;calls.length=0;session('guided');assert.equal(ctx.NAV[0].r.length,1);assert.equal(calls.length,0);
+ /* GMPDOOR present but the leaf was not built (gmpDoorSet would return false): rect stays the fallback */
+ ctx.GMPDOOR={};ctx.gmpDoorSet=()=>false;session('guided');assert.equal(ctx.NAV[0].r.length,1);delete ctx.GMPDOOR;delete ctx.gmpDoorSet});
 ok('touching the locked leaf is an attempt: hall side without badge, Garderobe side with items missing; standing at the reader is not',()=>{const R=session('guided');R.at(13.9,7.6);R.tick(1);R.frame();assert.equal(E.WBE.S.score().errors,0,'reader spot is no attempt');
  R.at(14.6,7.85);R.tick(1);R.frame();assert.equal(E.WBE.S.score().badgeErrors,1);assert(L.sfx.includes('interlock_buzz'));R.frame();assert.equal(E.WBE.S.score().badgeErrors,1,'debounced');
  R.tick(31);R.badge();E.WBE.D.state='locked';E.WBE.D.reason='ppe';R.at(14.6,8.55);R.tick(31);R.frame();assert.equal(E.WBE.S.score().gateDenials,1);assert(/Es fehlt: Overall/.test(L.toast[L.toast.length-1]),L.toast[L.toast.length-1])});

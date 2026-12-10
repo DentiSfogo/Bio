@@ -37,6 +37,17 @@ Browser runs: only through QA (a28770e13febeced2), one coordinated queue, lock `
 - NOT RUN in a browser (no consumer yet: Fable consumes the bus for locomotion/animation).
 - Open: `wb101-audio` regression fails in the working tree (audio agent's in-progress edit in `sim/wb101-audio.js` and its test); not mine.
 
+## Entrance -> PPE, Garderobe door interlock, booth HMI (2026-12-10)
+- Done (Node-tested, NOT browser-run): session starts in the hall corridor (10.4, 6.1) facing east. Badge reader hotspot `wbe:badge` (simulated badge) beside the Garderobe door, then the gowning order coverall (`wbe:tuta`, hook rail) -> shoes (`wbe:scarpe`, shoe rack) -> helmet (`wbe:casco`, shelf) -> glasses (`wbe:occhiali`, dispenser) -> gloves (own locker `ppe`). Positions are the art-spog.js props.
+- Order errors: item not taken, interlock buzz (sndPlay interlock_buzz) + reason, counted. Controller `ppe` command only after the last item (Batch Record line stays a real controller event). Exam: neutral reasons, errors scored (`wb101:end` payload `entry`), tablet pane "Zutritt und PSA" lists real log rows.
+- Door (`door:state` {id:'spog',state,locked,reason,open,tick,t}): locked (badge | ppe) / closed / opening / open / closing; collider rect [14.0,8.15,15.2,8.25] closed except while open; opens within 1.6 m, closes at 2.2 m; lock only re-evaluated while shut. `wbDoorState()` for the leaf. Touching the locked leaf = logged attempt + buzz + reason.
+- Alex intents: first intent guide/welcome (`wb_welcome`), demonstrate badge and coverall, observe for the other items, respond wrong-order / gate-denied. Own texts in `WBE_TXT` (no recordings yet; move to wb101-text.js if Academy wants them).
+- Door leaf: every `door:state` drives World's `gmpDoorSet('spog', 0|1)` (locked/closed/closing 0, opening/open 1; session end restores 1). World's collider is the single source of truth when `GMPDOOR.spog` exists; my rect is only the fallback. Exam: Alex stays spawned (observe only, say:null). Six `WBE_TXT` lines are recorded: text hash guarded in regression-wb101-alex.js.
+- Booth HMI: hotspot `wb:hmi` ("Kabinen-HMI bedienen"), E/click ray-casts `WB3D.hmi.mesh`, hit -> `WB3D.press`.
+- Tests: `regression-wb101-entry.js` (17), `-hmi.js` (5), `-alex.js` (18), cue/replacement updated for entry keys (not weakened). Gate entries wb101-entry, wb101-hmi, wb101-alex. E2E has entrance + gowning + interlock + door + intents + exam entrance steps (NOT RUN).
+- Gate: `--no-browser` red only on `i18n-audit` (sim/game.js:298 CSS text, not mine).
+- Pose hang report from QA: nothing synchronous found in wbgPoseGo/wbgPerfBoot; bounded the per-frame closeCard/wayTo; QA asked to bisect with `&hud=1`.
+
 ## Blockers / dependencies
 - Browser queue (QA), SwiftShader 1-4 fps (a full guided run takes 15-25 min).
 - Gate `science` FAIL from an uncommitted edit in `sim/ui.js`/`sim/game.js` (UI agent). Not mine.
@@ -50,5 +61,7 @@ Browser runs: only through QA (a28770e13febeced2), one coordinated queue, lock `
 - /home/bio-dev/BIO-Professional/sim/test/regression-wb101-cue.js
 - /home/bio-dev/BIO-Professional/sim/test/regression-wb101-input.js
 - /home/bio-dev/BIO-Professional/sim/test/regression-wb101-alex.js
+- /home/bio-dev/BIO-Professional/sim/test/regression-wb101-entry.js
+- /home/bio-dev/BIO-Professional/sim/test/regression-wb101-hmi.js
 - /home/bio-dev/BIO-Professional/quality-gate.json
 - Evidence: /home/bio-dev/bio-release/v5.1/m1/game/ (01-start ... zz-failure), run logs /tmp/claude-1003/s/023881550824/scratchpad/wb-run*.log (temporary)

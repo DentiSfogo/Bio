@@ -361,4 +361,17 @@ ok('failed AudioContext start does not persist on:false (slider save), a user ch
  assert.equal(run('{"on":true}',{on:false}).on,false,'user toggled off (no failure): saved');assert.equal(run('{"on":false}',{on:true}).on,true);assert.equal(run('garbage',{on:false,failed:true}).on,true);
  const au=rd('audio.js');assert.match(au,/SFX\.ctx=null;SFX\.on=false;SFX\.failed=true/);assert.match(au,/SFX\.failed=false/)});
 
+/* entrance and gowning lines (WBE_TXT in wb101-game.js): spoken through the same intent path, every line has its recording, exam stays silent */
+ok('entrance lines: every WBE_TXT alex line has an approved recording, resolves through wbaLineText (say wb_<key>) and the intent path; exam is silent',()=>{
+ const g=rd('wb101-game.js'),a=g.indexOf('const WBE_TXT='),b=g.indexOf('const wbgT=');assert.ok(a>0&&b>a,'WBE_TXT block');
+ const WBE=vm.runInContext(g.slice(a,b)+';WBE_TXT',vm.createContext({}));const keys=Object.keys(WBE);
+ assert.deepEqual(keys.sort(),['badge','casco','guanti','occhiali','scarpe','tuta'].sort());
+ const codes={badge:'vffff21a9',tuta:'vf8cb0dae',scarpe:'v9082f185',casco:'v303d9687',occhiali:'v5dc11945',guanti:'v870b7efb'},crypto=require('crypto');
+ for(const k of keys){const tx=WBE[k].alex,code=vxCode(tx);assert.equal(code,codes[k],'hash of '+k);const e=ELM[code];assert.ok(e,'manifest '+k);assert.equal(e.character,'alex');assert.equal(e.voice_id,'pMrwpTuGOma7Nubxs5jo');assert.equal(e.sub,tx,'subtitle '+k);
+  const buf=fs.readFileSync(path.join(ELD,code+'.mp3'));assert.equal(crypto.createHash('sha256').update(buf).digest('hex'),e.sha256);assert.ok(e.seconds>.8&&Math.abs(e.seconds-buf.length*8/64000)<.15,'seconds '+k);
+  for(const key of [k,'wb_'+k])assert.equal(X.wbaLineText(X.WBTXT,key,WBE),tx,key);assert.equal(X.wbaLineText(X.WBTXT,k,null),null,'without WBE_TXT the entrance key is unknown (no guessing)')}
+ /* the intent says 'wb_'+key for entrance steps too, the handler runs wbaSay (WBE_TXT aware) and, if that fails, the same text through uxSay; exam never says */
+ assert.match(g,/return 'wb_'\+key/);assert.match(g,/say:sn\.mode==='exam'\?null:\(o\.say\|\|null\)/);assert.match(g,/BIO\.on\('wb101:alex',i=>\{if\(!i\.say\|\|i\.exam\)return;/);
+ assert.match(rd('wb101-audio.js'),/typeof WBE_TXT!=='undefined'\?WBE_TXT:null/)});
+
 console.log('\n'+n+' passed');
