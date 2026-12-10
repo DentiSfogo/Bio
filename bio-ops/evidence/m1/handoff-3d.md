@@ -40,3 +40,8 @@ Scratch (not in repo): /tmp/claude-1003/s/023881550824/scratchpad/3d/ (shots.js,
 - Budget (measured in node): 32 draw calls (<=40), 31.8k triangles (<=150k). Merged per (12 m cell, material). `?hallmx=0` disables. Colliders registered with artBlock(0,...). GLB reuse (prop_valve) evaluated and skipped: unverified orientation, Tripo material mismatch.
 - Test: sim/test/regression-hallmx.js (gate check `hall-machinery`): budget, lanes, WB1/SPOG boxes, rings, aisle below 2.6 m, determinism.
 - Next: QA capture of P4 (and A/B `?hallmx=0`); tune density/colour after seeing it; check route-analysis with the new colliders.
+
+## Scenario machinery pipeline: specs sent to lead (2026-12-10, no jobs run by 3D)
+Ranking (generation beats procedural): 1 jacketed stainless reactor/vessel (HY1/R1-R3 are state-driven in engine.js, hall vessels, P4 gap), 2 manual handwheel valve (instanced everywhere, replaces Tripo valve.glb), 3 conical dryer T1 (state-driven, floor 0, P4 right side; later, via Opus edit/high).
+Not worth generating: booth/terminal/scale/printer/feeder/drum (Opus heroes exist, Blender-optimised), pumps (no pump state in the engine: static only), pipes/racks/cable trays/LEDs (procedural merge is better and cheaper).
+Specs (lead runs dry-runs/jobs): A) gpt-image-2 high 3072x1152 4-view sheet 57 CU; B) model_scenario-claude-opus-5-5-3d high, 4 images, faceBudget 20000, glb/triangles, ~300 CU; C) same model standard, text only, faceBudget 6000, ~100 CU. Total ~457 CU of ~500. Rigging service not bought: pivots set in Blender, motion driven from state in code.

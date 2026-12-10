@@ -218,6 +218,27 @@
       ]
     },
     {
+      "name": "wb101-look",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-look.js"
+      ]
+    },
+    {
+      "name": "wb101-safety",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-safety.js"
+      ]
+    },
+    {
+      "name": "wb101-booth",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-booth.js"
+      ]
+    },
+    {
       "name": "wb101-entry",
       "command": [
         "node",

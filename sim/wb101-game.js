@@ -86,7 +86,9 @@ if(typeof wbOnFrame==='function')wbOnFrame(wbCueFrame);
 {const adv0=advance;advance=function(){if(WBG.on)return;return adv0.apply(this,arguments)};
  const pc0=pgCanStart;pgCanStart=function(S,uid,mid,lvl){if(WBG.starting&&mid==='m1')return {ok:true,why:[]};return pc0.apply(this,arguments)};
  const hv0=hsVisible;hsVisible=function(h){if(!WBG.on)return hv0(h);if(!h)return false;const id=String(h.id);if(id==='ppe'&&WBE.on&&WBE.S&&WBE.S.has('guanti'))return false;
+  if(id.startsWith('wb:')&&!WBG.pose&&wbgBehindWall(PL))return false;   /* booth hotspots are used from inside the booth, not through its wall (hsReach is distance only) */
   return (id.startsWith('wb:')||id.startsWith('wbe:')||id==='ppe'||id==='npc:op2')&&hv0(h)};
+ const hs0=hsSpot;hsSpot=function(h,accept){const sp=WBG.on&&!WBG.pose?wbgBoothSpot(h,accept):null;return sp||hs0.apply(this,arguments)};
  const gv0=gmVerb;gmVerb=function(id){if(!WBG.on)return gv0(id);
   const m={'wb:terminal':'Wägeterminal bedienen','wb:precheck':'Vorkontrolle der Waage','wb:supply':'Etikett am Quellgebinde prüfen','wb:printer':'Etikett drucken','wb:hmi':'Kabinen-HMI bedienen',
    'wb:hood':(wbgSn()&&wbgSn().hood)?'Absaugung ausschalten':'Absaugung einschalten','wb:shield':(wbgSn()&&wbgSn().shield)?'Windschutz öffnen':'Windschutz schliessen',
@@ -97,6 +99,18 @@ if(typeof wbOnFrame==='function')wbOnFrame(wbCueFrame);
  const ppe0=cardPPE;cardPPE=function(){const r=ppe0.apply(this,arguments);if(WBG.on)WBG.ppeCard=true;return r};
  const rep0=gmReport;gmReport=function(){if(WBG.on){wbgResult();return}return rep0.apply(this,arguments)};
  const ud0=hudTick;hudTick=function(){const r=ud0.apply(this,arguments);if(WBG.on)try{wbgHud()}catch(e){console.error('wbg hud',e)}return r}}
+
+/* ---------- booth standing spots ----------
+   The generic planner (hsSpot) only looks at distance, so for hotspots on the far side of a booth wall it picked spots OUTSIDE the booth (x -11.6) and
+   straight-line walking toward a hotspot behind the bench slid along the east wall into the 0.02 m pocket between the wall and the bench collider
+   (-12.45, 0.5), where the player stops for good. The booth is walled on three sides (x -14.9 / -12.1, back wall z -0.75), the bench fills z -0.75..0.2
+   (collider reaches z 0.5), the open side is +z. Spots inside the booth, in front of the bench, with >= 0.3 m clearance to every collider. */
+const WBG_STAND=[[-13.5,1.2],[-12.85,1.2],[-13.5,1.7]];
+function wbgBehindWall(p){return !!p&&p.fl===0&&p.z<1.85&&p.z>-4.3&&(p.x>-12.1||p.x<-14.9||p.z<-.8)}
+function wbgBoothSpot(h,accept){if(!h||String(h.id).indexOf('wb:')!==0||h.fl!==0)return null;const q=hsPos(h),c=[];
+ for(const s of WBG_STAND){if(typeof navFree==='function'&&!navFree(s[0],s[1],0))continue;const p={x:s[0],z:s[1],fl:0};if(accept&&!accept(p))continue;c.push({s,d:PL.fl===0?Math.hypot(s[0]-PL.x,s[1]-PL.z):0})}
+ if(!c.length)return null;c.sort((a,b)=>a.d-b.d);const s=c[0].s,dx=q.x-s[0],dz=q.z-s[1];
+ return {x:s[0],z:s[1],fl:0,ry:Math.atan2(-dx,-dz),pt:clamp(Math.atan2(q.y-(FLY[0]+PL.eye),Math.max(.4,Math.hypot(dx,dz))),-.28,.4)}}
 
 /* ---------- hotspots in the booth ---------- */
 function wbgBuildHS(){if(WBG.hs||typeof HS==='undefined')return;WBG.hs={};
@@ -442,7 +456,7 @@ function wbgTick(){if(!WBG.on||!wbActive())return;const sn=wbSnap();if(!sn)retur
 function wbgModeFor(lvl){return lvl===2?['exam','exam']:lvl===1?['guided','sensor-fault']:['guided','wrong-label']}
 function wbgSaveGame(){if(!WBG.on)return;try{localStorage.setItem(WBG.KEY,JSON.stringify({v:1,lvl:WBG.lvl,ended:!!WBG.endSent,pos:{x:PL.x,z:PL.z,fl:PL.fl,ry:PL.ry},entry:WBE.S?WBE.S.save():null}))}catch(e){}}
 /* Enter WB-101 mode after the legacy start chain has prepared the world (player in the changing room, HUD, tablet, safety review armed) */
-function wbgEnter(o){WBG.on=true;WBG.lvl=o.lvl;WBG.endSent=!!o.ended;WBG.finish=false;WBG.resultShown=false;WBG.key=null;WBG.now=null;WBG.tabSig='';
+function wbgEnter(o){wbgFreeHands();WBG.on=true;WBG.lvl=o.lvl;WBG.endSent=!!o.ended;WBG.finish=false;WBG.resultShown=false;WBG.key=null;WBG.now=null;WBG.tabSig='';
  WBG.op2={task:null,phase:null,until:0,spot:null,retry:0};
  const sn=wbSnap();MODE=sn&&sn.mode==='exam'?'exam':'guided';try{$('#mode').value=MODE}catch(e){}
  GM.mis=WBG_MIS;GM.lvl=o.lvl;GM.end=ST.length;GM.over=false;GM.training=false;GM.name=o.uid;
@@ -480,10 +494,12 @@ function wbgResumeGame(d){if(!W3.ok)return false;let g=null,rawG=null,rawR=null;
  const r=typeof wbResume==='function'?wbResume():{ok:false};
  if(!r.ok||!g||g.v!==1)return wbgResumeFail([rawR,rawG],!r.ok?'Zustand der Einwaage nicht lesbar ('+(r.reason||'?')+')':'Sitzungsdaten fehlen')
  if(!wbgLaunch({lvl:g.lvl,uid:'OP1',ended:g.ended,resumed:true,entry:g.entry||null})){wbEnd();return false}
- if(g.pos)teleport(g.pos,g.pos.ry);
+ wbgFreeHands();
+ if(g.pos&&Number.isFinite(g.pos.x)&&Number.isFinite(g.pos.z)&&[0,1,2,3].includes(g.pos.fl))teleport(g.pos,g.pos.ry);   /* a saved position that is not valid is dropped: the session start position stays */
+ if(!navFree(PL.x,PL.z,PL.fl)||!Number.isFinite(PL.y))wbsApply('void','resume');
  const sn=wbSnap();if(sn&&sn.flags.reviewed){WBG.resultShown=true;wbgResult()}
  toast('Einwaage fortgesetzt.');return true}
-{const gr0=gmResume;gmResume=function(){let L=null;try{L=bsvMigrate(localStorage.getItem(SK3),bsvCtx())}catch(e){L=null}
+{const gr0=gmResume;gmResume=function(){wbgFreeHands();let L=null;try{L=bsvMigrate(localStorage.getItem(SK3),bsvCtx())}catch(e){L=null}
   if(L&&L.ok&&L.wb)return wbgResumeGame(L.d);return gr0.apply(this,arguments)}}   /* an unreadable slot goes to gmResume's quarantine path */
 {const sv0=gmSave;gmSave=function(){const r=sv0.apply(this,arguments);try{wbgSaveGame()}catch(e){}return r}}
 /* title screen: the saved game says what it is */
@@ -511,6 +527,7 @@ const WBG_ENTRY={x:10.4,z:6.1,ry:-Math.PI/2,pt:-.04};   /* hall corridor, facing
    puts the camera at the pose of docs/SLICE.md and announces window.__pose={name,ready:true,x,z,ry,pt}. Nothing else changes:
    the PPE gate is off in this mode, no state is written for the pose. P6 = operator at the station, P7 = P6 + tablet open.        */
 const WBG_Q=(()=>{try{return new URLSearchParams(location.search)}catch(e){return new URLSearchParams('')}})();
+const WBG_STATION=[-13.4,1.3,.05,-.32];   /* P6 of docs/SLICE.md when the plate/terminal hotspot does not exist yet */
 const WBG_POSES={P1:[14.6,8.62,Math.PI,-.06],P2:[15.2,9.3,.92*Math.PI,-.10],P3:[15.2,11.3,.25,-.02],P4:[14.6,6.4,Math.PI/2,-.04],P5:[-13.5,3.9,0,-.10],P6:'station',P7:'station'};
 const WBG_POSE_CSS='body.wbg-pose #stage>*:not(#c):not(#vig):not(#vigx):not(#fade):not(#gearv){display:none!important}body.wbg-pose #dock,body.wbg-pose #mhud,body.wbg-pose #bio-toasts,body.wbg-pose #pa,body.wbg-pose #ixchip,body.wbg-pose #toast,body.wbg-pose #shift-radio,body.wbg-pose #mini,body.wbg-pose #hudbl,body.wbg-pose #top,body.wbg-pose #side,body.wbg-pose #coach,body.wbg-pose #tabbtn,body.wbg-pose #mapbtn,body.wbg-pose #menubtn,body.wbg-pose [id^="uxa"],body.wbg-pose [class*="alex"],body.wbg-pose [id*="radio"],body.wbg-pose [class*="toast"]{display:none!important}body.wbg-pose:not(.wbg-pose-tab) #card{display:none!important}';
 /* one session serves all poses: window.__poseGo('P3') re-places the camera (P6/P7 = station, P7 with the tablet); __pose.ready turns true when settled */
@@ -518,17 +535,18 @@ function wbgPoseGo(k){k=String(k||'').toUpperCase();if(!(k in WBG_POSES))return 
  if(!$('#wbg-pose-css')){const st=document.createElement('style');st.id='wbg-pose-css';st.textContent=WBG_Q.get('hud')==='1'?'':WBG_POSE_CSS;document.head.appendChild(st)}
  document.body.classList.add('wbg-pose');document.body.classList.toggle('wbg-pose-tab',k==='P7');
  WBG.pose=k;window.__pose={name:k,ready:false};let launched=false,stable=0,closed=0,wayOff=false;
- const place=()=>{let q=WBG_POSES[k];if(q==='station'){const h=HSI['wb:plate']||HSI['wb:terminal'],sp=h?hsSpot(h):null;if(!sp)return false;q=[sp.x,sp.z,sp.ry,sp.pt]}
+ const wait=w=>{if(window.__pose&&window.__pose.wait!==w)window.__pose.wait=w},   /* what the page is waiting for while ready is false (QA diagnosis of a stalled pose) */
+  place=()=>{let q=WBG_POSES[k];if(q==='station'){const h=HSI['wb:plate']||HSI['wb:terminal'],sp=h?hsSpot(h):null;q=sp?[sp.x,sp.z,sp.ry,sp.pt]:WBG_STATION}
   PL.x=q[0];PL.z=q[1];PL.fl=0;PL.y=FLY[0];PL.ry=q[2];PL.pt=q[3];PL.st=null;return true};
  const step=()=>{if(WBG.pose!==k)return;
-  if(!(window.SIMDBG&&!document.querySelector('#load')&&W3.ok)){requestAnimationFrame(step);return}
-  if(!GM.started){if(!launched){launched=true;try{wb101Launch('guided')}catch(e){console.error('wbg pose launch',e)}}requestAnimationFrame(step);return}
-  if(!WBG.on){requestAnimationFrame(step);return}
+  if(!(window.SIMDBG&&!document.querySelector('#load')&&W3.ok)){wait('world');requestAnimationFrame(step);return}
+  if(!GM.started){if(!launched){launched=true;try{wb101Launch('guided')}catch(e){console.error('wbg pose launch',e)}}wait('launch');requestAnimationFrame(step);return}
+  if(!WBG.on){wait('session');requestAnimationFrame(step);return}
   if(!$('#card').hidden&&typeof closeCard==='function'&&closed++<3)closeCard();   /* bounded: a card the game re-opens every frame must not turn this loop into a ping-pong */
   if(WBG_Q.get('hud')!=='1'&&!wayOff){wayOff=true;try{wayTo(null);NPC.trainer&&(NPC.trainer.vis=false)}catch(e){}}
-  if(!place()){requestAnimationFrame(step);return}
+  place();
   const tab=$('#app').classList.contains('tab-on');if(k==='P7'&&!tab)gmTablet(true);else if(k!=='P7'&&tab)gmTablet(false);
-  if(++stable<8){requestAnimationFrame(step);return}
+  if(++stable<5){wait('settle');requestAnimationFrame(step);return}
   window.__pose={name:k,ready:true,x:PL.x,z:PL.z,ry:PL.ry,pt:PL.pt}};
  requestAnimationFrame(step);return true}
 window.__poseGo=wbgPoseGo;
@@ -562,12 +580,74 @@ function wbkInput(now){const span=WBK.last?now-WBK.last:0;WBK.last=now;if(span<=
  return {fwd:Math.min(1,sh.KeyW+sh.ArrowUp)-Math.min(1,sh.KeyS+sh.ArrowDown),side:sh.KeyD-sh.KeyA}}
 try{addEventListener('keydown',e=>{if(WBK.CODES.includes(e.code))wbkDown(e.code,performance.now())},true);
  addEventListener('keyup',e=>{if(WBK.CODES.includes(e.code))wbkUp(e.code,performance.now())},true);
- addEventListener('blur',()=>{const n=performance.now();for(const c of WBK.CODES)wbkUp(c,n)})}catch(e){}
+ const rel=()=>{const n=performance.now();for(const c of WBK.CODES)wbkUp(c,n);W3.joy.x=W3.joy.y=0};   /* focus, tab or pointer lock lost: nothing keeps walking */
+ addEventListener('blur',rel);document.addEventListener('visibilitychange',()=>{if(document.hidden)rel()});document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)rel()})}catch(e){}
 {const wp0=worldPre;worldPre=function(dt){const now=performance.now();for(const c of WBK.CODES)if(WBK.dn[c]&&!KEYS[c])wbkUp(c,now);   /* legacy code cleared the key (focus lost, pointer lock): it is up */
   const a=wbkInput(now);if(!a)return wp0.apply(this,arguments);
   const sv={};for(const c of WBK.CODES){sv[c]=KEYS[c];KEYS[c]=false}const jx=W3.joy.x,jy=W3.joy.y;
   W3.joy.y=jy-a.fwd;W3.joy.x=jx+a.side;
   try{return wp0.apply(this,arguments)}finally{for(const c of WBK.CODES){if(sv[c]===undefined)delete KEYS[c];else KEYS[c]=sv[c]}W3.joy.x=jx;W3.joy.y=jy}}}
 
+/* ---------- movement safety net (owner P0 2026-12-10: freezes, floor penetration, getting trapped) ----------
+   One small watchdog on top of the existing collide()/NAV, no new movement system. Per frame (frame dt, not process time):
+   - invalid state: non-finite position, inside a collider (collide() would move it), below the floor of its level -> repaired at once
+     (depenetrate with collide(); y back to the floor; otherwise to the last valid position)
+   - no progress: a move key / stick held for WBS_T seconds while the position stays within WBS_MOVE -> back to the last valid position that is at least
+     WBS_FAR away (a ring of positions recorded every WBS_REC metres of real progress), else the nearest free point, with a short German note
+   - manual: key R and the Menu entry "Position zurücksetzen" do the same on demand (the tablet/HUD entry calls WBGDBG.wbsReset)
+   Characters never take part (owner/lead 2026-12-10, a fail-safe so that no character bug can trap the player): collide() only knows NAV rects/circles,
+   no NPC or Alex collider exists and no character module may add one (regression-wb101-safety.js checks both).
+   ?safe=0 turns the automatic part off (the manual reset stays).                                                                       */
+const WBS={rec:[],still:0,wx:0,wz:0,wfl:0,n:0,last:null},WBS_T=2.0,WBS_MOVE=.1,WBS_REC=.6,WBS_FAR=.8;
+function wbsStep(S,o){
+ if(o.busy){S.still=0;S.wx=o.x;S.wz=o.z;S.wfl=o.fl;return null}
+ if(!Number.isFinite(o.x)||!Number.isFinite(o.z)||!Number.isFinite(o.y))return {a:'void'};
+ if(!o.free)return {a:'inside'};
+ if(o.y<o.floorY-.05)return {a:'floor'};
+ const l=S.rec[S.rec.length-1];if(!l||l.fl!==o.fl||Math.hypot(l.x-o.x,l.z-o.z)>=WBS_REC){S.rec.push({x:o.x,z:o.z,fl:o.fl});if(S.rec.length>10)S.rec.shift()}
+ if(!o.held){S.still=0;S.wx=o.x;S.wz=o.z;S.wfl=o.fl;return null}
+ if(o.fl!==S.wfl||Math.hypot(o.x-S.wx,o.z-S.wz)>WBS_MOVE){S.wx=o.x;S.wz=o.z;S.wfl=o.fl;S.still=0;return null}
+ S.still+=o.dt;if(S.still>=WBS_T){S.still=0;return {a:'stuck'}}return null}
+/* where to put the player: last recorded valid position >= WBS_FAR away, else the nearest free point on a ring search, else null */
+function wbsTarget(S,x,z,fl,far){
+ for(let i=S.rec.length-1;i>=0;i--){const r=S.rec[i];if(r.fl===fl&&(!far||!Number.isFinite(x)||Math.hypot(r.x-x,r.z-z)>=WBS_FAR)&&navFree(r.x,r.z,r.fl))return r}
+ const cx=Number.isFinite(x)?x:0,cz=Number.isFinite(z)?z:0;
+ for(let rad=.25;rad<=3;rad+=.25)for(let k=0;k<16;k++){const a=k*Math.PI/8,px=cx+Math.sin(a)*rad,pz=cz+Math.cos(a)*rad;if(Math.hypot(px-cx,pz-cz)>=(far?WBS_FAR:0)&&navFree(px,pz,fl))return {x:px,z:pz,fl}}
+ return null}
+function wbsFloorOk(fl){return fl===0||fl===1||fl===2||fl===3}
+function wbsApply(act,why){
+ const fl=wbsFloorOk(PL.fl)?PL.fl:0;let note=false;
+ if(act==='floor'){PL.y=FLY[fl];WBS.last={act,why};return}
+ if(act==='inside'){const q=collide(PL.x,PL.z,fl);if(navFree(q[0],q[1],fl)){PL.x=q[0];PL.z=q[1];PL.y=FLY[fl];PL.vx=PL.vz=0;WBS.last={act,why};return}act='void'}
+ const t=wbsTarget(WBS,PL.x,PL.z,fl,act!=='void')||wbsTarget(WBS,NaN,NaN,0,false)||{x:WBG_ENTRY.x,z:WBG_ENTRY.z,fl:0};
+ PL.vx=PL.vz=0;PL.lift=null;PL.sg=null;teleport({x:t.x,z:t.z,fl:t.fl},PL.ry);WBS.n++;WBS.last={act,why,x:t.x,z:t.z,fl:t.fl};WBS.still=0;WBS.wx=PL.x;WBS.wz=PL.z;WBS.wfl=PL.fl;
+ if(typeof toast==='function')toast('Position zurückgesetzt');try{BIO.emit('wb101:safe',{act,why,x:t.x,z:t.z,fl:t.fl})}catch(e){}}
+function wbsReset(){if(!W3.ok||!GM.started||GM.over||WBG.pose)return false;if(PL.st!=null)return false;wbsApply('stuck','manual');return true}
+function wbsTick(dt){
+ if(WBG_Q.get('safe')==='0'||!W3.ok||!GM.started||GM.over||WBG.pose)return;
+ /* a movement lock that never ends (an interaction that lost its end) must not freeze the player: released after 5 s of frames */
+ if(PL.lock>0&&!PL.lift&&!PL.sg&&PL.st==null&&!(typeof gmBlocked==='function'&&gmBlocked())){WBS.lockT=(WBS.lockT||0)+dt;if(WBS.lockT>5){PL.lock=0;WBS.lockT=0;WBS.last={act:'lock',why:'auto'}}}else WBS.lockT=0;
+ const busy=!!(PL.lift||PL.sg||PL.lock>0||PL.st!=null||(typeof gmBlocked==='function'&&gmBlocked())||VIEW!=='fp');
+ const held=!!(KEYS.KeyW||KEYS.KeyS||KEYS.KeyA||KEYS.KeyD||KEYS.ArrowUp||KEYS.ArrowDown||WBK.dn.KeyW||WBK.dn.KeyS||WBK.dn.KeyA||WBK.dn.KeyD||Math.abs(W3.joy.x)>.2||Math.abs(W3.joy.y)>.2);
+ const fl=wbsFloorOk(PL.fl)?PL.fl:0,free=Number.isFinite(PL.x)&&Number.isFinite(PL.z)?navFree(PL.x,PL.z,fl):false;
+ const a=wbsStep(WBS,{dt,held,x:PL.x,z:PL.z,y:PL.y,fl:PL.fl,floorY:FLY[fl],free,busy});if(a)wbsApply(a.a,'auto')}
+{const ws0=worldPre;worldPre=function(dt){const r=ws0.apply(this,arguments);try{wbsTick(dt)}catch(e){console.error('wbs',e)}return r}}
+try{addEventListener('keydown',e=>{if(e.code!=='KeyR'||e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const tg=e.target;if(tg&&/INPUT|TEXTAREA|SELECT/.test(tg.tagName))return;if(typeof gmBlocked==='function'&&gmBlocked())return;wbsReset()})}catch(e){}
+{const mb0=gmMenuBtn;gmMenuBtn=function(){mb0.apply(this,arguments);try{const o=$('#card .opts');if(!o||$('#wbs-reset')||!GM.started||GM.over)return;const b=document.createElement('button');b.className='opt';b.id='wbs-reset';b.innerHTML='<span>Position zurücksetzen (R)</span>';b.onclick=()=>{closeCard();wbsReset()};o.appendChild(b)}catch(e){console.error('wbs menu',e)}}}
+
+/* Mouse look must never depend on a prompt, a marker or a hand interaction (QA 1680c6c 03-cont-cur: drag in front of Alex did not turn the view).
+   world.js turns the view from a pointerdown on the canvas only; a hotspot marker button (.hsm, e.g. Alex's "Sprechen") or the prompt over the canvas takes that
+   pointerdown. Fallback: a drag that starts on the canvas, a marker or the prompt turns the view here whenever the world's own handler did not turn it in the same
+   event; a drag longer than 8 px does not count as a click on the marker under it. Not active while the pointer is locked, a card is open, or a held object is manipulated. */
+const WBL={d:null,drag:false};
+try{document.addEventListener('pointerdown',e=>{WBL.d=null;WBL.drag=false;if(e.pointerType==='mouse'&&e.button!==0)return;if(typeof VIEW==='undefined'||VIEW!=='fp'||FPC.lock||(typeof gmBlocked==='function'&&gmBlocked()))return;
+  const tg=e.target;if(!tg||!(tg.id==='c'||(tg.closest&&tg.closest('#hsl,#prompt'))))return;WBL.d={x:e.clientX,y:e.clientY,id:e.pointerId,m:0,ry:PL.ry,pt:PL.pt,t:e.pointerType}},true);
+ document.addEventListener('pointermove',e=>{const d=WBL.d;if(!d||e.pointerId!==d.id)return;const dx=e.clientX-d.x,dy=e.clientY-d.y;d.x=e.clientX;d.y=e.clientY;d.m+=Math.abs(dx)+Math.abs(dy);if(d.m>8)WBL.drag=true;
+  if(PL.ry===d.ry&&PL.pt===d.pt&&(typeof HX==='undefined'||HX.mode==='idle')){const k=(d.t==='touch'?.006:.0042)*FPC.sens;fpLook(-dx*k,-dy*k)}d.ry=PL.ry;d.pt=PL.pt});
+ const end=()=>{WBL.d=null;setTimeout(()=>{WBL.drag=false},0)};document.addEventListener('pointerup',end,true);document.addEventListener('pointercancel',end,true);
+ document.addEventListener('click',e=>{if(WBL.drag&&e.target&&e.target.closest&&e.target.closest('#hsl,#prompt')){e.stopPropagation();e.preventDefault()}},true)}catch(e){}
+/* a hand interaction that survived a resume or a session start must not hold the view: released (no-op when idle) */
+function wbgFreeHands(){try{if(typeof hxCancel==='function'&&typeof HX!=='undefined'&&HX.mode!=='idle')hxCancel('session')}catch(e){}}
+
 /* observation handles for tests (the game scripts live in a block scope: consts are not window properties) */
-window.WBGDBG={WBG,WBALEX,WBE,WBE_ITEMS,wbeDo,wbDoorState,wbgNow,wbgOp2Ask,wbgUse,WBCUE,W3,WBR,hsReach,hsPos,WBK,wbkInput,WBTXT:typeof WBTXT!=='undefined'?WBTXT:null};
+window.WBGDBG={NAV,wbsStep,wbsTarget,wbsReset,WBS,wbgBoothSpot,wbgBehindWall,WBG_STAND,WBG,WBALEX,WBE,WBE_ITEMS,wbeDo,wbDoorState,wbgNow,wbgOp2Ask,wbgUse,WBCUE,W3,WBR,hsReach,hsPos,WBK,wbkInput,WBTXT:typeof WBTXT!=='undefined'?WBTXT:null};
