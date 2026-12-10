@@ -6,6 +6,7 @@
      no exception, one crossfade at a time, the weights add up to 1, bindings stay complete, every bone stays finite;
    - floor contact (no foot below the floor, a foot on the floor), upright body, head within its limits, in every frame;
    - walk is shown exactly while she moves, at the speed she really moves, never faster than a brisk walk;
+   - start and stop: what is shown eases into the walk and onto the mover's spot, foot slide under 5 cm, never ahead of the mover;
    - turn on the spot: one captured turn for a heading change over 40 deg, planted feet stay, the body never turns back;
    - point: one captured gesture per request, to the side the thing is on;
    - face and eyes: no morph target and no eye bone is driven by default; the optional eye tracking does not add up from frame to frame;
@@ -98,6 +99,17 @@ ok('walk is shown exactly while she moves, at her real speed; a run order become
   assert.ok(Math.abs(ts*sp-ve)<.05*ve,'cycle speed '+(ts*sp).toFixed(2)+' m/s = her speed '+ve.toFixed(2)+' m/s');assert.ok(ts>=.6&&ts<=1.3,'cycle rate '+ts.toFixed(2)+' inside 0.6..1.3');
   run(1,1/60);assert.equal(arrived,1,'arrival callback once');assert.ok(Math.abs(n.z-7)<1e-9&&Math.abs(n.x)<1e-9,'on the last waypoint');assert.equal(ch.an.cur,'idle','idle after arrival');out.push(v+'->'+seen+' x'+ts.toFixed(2))}
  return out.join(', ')});
+
+ok('start and stop: the body eases into the walk and onto the spot, the feet do not slide while the poses blend',()=>{const out=[],mx=ch.mixer,rp=new THREE.Vector3();
+ for(const v of[.8,1.35,1.6]){halt(n);n.x=0;n.z=0;n.ry=0;run(1,1/60);let arrived=0,prev=null,slide=[0,0],vmax=0,acc=0,pv=0,lag=0;go(n,[[0,6]],v,()=>arrived++);
+  run(6/v+1.6,1/60,t=>{});   /* dry run for the duration, then measured */
+  halt(n);n.x=0;n.z=0;n.ry=0;ch.sm=null;run(1,1/60);arrived=0;go(n,[[0,6]],v,()=>arrived++);const T=6/v;
+  run(T+1.6,1/60,t=>{rp.setFromMatrixPosition(ch.root.matrixWorld);const z=rp.z;if(prev!=null){const vb=(z-prev)*60;let vs=0;for(const g of['walk_slow','walk','walk_fast']){const a=ch.an.act[g];if(mx._isActiveAction(a))vs+=a.getEffectiveWeight()*a.getEffectiveTimeScale()*J.clips[g].speed*ch.K.rs*ch.s}
+    const k=t<T/2?0:1;slide[k]+=Math.abs(vb-vs)/60;vmax=Math.max(vmax,vb);acc=Math.max(acc,Math.abs(vb-pv)*60);pv=vb;lag=Math.max(lag,n.z-z);assert.ok(vb>-1e-6,'never backwards')}prev=z});
+  rp.setFromMatrixPosition(ch.root.matrixWorld);assert.equal(arrived,1);assert.ok(Math.abs(rp.z-6)<.005&&Math.abs(rp.x)<.005,'what is shown ends on the mover\'s spot ('+(rp.z-6).toFixed(3)+' m)');assert.equal(ch.an.cur,'idle');
+  assert.ok(vmax<=v*1.02,'shown speed never above the mover\'s ('+vmax.toFixed(2)+' of '+v+')');assert.ok(acc<v/.15*1.3,'no jump of speed ('+acc.toFixed(1)+' m/s2)');assert.ok(lag<v*.15+.03,'never more than a step behind the mover ('+lag.toFixed(2)+' m)');
+  assert.ok(slide[0]<.05&&slide[1]<.05,'foot slide while starting '+(slide[0]*100).toFixed(1)+' cm, while stopping '+(slide[1]*100).toFixed(1)+' cm at '+v+' m/s');out.push(v+': '+(slide[0]*100).toFixed(1)+'/'+(slide[1]*100).toFixed(1)+' cm, lag '+(lag*100).toFixed(0)+' cm')}
+ return out.join('; ')});
 
 ok('600 changes between idle, walk, talk and listen: one crossfade at a time, weights add up to 1',()=>{const n0=ch.an.n;halt(n);n.x=0;n.z=0;
  for(let i=0;i<600;i++){const r=rnd();

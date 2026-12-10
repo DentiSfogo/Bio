@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Recordings of the character system 2 in the real game (sim/chars.js, sim/wb101-chars.js): MP4 per scene + a contact sheet.
    Needs the browser lock:  flock /home/bio-dev/bio-release/v51-browser.lock node tools/qa/chars2-record.js <outdir> [scenes] [fps]
-   scenes (comma list, default all): walk  = a walk order along the production aisle, seen from the front quarter and then from the side
+   scenes (comma list; default walk,talk,follow; also turn = captured turns on the spot, mix = many state changes in a row): walk  = a walk order along the production aisle, seen from the front quarter and then from the side
                                      talk  = close-up while she speaks a line with word timings and indicates a point
                                      follow= the trainee walks away (W held, real key events), she follows and takes her place in front of him
    HOW IT IS RECORDED (diagnostic method, say so wherever the films are shown): the software renderer of this machine draws 1 to 4 frames a second,
@@ -47,7 +47,7 @@ const INIT=`(()=>{const q=[],raf=window.requestAnimationFrame.bind(window),pn=pe
     const rec=await js('CSDBG.recData()');await js('CSDBG.rec(false);1');fs.writeFileSync(path.join(out,'feet.json'),JSON.stringify(rec));
     const sl=[];for(const sd of[0,1]){const o=6+sd*4;let run=null;for(const f of rec){const pl=f[o+3]===1&&f[4]==='move';if(pl){if(!run)run={x:f[o],z:f[o+2],d:0,n:0};run.d=Math.max(run.d,Math.hypot(f[o]-run.x,f[o+2]-run.z));run.n++}else if(run){if(run.n>=3)sl.push(run.d);run=null}}if(run&&run.n>=3)sl.push(run.d)}
     const mv=rec.filter(f=>f[4]==='move'),last=rec[rec.length-1]||[];res.walk={len:W.L,stances:sl.length,slideMaxCm:sl.length?+(Math.max(...sl)*100).toFixed(1):null,slideMeanCm:sl.length?+(sl.reduce((a,b)=>a+b,0)/sl.length*100).toFixed(1):null,
-     moveSeconds:mv.length?+(mv[mv.length-1][0]-mv[0][0]).toFixed(2):0,eta:+eta.toFixed(2),endErr:+Math.hypot(last[1]-T[0],last[2]-T[1]).toFixed(3)};say('walk',JSON.stringify(res.walk));
+     toeCm:(()=>{let lo=9,hi=-9;for(const f of rec)for(const k of[7,11]){lo=Math.min(lo,f[k]);hi=Math.max(hi,f[k])}return [+((lo-s.y)*100).toFixed(1),+((hi-s.y)*100).toFixed(1)]})(),moveSeconds:mv.length?+(mv[mv.length-1][0]-mv[0][0]).toFixed(2):0,eta:+eta.toFixed(2),endErr:+Math.hypot(last[1]-T[0],last[2]-T[1]).toFixed(3)};say('walk',JSON.stringify(res.walk));
     /* back again briskly, toward the camera */
     await cam(W.o.x-ux*2.4,W.o.z-uz*2.4,W.q.x,W.q.z);await take('walk-back',16*FPS,{start:()=>js(`CSDBG.goNav('trainer',${W.o.x},${W.o.z},1.85)`),until:idleNow,min:FPS})}}
   if(scenes.includes('talk')){await js('WBIDBG.hold(true);CSDBG.pclock(true)');let s=await st();const fx=Math.sin(s.vry),fz=Math.cos(s.vry),lx=Math.cos(s.vry),lz=-Math.sin(s.vry);
@@ -58,6 +58,30 @@ const INIT=`(()=>{const q=[],raf=window.requestAnimationFrame.bind(window),pn=pe
    /* the same from two steps back: whole figure, the arm */
    s=await st();await cam(s.x+fx*3.1+lx*.9,s.z+fz*3.1+lz*.9,s.x,s.z);
    await take('indicate',Math.round(5.5*FPS),{each:async i=>{if(i===Math.round(.6*FPS))await js(`CSDBG.aim('trainer',${s.x+lx*1.5+fx*1.3},1.05,${s.z+lz*1.5+fz*1.3});CSDBG.expr('trainer','friendly',4)`);if(i===Math.round(3.3*FPS))await js(`CSDBG.aim('trainer',null)`)}})}
+  if(scenes.includes('turn')){/* standing: she is told to face another way five times (CSDBG.face = the heading the game would give her); captured turns on the spot */
+   await js('WBIDBG.hold(true)');await sleep(300);let s=await st();const y0=s.vry,fx=Math.sin(y0),fz=Math.cos(y0),lx=Math.cos(y0),lz=-Math.sin(y0),c0=s.changes;
+   await cam(s.x+fx*3.3+lx*.6,s.z+fz*3.3+lz*.6,s.x,s.z);const seq=[[.5,y0+1.571],[3.4,y0],[6.2,y0+3.1],[9.2,y0+1.05],[11.8,y0]],seen=[];
+   await take('turn',Math.round(14.6*FPS),{each:async i=>{for(const [t,a] of seq)if(i===Math.round(t*FPS))await js(`CSDBG.face('trainer',${a})`);if(i%6===3){const r=await st();if(/^turn/.test(r.state)&&seen[seen.length-1]!==r.state)seen.push(r.state)}}});
+   s=await st();res.turn={clips:seen,changes:s.changes-c0,endOffDeg:+(Math.atan2(Math.sin(s.vry-y0),Math.cos(s.vry-y0))*57.3).toFixed(1),state:s.state,errN:s.errN,recov:s.recov};say('turn',JSON.stringify(res.turn));await js(`CSDBG.face('trainer',null)`)}
+  if(scenes.includes('mix')){/* many changes in a row: talk, walk order while she talks, back, a turn cut short by a walk order, indicate, talk again */
+   await js('WBIDBG.hold(true)');await sleep(300);let s=await st();const W=await js(PICK),c0=s.changes;
+   if(!W){say('mix: no straight walkable line');ok=false}
+   else{const L=Math.min(3,W.L),ux=(W.q.x-W.o.x)/W.L,uz=(W.q.z-W.o.z)/W.L,q=[W.o.x+ux*L,W.o.z+uz*L],m=[W.o.x+ux*L/2,W.o.z+uz*L/2];
+    if(W.c)await cam(W.c.x,W.c.z,m[0],m[1]);else await cam(q[0]+ux*3,q[1]+uz*3,W.o.x,W.o.z);const at=(i,t)=>i===Math.round(t*FPS),states={};
+    await take('mix',Math.round(21*FPS),{each:async i=>{
+      if(at(i,.4))await js(`CSDBG.csSpeech({phase:'start',npc:'trainer',seconds:4});1`);
+      if(at(i,1.8))await js(`CSDBG.goNav('trainer',${q[0]},${q[1]},1.35)`);
+      if(at(i,4.6))await js(`CSDBG.csSpeech({phase:'end',npc:'trainer'});1`);
+      if(at(i,5.4))await js(`CSDBG.goNav('trainer',${W.o.x},${W.o.z},1.35)`);
+      if(at(i,6.4))await js(`CSDBG.goNav('trainer',${q[0]},${q[1]},1.6)`);
+      if(at(i,9.6))await js(`CSDBG.face('trainer',${Math.atan2(-ux,-uz)})`);
+      if(at(i,10.2))await js(`CSDBG.goNav('trainer',${W.o.x},${W.o.z},1.35)`);
+      if(at(i,13.6))await js(`CSDBG.face('trainer',${Math.atan2(W.c?W.c.x-W.o.x:ux,W.c?W.c.z-W.o.z:uz)})`);
+      if(at(i,15.6))await js(`CSDBG.aim('trainer',${m[0]},1.05,${m[1]})`);
+      if(at(i,17.2))await js(`CSDBG.csSpeech({phase:'start',npc:'trainer',seconds:2.5});1`);
+      if(at(i,18.6))await js(`CSDBG.aim('trainer',null)`);
+      if(i%5===2){const r=await st();states[r.state]=(states[r.state]||0)+1}}});
+    s=await st();res.mix={changes:s.changes-c0,states,actions:s.actions,errN:s.errN,recov:s.recov,end:s.state};say('mix',JSON.stringify(res.mix));await js(`CSDBG.face('trainer',null);CSDBG.csSpeech({phase:'end',npc:'trainer'});1`)}}
   if(scenes.includes('follow')){/* the game's own companion, real keys: W held for a while, then the trainee stands and she comes round to his front */
    await js('WBIDBG.hold(false);SIMDBG.teleport({x:-1.5,z:3.85,fl:0},Math.PI/2)');await settle();
    const kd=t=>cdp('Input.dispatchKeyEvent',{type:t,code:'KeyW',key:'w',windowsVirtualKeyCode:87,nativeVirtualKeyCode:87});const p0=await js('({x:SIMDBG.PL.x,z:SIMDBG.PL.z})');let moved=false;

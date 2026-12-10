@@ -278,18 +278,26 @@ function csAnimStep(c,dt){const A=c.an;A.fade=Math.max(0,A.fade-dt);
   to.setEffectiveTimeScale(1);to.setEffectiveWeight(1);to.play();if(from)to.crossFadeFrom(from,CS_FADE,false);A.cur=A.want;A.fade=CS_FADE;A.n++}
  c.mixer.update(dt)}
 /* which state shows what the game is doing with her */
-const CS_GAITS=['walk_slow','walk','walk_fast'],CS_VMAX=1.9;   /* m/s: the fastest walk the captured cycles show without sliding; nobody runs in the plant */
+const CS_GAITS=['walk_slow','walk','walk_fast'],CS_VMAX=1.9,CS_LAG=.15;   /* m/s: the fastest walk the captured cycles show without sliding; nobody runs in the plant */
 function csGait(c,v){let best=null,bs=9;for(const g of CS_GAITS){if(!c.an.act[g])continue;const sp=(c.L.J.clips[g].speed||1.3)*c.K.rs*c.s,e=Math.abs(Math.log(v/sp));if(e<bs){bs=e;best=g}}return best}
-function csSimple(c,n,dt){const A=c.an,J=c.L.J.clips,S=c.sm||(c.sm={x:n.x,y:n.y,z:n.z,v:0,gait:null,gv:0,pt:null,ptOk:true,ptT:0,tn:null,tnT:0,ox:0,oz:0});
- const d=Math.hypot(n.x-S.x,n.z-S.z),tele=d>1.2||Math.abs(n.y-S.y)>1.5,step=!!(c.gd&&c.gd.ys),mv=(n.path.length>0||step)&&!tele;
- S.x=n.x;S.y=n.y;S.z=n.z;S.v=tele||dt<1e-5?0:S.v+(d/dt-S.v)*Math.min(1,dt*12);
+function csSimple(c,n,dt){const A=c.an,J=c.L.J.clips,S=c.sm||(c.sm={x:n.x,y:n.y,z:n.z,px:n.x,py:n.y,pz:n.z,v:0,gait:null,gv:0,pt:null,ptOk:true,ptT:0,tn:null,tnT:0,ox:0,oz:0});
+ const d=Math.hypot(n.x-S.x,n.z-S.z),tele=d>1.2||Math.abs(n.y-S.y)>1.5,step=!!(c.gd&&c.gd.ys),go=(n.path.length>0||step)&&!tele;
+ S.x=n.x;S.y=n.y;S.z=n.z;
+ /* The mover starts and stops at full speed in one frame; a body cannot. What is SHOWN follows the mover's place with a short lag
+    (first order, CS_LAG): it eases into the walk, rounds a corner by a hand's width and eases onto the spot where the mover already
+    is (0.2 m behind at walking pace, 0 at rest). The stride follows the speed that is shown, so the feet do not slide while the
+    idle pose blends into the cycle and back. Position, arrival and callbacks stay the mover's. */
+ if(tele){S.px=n.x;S.py=n.y;S.pz=n.z;S.v=0}
+ else if(dt>1e-5){const k=1-Math.exp(-dt/CS_LAG),qx=S.px,qz=S.pz;S.px+=(n.x-S.px)*k;S.py+=(n.y-S.py)*k;S.pz+=(n.z-S.pz)*k;S.v=Math.hypot(S.px-qx,S.pz-qz)/dt;
+  if(!go&&Math.hypot(n.x-S.px,n.z-S.pz)<.0008){S.px=n.x;S.py=n.y;S.pz=n.z}}
+ const mv=go||(S.v>.3&&!tele);
  /* heading: the game's heading, followed at a human rate (no snap at a corner, on arrival or when she is told to face somebody).
     Standing, a change of more than 40 degrees is a captured turn on the spot: the body turns exactly as far as the feet of that
     clip step (its own turn curve, scaled to the angle that is asked for), then the clip settles into the standing pose. The mover
     eases its heading to the trainee (n.turn), so the angle is taken to where that will end. A walk order ends the turn at once. */
- const ty=!mv&&n.turn&&n.look&&typeof PL!=='undefined'&&PL.fl===n.fl?Math.atan2(PL.x-n.x,PL.z-n.z):n.ry;
+ const ty=!go&&n.turn&&n.look&&typeof PL!=='undefined'&&PL.fl===n.fl?Math.atan2(PL.x-n.x,PL.z-n.z):n.ry;
  if(tele||!Number.isFinite(c.vry)){c.vry=n.ry;S.tn=null;S.ox=S.oz=0}
- else if(mv){S.tn=null;const e=csWrap(n.ry-c.vry);c.vry+=Math.sign(e)*Math.min(Math.abs(e),7.5*dt)}
+ else if(go){S.tn=null;const e=csWrap(n.ry-c.vry);c.vry+=Math.sign(e)*Math.min(Math.abs(e),7.5*dt)}
  else if(S.tn){const T=S.tn,a=A.act[T.k];if(A.cur===T.k){const C=T.C,p=clamp((csRootAt(C,'y',a.time*C.fps)-C._va)/((C._vb-C._va)||1),0,1);c.vry=csWrap(T.y0+T.tot*p);a.setEffectiveTimeScale(CS_TURN);
     {const fr=Math.min(a.time*C.fps,C._b),f=(csRootAt(C,'f',fr)-T.f0)*T.sc,l=(csRootAt(C,'l',fr)-T.l0)*T.sc,sy=Math.sin(T.y0),cy=Math.cos(T.y0);S.ox=T.bx+f*sy+l*cy;S.oz=T.bz+f*cy-l*sy}   /* the few centimetres the captured body travels while it turns: shown, so planted feet stay */
     if(a.time*C.fps>=C._b||!a.isRunning()){c.vry=csWrap(T.y0+T.tot);S.tn=null;S.tnT=CS.t+.6}}}
@@ -299,8 +307,8 @@ function csSimple(c,n,dt){const A=c.an,J=c.L.J.clips,S=c.sm||(c.sm={x:n.x,y:n.y,
    if(k&&A.act[k]){const C=csTrim(J[CS_STATES[k][0]]);S.tn={k,y0:c.vry,tot,C,f0:csRootAt(C,'f',C._a),l0:csRootAt(C,'l',C._a),bx:S.ox,bz:S.oz,sc:c.K.rs*c.s}}}
   if(!S.tn)c.vry+=Math.sign(e)*Math.min(Math.abs(e),(Math.abs(e)>CS_TURN_MIN?3:2)*dt)}
  let st='idle';
- if(mv){const v=n.path.length?n.v||1.35:1.5;if(!S.gait||Math.abs(v-S.gv)>.3){S.gait=csGait(c,v);S.gv=v}S.pt=null;
-  if(S.gait){st=S.gait;if(A.cur===st){const C=J[CS_STATES[st][0]];A.act[st].setEffectiveTimeScale(clamp(Math.max(S.v,.45)/((C.speed||1.3)*c.K.rs*c.s),.6,1.3))}}}
+ if(mv){const v=n.path.length?n.v||1.35:step?1.5:S.gv||1.35;if(!S.gait||Math.abs(v-S.gv)>.3){S.gait=csGait(c,v);S.gv=v}S.pt=null;
+  if(S.gait){st=S.gait;if(A.cur===st){const C=J[CS_STATES[st][0]];A.act[st].setEffectiveTimeScale(clamp(Math.max(S.v,.2)/((C.speed||1.3)*c.K.rs*c.s*Math.max(.3,A.act[st].getEffectiveWeight())),.25,1.3))}}}
  else{S.gait=null;const t=c.aim;if(!t)S.ptOk=true;
   /* point: one captured gesture per request, to the side the thing is on; it plays to its end (only a walk order interrupts it) */
   else if(!S.pt&&!S.tn&&S.ptOk&&CS.t>=S.ptT){const a=csWrap(Math.atan2(t.x-n.x,t.z-n.z)-c.vry),k=Math.abs(a)>.5&&Math.abs(a)<2.7?(a>0?'point_l':'point_r'):null;if(k&&A.act[k]){S.pt=k;S.ptOk=false}}
@@ -309,12 +317,12 @@ function csSimple(c,n,dt){const A=c.an,J=c.L.J.clips,S=c.sm||(c.sm={x:n.x,y:n.y,
   if(!S.pt&&!S.tn)st=c.spk&&A.act.talk?'talk':c.pose==='listen'&&A.act.listen?'listen':'idle'}
  /* that offset goes away unseen: within her first steps when she walks, otherwise by a centimetre a second */
  if(!S.tn&&(S.ox||S.oz)){const d=Math.hypot(S.ox,S.oz),k=Math.max(0,d-(mv?.3:.01)*dt)/(d||1);S.ox*=k;S.oz*=k}
- {const sy=Math.sin(n.ry),cy=Math.cos(n.ry);c.root.position.x=S.ox*cy-S.oz*sy;c.root.position.z=S.ox*sy+S.oz*cy}
+ {const sy=Math.sin(n.ry),cy=Math.cos(n.ry),wx=S.ox+S.px-n.x,wz=S.oz+S.pz-n.z;c.root.position.x=wx*cy-wz*sy;c.root.position.z=wx*sy+wz*cy;c.oy=S.py-n.y}
  if(A.act[st])A.want=st;csAnimStep(c,dt)}
 /* feet on the floor: where a blend of two poses would put a foot under the floor (up to 2.5 cm for a moment between a stride and a
    standing pose), the whole figure is lifted by exactly that much. No IK: one height, taken from the four foot joints. */
 function csGround(c,n){const B=c.B,F=c.K.fy,s=c.s,e=13;let low=Infinity;for(const k in F){const y=B[k].matrixWorld.elements[e]-F[k]*s;if(y<low)low=y}
- low-=n.y+(c.gy||0);c.gy=low<0&&low>-.5?Math.min(.06,-low):0;c.root.position.y=c.gy}
+ low-=n.y+(c.gy||0)+(c.oy||0);c.gy=low<0&&low>-.5?Math.min(.06,-low):0;c.root.position.y=c.gy+(c.oy||0)}
 /* an exception while animating one character (never seen with the cached actions; kept as a net): her mixer is made again, at most
    three times, then she is left alone. Nobody else is affected. */
 function csFault(c,e){c.errN=(c.errN||0)+1;if(!CS.terr){CS.terr=String(e&&e.stack||e);console.warn('chars2 tick',e)}if(c.errN>3){c.off=true;return}
@@ -590,7 +598,7 @@ function csLoad(){if(typeof ASSET==='undefined'||!THREE.GLTFLoader||!THREE.Skele
  worldPre=function(dt){wp(dt);try{csTick(dt)}catch(e){if(!CS.terr){CS.terr=String(e&&e.stack||e);console.warn('chars2 tick',e)}}};
  npcTick=function(dt){csNpcTick(nt,dt)};
  if(typeof window!=='undefined'){window.addEventListener('bio:speech',e=>{try{csSpeech(e.detail)}catch(x){}});/* diagnostics for tools/qa/chars2-capture.js: state of one character, a walk order through the normal npcGo, a per-frame record of the toes */
-  window.CSDBG={CS,csGesture,csExpr,goNav:(id,x,z,v)=>{const n=NPC[id];if(!n||typeof navCompute!=='function')return 0;const r=navCompute({x:n.x,z:n.z,fl:n.fl},{x,z,fl:n.fl});if(!navRouteValid(r))return 0;n.path=r.R.slice(1);n.to={x,z,fl:n.fl};n.v=v||1.35;n.cb=null;n.face=null;return n.path.length},navFree:(x,z,fl)=>navFree(x,z,fl||0),navClear:(a,b,fl)=>navClear(a,b,fl||0),gesture:(id,g,o)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;return !!(c&&c.v2&&csGesture(c,g,o))},expr:(id,e,secs)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;return !!(c&&c.v2&&csExpr(c,e,secs))},aim:(id,x,y,z)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;if(!c||!c.v2)return false;c.aim=x==null?null:{x,y,z};return true},pose:(id,p)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;if(!c||!c.v2)return false;c.pose=p||null;return true},csPlan,csSpeech,csG2V,go:(id,x,z,fl)=>npcGo(id,{x,z,fl:fl||0},0,null),char:id=>{const n=NPC[id];return n&&n.m&&n.m.glb&&n.m.glb.v2?n.m.glb:null},
+  window.CSDBG={CS,csGesture,csExpr,goNav:(id,x,z,v)=>{const n=NPC[id];if(!n||typeof navCompute!=='function')return 0;const r=navCompute({x:n.x,z:n.z,fl:n.fl},{x,z,fl:n.fl});if(!navRouteValid(r))return 0;n.path=r.R.slice(1);n.to={x,z,fl:n.fl};n.v=v||1.35;n.cb=null;n.face=null;return n.path.length},navFree:(x,z,fl)=>navFree(x,z,fl||0),navClear:(a,b,fl)=>navClear(a,b,fl||0),gesture:(id,g,o)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;return !!(c&&c.v2&&csGesture(c,g,o))},expr:(id,e,secs)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;return !!(c&&c.v2&&csExpr(c,e,secs))},aim:(id,x,y,z)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;if(!c||!c.v2)return false;c.aim=x==null?null:{x,y,z};return true},pose:(id,p)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;if(!c||!c.v2)return false;c.pose=p||null;return true},face:(id,ry)=>{const n=NPC[id];if(!n)return false;if(ry==null){n.look=true;return true}n.ry=ry;n.look=false;n.turn=false;return true},csPlan,csSpeech,csG2V,go:(id,x,z,fl)=>npcGo(id,{x,z,fl:fl||0},0,null),char:id=>{const n=NPC[id];return n&&n.m&&n.m.glb&&n.m.glb.v2?n.m.glb:null},
    st:id=>{const n=NPC[id],c=n&&n.m&&n.m.glb;if(!c||!c.v2)return {v2:false,err:CS.err,on:CS.on,lib:Object.keys(CS.lib),src:Object.keys(CS.src)};const lo=c.lo,P=lo.plan,p=P&&P.ph[Math.min(P.i,P.ph.length-1)];
     return {v2:true,x:+n.x.toFixed(3),y:+n.y.toFixed(3),z:+n.z.toFixed(3),fl:n.fl,ry:+n.ry.toFixed(3),vry:+c.vry.toFixed(3),simple:!CS.f.plan,state:c.an?c.an.cur:null,changes:c.an?c.an.n:0,actions:c.mixer._actions?c.mixer._actions.length:null,recov:CS.rc.n,rlast:CS.rc.last,yields:CS.yn,errN:c.errN||0,off:!!c.off,mode:CS.f.plan?lo.mode:n.path.length||(c.gd&&c.gd.ys)?'move':'idle',ph:p?p.k:null,clip:c.base?c.base.id:c.an&&c.an.cur?CS_STATES[c.an.cur][0]:null,w:P?+P.w.toFixed(3):1,ts:P?+P.ts.toFixed(3):1,path:n.path.length,vis:n.vis,spk:c.spk,aim:c.aim?+(c.aimW||0).toFixed(2):0,arm:c.aimS||null,look:c.look&&typeof c.look==='object'?'point':c.look||null,pose:c.pose||null,gest:c.gest?c.gest.id:null,expr:c.exName||null,lay:c.lay.length,terr:CS.terr||null,lerr:CS.lerr||null,err:CS.err}},
    rec:on=>{CS.rec=on?[]:null},recData:()=>CS.rec,pclock:on=>{CS.pclock=!!on;return CS.pclock}}}}
