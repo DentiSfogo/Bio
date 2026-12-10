@@ -44,7 +44,14 @@ function navCompute(from,g){const Y=f=>FLY[f],R=[{x:from.x,z:from.z,fl:from.fl,y
 /* The closest usable stance can be separated by a wall or a narrow aisle. Try other actual interaction stances before giving up. */
 function navRouteValid(r){if(!r||!r.ok||!r.R||r.R.length<2)return false;for(let i=1;i<r.R.length;i++){const a=r.R[i-1],b=r.R[i];if(a.fl!==b.fl||b.st||a.st&&!navFree(a.x,a.z,a.fl))continue;if(!navClear(a,b,b.fl))return false}return true}
 function navFind(from,g){let r=navCompute(from,g);if(navRouteValid(r)||!g.h)return {g,r};const sp=hsSpot(g.h,p=>{if(!navFree(p.x,p.z,p.fl))return false;const next=navCompute(from,p);if(!navRouteValid(next))return false;r=next;return true});return {g:sp?{...g,x:sp.x,z:sp.z}:g,r}}
-function navPath(){let g=navGoal();NV.pts=[];NV.len=0;NV.goal=null;if(!g)return;const found=navFind({x:PL.x,z:PL.z,fl:PL.fl},g);g=found.g;const R=found.r.R;
+/* P0 (lead 2026-12-10, CPU profile of the real badge press: 2.3 s of navClear/collide in navAstar under navTick): the trail replans every ~0.6 m of
+   walking; when the direct route to the waypoint is invalid (target behind the locked Garderobe door, inside a booth) navFind also ran an A* per
+   candidate standing spot (hsSpot) on EVERY replan. The resolved goal is cached per waypoint + collider set (rect/circle counts change when a door
+   collider is added or removed): one A* per replan while it is valid; the full spot search for an unreachable goal runs at most every 1.5 s. */
+function navFindCached(from,g){const n=typeof NAV!=='undefined'&&NAV[g.fl]?NAV[g.fl]:null,k=(typeof W3!=='undefined'&&W3?W3.way:'')+'|'+g.fl+'|'+g.x+'|'+g.z+'|'+(n?n.r.length+'/'+n.c.length:'');
+ const C=NV.gc,t=NV.t||0;if(C&&C.k===k){const r=navCompute(from,C.g);if(navRouteValid(r)){NV.gcHit=(NV.gcHit||0)+1;return {g:C.g,r}}if(C.bad&&t-C.t<1.5){NV.gcHit=(NV.gcHit||0)+1;return {g:C.g,r}}}
+ const found=navFind(from,g);NV.gc={k,g:found.g,bad:!navRouteValid(found.r),t};NV.gcMiss=(NV.gcMiss||0)+1;return found}
+function navPath(){let g=navGoal();NV.pts=[];NV.len=0;NV.goal=null;if(!g)return;const found=navFindCached({x:PL.x,z:PL.z,fl:PL.fl},g);g=found.g;const R=found.r.R;
  /* Never present the straight-line error fallback as a valid walking route. */
  if(!navRouteValid(found.r))return;
  /* punti cumulati lungo il percorso */

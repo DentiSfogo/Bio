@@ -534,6 +534,13 @@
         "node",
         "sim/test/regression-stairs.js"
       ]
+    },
+    {
+      "name": "nav-cache",
+      "command": [
+        "node",
+        "sim/test/regression-nav-cache.js"
+      ]
     }
   ]
 }
