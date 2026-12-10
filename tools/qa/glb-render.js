@@ -2,22 +2,26 @@
 /* CPU picture of static GLB props, no browser and no Blender (z-buffer rasteriser, 2x2 supersampling): the same cameras for every
    file, one row per file, so a before / after pair is a real comparison.
      node tools/qa/glb-render.js <out.png> <a.glb> [b.glb ...] [--tile=480x600] [--views=front,back,top,cut,detail,low] [--alt]
+                                  [--cams=<json with {name:[ex,ey,ez,tx,ty,tz]}> --views=<names>] [--fov=32]
    Materials: base colour factor or, for our own small PNG textures, the texture; JPEG-textured metal is drawn as brushed steel with
    a studio reflection. View "cut" removes the quadrant x > 0, z > 0 of every node with extras.clip (the game's section view).
    It shows shape, proportions, detail and material assignment; it is not the game's renderer and says nothing about frame rate. */
 'use strict';
-const fs=require('fs'),zlib=require('zlib'),path=require('path'),G=require('../pipeline/reactor/glb');
+const fs=require('fs'),zlib=require('zlib'),path=require('path'),os=require('os'),{execFileSync}=require('child_process'),G=require('../pipeline/reactor/glb');
 const args=process.argv.slice(2),opt={};for(const a of args.filter(a=>a.startsWith('--'))){const [k,v]=a.slice(2).split('=');opt[k]=v||'1'}
 const files=args.filter(a=>!a.startsWith('--')),out=files.shift();if(!out||!files.length){console.error('usage: glb-render.js <out.png> <a.glb> [b.glb ...]');process.exit(2)}
 const [TW,TH]=(opt.tile||'480x600').split('x').map(Number),SS=2,W=TW*SS,H=TH*SS;
 const VIEWS={front:[.62,.16,1],back:[3.6,.2,1],top:[.9,.75,.62,.82],cut:[.78,.22,1],detail:[.3,.3,.5,.5],low:[1.1,-.02,.6,.12],plate:[2.618,.05,.3,.27],psv:[3.79,.4,.34,.68],h2:[4.36,.1,.42,.25]};   /* azimuth, elevation (rad), distance factor, target height as a share of the model */
-const want=(opt.views||'front,back,top,cut').split(',').filter(v=>VIEWS[v]);
+if(opt.cams){const J=JSON.parse(fs.readFileSync(opt.cams,'utf8')),V=J.views||J;for(const k in V)if(Array.isArray(V[k])&&V[k].length===6)VIEWS[k]={eye:V[k].slice(0,3),at:V[k].slice(3)}}   /* --cams=<json>: {name:[ex,ey,ez,tx,ty,tz]} or {views:{...}} */
+const FOV=+(opt.fov||32),want=(opt.views||'front,back,top,cut').split(',').filter(v=>VIEWS[v]);
+/* JPEG textures through ffmpeg (128 px, enough for a colour impression); without ffmpeg such a material is drawn as brushed steel */
+function jpgRGB(buf){try{const f=path.join(os.tmpdir(),'glb-render-'+process.pid+'.jpg');fs.writeFileSync(f,buf);try{const px=execFileSync('ffmpeg',['-v','error','-i',f,'-vf','scale=128:128','-f','rawvideo','-pix_fmt','rgb24','-'],{maxBuffer:1<<22});return px.length===128*128*3?{w:128,h:128,px:new Uint8Array(px)}:null}finally{fs.unlinkSync(f)}}catch(e){return null}}
 function pngRGB(buf){let p=8,w=0,h=0,ct=2;const id=[];while(p<buf.length){const n=buf.readUInt32BE(p),t=buf.toString('ascii',p+4,p+8);if(t==='IHDR'){w=buf.readUInt32BE(p+8);h=buf.readUInt32BE(p+12);ct=buf[p+17]}if(t==='IDAT')id.push(buf.slice(p+8,p+8+n));p+=12+n}
  const ch=ct===6?4:3,raw=zlib.inflateSync(Buffer.concat(id)),px=new Uint8Array(w*h*3);for(let y=0;y<h;y++){if(raw[y*(w*ch+1)]!==0)return null;for(let x=0;x<w;x++)for(let c=0;c<3;c++)px[(y*w+x)*3+c]=raw[y*(w*ch+1)+1+x*ch+c]}return {w,h,px}}
 function load(file){const M=G.readGLB(file),tris=[],lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];
  const mats=M.materials.map(m=>{const p=m.pbrMetallicRoughness||{},f=p.baseColorFactor||[1,1,1,1];let tex=null,steel=false;
-  if(p.baseColorTexture){const im=M.images[M.textures[p.baseColorTexture.index].source];if(im.mimeType==='image/png')tex=pngRGB(im.data);if(!tex)steel=true}
-  return {name:m.name,col:steel?[.56,.58,.6]:f.slice(0,3),metal:steel?1:(p.metallicFactor==null?1:p.metallicFactor),rough:steel?.35:(p.roughnessFactor==null?1:p.roughnessFactor),tex,glass:/Glass_Sight/.test(m.name)}});
+  if(p.baseColorTexture){const im=M.images[M.textures[p.baseColorTexture.index].source];tex=im.mimeType==='image/png'?pngRGB(im.data):jpgRGB(im.data);if(!tex)steel=true}
+  return {name:m.name,col:steel?[.56,.58,.6]:f.slice(0,3),metal:steel?1:(p.metallicFactor==null?1:p.metallicFactor),rough:steel?.35:(p.roughnessFactor==null?1:p.roughnessFactor),tex,glass:/Glass_Sight/.test(m.name),unlit:/sky|backdrop/.test(m.name||'')}});
  for(const n of M.nodes){if(n.extras&&n.extras.alt&&!opt.alt)continue;   /* alternative parts (platform brackets instead of legs) only with --alt */
   const clip=!!(n.extras&&n.extras.clip);for(const p of n.prims){const cnt=p.pos.length/3,wp=new Float32Array(cnt*3),wn=new Float32Array(cnt*3);
    for(let i=0;i<cnt;i++){const q=G.qRot(n.r,[p.pos[i*3]*n.s[0],p.pos[i*3+1]*n.s[1],p.pos[i*3+2]*n.s[2]]),m=G.qRot(n.r,[p.nrm[i*3],p.nrm[i*3+1],p.nrm[i*3+2]]);
@@ -26,8 +30,9 @@ function load(file){const M=G.readGLB(file),tris=[],lo=[1e9,1e9,1e9],hi=[-1e9,-1
  return {name:path.basename(file),tris,lo,hi,n:tris.reduce((a,t)=>a+t.idx.length/3,0)}}
 const models=files.map(load),lo=[0,1,2].map(c=>Math.min(...models.map(m=>m.lo[c]))),hi=[0,1,2].map(c=>Math.max(...models.map(m=>m.hi[c]))),size=Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]);
 const sheet=new Uint8Array(TW*want.length*TH*models.length*3),toS=v=>Math.round(255*Math.pow(Math.min(1,Math.max(0,v)),1/2.2));
-function render(m,vn,ox,oy){const [az,el,df,th]=VIEWS[vn],tg=[(lo[0]+hi[0])/2,lo[1]+(hi[1]-lo[1])*(th==null?.5:th),(lo[2]+hi[2])/2],dist=size*1.5*df,fwd=[-Math.sin(az)*Math.cos(el),-Math.sin(el),-Math.cos(az)*Math.cos(el)],
-  eye=[tg[0]-fwd[0]*dist,tg[1]-fwd[1]*dist,tg[2]-fwd[2]*dist],rt=G.norm(G.cross(fwd,[0,1,0])),up=G.cross(rt,fwd),f=H/2/Math.tan(.5*32*Math.PI/180),cut=vn==='cut';
+function render(m,vn,ox,oy){const V=VIEWS[vn];let eye,fwd;if(V.eye){eye=V.eye;fwd=G.norm([V.at[0]-eye[0],V.at[1]-eye[1],V.at[2]-eye[2]])}
+  else{const [az,el,df,th]=V,tg=[(lo[0]+hi[0])/2,lo[1]+(hi[1]-lo[1])*(th==null?.5:th),(lo[2]+hi[2])/2],dist=size*1.5*df;fwd=[-Math.sin(az)*Math.cos(el),-Math.sin(el),-Math.cos(az)*Math.cos(el)];eye=[tg[0]-fwd[0]*dist,tg[1]-fwd[1]*dist,tg[2]-fwd[2]*dist]}
+  const rt=G.norm(G.cross(fwd,[0,1,0])),up=G.cross(rt,fwd),f=H/2/Math.tan(.5*FOV*Math.PI/180),cut=vn==='cut';
  const col=new Float32Array(W*H*3),zb=new Float32Array(W*H).fill(Infinity);for(let y=0;y<H;y++){const g=.80-.16*y/H;for(let x=0;x<W;x++){const i=(y*W+x)*3;col[i]=g*.97;col[i+1]=g*.985;col[i+2]=g}}
  const L1=G.norm([.5,.8,.45]),L2=G.norm([-.7,.3,-.2]);
  for(const T of m.tris){const cnt=T.wp.length/3,sx=new Float32Array(cnt),sy=new Float32Array(cnt),sz=new Float32Array(cnt);
@@ -40,11 +45,11 @@ function render(m,vn,ox,oy){const [az,el,df,th]=VIEWS[vn],tg=[(lo[0]+hi[0])/2,lo
     const wx=P(0),wy=P(1),wz=P(2);if(cut&&T.clip&&wx>0&&wz>0)continue;
     let n=G.norm([q0*T.wn[a*3]+q1*T.wn[b*3]+q2*T.wn[c*3],q0*T.wn[a*3+1]+q1*T.wn[b*3+1]+q2*T.wn[c*3+1],q0*T.wn[a*3+2]+q1*T.wn[b*3+2]+q2*T.wn[c*3+2]]);
     const vd=G.norm([eye[0]-wx,eye[1]-wy,eye[2]-wz]);if(G.dot(n,vd)<0)n=[-n[0],-n[1],-n[2]];
-    const M=T.mat;let base=M.col;if(M.tex&&T.uv){const u=q0*T.uv[a*2]+q1*T.uv[b*2]+q2*T.uv[c*2],v=q0*T.uv[a*2+1]+q1*T.uv[b*2+1]+q2*T.uv[c*2+1],tx=Math.min(M.tex.w-1,Math.max(0,Math.floor(u*M.tex.w))),ty=Math.min(M.tex.h-1,Math.max(0,Math.floor(v*M.tex.h))),o=(ty*M.tex.w+tx)*3;
+    const M=T.mat;let base=M.col;if(M.tex&&T.uv){const u=q0*T.uv[a*2]+q1*T.uv[b*2]+q2*T.uv[c*2],v=q0*T.uv[a*2+1]+q1*T.uv[b*2+1]+q2*T.uv[c*2+1],tx=Math.min(M.tex.w-1,Math.floor((u-Math.floor(u))*M.tex.w)),ty=Math.min(M.tex.h-1,Math.floor((v-Math.floor(v))*M.tex.h)),o=(ty*M.tex.w+tx)*3;
      base=[0,1,2].map(i=>Math.pow(M.tex.px[o+i]/255,2.2))}
     const nv=G.dot(n,vd),r=[2*nv*n[0]-vd[0],2*nv*n[1]-vd[1],2*nv*n[2]-vd[2]],d1=Math.max(0,G.dot(n,L1)),d2=Math.max(0,G.dot(n,L2));
     const env=.16+.62*Math.min(1,Math.max(0,r[1]*.9+.42))+.5*Math.pow(Math.max(0,G.dot(r,L1)),M.rough<.2?60:14),dif=.3+.72*d1+.2*d2,fr=Math.pow(1-Math.max(0,nv),4);
-    const mt=M.metal,sp=(1-mt)*(.04+.5*fr)*(1-M.rough*.7)*env;zb[k]=z;for(let i=0;i<3;i++)col[k*3+i]=base[i]*(mt*env*1.05+(1-mt)*dif)+sp+(M.glass?.12*env:0)}}}
+    const mt=M.metal,sp=(1-mt)*(.04+.5*fr)*(1-M.rough*.7)*env;zb[k]=z;if(M.unlit){for(let i=0;i<3;i++)col[k*3+i]=base[i];continue}for(let i=0;i<3;i++)col[k*3+i]=base[i]*(mt*env*1.05+(1-mt)*dif)+sp+(M.glass?.12*env:0)}}}
  for(let y=0;y<TH;y++)for(let x=0;x<TW;x++){const o=((oy+y)*TW*want.length+ox+x)*3;for(let c=0;c<3;c++){let s=0;for(let a=0;a<SS;a++)for(let b=0;b<SS;b++)s+=col[((y*SS+a)*W+x*SS+b)*3+c];sheet[o+c]=toS(s/(SS*SS))}}}
 models.forEach((m,r)=>want.forEach((v,c)=>render(m,v,c*TW,r*TH)));
 fs.mkdirSync(path.dirname(path.resolve(out)),{recursive:true});fs.writeFileSync(out,G.png(TW*want.length,TH*models.length,sheet,3));
