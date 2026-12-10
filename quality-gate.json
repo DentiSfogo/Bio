@@ -387,6 +387,13 @@
         "node",
         "sim/test/regression-alex-guide.js"
       ]
+    },
+    {
+      "name": "wb101-instructor",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-instructor.js"
+      ]
     }
   ]
 }

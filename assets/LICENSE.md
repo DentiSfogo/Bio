@@ -84,3 +84,6 @@ Le icone derivate da Feather (ad es. `check`, `x`) sono **MIT**, Copyright (c) 2
 seguono i modelli di **shadcn/ui** (MIT, Copyright (c) 2023 shadcn), riscritti in HTML/CSS/JS semplice con i token `--bio-*`; nessun codice React/Tailwind è incluso.
 Permesso MIT: è concesso gratuitamente a chiunque ottenga una copia del software di usarlo, copiarlo, modificarlo, fonderlo, pubblicarlo, distribuirlo, concederlo in sublicenza e/o venderlo,
 a condizione che l'avviso di copyright e questo avviso di permesso siano inclusi in tutte le copie o parti sostanziali. IL SOFTWARE È FORNITO «COSÌ COM'È», SENZA GARANZIA DI ALCUN TIPO.
+
+## Personaggi (sistema 2): Microsoft Rocketbox
+`assets/characters/rbx-*.glb` e `assets/characters/clips-*.{json,bin}` derivano da **Microsoft Rocketbox** (github.com/microsoft/Microsoft-Rocketbox), **MIT**, Copyright (c) Microsoft Corporation. Testo completo e provenienza: `assets/characters/LICENSE-rocketbox.txt` e `assets/characters/SOURCE.md`. Le parti del corpo generate (prova Alex, Scenario, vedi `bio-ops/CREDITS.md`) sono sintetiche e prive di loghi.

@@ -118,6 +118,15 @@ Browser captures go through QA only (agent a28770e13febeced2, `tools/qa/slice-pa
   - `?roomlook=0` turns it off.
 - Control room glazing (P4, t4): anodised mullions every 1.17 m, plus sill and head rail on the scene.js glass band (z 7.6, x 4.2..11.2) and on the x 11.2 side. One batch, `gmpCtrlGlass`.
 
+## Done 2026-12-10, after the owner's art-direction correction
+- WB1 interior splat is now OFF by default and opt-in with `?splat=1` (`wbwOff`). The reason is shown in `__marble` and on the perf line. Code and evidence are kept. Main-tree gate PASS.
+- Exterior proposal at 0 CU: `/home/bio-dev/bio-release/v5.1/m1/world/exterior-proposal/`.
+  - `exterior-reference-board.jpg`: built from existing frames and targets only.
+  - `scenario-job-spec.md`: Marble 1.1 text-to-world, dry run 256 CU per world. Waiting for owner approval.
+- Raster factor table at 480×270, P4/P5: `/tmp/claude-1003/s/023881550824/scratchpad/probe/factors.log`.
+  - SwiftShader no longer gates (owner), so this is kept for reference only.
+  - Biggest cost drops at P4: no image-based lighting (frame gap 936 → 310 ms) and Lambert instead of Standard (597 ms). Old cells / radius 4 m also gave 356 ms, but the run counts differ.
+
 ## In progress / waiting on QA
 - The s0b probe with `prof=1` is queued on the lock: per-frame split at P6, plus the draw-call top list.
 - QA d3: in-game P5/P6 ON/OFF with v2.

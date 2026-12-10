@@ -13,8 +13,8 @@
    reconstruction; colliders stay the real geometry (artBlock).
    No silent fallback: if the splats cannot render (asset missing, no DecompressionStream, decode error, still loading)
    the reason goes to console.warn, window.__marble={on,n,reason,visible} and the ?perf=1 overlay line
-   ("Marble WB1: on · 150.0k splats · sort x ms" / "Marble WB1: OFF · <reason>"); the PBR shell alone then shows. ?splat=0 is only the
-   explicit A/B comparison switch (reason "?splat=0"). All render tiers draw it.
+   ("Marble WB1: on · 150.0k splats · sort x ms" / "Marble WB1: OFF · <reason>"); the PBR shell alone then shows. Since the owner's
+   art direction of 2026-12-10 the interior splat is OFF by default (reason "default off ...") and ?splat=1 opts in.
    Source (v2): Scenario Marble 1.1 world generated from our 360 deg WB1 panorama (isPano, wb1-marble-pano-500k.spz,
    489k Gaussians, SH0; the panorama camera sits at the room centre). Offline (scratch tool pack-world2.js, reproducible):
    yaw -7.5 deg and a per-axis scale (x 2.614, y 2.380, z 1.865 with z mirrored) that puts the reconstructed side walls,
@@ -36,7 +36,9 @@ const WBW={on:false,ready:false,mesh:null,n:0,N:0,err:null,ms:0,reason:'loading'
    so it degrades gracefully); floor 4000; ?splatn=N forces a count (evidence), ?splatcap=N caps it */
 const WBW_TIER={low:40000,medium:80000,high:200000},WBW_FLOOR=4000,WBW_BOT=15000;
 const WBW_M={on:false,n:0,reason:'loading',visible:false};window.__marble=WBW_M;
-function wbwOff(){try{if(new URLSearchParams(location.search).get('splat')==='0')return '?splat=0'}catch(e){}return ''}
+/* owner art direction 2026-12-10 (docs/ART_DIRECTION.md): interiors are 3D + PBR, Marble is for the exterior campus.
+   The WB1 interior splat stays available as an explicit opt-in comparison (?splat=1); default OFF with a visible reason. */
+function wbwOff(){try{if(new URLSearchParams(location.search).get('splat')==='1')return ''}catch(e){}return 'default off (interior PBR, ?splat=1 opt-in)'}
 function wbwFail(r){WBW.reason=r;if(WBW.warned!==r){WBW.warned=r;console.warn('Marble WB1 OFF: '+r)}}
 /* ---- self-contained cores (run in the Worker, or on the main thread as fallback; no outer references) ---- */
 async function wbwUnpack(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);

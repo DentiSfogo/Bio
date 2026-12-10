@@ -37,7 +37,7 @@ Paths are under `/home/bio-dev/bio-release/v5.1/`. UI system targets: `scenario-
 - Poses: P5 (−13.5, 3.9, ry 0, pitch −0.10) looks in through the bay; P6 is the operator at the station inside.
 - The splats draw whenever the player or the camera is in or in front of the room (x −18..−7.5, z −2.5..7.6, ground
   floor); the splat walls sit 3 cm inside the PBR walls/ceiling, which stay as backstop; colliders stay real geometry. Status: `window.__marble`
-  `{on,n,reason,visible}`, `?perf=1` line "Marble WB1: on · 150.0k splats · sort … ms" (v2 from the 360° WB1 panorama; `?splatn=N` forces a count, `?splatcap=N` caps it) or "OFF · <reason>", console.warn on failure.
+  `{on,n,reason,visible}` (default OFF since the owner art direction of 2026-12-10: interiors are PBR; `?splat=1` opts in), `?perf=1` line "Marble WB1: on · 150.0k splats · sort … ms" (v2 from the 360° WB1 panorama; `?splatn=N` forces a count, `?splatcap=N` caps it) or "OFF · <reason>", console.warn on failure.
   `?splat=0` is the explicit comparison switch only.
 
 ## Art bible (shared by every specialist)
