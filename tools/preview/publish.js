@@ -3,6 +3,12 @@
    CANDIDATE  /home/bio-dev/bio-preview-candidate, served on 127.0.0.1:8089 only (owner reaches it through an SSH tunnel, no public port):
      --candidate --qualified=<QA sign-off>  a clean build of a commit (reproducible) whose QA sign-off file names the build
                                             ("build: <bio-build meta>") and says "functional: PASS", "reproducible: PASS", "performance: PASS".
+     --candidate --review="<date + owner words>"  owner 2026-12-10: private visual review of a frozen, clean build while its QA runs;
+                                            served copy gets an UNQUALIFIED - QA IN PROGRESS banner, build.json review:true, never promotable.
+   STABLE incremental (owner 2026-12-10, explicit authorisation): --wip="<date + owner words>"  a clean build of a commit that passed the gate goes
+                                            to the public preview as a development demo, with a WORK IN PROGRESS banner (build SHA + update time).
+   Every publish is smoke-tested over HTTP after the atomic swap (build.json, page, one voice and one character file); on failure the
+   previous release is switched back automatically and the new one removed.
    STABLE     /home/bio-dev/bio-preview, public on :8088, stays untouched until the owner approves the artistic quality:
      --promote=<candidate release id> --owner-approved="<date + owner words>"   copies that candidate release unchanged to stable;
      --restore                     a clean build of the checked-out commit put back as the last working preview (also with --candidate).
@@ -10,7 +16,7 @@
    Copies only the build artifact (never the repository), refuses if the sanitizer finds private paths, user names, keys,
    tokens, e-mail or tailnet addresses, or if an inline script does not parse. Atomic switch via the `current` symlink; 8 releases kept.
    Writes nothing when the preview directory does not exist (e.g. CI). */
-const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),crypto=require('node:crypto'),vm=require('node:vm'),cp=require('node:child_process');
+const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),crypto=require('node:crypto'),vm=require('node:vm'),cp=require('node:child_process'),http=require('node:http');
 const root=process.env.BIO_BUILD_ROOT?path.resolve(process.env.BIO_BUILD_ROOT):path.resolve(__dirname,'..','..'),CAND=process.argv.includes('--candidate'),STABLE_DIR=process.env.BIO_PREVIEW_DIR||'/home/bio-dev/bio-preview',CAND_DIR=process.env.BIO_CANDIDATE_DIR||'/home/bio-dev/bio-preview-candidate',
  BASE=CAND?CAND_DIR:STABLE_DIR,REL=path.join(BASE,'releases'),CUR=path.join(BASE,'current');
 if(!fs.existsSync(BASE)){console.log('preview: not installed on this machine, nothing published');process.exit(0)}
@@ -24,12 +30,13 @@ const promote=argv('--promote');
 if(promote){if(CAND){console.error('preview: --promote goes from candidate to stable; drop --candidate');process.exit(1)}
  const ok=argv('--owner-approved');if(typeof ok!=='string'||ok.trim().length<8){console.error('preview: REFUSED, --promote needs --owner-approved="<date + the owner\'s approval words>"');process.exit(1)}
  const src=path.join(CAND_DIR,'releases',String(promote));if(!/^[0-9TZ-]+[a-z0-9-]*$/i.test(String(promote))||!fs.existsSync(path.join(src,'build.json'))){console.error('preview: no candidate release '+promote);process.exit(1)}
+ const sinfo=JSON.parse(fs.readFileSync(path.join(src,'build.json'),'utf8'));if(sinfo.review||/^UNQUALIFIED/.test(sinfo.qualification||'')){console.error('preview: REFUSED, '+promote+' is a private owner review build (UNQUALIFIED), never promotable: publish the qualified build with --candidate --qualified first');process.exit(1)}
  const id=new Date().toISOString().replace(/[-:]/g,'').replace(/\..*/,'')+'-promoted-'+promote,dir=path.join(REL,id);fs.cpSync(src,dir,{recursive:true});
  const info=JSON.parse(fs.readFileSync(path.join(dir,'build.json'),'utf8'));info.release=id;info.promotedFrom=String(promote);info.ownerApproval=ok.trim();info.promotedAt=new Date().toISOString();
  fs.writeFileSync(path.join(dir,'build.json'),JSON.stringify(info,null,1)+'\n');swap(dir);
  for(const old of releases().slice(0,-8))if(old!==id)fs.rmSync(path.join(REL,old),{recursive:true,force:true});
  console.log('preview: stable now '+id+' (owner-approved candidate '+promote+')');process.exit(0)}
-const html=fs.readFileSync(path.join(root,'index.html')),text=html.toString('utf8');
+let html=fs.readFileSync(path.join(root,'index.html'));const text=html.toString('utf8'),buildSha256=crypto.createHash('sha256').update(html).digest('hex');
 /* sanitizer: embedded base64 assets are skipped (random bytes), everything else is scanned */
 /* public author credits inside reused third-party code (three.js FXAAShader: NVIDIA FXAA 3.11 port) are not personal data */
 const CREDIT_MAIL=['biro@archilogic.com','gameworks@nvidia.com'];
@@ -44,15 +51,27 @@ let n=0;for(const m of text.matchAll(/<script>([\s\S]*?)<\/script>/g)){try{new v
 const arg=k=>{const a=process.argv.find(x=>x===k||x.startsWith(k+'='));return a?(a.split('=')[1]||true):null};
 const git=a=>{try{return cp.execFileSync('git',a,{cwd:root,encoding:'utf8'}).trim()}catch(e){return ''}};
 const meta=(text.match(/<meta name="bio-build" content="([^"]*)"/)||[])[1]||'',commit=git(['rev-parse','--short=12','HEAD']),dirty=git(['status','--porcelain','--untracked-files=no','--','.',':!index.html',':!index-cdn.html']).length>0 /* the build outputs themselves do not count */;
-const signoff=arg('--qualified'),restore=arg('--restore'),clean=!dirty&&!/\+/.test(meta)&&meta.startsWith(commit.slice(0,7));let qualification='';
+const at=new Date().toISOString();let banner=null;const signoff=arg('--qualified'),restore=arg('--restore'),review=CAND?arg('--review'):null,wip=CAND?null:arg('--wip'),clean=!dirty&&!/\+/.test(meta)&&meta.startsWith(commit.slice(0,7));let qualification='';
 if(!clean){console.error('preview: REFUSED, only a clean build of the checked-out commit '+commit.slice(0,7)+' is published (index.html is "'+meta+'"): build it in a clean worktree, BIO_BUILD_ROOT=<worktree>');process.exit(1)}
 if(CAND&&typeof signoff==='string'){const f=path.resolve(signoff);const t=fs.existsSync(f)?fs.readFileSync(f,'utf8'):'';
  const need=['functional','reproducible','performance'].filter(k=>!new RegExp('^'+k+':\\s*PASS\\b','m').test(t));
  if(!t.includes('build: '+meta)||need.length){console.error('preview: REFUSED, '+signoff+' is not a QA PASS sign-off for build "'+meta+'"'+(need.length?' (missing PASS: '+need.join(', ')+')':''));process.exit(1)}
  qualification='candidate: QA sign-off '+path.basename(f)+' (functional, reproducible, performance PASS); artistic approval pending with the owner'}
+else if(CAND&&typeof review==='string'&&review.trim().length>=8){
+ /* owner 2026-12-10: a frozen candidate build may be shown privately (127.0.0.1:8089 only) while its QA runs. The served copy carries a
+    visible UNQUALIFIED banner, build.json says so, and --promote refuses it. The build itself (commit, worktree) is not touched. */
+ qualification='UNQUALIFIED - QA IN PROGRESS: private owner visual review ('+review.trim()+'); not a qualified release, never promotable';
+ banner=['#b3261e','UNQUALIFIED \u2014 QA IN PROGRESS \u00b7 private owner review \u00b7 '+meta]}
+else if(!CAND&&typeof wip==='string'&&wip.trim().length>=8){
+ /* owner 2026-12-10: incremental deployments to the public preview are authorised; it is a development demo, not a certified release */
+ qualification='WORK IN PROGRESS - development demo; comprehensive QA continues internally ('+wip.trim()+'); not a certified release';
+ banner=['#7a4b00','WORK IN PROGRESS \u00b7 Entwicklungsdemo, QA l\u00e4uft \u00b7 Build '+commit.slice(0,7)+' \u00b7 aktualisiert '+at.slice(0,16).replace('T',' ')+' UTC']}
 else if(restore)qualification='restored last working committed build (owner 2026-12-09: keep the last working preview available)';
 else{console.error(CAND?'preview: NOT PUBLISHED. The candidate needs --qualified=<QA sign-off for this build>.':'preview: NOT PUBLISHED. Stable changes only through --promote=<candidate release> --owner-approved="..." or --restore (owner 2026-12-09).');process.exit(1)}
-const sha256=crypto.createHash('sha256').update(html).digest('hex'),at=new Date().toISOString(),id=at.replace(/[-:]/g,'').replace(/\..*/,'')+'-'+commit.slice(0,7)+(dirty?'-wip':'');
+if(banner){const div='<div id="bio-build-banner" aria-hidden="true" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:'+banner[0]+';color:#fff;font:600 12px/1.7 system-ui,sans-serif;letter-spacing:.04em;padding:1px 14px;border-radius:0 0 6px 6px;opacity:.94;white-space:nowrap">'+banner[1].replace(/[<>&"]/g,'')+'</div>';
+ if(!/<body[^>]*>/.test(text)){console.error('preview: REFUSED, no <body> in the build for the banner');process.exit(1)}
+ html=Buffer.from(text.replace(/<body[^>]*>/,m=>m+div),'utf8')}
+const sha256=crypto.createHash('sha256').update(html).digest('hex'),id=at.replace(/[-:]/g,'').replace(/\..*/,'')+'-'+commit.slice(0,7)+(dirty?'-wip':'')+(qualification.startsWith('UNQUALIFIED')?'-review':qualification.startsWith('WORK IN PROGRESS')?'-wip':'');
 const dir=path.join(REL,id);fs.mkdirSync(dir);
 fs.writeFileSync(path.join(dir,'index.html'),html);
 fs.writeFileSync(path.join(dir,'index.html.gz'),zlib.gzipSync(html,{level:9}));
@@ -73,9 +92,23 @@ for(const m of text.matchAll(/assets\/characters\/(rbx-[a-z0-9_-]{1,40}\.glb|cli
  if(name.endsWith('.glb')&&b.subarray(0,4).toString('latin1')!=='glTF'){console.warn('preview: skipped '+name+' (not a GLB)');continue}
  if(v&&!crypto.createHash('sha256').update(b).digest('hex').startsWith(v)&&!crypto.createHash('sha1').update(b).digest('hex').startsWith(v)){console.warn('preview: skipped '+name+' (hash mismatch)');continue}
  fs.mkdirSync(chDir,{recursive:true});fs.writeFileSync(path.join(chDir,name),b);ch++;chBytes+=b.length}
-const info={release:id,build:meta,commit,workingTreeChanges:dirty,branch:git(['rev-parse','--abbrev-ref','HEAD']),publishedAt:at,qualification,bytes:html.length,sha256,
+const info={release:id,build:meta,commit,workingTreeChanges:dirty,branch:git(['rev-parse','--abbrev-ref','HEAD']),publishedAt:at,qualification,review:qualification.startsWith('UNQUALIFIED'),buildSha256,bytes:html.length,sha256,
  note:'Training-simulator prototype with synthetic content. Simulated people and signatures are labelled as simulated.'};
 fs.writeFileSync(path.join(dir,'build.json'),JSON.stringify(info,null,1)+'\n');
+let prev=null;try{prev=fs.realpathSync(CUR)}catch(e){}
 swap(dir);
-for(const old of releases().slice(0,-8))if(old!==id)fs.rmSync(path.join(REL,old),{recursive:true,force:true});
-console.log(`preview: published ${id} (${(html.length/1048576).toFixed(1)} MB, ${n} inline scripts parsed, sanitizer clean, ${vo} voice files ${(voBytes/1048576).toFixed(1)} MB, ${ch} character files ${(chBytes/1048576).toFixed(1)} MB)`);
+/* smoke over HTTP against the running preview server (same machine); any failure switches the previous release back */
+const PORT=+(process.env.BIO_PREVIEW_PORT||(CAND?8089:8088));
+const get=u=>new Promise(r=>{const q=http.get({host:'127.0.0.1',port:PORT,path:u,headers:{'accept-encoding':'identity'}},res=>{const b=[];res.on('data',c=>b.push(c));res.on('end',()=>r({code:res.statusCode,body:Buffer.concat(b)}))});
+ q.on('error',e=>r({code:0,body:Buffer.from(String(e.message))}));q.setTimeout(20000,()=>q.destroy(new Error('timeout')))});
+const firstIn=d=>{try{return fs.readdirSync(d)[0]||null}catch(e){return null}};
+(async()=>{const fails=[];await new Promise(r=>setTimeout(r,300));
+ const bj=await get('/build.json');let rid='';try{rid=JSON.parse(bj.body.toString('utf8')).release}catch(e){}if(bj.code!==200||rid!==id)fails.push('build.json '+bj.code+' '+(rid||bj.body.toString('utf8').slice(0,60)));
+ const ix=await get('/');if(ix.code!==200||ix.body.length!==html.length)fails.push('page '+ix.code+' '+ix.body.length+'/'+html.length);
+ const v=firstIn(voDir);if(v){const r=await get('/assets/voice/el/'+v);if(r.code!==200)fails.push('voice '+r.code)}
+ const c=firstIn(chDir);if(c){const r=await get('/assets/characters/'+c);if(r.code!==200)fails.push('character file '+r.code)}
+ if(fails.length){if(prev)swap(prev);else try{fs.unlinkSync(CUR)}catch(e){}fs.rmSync(dir,{recursive:true,force:true});
+  console.error('preview: SMOKE FAIL ('+fails.join('; ')+'): rolled back to '+(prev?path.basename(prev):'nothing'));process.exit(1)}
+ for(const old of releases().slice(0,-8))if(old!==id)fs.rmSync(path.join(REL,old),{recursive:true,force:true});
+ console.log('preview: smoke PASS on :'+PORT+' (build.json, page'+(v?', voice':'')+(c?', character file':'')+')');
+ console.log(`preview: published ${id} (${(html.length/1048576).toFixed(1)} MB, ${n} inline scripts parsed, sanitizer clean, ${vo} voice files ${(voBytes/1048576).toFixed(1)} MB, ${ch} character files ${(chBytes/1048576).toFixed(1)} MB)`);})();
