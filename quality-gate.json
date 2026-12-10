@@ -464,6 +464,20 @@
         "node",
         "sim/test/regression-art-kit.js"
       ]
+    },
+    {
+      "name": "gfx-watch",
+      "command": [
+        "node",
+        "sim/test/regression-gfx-watch.js"
+      ]
+    },
+    {
+      "name": "gfx-cull",
+      "command": [
+        "node",
+        "sim/test/regression-gfx-cull.js"
+      ]
     }
   ]
 }
