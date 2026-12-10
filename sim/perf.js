@@ -102,3 +102,69 @@ const PERF=(()=>{
  return {S,Q,force(){S.force=true},feed(fps,ms){W.t=ms;judge(fps);resetWin()},setTier(t,pin){if(pin)S.auto=false;applyTier(t,'api')},showReadout:mkReadout,get tier(){return S.tier}};
 })();
 window.PERFDBG=PERF;
+/* ---- P0 Mac freeze (owner playtest 2026-12-10, c8c71b2: GAP 4216 ms / 938 ms at the badge reader, RENDER 450 ms): shader LINK + GPU pipeline priming.
+   three r128 creates a program in renderer.compile() but fetches its uniforms lazily (WebGLProgram.getUniforms on the first draw); that first
+   getActiveUniform blocks until the driver has linked (Mac: ANGLE -> Metal, 50-300 ms per program). With checkShaderErrors off (c8c71b2) nothing
+   forces the link at warm-up any more, so every room that becomes visible for the first time (Garderobe door opening after the badge, the hall)
+   paid its links inside one frame. gfxWarm (gfx.js) now (1) forces the link of every known program and (2) at the two quiet warm moments
+   (title 'first-frame', 'start') draws EVERY mesh once into a 1x1 scissored viewport with culling off and hidden nodes shown (shadow pass
+   included), so the GPU builds its pipelines before play. Everything it touches is restored in the same call. ?prime=0 off (A/B). ---- */
+const PRIME={on:!/[?&]prime=0/.test(typeof location!=='undefined'?location.search:''),linked:new WeakSet(),log:[],n:-1};
+function gfxLink(){const P=(typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.programs)||[];let n=0;
+ for(const p of P){if(!p||PRIME.linked.has(p))continue;PRIME.linked.add(p);try{p.getUniforms();p.getAttributes();n++}catch(e){}}return n}
+function gfxPrime(tag){if(typeof R3D==='undefined'||!R3D||typeof scene==='undefined'||!scene||typeof cam==='undefined'||!cam)return null;
+ const a=performance.now(),info=R3D.info,p0=info.programs?info.programs.length:0,shown=[],unc=[],vp=new THREE.Vector4(),sc=new THREE.Vector4();
+ const st=R3D.getScissorTest(),ac=R3D.autoClear,sh=R3D.shadowMap,shU=sh.needsUpdate;let err='';
+ R3D.getViewport(vp);R3D.getScissor(sc);
+ try{scene.traverse(o=>{if(o!==scene&&o.visible===false){o.visible=true;shown.push(o)}if((o.isMesh||o.isLine||o.isPoints||o.isSprite)&&o.frustumCulled!==false){o.frustumCulled=false;unc.push(o)}});
+  R3D.setViewport(0,0,1,1);R3D.setScissor(0,0,1,1);R3D.setScissorTest(true);R3D.autoClear=true;sh.needsUpdate=true;
+  R3D.render(scene,cam)}catch(e){err=String(e&&e.message||e).slice(0,200)}
+ finally{for(const o of shown)o.visible=false;for(const o of unc)o.frustumCulled=true;
+  R3D.setScissorTest(st);R3D.setScissor(sc);R3D.setViewport(vp);R3D.autoClear=ac;sh.needsUpdate=shU||sh.autoUpdate===false}
+ const t1=performance.now(),ln=gfxLink(),r={tag,ms:Math.round(performance.now()-a),drawMs:Math.round(t1-a),newPrograms:(info.programs?info.programs.length:0)-p0,linked:ln,shown:shown.length,objects:unc.length,err};
+ PRIME.log.push(r);if(PRIME.log.length>10)PRIME.log.shift();return r}
+if(typeof gfxWarm==='function'){const gw0=gfxWarm;gfxWarm=function(tag){const r=gw0.apply(this,arguments);try{if(PRIME.on&&!(typeof GFXW!=='undefined'&&!GFXW.on)){const np=typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.programs?R3D.info.programs.length:0;
+   /* full priming draw only when the program set changed since the last one (the in-play 'first-frame'/'start' passes after a 'load' prime are then a link check) */
+   if((tag==='load'||tag==='first-frame'||tag==='start'||tag==='chars')&&np!==PRIME.n){const r=gfxPrime(tag);if(r)PRIME.n=typeof R3D!=='undefined'&&R3D.info.programs?R3D.info.programs.length:np}else PRIME.log.push({tag,linked:gfxLink()})}}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}return r};
+ if(typeof window!=='undefined')window.gfxWarm=gfxWarm}
+/* characters (chars.js) load asynchronously after worldInit: when csApply has attached them, warm + prime once more (tag 'chars'), so their skinned /
+   alpha-test / shadow-depth programs are not compiled on their first appearance. csApply is wrapped at worldInit (all modules are loaded by then). */
+function primeHookChars(){if(typeof csApply!=='function'||csApply.__prime)return;const c0=csApply;csApply=function(){const r=c0.apply(this,arguments);
+  try{if(PRIME.on&&!PRIME.charsQ&&typeof requestAnimationFrame==='function'){PRIME.charsQ=1;requestAnimationFrame(()=>{PRIME.charsQ=0;try{gfxWarm('chars')}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}})}}catch(e){}return r};csApply.__prime=1}
+if(typeof worldInit==='function'){const wi2=worldInit;worldInit=function(){const r=wi2.apply(this,arguments);try{primeHookChars();if(PRIME.on&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(typeof gfxWarm==='function')gfxWarm('load')}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}}))}catch(e){}return r}}
+/* diagnostics: program cache keys (which parameter splits a material into several programs) */
+PRIME.keys=()=>((typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.programs)||[]).map(p=>({id:p.id,name:p.name,key:String(p.cacheKey||'')}));
+PRIME.lights=()=>{const L=[];if(typeof scene!=='undefined'&&scene)scene.traverse(o=>{if(o.isLight){let v=o.visible,p=o.parent;while(v&&p){v=p.visible;p=p.parent}L.push({type:o.type,name:o.name||(o.parent&&o.parent.name)||'',vis:v,shadow:!!o.castShadow,i:+(o.intensity||0).toFixed(2)})}});return {lights:L,shadowMap:typeof R3D!=='undefined'?R3D.shadowMap.enabled:null}};
+if(typeof window!=='undefined')window.PRIMEDBG=PRIME;
+/* ---- P0 white screen (owner playtest 2026-12-10): never leave the trainee on an unexplained blank page.
+   (1) WebGL context loss (Safari drops the context after a long GPU stall or under memory pressure): three r128 stops drawing and rebuilds its
+       caches on restore; this adds a visible notice, re-primes the shaders on restore, and after 8 s without a restore offers a reload that keeps
+       the saved progress (gmSave first). (2) Uncaught errors and unhandled rejections are recorded (PERFDBG / ?perf=1 report: faults).
+   (3) Render watchdog: the page is visible, the game loop runs (rAF) but the scene has not been rendered for 3 s -> the same notice with the
+       first recorded error. Fault detection only: no process value, score or progress depends on it. ---- */
+const PFAULT={ctx:[],errs:[],stall:0,ui:null,lastRender:0,lost:false};
+function faultUi(title,msg,reload){try{let u=PFAULT.ui;if(!u){u=PFAULT.ui=document.createElement('div');u.id='bio-fault';u.setAttribute('role','alertdialog');
+  u.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(14,18,22,.92);color:#eef2f4;font:15px/1.45 system-ui,sans-serif';
+  document.body.appendChild(u)}
+ u.innerHTML='<div style="max-width:440px;padding:24px 28px;border:1px solid #3a4652;border-radius:10px;background:#1b232b"><h3 style="margin:0 0 8px;font-size:18px"></h3><p style="margin:0 0 16px"></p>'+(reload?'<button type="button" style="font:600 15px system-ui;padding:10px 18px;border-radius:8px;border:0;background:#2f7dd1;color:#fff;cursor:pointer">Neu laden (Fortschritt bleibt gespeichert)</button>':'')+'</div>';
+ u.querySelector('h3').textContent=title;u.querySelector('p').textContent=msg;u.hidden=false;
+ const b=u.querySelector('button');if(b){b.onclick=()=>{try{if(typeof gmSave==='function')gmSave()}catch(e){}location.reload()};b.focus()}}catch(e){}}
+function faultHide(){if(PFAULT.ui)PFAULT.ui.hidden=true}
+function faultNote(kind,e){PFAULT.errs.push({t:Math.round(performance.now()),kind,msg:String(e&&(e.message||e.reason&&e.reason.message||e.reason)||e).slice(0,240)});if(PFAULT.errs.length>20)PFAULT.errs.shift()}
+if(typeof window!=='undefined'&&window.addEventListener){
+ window.addEventListener('error',e=>faultNote('error',e.error||e.message));
+ window.addEventListener('unhandledrejection',e=>faultNote('rejection',e.reason));
+ {const wi1=worldInit;worldInit=function(){wi1();try{const cv=R3D&&R3D.domElement;if(!cv||cv.__bioFault)return;cv.__bioFault=1;
+  cv.addEventListener('webglcontextlost',ev=>{ev.preventDefault();PFAULT.lost=true;PFAULT.ctx.push({t:Math.round(performance.now()),ev:'lost'});
+   faultUi('Grafik wird wiederhergestellt','Der Browser hat die 3D-Grafik kurz zurückgesetzt. Die Sitzung bleibt erhalten.',false);
+   const n=PFAULT.ctx.length;setTimeout(()=>{if(PFAULT.lost&&PFAULT.ctx.length===n)faultUi('Grafik nicht verfügbar','Die 3D-Grafik konnte nicht wiederhergestellt werden. Neu laden setzt die Sitzung am gespeicherten Stand fort.',true)},8000)},false);
+  cv.addEventListener('webglcontextrestored',()=>{PFAULT.lost=false;PFAULT.ctx.push({t:Math.round(performance.now()),ev:'restored'});faultHide();
+   try{if(R3D.shadowMap)R3D.shadowMap.needsUpdate=true;if(PRIME.on)requestAnimationFrame(()=>gfxPrime('restore'))}catch(e){faultNote('restore',e)}},false)}catch(e){faultNote('ctx-hook',e)}}}
+ /* render watchdog: own rAF observer (diagnostic, not a gameplay timer) */
+ {let lastF=0;const wd=now=>{requestAnimationFrame(wd);if(document.hidden||PFAULT.lost||typeof GM==='undefined'||!GM.started||GM.over){PFAULT.lastRender=now;lastF=now;return}
+   if(now-lastF>1000)PFAULT.lastRender=now;lastF=now; /* page was paused/hidden: no verdict on the gap */
+   if(PFAULT.lastRender&&now-PFAULT.lastRender>3000&&!(PFAULT.ui&&!PFAULT.ui.hidden)){PFAULT.stall++;const e=PFAULT.errs[PFAULT.errs.length-1];
+    faultUi('Darstellung angehalten','Die Szene wird nicht mehr gezeichnet'+(e?' ('+e.msg.slice(0,120)+')':'')+'. Neu laden setzt die Sitzung am gespeicherten Stand fort.',true)}};
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(wd)}
+ if(typeof R3D!=='undefined'&&R3D&&R3D.render){const rr=R3D.render;R3D.render=function(){PFAULT.lastRender=performance.now();if(PFAULT.stall&&PFAULT.ui&&!PFAULT.ui.hidden&&!PFAULT.lost)faultHide();return rr.apply(this,arguments)}}}
+if(typeof window!=='undefined')window.FAULTDBG=PFAULT;

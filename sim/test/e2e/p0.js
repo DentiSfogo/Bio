@@ -96,7 +96,7 @@ try{
  await check('clamp: carried back to the hook it disconnects',async()=>{const ok=await dragTo(G,'#hx .hx-drop');return ok&&!(await gOn())});
 
  /* --- navigation: the floor trail never crosses a wall --- */
- await check('navigation: no trail segment crosses a wall (ground floor sample)',async()=>{const r=await js('NAVDBG.audit?NAVDBG.audit():null');if(!r)return false;console.log('   nav audit',JSON.stringify(r).slice(0,300));return r.paths>40&&r.blocked===0});
+ await check('navigation: no trail segment crosses a wall (ground floor sample)',async()=>{const r=await js('NAVDBG.audit?NAVDBG.audit(0):null');if(!r)return false;console.log('   nav audit',JSON.stringify(r).slice(0,300));return r.paths>40&&r.blocked===0});
 
  /* A failed manual interaction must not contaminate the separate touch checks. Keep the unexpected overlay a reported failure. */
  await check('manual interactions leave no unexpected blocking card',async()=>{const s=await handState();if(s.card)console.log('   unexpected card',s.card);return !s.card});
@@ -104,7 +104,7 @@ try{
  /* --- touch --- */
  await h.viewport(390,844,true);await sleep(800);
  for(const k of['tablet','map','radio','help'])await check('touch dock: '+k+' visible and not covered',async()=>{const p=await at('[data-dock="'+k+'"]');return p&&!p.off&&p.hit});
- await check('touch: Tablet button opens and closes the tablet',async()=>{await tap('[data-dock="tablet"]');const a=await js('document.querySelector("#app").classList.contains("tab-on")');await tap('[data-dock="tablet"]');const b=await js('document.querySelector("#app").classList.contains("tab-on")');return a&&!b});
+ await check('touch: Tablet button opens and closes the tablet',async()=>{await tap('[data-dock="tablet"]');const a=await js('document.querySelector("#app").classList.contains("tab-on")');/* the open tablet hides the dock on purpose (tablet-os.css: #app.tab-on #dock); its own visible close control is the touch way back */const c=await at('#tos-close');if(!c||c.off||!c.hit)throw Error('tablet close control not actionable');await tap('#tos-close');const b=await js('document.querySelector("#app").classList.contains("tab-on")');return a&&!b});
  await place(V);await sleep(900);
  await check('touch: a tap walks up to the valve and does not switch it',async()=>{const s0=await vOpen(),p=await grab(V);await tapXY(p.x,p.y);await sleep(500);await settle();return (await vOpen())===s0});
  await shot('p0-05-touch-valve');

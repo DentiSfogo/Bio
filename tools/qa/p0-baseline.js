@@ -30,7 +30,7 @@ function player(page){
   async wait(sec){const t0=await P.gt();await page.waitForFunction(`window.__gt>=${t0+sec}`,null,{timeout:600000,polling:200})},
   async lookSpot(){return page.evaluate(()=>{const c=document.querySelector('#c'),r=c.getBoundingClientRect();for(const fy of[.5,.62,.4,.7,.3])for(const fx of[.5,.3,.7,.15,.85]){const x=r.left+r.width*fx,y=r.top+r.height*fy,e=document.elementFromPoint(x,y);if(e===c)return {x,y,w:r.width}}return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}})},
   async turn(delta){const sp=await P.lookSpot();let left=delta;const k=.0042,maxPx=Math.max(100,sp.w-120);
-   while(Math.abs(left)>.02){const px=Math.max(-maxPx,Math.min(maxPx,-left/k)),x0=sp.x-px/2;await page.mouse.move(x0,sp.y);await page.mouse.down();await page.mouse.move(x0+px/2,sp.y);await page.mouse.move(x0+px,sp.y);await page.mouse.up();left-=-px*k}},
+   while(Math.abs(left)>.02){const px=Math.max(-maxPx,Math.min(maxPx,-left/k)),x0=sp.x-px/2;/* the drag must START on the canvas: a hotspot marker (.hsm button, e.g. Alex's) under the start point swallows the pointerdown and nothing turns */const st0=await page.evaluate(({x,px})=>{const c=document.querySelector('#c'),r=c.getBoundingClientRect(),lo=px>0?r.left+8:r.left+8-px,hi=px>0?r.right-8-px:r.right-8;for(let d=0;d<=r.width;d+=15)for(const xx of[x+d,x-d]){if(xx<lo||xx>hi)continue;for(const fy of[.5,.62,.4,.7,.3,.8,.2]){const y=r.top+r.height*fy;if(document.elementFromPoint(xx,y)===c)return {x:xx,y}}}return null},{x:x0,px});if(!st0)throw Error('no canvas point to start a look drag (px='+Math.round(px)+')');const xs=st0.x,y0=st0.y;await page.mouse.move(xs,y0);await page.mouse.down();await page.mouse.move(xs+px/2,y0);await page.mouse.move(xs+px,y0);await page.mouse.up();left-=-px*k}},
   async faceTo(ry,tol=.1){for(let i=0;i<8;i++){const s=await P.st(),d=wrap(ry-s.ry);if(Math.abs(d)<tol)return true;await P.turn(d)}return false},
   /* close blocking cards like a person would (safety review: tick the four points, confirm; anything else: last button / Escape) */
   async cards(){let n=0;for(let i=0;i<12;i++){const s=await page.evaluate(()=>{const c=document.querySelector('#card');if(c&&!c.hidden)return c.querySelector('.lmq')?'lm':'card';const m=document.querySelector('#modal');if(m&&!m.hidden)return 'modal';const d=document.querySelector('#dlg');if(d&&!d.hidden)return 'dlg';return ''});
@@ -53,9 +53,9 @@ function player(page){
     await page.mouse.move(sp.x,sp.y);await page.mouse.down();await page.mouse.move(sp.x,sp.y+px/2);await page.mouse.move(sp.x,sp.y+px);await page.mouse.up();
     const p1=await page.evaluate(()=>SIMDBG.PL.pt);if(Math.abs(p1-p0)>.01&&Math.sign(p1-p0)!==Math.sign(d)){sign=-sign;P._ps=sign}else if(Math.abs(p1-p0)>.01)P._ps=sign}
    return false},
-  async hold(keys,pred,o={}){const lim=o.sec||60,stuckSec=o.stuckSec||5;let s0=await P.st(),ref=s0,refT=s0.gt,res={done:false,stuck:null,t:0};const kk=[].concat(keys);
+  async hold(keys,pred,o={}){const lim=o.sec||60,stuckSec=o.stuckSec||5;let s0=await P.st(),ref=s0,refT=s0.gt,res={done:false,stuck:null,t:0,trace:[]};const kk=[].concat(keys);
    for(const k of kk)await page.keyboard.down(k);
-   try{for(;;){await page.waitForTimeout(350);const s=await P.st();res.t=s.gt-s0.gt;if(await Promise.resolve(pred(s))){res.done=true;break}
+   try{for(;;){await page.waitForTimeout(350);const s=await P.st();res.t=s.gt-s0.gt;if(res.trace.length<60)res.trace.push([+s.gt.toFixed(1),+s.x.toFixed(2),+s.z.toFixed(2),+s.ry.toFixed(2)]);if(await Promise.resolve(pred(s))){res.done=true;break}
      if(o.steer){const r=await o.steer(s);if(r==='stop')break}
      if(Math.hypot(s.x-ref.x,s.z-ref.z)>.03||Math.abs(s.y-ref.y)>.03||s.st!==ref.st||s.fl!==ref.fl){ref=s;refT=s.gt}
      else if(s.gt-refT>=stuckSec){res.stuck={x:+s.x.toFixed(2),z:+s.z.toFixed(2),fl:s.fl,t:+(s.gt-refT).toFixed(1)};break}
@@ -69,7 +69,7 @@ function player(page){
     let w=null;for(const p of R){if(p.fl!==s.fl&&s.st==null){w=p;break}if(Math.hypot(p.x-s.x,p.z-s.z)>.5){w=p;break}}if(!w)w=R[R.length-1];
     const want=Math.atan2(-(w.x-s.x),-(w.z-s.z));if(s.st==null)await P.faceTo(want,.08);else await P.faceTo(want,.5);
     const r=await P.hold('KeyW',st=>{if(st.st!=null||st.fl!==s.fl)return st.fl!==s.fl&&st.st==null;return Math.hypot(w.x-st.x,w.z-st.z)<tol},{sec:25,steer:async st=>{if(st.st!=null)return;const d2=wrap(Math.atan2(-(w.x-st.x),-(w.z-st.z))-st.ry);if(Math.abs(d2)>.22)await P.turn(d2)}});
-    if(r.stuck)return {ok:false,why:'stuck',stuck:r.stuck}}},
+    if(r.stuck){(RES.traces=RES.traces||[]).push({to:[w.x,w.z],trace:r.trace});return {ok:false,why:'stuck',stuck:r.stuck}}}},
   /* walk to a free spot in front of a hotspot (read-only planner), look at it and press E; returns the focused hotspot id */
   async useHS(id,o={}){const hs=await page.evaluate(id=>{const h=SIMDBG.HSI[id];if(!h)return null;const q=WBGDBG.hsPos(h),s=GTADBG.spot(h);return {x:q.x,y:q.y,z:q.z,fl:h.fl,sx:s.x,sz:s.z}},id);if(!hs)throw Error('no hotspot '+id);
    const reachNow=()=>page.evaluate(id=>WBGDBG.hsReach(SIMDBG.HSI[id]),id);
@@ -97,7 +97,8 @@ const INSTR=`(()=>{const Q=window.__qa={lt:[],stuck:[],floor:[],alexFeet:[],alex
  try{new PerformanceObserver(l=>{for(const e of l.getEntries()){if(e.duration>100)Q.lt.push({t:Math.round(e.startTime),d:Math.round(e.duration),phase:Q.phase,at:pos(),src:(e.attribution&&e.attribution[0]&&(e.attribution[0].containerType+':'+(e.attribution[0].containerName||e.attribution[0].containerSrc||e.attribution[0].name||'')))||e.name}) }}).observe({type:'longtask',buffered:true})}catch(e){Q.ltErr=String(e)}
  addEventListener('keydown',e=>{if(/^Key[WASD]$/.test(e.code))Q.keys[e.code]=1},true);addEventListener('keyup',e=>{if(/^Key[WASD]$/.test(e.code))delete Q.keys[e.code]},true);
  let ref=null,refGt=0,inStuck=false,last=performance.now(),bones=null,cardOpen=false,cardT=0,cardTitle='';
- const FLOOR=fl=>(typeof FLY!=='undefined'?FLY[fl]:0);
+ const NPCS=()=>(window.SIMDBG&&SIMDBG.NPC)||null; /* sim modules are not page globals (build wraps them): read via SIMDBG */
+ const FLOOR=fl=>(window.WBGDBG&&WBGDBG.FLY?WBGDBG.FLY[fl]:[0,4.5,9,13.5][fl]||0);
  const findBones=m=>{const B={feet:[],head:null,hips:null};m.traverse(o=>{if(!o.isBone)return;const n=o.name.toLowerCase();if(/foot|toe|ball/.test(n))B.feet.push(o);else if(/head/.test(n)&&!/top|end|nub/.test(n)&&!B.head)B.head=o;else if(/hips|pelvis/.test(n)&&!B.hips)B.hips=o});return B};
  const v=()=>new THREE.Vector3();
  const f=now=>{const gap=now-last;last=now;Q.frames++;if(gap>Q.maxGap)Q.maxGap=Math.round(gap);if(gap>1000)Q.gaps.push({t:Math.round(now),d:Math.round(gap),phase:Q.phase,at:pos()});
@@ -107,14 +108,14 @@ const INSTR=`(()=>{const Q=window.__qa={lt:[],stuck:[],floor:[],alexFeet:[],alex
     else if(gt-refGt>1&&!inStuck){inStuck=true;Q.stuck.push({gt:+gt.toFixed(1),t:Math.round(now),at:pos(),keys:held.join('+'),phase:Q.phase,door:(()=>{try{return WBGDBG.wbDoorState().state}catch(e){return null}})(),nearDoor:Math.hypot(p.x-14.6,p.z-8.2)<1.8})}}
    else{ref=null;inStuck=false}
    if(p.st==null&&!p.lift&&p.y<FLOOR(p.fl)-.05)Q.floor.push({who:'player',gt:+gt.toFixed(1),y:+p.y.toFixed(3),floor:FLOOR(p.fl),at:pos(),phase:Q.phase});
-   const n=typeof NPC!=='undefined'&&NPC.trainer;if(n&&n.m&&n.m.visible!==false&&n.vis!==false){Q.alexFrames++;if(!bones||bones.m!==n.m){bones=findBones(n.m);bones.m=n.m;Q.alexBones={feet:bones.feet.map(b=>b.name),head:bones.head&&bones.head.name,hips:bones.hips&&bones.hips.name}}
+   const n=NPCS()&&NPCS().trainer;if(n&&n.m&&n.m.visible!==false&&n.vis!==false){Q.alexFrames++;if(!bones||bones.m!==n.m){bones=findBones(n.m);bones.m=n.m;Q.alexBones={feet:bones.feet.map(b=>b.name),head:bones.head&&bones.head.name,hips:bones.hips&&bones.hips.name}}
     const fy=FLOOR(n.fl||0),onStairs=!!n.st;if(bones.feet.length&&!onStairs){let mn=1e9;for(const b of bones.feet){const w=b.getWorldPosition(v());if(w.y<mn)mn=w.y}const dy=mn-fy;
      if(dy<-.04||dy>.25){const last=Q.alexFeet[Q.alexFeet.length-1];if(!last||gt-last.gt>2)Q.alexFeet.push({gt:+gt.toFixed(1),kind:dy<0?'below floor':'floating',dy:+dy.toFixed(3),alex:[+n.x.toFixed(2),+n.z.toFixed(2),n.fl||0],walking:!!(n.path&&n.path.length),phase:Q.phase});Q.alexFeetFrames=(Q.alexFeetFrames||0)+1}}
     if(bones.head&&bones.hips&&!onStairs){const h=bones.head.getWorldPosition(v()),hp=bones.hips.getWorldPosition(v()),hh=h.y-fy,lean=Math.atan2(Math.hypot(h.x-hp.x,h.z-hp.z),h.y-hp.y)*180/Math.PI;
      if(hh<1.2||lean>25){const last=Q.alexHead[Q.alexHead.length-1];if(!last||gt-last.gt>2)Q.alexHead.push({gt:+gt.toFixed(1),headH:+hh.toFixed(2),leanDeg:Math.round(lean),walking:!!(n.path&&n.path.length),phase:Q.phase});Q.alexHeadFrames=(Q.alexHeadFrames||0)+1}}}
   }catch(e){Q.err=String(e).slice(0,200)}
   requestAnimationFrame(f)};requestAnimationFrame(f)})();`;
-const R={run:RUN,label:LABEL,steps:[],alexFrames:[],blocked:[]};
+const R={run:RUN,label:LABEL,steps:[],alexFrames:[],blocked:[]},RES=R;
 const phase=(page,p)=>page.evaluate(p=>{if(window.__qa)window.__qa.phase=p},p);
 /* after every step the page counters are copied to result.json, so a run that freezes or is killed still leaves its data */
 const snap=async page=>{try{R.qa=await Promise.race([page.evaluate(()=>window.__qa),new Promise((_,rj)=>setTimeout(()=>rj(Error('snapshot timeout')),20000))])}catch(e){R.snapErr=String(e).slice(0,120)}try{fs.writeFileSync(path.join(OUTD,'result.json'),JSON.stringify(R,null,1))}catch(e){}};
@@ -123,7 +124,7 @@ async function step0(page,name,fn){const t0=Date.now(),g0=await page.evaluate('w
  try{const r=await fn();R.steps.push({name,ok:true,sec:Math.round((Date.now()-t0)/1000),gameSec:+((await page.evaluate('window.__gt'))-g0).toFixed(1),info:r===undefined?null:r});say('STEP OK',name);return true}
  catch(e){R.steps.push({name,ok:false,sec:Math.round((Date.now()-t0)/1000),err:String(e).slice(0,400)});R.blocked.push({step:name,err:String(e).slice(0,400),at:await page.evaluate('[SIMDBG.PL.x,SIMDBG.PL.z,SIMDBG.PL.fl]').catch(()=>null)});say('STEP FAIL',name,String(e).slice(0,300));try{await page.screenshot({path:path.join(OUTD,'blocked-'+name+'.png')})}catch(_){};return false}}
 /* face Alex with a real mouse drag and take a frame; record what Alex is doing (intent stream, walking, speaking) */
-async function alexFrame(page,P,tag){const a=await page.evaluate(()=>{const n=typeof NPC!=='undefined'&&NPC.trainer;if(!n)return null;const p=SIMDBG.PL;return {x:n.x,z:n.z,fl:n.fl||0,d:Math.hypot(n.x-p.x,n.z-p.z),same:(n.fl||0)===p.fl,walking:!!(n.path&&n.path.length),vis:n.m?n.m.visible!==false:false,intent:(window.__alex||[]).slice(-1)[0]||null}});
+async function alexFrame(page,P,tag){const a=await page.evaluate(()=>{const n=SIMDBG.NPC&&SIMDBG.NPC.trainer;if(!n)return null;const p=SIMDBG.PL;return {x:n.x,z:n.z,fl:n.fl||0,d:Math.hypot(n.x-p.x,n.z-p.z),same:(n.fl||0)===p.fl,walking:!!(n.path&&n.path.length),vis:n.m?n.m.visible!==false:false,intent:(window.__alex||[]).slice(-1)[0]||null}});
  if(!a){R.alexFrames.push({tag,none:'NPC.trainer absent'});return}
  if(!a.same||a.d>14){R.alexFrames.push({tag,skip:'Alex not near ('+a.d.toFixed(1)+' m, floor '+a.fl+')',alex:a});return}
  const s=await P.st();await P.faceTo(Math.atan2(-(a.x-s.x),-(a.z-s.z)),.12);await P.pitchTo(Math.max(-.5,Math.min(.2,Math.atan2(1.0-1.65,Math.max(.5,a.d)))),.08).catch(()=>{});
@@ -141,21 +142,24 @@ async function alexFrame(page,P,tag){const a=await page.evaluate(()=>{const n=ty
   const ok1=await step(page,'entrance-badge',async()=>{await P.useHS('wbe:badge',{walk:true});await page.waitForFunction('WBGDBG.WBE.S.badge()',null,{timeout:30000})});
   await alexFrame(page,P,'02-badge');
   const take=async(id,k)=>{await P.useHS(id,{walk:true});for(let i=0;i<4&&!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k));i++){await page.keyboard.press('KeyE');await page.waitForTimeout(700)}if(!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k)))throw Error(k+' not taken')};
+  if(process.argv.includes('--stop-after-badge'))throw Error('stop-after-badge');
   const ok2=ok1&&await step(page,'ppe',async()=>{for(const [hs,k] of [['wbe:tuta','tuta'],['wbe:scarpe','scarpe'],['wbe:casco','casco'],['wbe:occhiali','occhiali']]){await take(hs,k);if(k==='scarpe')await alexFrame(page,P,'03-gowning')}await take('ppe','guanti');if(!(await page.evaluate('wbSnap().flags.ppe===true')))throw Error('ppe not accepted')});
   const ok3=ok2&&await step(page,'nav-corridor',async()=>{const r=await P.walkTo({x:14.6,z:6.2,fl:0});if(!r.ok)throw Error('corridor '+JSON.stringify(r))});
   await alexFrame(page,P,'04-corridor');
-  const ok4=ok3&&await step(page,'nav-hall',async()=>{const r=await P.walkTo({x:0,z:3.5,fl:0});if(!r.ok)throw Error('hall '+JSON.stringify(r))});
+  /* entry review (LMRA): the door post in the corridor, E, four checks, "Freie Bahn"; the card never opens by itself any more */
+  const okL=ok3&&await step(page,'lmra-door',async()=>{await P.useHS('lmra:door',{walk:true});await page.waitForFunction('(()=>{const c=document.querySelector("#card");return !!c&&!c.hidden&&!!c.querySelector(".lmq")})()',null,{timeout:15000});await P.lmra();await page.waitForFunction('CORPDBG.CP.lmra&&!CORPDBG.CP.lmraPend',null,{timeout:15000})});
+  const ok4=okL&&await step(page,'nav-hall',async()=>{const r=await P.walkTo({x:0,z:3.5,fl:0});if(!r.ok)throw Error('hall '+JSON.stringify(r))});
   await alexFrame(page,P,'05-hall');
   const ok5=ok4&&await step(page,'nav-booth',async()=>{const g=await page.evaluate(()=>{const h=SIMDBG.HSI['wb:terminal'],s=GTADBG.spot(h);return {x:s.x,z:s.z,fl:h.fl}});const r=await P.walkTo(g);if(!r.ok)throw Error('booth '+JSON.stringify(r));await P.cards()});
   await alexFrame(page,P,'06-booth');
   /* talk to Alex: her NPC hotspot with E (if the game offers one in this mode) */
   await step(page,'talk-alex',async()=>{const id=await page.evaluate(()=>{for(const k in SIMDBG.HSI){if(!k.startsWith('npc:'))continue;const h=SIMDBG.HSI[k];const l=typeof h.lbl==='function'?h.lbl():h.lbl;if(k==='npc:trainer'||/Alex/.test(l||''))return k}return null});
-   if(!id)throw Error('no Alex hotspot (npc:trainer) in this mode');const n0=(await page.evaluate('window.__alex.length'));await P.useHS(id,{walk:true});await P.wait(2);await alexFrame(page,P,'07-talk');
+   if(!id)throw Error('no Alex hotspot (npc:trainer) in this mode');const n0=(await page.evaluate('window.__alex.length'));try{await P.useHS(id,{walk:true})}catch(e){const d=await page.evaluate(id=>{const h=SIMDBG.HSI[id],n=SIMDBG.NPC.trainer,p=SIMDBG.PL;return {vis:n.vis,walking:n.path.length,npc:[+n.x.toFixed(2),+n.z.toFixed(2),n.fl],pl:[+p.x.toFixed(2),+p.z.toFixed(2),p.fl],d:+Math.hypot(n.x-p.x,n.z-p.z).toFixed(2),reach:WBGDBG.hsReach(h),sight:WBGDBG.wbgSightBlocked(h),intent:(window.__alex||[]).slice(-1)[0]||null}},id).catch(x=>String(x));throw Error(e.message+' | diag '+JSON.stringify(d))}await P.wait(2);await alexFrame(page,P,'07-talk');
    const c=await page.evaluate(()=>{const c=document.querySelector('#card');return c&&!c.hidden?(c.innerText||'').slice(0,120):null});const n1=await page.evaluate('window.__alex.length');await P.cards();return {hs:id,card:c,newIntents:n1-n0}});
   await step(page,'wb101-start-hood',async()=>{await P.useHS('wb:hood');await page.waitForFunction('wbSnap().hood===true',null,{timeout:30000})});
   await alexFrame(page,P,'08-hood');
   await page.screenshot({path:path.join(OUTD,'end.png')}).catch(()=>{});
-  const Q=await page.evaluate(()=>window.__qa);R.qa=Q;R.alexIntents=await page.evaluate('window.__alex.slice(0,60)');R.pageErrors=A.errs.slice(0,20);
+  const Q=await page.evaluate(()=>window.__qa);R.qa=Q;R.alexIntents=await page.evaluate('window.__alex.slice(0,60)');R.pageErrors=A.errs.slice(0,20);R.nav0=await page.evaluate(()=>({r:WBGDBG.NAV[0].r,c:WBGDBG.NAV[0].c}));
  }catch(e){say('FATAL',String(e).slice(0,400));R.fatal=String(e).slice(0,400);try{R.qa=await A.page.evaluate(()=>window.__qa)}catch(_){}}
  finally{R.seconds=Math.round((Date.now()-T0)/1000);fs.writeFileSync(path.join(OUTD,'result.json'),JSON.stringify(R,null,1));
   const q=R.qa||{};say('SUMMARY run',RUN,JSON.stringify({steps:R.steps.map(s=>s.name+':'+(s.ok?'ok':'FAIL')),longtasks:(q.lt||[]).length,lt500:(q.lt||[]).filter(x=>x.d>500).length,stuck:(q.stuck||[]).length,floor:(q.floor||[]).length,alexFeet:q.alexFeetFrames||0,alexHead:q.alexHeadFrames||0,gaps1s:(q.gaps||[]).length,maxGap:q.maxGap,cards:(q.cards||[]).length,errors:(R.pageErrors||[]).length,sec:R.seconds}));

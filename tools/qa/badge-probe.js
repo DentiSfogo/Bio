@@ -21,9 +21,9 @@ function check(name,ok,why){results.push({name,ok:!!ok});if(!ok)failed++;console
 async function openPage(srv,chromium,keepStorage){
  const br=await chromium.launch({headless:true,args:ARGS}),page=await br.newPage({viewport:{width:960,height:540},deviceScaleFactor:1}),errs=[];
  page.on('pageerror',e=>errs.push(String(e).slice(0,300)));page.on('crash',()=>say('PAGE CRASH'));page.setDefaultTimeout(120000);
- await page.addInitScript(LITE);await page.addInitScript(GT);
+ await page.addInitScript(LITE);await page.addInitScript(LINKS);await page.addInitScript(GT);
  await page.addInitScript(()=>{try{if(!sessionStorage.s){localStorage.clear();sessionStorage.s=1}}catch(e){}});
- await page.goto(srv.url+(srv.url.includes('?')?'&':'?')+'perf=1');await page.waitForFunction('!!window.SIMDBG&&!document.querySelector("#load")',null,{timeout:240000});
+ await page.goto(srv.url+(srv.url.includes('?')?'&':'?')+'perf=1'+(XQ?'&'+XQ:''));await page.waitForFunction('!!window.SIMDBG&&!document.querySelector("#load")',null,{timeout:240000});
  return {br,page,errs}}
 function player(page){
  const P={page,
@@ -32,7 +32,7 @@ function player(page){
   async wait(sec){const t0=await P.gt();await page.waitForFunction(`window.__gt>=${t0+sec}`,null,{timeout:600000,polling:200})},
   async lookSpot(){return page.evaluate(()=>{const c=document.querySelector('#c'),r=c.getBoundingClientRect();for(const fy of[.5,.62,.4,.7,.3])for(const fx of[.5,.3,.7,.15,.85]){const x=r.left+r.width*fx,y=r.top+r.height*fy,e=document.elementFromPoint(x,y);if(e===c)return {x,y,w:r.width}}return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width}})},
   async turn(delta){const sp=await P.lookSpot();let left=delta;const k=.0042,maxPx=Math.max(100,sp.w-120);
-   while(Math.abs(left)>.02){const px=Math.max(-maxPx,Math.min(maxPx,-left/k)),x0=sp.x-px/2;await page.mouse.move(x0,sp.y);await page.mouse.down();await page.mouse.move(x0+px/2,sp.y);await page.mouse.move(x0+px,sp.y);await page.mouse.up();left-=-px*k}},
+   while(Math.abs(left)>.02){const px=Math.max(-maxPx,Math.min(maxPx,-left/k)),x0=sp.x-px/2;/* the drag must START on the canvas: a hotspot marker (.hsm button, e.g. Alex's) under the start point swallows the pointerdown and nothing turns */const st0=await page.evaluate(({x,px})=>{const c=document.querySelector('#c'),r=c.getBoundingClientRect(),lo=px>0?r.left+8:r.left+8-px,hi=px>0?r.right-8-px:r.right-8;for(let d=0;d<=r.width;d+=15)for(const xx of[x+d,x-d]){if(xx<lo||xx>hi)continue;for(const fy of[.5,.62,.4,.7,.3,.8,.2]){const y=r.top+r.height*fy;if(document.elementFromPoint(xx,y)===c)return {x:xx,y}}}return null},{x:x0,px});if(!st0)throw Error('no canvas point to start a look drag (px='+Math.round(px)+')');const xs=st0.x,y0=st0.y;await page.mouse.move(xs,y0);await page.mouse.down();await page.mouse.move(xs+px/2,y0);await page.mouse.move(xs+px,y0);await page.mouse.up();left-=-px*k}},
   async faceTo(ry,tol=.1){for(let i=0;i<8;i++){const s=await P.st(),d=wrap(ry-s.ry);if(Math.abs(d)<tol)return true;await P.turn(d)}return false},
   /* close blocking cards like a person would (safety review: tick the four points, confirm; anything else: last button / Escape) */
   async cards(){let n=0;for(let i=0;i<12;i++){const s=await page.evaluate(()=>{const c=document.querySelector('#card');if(c&&!c.hidden)return c.querySelector('.lmq')?'lm':'card';const m=document.querySelector('#modal');if(m&&!m.hidden)return 'modal';const d=document.querySelector('#dlg');if(d&&!d.hidden)return 'dlg';return ''});
@@ -87,12 +87,16 @@ function player(page){
     await page.waitForTimeout(300)}
    const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);
    if(foc!==id)throw Error('focus is '+foc+' not '+id+' at '+JSON.stringify(await P.st()));
-   await page.keyboard.press('KeyE');await page.waitForTimeout(250);return foc}};
+   if(o.beforeE)await o.beforeE();await page.keyboard.press('KeyE');await page.waitForTimeout(250);return foc}};
  return P}
 
+/* shader link counter (observation only): three r128 queries ACTIVE_UNIFORMS once per program, on the program's first draw (WebGLUniforms); that query
+   waits for the driver link. window.__links = [{t, phase}] where phase is the QA phase at that moment (boot/title/start/... from window.__qa). */
+const LINKS=`(()=>{const L=window.__links=[];for(const C of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){if(!C)continue;const g=C.prototype.getProgramParameter;
+ C.prototype.getProgramParameter=function(p,n){if(n===0x8B86){const a=performance.now();const r=g.call(this,p,n);L.push({t:Math.round(a),ms:+(performance.now()-a).toFixed(1),phase:(window.__qa&&window.__qa.phase)||'load'});return r}return g.call(this,p,n)}}})()`;
 /* ===================== P0 defect baseline (QA) ===================== */
 const arg=(k,d)=>{const i=process.argv.indexOf(k);return i>0?process.argv[i+1]:d};
-const RUN=arg('--run','1'),LABEL=arg('--label','cand'),OUTD=path.join('/home/bio-dev/bio-release/v5.1/p0-baseline',LABEL,'run'+RUN);fs.mkdirSync(OUTD,{recursive:true});
+const XQ=process.argv.includes('--q')?process.argv[process.argv.indexOf('--q')+1]:'';const RUN=arg('--run','1'),LABEL=arg('--label','cand'),OUTD=path.join('/home/bio-dev/bio-release/v5.1/p0-baseline',LABEL,'run'+RUN);fs.mkdirSync(OUTD,{recursive:true});
 /* page instrumentation: observation only (no game state is written); window.__qa* names are QA-owned */
 const INSTR=`(()=>{const Q=window.__qa={lt:[],stuck:[],floor:[],alexFeet:[],alexHead:[],gaps:[],cards:[],keys:{},phase:'boot',frames:0,alexFrames:0,maxGap:0};
  const pos=()=>{try{const p=SIMDBG.PL;return [+p.x.toFixed(2),+p.z.toFixed(2),p.fl]}catch(e){return null}};
@@ -119,7 +123,7 @@ const INSTR=`(()=>{const Q=window.__qa={lt:[],stuck:[],floor:[],alexFeet:[],alex
 const R={run:RUN,label:LABEL,steps:[],alexFrames:[],blocked:[]};
 const phase=(page,p)=>page.evaluate(p=>{if(window.__qa)window.__qa.phase=p},p);
 /* after every step the page counters are copied to result.json, so a run that freezes or is killed still leaves its data */
-const snap=async page=>{try{R.qa=await Promise.race([page.evaluate(()=>window.__qa),new Promise((_,rj)=>setTimeout(()=>rj(Error('snapshot timeout')),20000))])}catch(e){R.snapErr=String(e).slice(0,120)}try{fs.writeFileSync(path.join(OUTD,'result.json'),JSON.stringify(R,null,1))}catch(e){}};
+const snap=async page=>{try{R.links=await page.evaluate(()=>window.__links||null)}catch(e){}try{R.qa=await Promise.race([page.evaluate(()=>window.__qa),new Promise((_,rj)=>setTimeout(()=>rj(Error('snapshot timeout')),20000))])}catch(e){R.snapErr=String(e).slice(0,120)}try{fs.writeFileSync(path.join(OUTD,'result.json'),JSON.stringify(R,null,1))}catch(e){}};
 async function glSnap(page,tag){const v=await page.evaluate(()=>{const L=window.__perfLog(),sc=L.scene||{};const w=window.__perfDiag.window(4000);return {programs:sc.programs,textures:sc.textures,geometries:sc.geometries,calls:w&&w.drawCalls,tris:w&&w.triangles,hitches:L.totals&&L.totals.hitchesByClass,worstMs:L.totals&&L.totals.worstMs,win:w&&{fps:w.fps,frameMsWorst:w.frameMsWorst,updateMs:w.updateMs,renderSubmitMs:w.renderSubmitMs,loadMs:w.loadMs}}});(R.gl=R.gl||[]).push({tag,...v});say('gl',tag,JSON.stringify(v))}
 async function step(page,name,fn){try{return await step0(page,name,fn)}finally{await snap(page)}}
 async function step0(page,name,fn){const t0=Date.now(),g0=await page.evaluate('window.__gt');await phase(page,name);
@@ -141,11 +145,17 @@ async function alexFrame(page,P,tag){const a=await page.evaluate(()=>{const n=ty
   /* real click on the WB-101 start button of the title (no launcher call) */
   await step(page,'start',async()=>{await page.waitForSelector('#gt-wb',{timeout:60000});await page.click('#gt-wb');await page.waitForFunction('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"',null,{timeout:240000});await P.wait(1.5);await P.cards()});
   await alexFrame(page,P,'01-start');await glSnap(page,'after-start');await page.evaluate(()=>window.__perfDiag&&window.__perfDiag.reset());
-  const ok1=await step(page,'entrance-badge',async()=>{await P.useHS('wbe:badge',{walk:true});await page.waitForFunction('WBGDBG.WBE.S.badge()',null,{timeout:30000})});
-  await glSnap(page,'after-badge-0s');await P.wait(4);await glSnap(page,'after-badge-4s');await alexFrame(page,P,'02-badge');
+  /* --cpu: CDP sampling profile from the real E press at the badge reader until 4 s after acceptance (door opening, first frames of the corridor view) */
+  let cpuStop=null;const CPU=process.argv.includes('--cpu');
+  const cpuStart=async()=>{if(!CPU)return;const c=await page.context().newCDPSession(page);await c.send('Profiler.enable');await c.send('Profiler.setSamplingInterval',{interval:250});await c.send('Profiler.start');R.cpuT0=await page.evaluate(()=>performance.now());
+   cpuStop=async()=>{const {profile}=await c.send('Profiler.stop');fs.writeFileSync(path.join(OUTD,'badge.cpuprofile'),JSON.stringify(profile));
+    const by=new Map(),N=new Map(profile.nodes.map(n=>[n.id,n]));const dt=profile.timeDeltas;let tot=0;for(let i=0;i<profile.samples.length;i++){const n=N.get(profile.samples[i]),d=(dt[i+1]||0)/1000;tot+=d;const cf=n.callFrame,k=(cf.functionName||'(anon)')+' '+(cf.url||'').split('/').pop().slice(0,30)+':'+cf.lineNumber+':'+cf.columnNumber;by.set(k,(by.get(k)||0)+d)}
+    R.cpuTop={totalMs:Math.round(tot),top:[...by.entries()].sort((a,b)=>b[1]-a[1]).slice(0,30).map(([k,v])=>[k,Math.round(v)])};say('cpu top',JSON.stringify(R.cpuTop.top.slice(0,8)))}};
+  const ok1=await step(page,'entrance-badge',async()=>{await P.useHS('wbe:badge',{walk:true,beforeE:cpuStart});await page.waitForFunction('WBGDBG.WBE.S.badge()',null,{timeout:30000})});
+  await glSnap(page,'after-badge-0s');await P.wait(4);await glSnap(page,'after-badge-4s');if(cpuStop){try{await cpuStop()}catch(e){R.cpuErr=String(e).slice(0,200)}}R.diagBadge=await page.evaluate(()=>{try{return window.__perfDiag.window(8000)}catch(e){return null}});await alexFrame(page,P,'02-badge');
   const take=async(id,k)=>{await P.useHS(id,{walk:true});for(let i=0;i<4&&!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k));i++){await page.keyboard.press('KeyE');await page.waitForTimeout(700)}if(!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k)))throw Error(k+' not taken')};
   const ok2=ok1&&await step(page,'ppe',async()=>{for(const [hs,k] of [['wbe:tuta','tuta'],['wbe:scarpe','scarpe'],['wbe:casco','casco'],['wbe:occhiali','occhiali']]){await take(hs,k);if(k==='scarpe')await alexFrame(page,P,'03-gowning')}await take('ppe','guanti');if(!(await page.evaluate('wbSnap().flags.ppe===true')))throw Error('ppe not accepted')});
-  await glSnap(page,'after-ppe');R.perfLog=await page.evaluate(()=>window.__perfLog&&window.__perfLog());
+  await glSnap(page,'after-ppe');R.perfLog=await page.evaluate(()=>window.__perfLog&&window.__perfLog());R.links=await page.evaluate(()=>window.__links||null);R.query=XQ;
   const ok3=false&&ok2&&await step(page,'nav-corridor',async()=>{const r=await P.walkTo({x:14.6,z:6.2,fl:0});if(!r.ok)throw Error('corridor '+JSON.stringify(r))});
   await alexFrame(page,P,'04-corridor');
   const ok4=ok3&&await step(page,'nav-hall',async()=>{const r=await P.walkTo({x:0,z:3.5,fl:0});if(!r.ok)throw Error('hall '+JSON.stringify(r))});

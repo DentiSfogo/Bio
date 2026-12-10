@@ -85,8 +85,16 @@ function cpArm(){const now=performance.now()/1000;CP.lmraPend=false;CP.first=tru
 /* Resolve first-entry safety before starting a competing equipment interaction. Read the current position, not the previous frame's room. */
 function cpEntryReviewDue(){return GM.started&&!GM.over&&VIEW==='fp'&&!PL.sg&&!PL.lift&&roomOf(PL)==='prod'&&(!CP.lmra||CP.lmraPend)}
 function cpRequireEntryReview(){if(!cpEntryReviewDue())return false;if(!gmBlocked())cpLmra();return true}
+/* The entry review is the player's own action (owner P0 2026-12-10: the card used to open by itself on entering production and again every 15 s, covering the view).
+   Door post "LMRA durchführen" in the corridor (hotspot lmra:door, E), the objective points to it once the player stands in production without a review, and the
+   gate cpRequireEntryReview opens the card when equipment is used first. Nothing opens by itself, nothing re-opens on a timer. */
+const CP_POST={x:9.5,z:5.45};
+const cpLmraOwed=()=>GM.started&&!GM.over&&(!CP.lmra||CP.lmraPend);
+function cpLmraObjective(){if(!cpEntryReviewDue()||gmBlocked())return null;const h=typeof HSI!=='undefined'?HSI['lmra:door']:null;if(!h)return null;
+ return {k:'go',ic:'go',h,title:acL('Fai la LMRA','LMRA durchführen'),sub:acL('Prima di usare gli impianti: ultimo controllo dei rischi alla colonnina.','Vor der Arbeit an Anlagen: letzter Risikocheck am Pfosten im Gang.')}}
+{const g0=gmUse;gmUse=function(id){if(id==='lmra:door'){if(cpLmraOwed()&&!gmBlocked())cpLmra();return}return g0.apply(this,arguments)}}
+{const v0=gmVerb;gmVerb=function(id){return id==='lmra:door'?acL('Fai la LMRA','LMRA durchführen'):v0.apply(this,arguments)}}
 function cpTick(){if(!GM.started||GM.over||gmBlocked())return;const now=performance.now()/1000;
- if(cpEntryReviewDue()&&(!CP.lmra||performance.now()-CP.lmraAt>CP.lmraWait)){if(CP.lmraPend)CP.lmraBack=(CP.lmraBack||0)+1;cpLmra();return}
  if(E.HY1&&E.HY1.h2On&&!CP.h2){CP.h2=true;CP.paNext=now+150+Math.random()*90;cpPA('Idrogenazione in corso in HY1. Vietati fiamme libere e lavori a caldo in tutta l’area.','Hydrierung in HY1 läuft. Offenes Feuer und Heissarbeiten im ganzen Bereich verboten.');return}
  if(now<CP.paNext)return;CP.paNext=now+170+Math.random()*120;
  if(CP.first){CP.first=false;cpPA('Buon turno a tutti. Prima di entrare in reparto: DPI completi e controllo dei rischi.','Gute Schicht allerseits. Vor dem Betreten des Betriebs: vollständige PSA und Risikocheck.');return}

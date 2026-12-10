@@ -225,6 +225,20 @@
       ]
     },
     {
+      "name": "wb101-talk",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-talk.js"
+      ]
+    },
+    {
+      "name": "lmra-door",
+      "command": [
+        "node",
+        "sim/test/regression-lmra-door.js"
+      ]
+    },
+    {
       "name": "wb101-look",
       "command": [
         "node",
@@ -456,6 +470,69 @@
       "command": [
         "node",
         "sim/test/regression-art-kit.js"
+      ]
+    },
+    {
+      "name": "gfx-watch",
+      "command": [
+        "node",
+        "sim/test/regression-gfx-watch.js"
+      ]
+    },
+    {
+      "name": "gfx-cull",
+      "command": [
+        "node",
+        "sim/test/regression-gfx-cull.js"
+      ]
+    },
+    {
+      "name": "p0-ui",
+      "command": [
+        "node",
+        "sim/test/regression-p0-ui.js"
+      ]
+    },
+    {
+      "name": "reactor-variants",
+      "command": [
+        "node",
+        "sim/test/regression-reactor-variants.js"
+      ]
+    },
+    {
+      "name": "machinery-kit",
+      "command": [
+        "node",
+        "sim/test/regression-machinery-kit.js"
+      ]
+    },
+    {
+      "name": "gfx-prime",
+      "command": [
+        "node",
+        "sim/test/regression-gfx-prime.js"
+      ]
+    },
+    {
+      "name": "reactor-mount",
+      "command": [
+        "node",
+        "sim/test/regression-reactor-mount.js"
+      ]
+    },
+    {
+      "name": "fault",
+      "command": [
+        "node",
+        "sim/test/regression-fault.js"
+      ]
+    },
+    {
+      "name": "stairs",
+      "command": [
+        "node",
+        "sim/test/regression-stairs.js"
       ]
     }
   ]

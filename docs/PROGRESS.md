@@ -157,3 +157,24 @@ Full detail and evidence paths: `/home/bio-dev/bio-release/v5.1/handoff/fable.md
   - Meshy "agree / approve" (32 CU): REJECTED. An emphatic gesture outside the minimal set the owner asked for.
   - Tripo Alex body mesh (130 CU): REJECTED as a character (59,760 tris, no usable rig / face / hands; superseded by the hybrid Rocketbox Alex, 27,816 tris, rigged, correct PPE). The gpt-image-2 turnaround (57 CU) stays INTEGRATED as the look reference.
 - **Exterior campus, reference image at 0 CU:** `bio-release/v5.1/fable/campus/campus-reference.png` — the six viewpoints of `assets/world/campus.json` (aerial, forecourt, gate, dock, hall east, tank farm) drawn from `assets/world/campus.glb` (13,614 tris, 953 KB) by `tools/qa/glb-render.js --cams=assets/world/campus.json` (CPU, textures through ffmpeg). First picture of the campus at all; the in-game module (`sim/campus-world.js`, `?campus=1`, build with `BIO_CAMPUS=1`) is still NOT RUN in a browser. Fable's recommendation: no exterior spend now (512 CU stay unspent); the dry-run quotes on file (hunyuan-world skybox-to-splat 380 CU with trajectory options off, 1,220 CU default) only become relevant once the three.js milestone allows Spark.
+
+## Lead — P0 engineering recovery (owner directive 2026-12-10 evening; owner Mac playtest of c8c71b2)
+Owner data (Safari, M5 Pro): badge reader E freezes (GAP 4216 ms at x 5.39 z 3.04, 938 ms at the reader, fieldTick 577 ms, RENDER 450 ms), stairs hard,
+white screen once, first floor 846 calls / 736k tris. Order: badge freeze → white screen → stairs → stalls → doors/floors; then P1 pacing, then integration.
+- d8dd956 **shader link + pipeline priming** (perf.js): r128 links lazily on the first draw (WebGLProgram.getUniforms); with checkShaderErrors off (c8c71b2) nothing
+  forced the link at warm-up, so every newly visible room paid its links in one frame. gfxWarm now links every program and, at 'first-frame'/'start', draws every
+  mesh once into a 1x1 scissor (hidden shown, culling off, shadow pass). `?prime=0` A/B. Report (P): `prime`. Regression gfx-prime. LIVE as b5302e8 (16:25 UTC).
+  CONFIRMED in code, NOT yet confirmed on the Mac: needs the owner's `?perf=1` report on b5302e8+ (badge + hall + stairs, P copies it).
+- 19a3c98 **white screen**: webglcontextlost notice + re-prime on restore, reload offer after 8 s (gmSave first), render watchdog during play (3 s without render),
+  error/rejection log (report: `faults`). Regression fault. Root cause of the owner's white screen NOT proven (candidates: context loss after a long GPU stall; a
+  frame0 exception swallowed by gmFrameFault every frame).
+- db0b876 **stairs**: entry trigger |x-centre| ≤ 0.55 m vs collider 0.62+0.3 and landings only 0.7 m deep → stood still 21-25 s with W held 0.6 m off-centre;
+  climb used world-z only (53 % pace looking 60° aside). Now entry up to 0.9 m, nearest flight wins, full pace within ~70°. Regression stairs (20 cycles/flight).
+- Tools: badge-probe `--q <query>` (A/B) + shader link counter (`links`), `--cpu` (CDP profile E-press → +4 s, `cpuTop`); tools/qa/floor-calls.js (calls/tris/top per floor view).
+- Queue: c b5302e8 (prime0 vs prime badge probes + 5 targeted checks) → `/home/bio-dev/bio-release/v5.1/queue/cb5302e8/`; c3742872 (smoke → publish → badge --cpu → floor calls)
+  → `/home/bio-dev/bio-release/v5.1/queue/c3742872/`.
+- Merged today: Fable gfx items 3+2 (d2e7632), reactor variants (48f4afe), pump + pipe kit (c8d9183); reactor GLB mount opt-in `?rxglb=1` (3be8ee2, 11-13 draws/reactor;
+  preview server must serve assets/machinery/ before the flag works there). Gate checks added: gfx-watch, gfx-cull, p0-ui, reactor-variants, machinery-kit, reactor-mount, gfx-prime, fault, stairs.
+- Next (in order): read cpuTop of the badge press (fieldTick 577 ms source) and fix it; first-floor draw calls from floor-calls.json; owner Mac report; doors/floor transitions;
+  browser-p0 remaining FAILs (wb1-criteria #pu-com). AFTER P0 (owner 2026-12-10): assess authoritative multiplayer state, persistent profiles, shared checkpoints,
+  reconnection (evaluate Colyseus, reuse the single-authority sim state + wbSnap/wbCmd command path), coordinate interfaces with the Experience team; no engine rewrite.

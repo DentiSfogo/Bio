@@ -177,6 +177,14 @@ function cardCartCall(){const d=cartDist(),c=cartW();card({title:xL('Richiamo ca
   {const g=new THREE.Group();scene.add(g);const YEL=sm(0xf2c200,{roughness:.45}),GRY=sm(0x56636e,{metalness:.35,roughness:.55});bx(.06,1.2,.06,GRY,16.4,.6,6.5,g);bx(.34,.26,.1,YEL,16.4,1.3,6.5,g);plane(signTex(xL('RICHIAMO CARRELLO','WAGENRUF'),'#16191c','#f2c200',512,96),.5,.1,16.4,1.52,6.45,Math.PI,g);NAV[0].c.push([16.4,6.5,.16]);
    IXU.call={id:'cartcall',fl:0,x:16.4,y:1.3,z:6.5,ic:'cart',lbl:()=>xL('Richiamo carrello','Wagenruf'),vis:()=>GM.started&&!GM.over};HS.push(IXU.call);HSI.cartcall=IXU.call}
   cartBuildModel();ixChipInit()}catch(e){console.error('interact',e)}}}
+/* LMRA door post (owner P0 2026-12-10, logic in corp.js: cpLmraOwed, cpLmraObjective, CP_POST): geometry + hotspot lmra:door live here with the other posts */
+{const wi0=worldInit;worldInit=function(){wi0();try{
+  const g=new THREE.Group();scene.add(g);const YEL=sm(0xf2c200,{roughness:.45}),GRY=sm(0x56636e,{metalness:.35,roughness:.55});
+  bx(.06,1.2,.06,GRY,CP_POST.x,.6,CP_POST.z,g);bx(.34,.26,.1,YEL,CP_POST.x,1.3,CP_POST.z,g);plane(signTex('LMRA','#16191c','#f2c200',512,96),.5,.1,CP_POST.x,1.52,CP_POST.z-.05,Math.PI,g);NAV[0].c.push([CP_POST.x,CP_POST.z,.16]);
+  const h={id:'lmra:door',fl:0,x:CP_POST.x,y:1.3,z:CP_POST.z,ic:'eye',lbl:()=>acL('Fai la LMRA','LMRA durchführen'),vis:()=>cpLmraOwed()&&!PL.lift&&!PL.sg};HS.push(h);HSI['lmra:door']=h}
+  catch(e){console.error('corp lmra post',e)}}}
+/* LMRA (owner P0): the objective points to the door post while the entry review is owed in production (the card no longer opens by itself, see corp.js) */
+{const ob0=uxObjective;uxObjective=function(){const o=typeof cpLmraObjective==='function'?cpLmraObjective():null;return o||ob0.apply(this,arguments)}}
 /* la guida: con il materiale sul carrello e il carrello lontano il percorso porta al carrello */
 {const wt0=wayTo;wayTo=function(id){return wt0(ixWayRedirect(id))}}
 /* One source of truth for the current task, its world target and the tablet. */
