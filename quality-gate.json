@@ -492,6 +492,13 @@
         "node",
         "sim/test/regression-p0-ui.js"
       ]
+    },
+    {
+      "name": "reactor-variants",
+      "command": [
+        "node",
+        "sim/test/regression-reactor-variants.js"
+      ]
     }
   ]
 }
