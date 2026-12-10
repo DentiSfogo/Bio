@@ -258,7 +258,7 @@ function csMix(c,dt){let sum=0;for(const l of c.lay){const d=l.tw-l.w,st=l.k*dt;
      presenting gesture to her left or right, once per request). The mixer runs on the game's dt. No IK, no procedural arm, no root
      motion. The head turns a little to the trainee (rigid head and neck bones, clamped); the eyes rest in the head and the face
      keeps the sculpted expression: no morph target, no eye bone and no lip-sync is driven unless ?cs=face / ?cs=eyes asks for it. */
-const CS_FADE=.25,CS_STATES={idle:['idle_breathe'],walk_slow:['walk_slow'],walk:['walk'],walk_fast:['walk_fast'],talk:['talk_1'],listen:['listen'],point_l:['present_l',84,216],point_r:['present_r',80,180],
+const CS_FADE=.25,CS_STATES={idle:['idle_breathe'],walk_slow:['walk_slow'],walk:['walk'],walk_fast:['walk_fast'],talk:['talk_1'],listen:['listen'],point_l:['@point','L'],point_r:['@point','R'],
  turn_l60:['turn_l60',0,-1],turn_l90:['turn_l90',0,-1],turn_l120:['turn_l120',0,-1],turn_l180:['turn_l180',0,-1],turn_r60:['turn_r60',0,-1],turn_r90:['turn_r90',0,-1],turn_r120:['turn_r120',0,-1],turn_r180:['turn_r180',0,-1]};
 /* a state [clip] loops; [clip,f0,f1] plays frames f0..f1 once and holds the last one; [clip,0,-1] plays the whole clip once (the turns) */
 const CS_TURN_MIN=.7,CS_TURN_SET=[[60,75],[90,105],[120,150],[180,999]];   /* rad: smaller heading changes are followed without a step; [clip angle, used below this many degrees] */
@@ -266,8 +266,30 @@ const CS_TURN_MIN=.7,CS_TURN_SET=[[60,75],[90,105],[120,150],[180,999]];   /* ra
 function csSub(clip,key,f0,f1,fps){const tr=[];for(const t of clip.tracks){const ip=t.createInterpolant(),m=f1-f0+1,vs=t.getValueSize(),tm=new Float32Array(m),v=new Float32Array(m*vs);
   for(let i=0;i<m;i++){tm[i]=i/fps;const r=ip.evaluate(Math.min(clip.duration,(f0+i)/fps));for(let k=0;k<vs;k++)v[i*vs+k]=r[k]}tr.push(new t.constructor(t.name,tm,v))}
  return new THREE.AnimationClip(key,(f1-f0)/fps,tr)}
+/* Hands and pointing, prepared once per library and cached like every other clip (no layer, nothing per frame).
+   - Walking and turning takes hold the fingers nearly straight, which reads as splayed: those states keep the fingers of the idle take,
+     a little more closed (15 to 24 deg per joint).
+   - Pointing: the library has no pointing take (its "presentation" takes raise an open palm to head height and read as a wave).
+     This one is authored on top of the idle take: one arm rises towards the side at chest height, index finger out, the other
+     fingers closed; it holds and returns to exactly the idle arm. Arm rotations solved once against the idle pose
+     (bearing 50 deg to the side, 8 deg below the horizontal, elbow bent 14 deg). */
+const CS_FING=/Finger/,CS_PT={L:{UpperArm:[-.2173,.0543,-.4078,.8852],Forearm:[.0091,.0614,-.1101,.992]},R:{UpperArm:[-.2328,.0803,.3873,-.8884],Forearm:[-.0113,-.0626,-.1094,.992]}},
+ CS_PT_T=[.55,2.0,2.7],CS_CURL={'2':1,'21':1.3,'22':.9,'3':1.05,'31':1.35,'32':.9,'4':1.1,'41':1.35,'42':.9,'01':.35,'02':.45};
+function csHands(L,clip,key){if(L.clips[key])return L.clips[key];const idle=csClip(L,'idle_breathe',null,1);if(!idle)return clip;const by={};for(const t of idle.tracks)by[t.name]=t;
+ const z=new THREE.Vector3(0,0,1),tr=clip.tracks.map(t=>{const i=CS_FING.test(t.name)&&by[t.name];if(!i)return t;const k=/Finger(\d)(\d?)/.exec(t.name),th=k[1]==='0',cu=k[2]===''?(th?0:.26):k[2]==='1'?(th?.15:.42):(th?.15:.28);   /* a relaxed hand: the idle fingers, a little more closed */
+  return new THREE.QuaternionKeyframeTrack(t.name,[0],new THREE.Quaternion().fromArray(i.values,0).multiply(new THREE.Quaternion().setFromAxisAngle(z,cu)).toArray())});
+ return L.clips[key]=new THREE.AnimationClip(key,clip.duration,tr)}
+function csPointClip(L,s,rs){const key='point_'+s+'@'+rs.toFixed(3);if(L.clips[key])return L.clips[key];const idle=csClip(L,'idle_breathe',null,rs),C=L.J.clips.idle_breathe;if(!idle||!C)return null;
+ const T=CS_PT_T,n=Math.min(C.n-1,Math.round(T[2]*C.fps)),base=csSub(idle,key+':b',0,n,C.fps),D=n/C.fps,ez=x=>x*x*(3-2*x),w=t=>t<T[0]?ez(t/T[0]):t<T[1]?1:ez(Math.max(0,(D-t)/(D-T[1]))),
+  K=[];for(let i=0;i<=n;i+=2)K.push(i/C.fps);if(K[K.length-1]<D)K.push(D);
+ const q=new THREE.Quaternion(),g=new THREE.Quaternion(),z=new THREE.Vector3(0,0,1),tr=base.tracks.map(t=>{const b=t.name.replace('.quaternion','');if(b[0]!==s||b===t.name)return t;const f=CS_FING.test(b),k=f?b.replace(/^.Finger/,''):b.slice(1);
+   if(!(f?(k in CS_CURL):!!CS_PT[s][k]))return t;const ip=t.createInterpolant(),v=new Float32Array(K.length*4);
+   for(let i=0;i<K.length;i++){q.fromArray(ip.evaluate(K[i]));if(f)g.copy(q).multiply(new THREE.Quaternion().setFromAxisAngle(z,CS_CURL[k]));else g.fromArray(CS_PT[s][k]);q.slerp(g,w(K[i]));q.toArray(v,i*4)}
+   return new THREE.QuaternionKeyframeTrack(t.name,K,v)});
+ return L.clips[key]=new THREE.AnimationClip(key,D,tr)}
 function csAnimInit(c){const A=c.an={act:{},off:{},cur:null,want:'idle',fade:0,n:0};
- for(const st in CS_STATES){const S=CS_STATES[st];let clip=csClip(c.L,S[0],null,c.K.rs);if(!clip)continue;
+ for(const st in CS_STATES){const S=CS_STATES[st];let clip=S[0]==='@point'?csPointClip(c.L,S[1],c.K.rs):csClip(c.L,S[0],null,c.K.rs);if(!clip)continue;
+  if(/^(walk|turn)/.test(st))clip=csHands(c.L,clip,clip.name+':h');
   if(S[1]!=null&&S[2]>0){const key=clip.name+'#'+S[1]+'-'+S[2];clip=c.L.clips[key]||(c.L.clips[key]=csSub(clip,key,S[1],S[2],c.L.J.clips[S[0]].fps))}
   if(S[2]===-1){const C=csTrim(c.L.J.clips[S[0]]);A.off[st]=C._a/C.fps}                 /* a turn starts where the captured body starts to turn */
   const a=c.mixer.clipAction(clip);if(S[1]!=null){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}A.act[st]=a}
@@ -526,7 +548,7 @@ function csUngaze(c){const u=c.gq;if(u&&u.on){c.B.Head.quaternion.copy(u.h);if(c
 function csGaze(c,n,dt){const B=c.B,g=c.gz,hd=B.Head,nk=B.Neck,le=B.LEye,re=B.REye;if(!hd)return;const lat=_cv[1],E=_cv[0],up=_cv[5].set(0,1,0);
  if(le&&re){const a=csWPos(le,_cv[3]),b=csWPos(re,_cv[4]);lat.subVectors(a,b).setY(0).normalize();E.addVectors(a,b).multiplyScalar(.5)}else{lat.set(Math.cos(c.vry),0,-Math.sin(c.vry));csWPos(hd,E);E.y+=.09*c.s}
  if(le&&re&&c.K.rest.LEye&&c.K.rest.REye){le.quaternion.copy(c.K.rest.LEye);re.quaternion.copy(c.K.rest.REye)}   /* no clip animates the eye bones: without this every frame's turn is added to the last one */
- const ya=Math.atan2(-lat.z,lat.x),T=g.tgt,sm=!CS.f.plan,hb=sm&&!!c.an&&!!c.an.cur&&/^(walk|point|turn)/.test(c.an.cur);let ty=0,tp=0,hy=0,has=false;   /* hb: walking, pointing or turning on the spot: the head is the clip's */
+ const ya=Math.atan2(-lat.z,lat.x),T=g.tgt,sm=!CS.f.plan,hb=sm&&!!c.an&&!!c.an.cur&&/^(walk|turn)/.test(c.an.cur);let ty=0,tp=0,hy=0,has=false;   /* hb: walking, pointing or turning on the spot: the head is the clip's */
  if(T){const dx=T.x-E.x,dy=T.y-E.y,dz=T.z-E.z,dh=Math.hypot(dx,dz);const rel=csWrap(Math.atan2(dx,dz)-c.vry);if(dh>.25&&Math.abs(rel)<(sm?2.1:1.95)){ty=csWrap(Math.atan2(dx,dz)-ya);tp=Math.atan2(dy,dh);has=true;hy=sm?(hb?0:csWrap(clamp(rel,-.6,.6)+c.vry-ya)):ty*.72}}
  if(has&&Math.abs(ty-(g.ly||0))>.5&&g.bl<0)g.bl=0;g.ly=ty;
  const kh=1-Math.exp(-dt/(sm?.32:.17));g.y+=((has?clamp(hy,sm?-.8:-1,sm?.8:1):0)-g.y)*kh;g.p+=((has&&!hb?clamp(tp*.65,sm?-.3:-.42,sm?.25:.36):0)-g.p)*kh;
@@ -581,7 +603,7 @@ function csTick(dt){if(!CS.ok||typeof NPC==='undefined')return;dt=Math.min(.1,dt
    csUngaze(c);csSpeak(c,n,dt);if(full){csLocoAnim(c,dt);csMix(c,dt)}else{csSimple(c,n,dt);c.root.rotation.y=csWrap(c.vry-n.ry)}
    if(d<28){n.m.g.updateMatrixWorld(true);if(!full)csGround(c,n);if(full&&CS.f.ik)csFeet(c,n,dt);if(full&&CS.f.aim)csAim(c,n,dt);csGazeTarget(c,n);csGaze(c,n,dt);csFace(c,n,dt);
     if(CS.rec&&CS.rec.length<6000&&id===(CS.recId||'trainer')){const l=c.base,A=c.an,a=csWPos(c.B.LToe0,_cv[0]),b=csWPos(c.B.RToe0,_cv[1]);let C=l?l.C:null,fr=l?l.t*l.C.fps:0,lp=l?l.C.loop:true;
-     if(!full&&A&&A.cur){const S=CS_STATES[A.cur];C=c.L.J.clips[S[0]];fr=A.act[A.cur].time*C.fps+(S[1]||0);lp=S[1]==null}
+     if(!full&&A&&A.cur){const S=CS_STATES[A.cur];C=c.L.J.clips[S[0]==='@point'?'idle_breathe':S[0]];fr=A.act[A.cur].time*C.fps+(S[1]>0?S[1]:0);lp=S[1]==null}
      CS.rec.push([+CS.t.toFixed(3),n.x,n.z,c.vry,full?c.lo.mode:n.path.length||(c.gd&&c.gd.ys)?'move':'idle',l?l.id:A?A.cur:'',a.x,a.y,a.z,C&&csPlanted(C,'L',fr,lp)?1:0,b.x,b.y,b.z,C&&csPlanted(C,'R',fr,lp)?1:0])}}}
   catch(e){csFault(c,e)}}}
 function csAttach(n,k){const old=n.m.glb;if(old&&old.v2)return old;const c=csMake(k.ch,k);if(!c)return null;if(old&&old.root){n.m.g.remove(old.root);const i=CHR.mix.indexOf(old);if(i>=0)CHR.mix.splice(i,1)}

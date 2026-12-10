@@ -12,7 +12,7 @@
    Exit 1 when an edge grew by more than 12 cm, more than 1.5 % of the edges are over 1.6x, or a vertex is not finite. */
 const fs=require('fs'),path=require('path'),vm=require('vm'),{execFileSync}=require('child_process');
 const D=path.join(__dirname,'..','..'),rd=f=>fs.readFileSync(path.join(D,f),'utf8');
-const GLB=path.resolve(process.argv[2]||path.join(D,'assets/characters/rbx-alex.glb')),OUT=path.resolve(process.argv[3]||'/tmp/pose-sheet.png'),TH=+process.argv[4]||560,TW=Math.round(TH*.52);
+const GLB=path.resolve(process.argv[2]||path.join(D,'assets/characters/rbx-alex.glb')),OUT=path.resolve(process.argv[3]||'/tmp/pose-sheet.png'),TH=+process.argv[4]||560,TW=Math.round(TH*.7);
 const src=rd('sim/chars.js'),a=src.indexOf('/* ================= CHARACTER SYSTEM 2'),b=src.lastIndexOf('{const wi=worldInit');
 const wsrc=rd('sim/world.js'),mover=(()=>{const i=wsrc.indexOf('function npcTick(dt){');let d=0,j=wsrc.indexOf('{',i);for(;j<wsrc.length;j++){if(wsrc[j]==='{')d++;else if(wsrc[j]==='}'&&--d===0)break}return wsrc.slice(i,j+1)})();
 const clock={ms:0},c=vm.createContext({console:{log(){},warn(...x){console.error('warn',x.map(String).join(' ').slice(0,300))}},self:{},window:{},performance:{now:()=>clock.ms}});c.self=c;
@@ -83,8 +83,8 @@ reset();take('stand',.5);take('stand back',Math.PI-.5);
 reset();n.path=[{x:0,y:0,z:40,fl:0}];n.to=n.path[0];n.v=1.35;run(1.5);for(let k=0;k<4;k++){run(.3);take('walk '+(k+1),k%2?1.2:-1.2+0)}
 reset();X.csSpeech({npc:'trainer',phase:'start',seconds:40});for(const t of[2,5,6,8]){run(t);take('talk',.35)}
 reset();ch.pose='listen';run(4);take('listen',.35);
-reset();ch.aim={x:2,y:1.1,z:.6};run(1.6);take('point L',.3);run(.9);take('point L',.3);
-reset();ch.aim={x:-2,y:1.1,z:.6};run(1.6);take('point R',-.3);
+reset();ch.aim={x:2,y:1.1,z:1.4};run(.45);take('point L',.3);run(.75);take('point L',-.69);
+reset();ch.aim={x:-2,y:1.1,z:1.4};run(1.3);take('point R',.69);
 reset();n.ry=Math.PI/2;run(.9);take('turn',.4);
 IMG={w:IMGW(),h:IMGH(),d:Buffer.alloc(IMGW()*IMGH()*3,200)};SHOTS.forEach((s,i)=>{PR.forEach((p,k)=>p.out.set(s.snap[k]));OX=s.ox;OZ=s.oz;draw(i,s.yaw,s.label)});
 const ppm=path.join(tmp,'sheet.ppm');fs.writeFileSync(ppm,Buffer.concat([Buffer.from('P6\n'+IMG.w+' '+IMG.h+'\n255\n'),IMG.d]));execFileSync('ffmpeg',['-y','-loglevel','error','-i',ppm,OUT]);fs.rmSync(tmp,{recursive:true,force:true});
