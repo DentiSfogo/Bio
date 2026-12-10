@@ -78,7 +78,10 @@ function player(page){
    await P.cards();
    for(let k=0;k<6;k++){const s=await P.st();await P.faceTo(Math.atan2(-(hs.x-s.x),-(hs.z-s.z)),.07);await P.pitchTo(Math.max(-1,Math.min(1,Math.atan2(hs.y-1.65,Math.hypot(hs.x-s.x,hs.z-s.z)))),.06);
     if(!(await reachNow())){const r=await P.hold('KeyW',()=>reachNow(),{sec:12,stuckSec:3});if(r.stuck){say('approach stuck at',JSON.stringify(r.stuck),'for',id,'-> planner route to the standing spot');const w=await P.walkTo({x:hs.sx,z:hs.sz,fl:hs.fl},{tol:.5});if(!w.ok)say('planner walk failed',JSON.stringify(w))}}
-    const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);if(foc===id)break;await page.waitForTimeout(300)}
+    const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);if(foc===id)break;
+    /* in reach but not focused (e.g. behind a booth wall: booth hotspots are hidden there): go to the planner's standing spot inside the booth */
+    if(k>=1){const sp=await page.evaluate(id=>{const s=GTADBG.spot(SIMDBG.HSI[id]);return {x:s.x,z:s.z,fl:s.fl}},id);const w=await P.walkTo(sp,{tol:.4});if(!w.ok)say('standing-spot walk failed',JSON.stringify(w))}
+    await page.waitForTimeout(300)}
    const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);
    if(foc!==id)throw Error('focus is '+foc+' not '+id+' at '+JSON.stringify(await P.st()));
    await page.keyboard.press('KeyE');await page.waitForTimeout(250);return foc}};

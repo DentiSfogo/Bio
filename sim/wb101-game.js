@@ -86,7 +86,9 @@ if(typeof wbOnFrame==='function')wbOnFrame(wbCueFrame);
 {const adv0=advance;advance=function(){if(WBG.on)return;return adv0.apply(this,arguments)};
  const pc0=pgCanStart;pgCanStart=function(S,uid,mid,lvl){if(WBG.starting&&mid==='m1')return {ok:true,why:[]};return pc0.apply(this,arguments)};
  const hv0=hsVisible;hsVisible=function(h){if(!WBG.on)return hv0(h);if(!h)return false;const id=String(h.id);if(id==='ppe'&&WBE.on&&WBE.S&&WBE.S.has('guanti'))return false;
+  if(id.startsWith('wb:')&&!WBG.pose&&wbgBehindWall(PL))return false;   /* booth hotspots are used from inside the booth, not through its wall (hsReach is distance only) */
   return (id.startsWith('wb:')||id.startsWith('wbe:')||id==='ppe'||id==='npc:op2')&&hv0(h)};
+ const hs0=hsSpot;hsSpot=function(h,accept){const sp=WBG.on&&!WBG.pose?wbgBoothSpot(h,accept):null;return sp||hs0.apply(this,arguments)};
  const gv0=gmVerb;gmVerb=function(id){if(!WBG.on)return gv0(id);
   const m={'wb:terminal':'Wägeterminal bedienen','wb:precheck':'Vorkontrolle der Waage','wb:supply':'Etikett am Quellgebinde prüfen','wb:printer':'Etikett drucken','wb:hmi':'Kabinen-HMI bedienen',
    'wb:hood':(wbgSn()&&wbgSn().hood)?'Absaugung ausschalten':'Absaugung einschalten','wb:shield':(wbgSn()&&wbgSn().shield)?'Windschutz öffnen':'Windschutz schliessen',
@@ -97,6 +99,18 @@ if(typeof wbOnFrame==='function')wbOnFrame(wbCueFrame);
  const ppe0=cardPPE;cardPPE=function(){const r=ppe0.apply(this,arguments);if(WBG.on)WBG.ppeCard=true;return r};
  const rep0=gmReport;gmReport=function(){if(WBG.on){wbgResult();return}return rep0.apply(this,arguments)};
  const ud0=hudTick;hudTick=function(){const r=ud0.apply(this,arguments);if(WBG.on)try{wbgHud()}catch(e){console.error('wbg hud',e)}return r}}
+
+/* ---------- booth standing spots ----------
+   The generic planner (hsSpot) only looks at distance, so for hotspots on the far side of a booth wall it picked spots OUTSIDE the booth (x -11.6) and
+   straight-line walking toward a hotspot behind the bench slid along the east wall into the 0.02 m pocket between the wall and the bench collider
+   (-12.45, 0.5), where the player stops for good. The booth is walled on three sides (x -14.9 / -12.1, back wall z -0.75), the bench fills z -0.75..0.2
+   (collider reaches z 0.5), the open side is +z. Spots inside the booth, in front of the bench, with >= 0.3 m clearance to every collider. */
+const WBG_STAND=[[-13.5,1.2],[-12.85,1.2],[-13.5,1.7]];
+function wbgBehindWall(p){return !!p&&p.fl===0&&p.z<1.85&&p.z>-4.3&&(p.x>-12.1||p.x<-14.9||p.z<-.8)}
+function wbgBoothSpot(h,accept){if(!h||String(h.id).indexOf('wb:')!==0||h.fl!==0)return null;const q=hsPos(h),c=[];
+ for(const s of WBG_STAND){if(typeof navFree==='function'&&!navFree(s[0],s[1],0))continue;const p={x:s[0],z:s[1],fl:0};if(accept&&!accept(p))continue;c.push({s,d:PL.fl===0?Math.hypot(s[0]-PL.x,s[1]-PL.z):0})}
+ if(!c.length)return null;c.sort((a,b)=>a.d-b.d);const s=c[0].s,dx=q.x-s[0],dz=q.z-s[1];
+ return {x:s[0],z:s[1],fl:0,ry:Math.atan2(-dx,-dz),pt:clamp(Math.atan2(q.y-(FLY[0]+PL.eye),Math.max(.4,Math.hypot(dx,dz))),-.28,.4)}}
 
 /* ---------- hotspots in the booth ---------- */
 function wbgBuildHS(){if(WBG.hs||typeof HS==='undefined')return;WBG.hs={};
@@ -511,6 +525,7 @@ const WBG_ENTRY={x:10.4,z:6.1,ry:-Math.PI/2,pt:-.04};   /* hall corridor, facing
    puts the camera at the pose of docs/SLICE.md and announces window.__pose={name,ready:true,x,z,ry,pt}. Nothing else changes:
    the PPE gate is off in this mode, no state is written for the pose. P6 = operator at the station, P7 = P6 + tablet open.        */
 const WBG_Q=(()=>{try{return new URLSearchParams(location.search)}catch(e){return new URLSearchParams('')}})();
+const WBG_STATION=[-13.4,1.3,.05,-.32];   /* P6 of docs/SLICE.md when the plate/terminal hotspot does not exist yet */
 const WBG_POSES={P1:[14.6,8.62,Math.PI,-.06],P2:[15.2,9.3,.92*Math.PI,-.10],P3:[15.2,11.3,.25,-.02],P4:[14.6,6.4,Math.PI/2,-.04],P5:[-13.5,3.9,0,-.10],P6:'station',P7:'station'};
 const WBG_POSE_CSS='body.wbg-pose #stage>*:not(#c):not(#vig):not(#vigx):not(#fade):not(#gearv){display:none!important}body.wbg-pose #dock,body.wbg-pose #mhud,body.wbg-pose #bio-toasts,body.wbg-pose #pa,body.wbg-pose #ixchip,body.wbg-pose #toast,body.wbg-pose #shift-radio,body.wbg-pose #mini,body.wbg-pose #hudbl,body.wbg-pose #top,body.wbg-pose #side,body.wbg-pose #coach,body.wbg-pose #tabbtn,body.wbg-pose #mapbtn,body.wbg-pose #menubtn,body.wbg-pose [id^="uxa"],body.wbg-pose [class*="alex"],body.wbg-pose [id*="radio"],body.wbg-pose [class*="toast"]{display:none!important}body.wbg-pose:not(.wbg-pose-tab) #card{display:none!important}';
 /* one session serves all poses: window.__poseGo('P3') re-places the camera (P6/P7 = station, P7 with the tablet); __pose.ready turns true when settled */
@@ -518,17 +533,18 @@ function wbgPoseGo(k){k=String(k||'').toUpperCase();if(!(k in WBG_POSES))return 
  if(!$('#wbg-pose-css')){const st=document.createElement('style');st.id='wbg-pose-css';st.textContent=WBG_Q.get('hud')==='1'?'':WBG_POSE_CSS;document.head.appendChild(st)}
  document.body.classList.add('wbg-pose');document.body.classList.toggle('wbg-pose-tab',k==='P7');
  WBG.pose=k;window.__pose={name:k,ready:false};let launched=false,stable=0,closed=0,wayOff=false;
- const place=()=>{let q=WBG_POSES[k];if(q==='station'){const h=HSI['wb:plate']||HSI['wb:terminal'],sp=h?hsSpot(h):null;if(!sp)return false;q=[sp.x,sp.z,sp.ry,sp.pt]}
+ const wait=w=>{if(window.__pose&&window.__pose.wait!==w)window.__pose.wait=w},   /* what the page is waiting for while ready is false (QA diagnosis of a stalled pose) */
+  place=()=>{let q=WBG_POSES[k];if(q==='station'){const h=HSI['wb:plate']||HSI['wb:terminal'],sp=h?hsSpot(h):null;q=sp?[sp.x,sp.z,sp.ry,sp.pt]:WBG_STATION}
   PL.x=q[0];PL.z=q[1];PL.fl=0;PL.y=FLY[0];PL.ry=q[2];PL.pt=q[3];PL.st=null;return true};
  const step=()=>{if(WBG.pose!==k)return;
-  if(!(window.SIMDBG&&!document.querySelector('#load')&&W3.ok)){requestAnimationFrame(step);return}
-  if(!GM.started){if(!launched){launched=true;try{wb101Launch('guided')}catch(e){console.error('wbg pose launch',e)}}requestAnimationFrame(step);return}
-  if(!WBG.on){requestAnimationFrame(step);return}
+  if(!(window.SIMDBG&&!document.querySelector('#load')&&W3.ok)){wait('world');requestAnimationFrame(step);return}
+  if(!GM.started){if(!launched){launched=true;try{wb101Launch('guided')}catch(e){console.error('wbg pose launch',e)}}wait('launch');requestAnimationFrame(step);return}
+  if(!WBG.on){wait('session');requestAnimationFrame(step);return}
   if(!$('#card').hidden&&typeof closeCard==='function'&&closed++<3)closeCard();   /* bounded: a card the game re-opens every frame must not turn this loop into a ping-pong */
   if(WBG_Q.get('hud')!=='1'&&!wayOff){wayOff=true;try{wayTo(null);NPC.trainer&&(NPC.trainer.vis=false)}catch(e){}}
-  if(!place()){requestAnimationFrame(step);return}
+  place();
   const tab=$('#app').classList.contains('tab-on');if(k==='P7'&&!tab)gmTablet(true);else if(k!=='P7'&&tab)gmTablet(false);
-  if(++stable<8){requestAnimationFrame(step);return}
+  if(++stable<5){wait('settle');requestAnimationFrame(step);return}
   window.__pose={name:k,ready:true,x:PL.x,z:PL.z,ry:PL.ry,pt:PL.pt}};
  requestAnimationFrame(step);return true}
 window.__poseGo=wbgPoseGo;
@@ -570,4 +586,4 @@ try{addEventListener('keydown',e=>{if(WBK.CODES.includes(e.code))wbkDown(e.code,
   try{return wp0.apply(this,arguments)}finally{for(const c of WBK.CODES){if(sv[c]===undefined)delete KEYS[c];else KEYS[c]=sv[c]}W3.joy.x=jx;W3.joy.y=jy}}}
 
 /* observation handles for tests (the game scripts live in a block scope: consts are not window properties) */
-window.WBGDBG={WBG,WBALEX,WBE,WBE_ITEMS,wbeDo,wbDoorState,wbgNow,wbgOp2Ask,wbgUse,WBCUE,W3,WBR,hsReach,hsPos,WBK,wbkInput,WBTXT:typeof WBTXT!=='undefined'?WBTXT:null};
+window.WBGDBG={wbgBoothSpot,wbgBehindWall,WBG_STAND,WBG,WBALEX,WBE,WBE_ITEMS,wbeDo,wbDoorState,wbgNow,wbgOp2Ask,wbgUse,WBCUE,W3,WBR,hsReach,hsPos,WBK,wbkInput,WBTXT:typeof WBTXT!=='undefined'?WBTXT:null};
