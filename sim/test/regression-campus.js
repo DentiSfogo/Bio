@@ -80,15 +80,40 @@ ok('the overview keeps its sight of the plant: nothing tall stands between the d
    const t=(z-zf)/(cam[2]-zf),xs=x-(cam[0]*t);if(xs<J.b0.x0*(1-t)-1||xs>J.b0.x1*(1-t)+1)continue;const over=y-cam[1]*t;if(over>worst){worst=over;who=k+' at '+x.toFixed(1)+', '+y.toFixed(1)+', '+z.toFixed(1)}}}
  assert.ok(worst<=.6,'site geometry '+worst.toFixed(2)+' m above the sight line: '+who);return 'nearest to the sight line: '+worst.toFixed(2)+' m ('+who+')'});
 
-ok('runtime contract: on by default, replaces the first outdoor props, one glazing mesh with a clear / translucent switch, in every build',()=>{const c=rd('sim/campus-world.js'),s=rd('sim/art-shell.js'),b=rd('build.js');
+ok('runtime contract: on by default, replaces the first outdoor props, one glazing mesh that turns clear when the site is mounted',()=>{const c=rd('sim/campus-world.js'),s=rd('sim/art-shell.js'),b=rd('build.js');
  assert.ok(c.includes("get('campus')!=='0'"),'?campus=0 is the only switch');assert.ok(/function campusOld\(/.test(c)&&/function campusSlab\(/.test(c)&&/function campusFail\(/.test(c)&&/function campusVis\(/.test(c),'campusOld / campusSlab / campusFail / campusVis');
  assert.ok(c.includes('campusOld(false);campusSlab(false)')&&c.includes('artShellGlass(false)'),'a failed load puts the first props, the slab and the translucent panels back');
  assert.ok(c.includes('o.castShadow=o.receiveShadow=false'),'the site neither casts nor receives shadows (no shadow-pass cost)');assert.ok(!/new THREE\.[A-Za-z]*Light\(/.test(c),'the site adds no light');
  assert.ok(/\/\^b0w_\//.test(c)&&/\/\^b0r_\//.test(c),'walls and roof of Bau 3 are told apart by their prefixes');
+ assert.ok(c.includes("o.renderOrder=o.name==='sky'?-21:-20"),'the sky dome is drawn before the valley backdrop (neither writes depth)');
  assert.ok(s.includes("BW.build(G,{shadow:false})")&&s.includes("g.name='art-shell-glass'")&&!/pl\(M\.win,/.test(s),'every pane goes into the one glazing mesh');
  assert.ok(/function artShellGlass\(on\)\{[^}]*m\.transparent=on;m\.opacity=on\?\.14:1;m\.depthWrite=!on;/.test(s),'artShellGlass switches opacity / transparent / depthWrite only');
- assert.ok(s.includes("artShellGlass(typeof campusWanted==='function'&&campusWanted())"),'the shell asks the campus module which look to build');
- assert.ok(b.includes("process.env.BIO_CAMPUS!=='0'")&&b.includes("['CAMPUS','campus-world.js']"),'build.js embeds the campus unless BIO_CAMPUS=0');
+ assert.ok(s.includes("artShellGlass(typeof campusUp==='function'&&campusUp())")&&/function campusUp\(\)\{return CAMPUS\.ok&&!!CAMPUS\.g\}/.test(c),'the shell builds clear glass only over a mounted site (also after a world rebuild)');
+ {const a=c.indexOf('scene.add(G);CAMPUS.g=G;CAMPUS.ok=true'),g=c.lastIndexOf('artShellGlass(true)'),w=c.lastIndexOf("gfxWarm('campus')");assert.ok(a>0&&g>a&&w>g,'mount, then clear glass, then the warm-up of its programs (tag campus)');assert.ok(!c.includes("gfxWarm('load')")&&!/GFXW\.want/.test(c),'no deferred warm-up: the programs exist when the site is first drawn')}
+ assert.ok(!/\.intensity\s*=|isLight[^)]*\)\s*o\.visible/.test(c),'the site changes no light');
+ assert.ok(b.includes("process.env.BIO_CAMPUS!=='0'")&&b.includes("['CAMPUS','campus-world.js']"),'build.js carries the campus unless BIO_CAMPUS=0');
  for(const w of['Math.random','setTimeout','setInterval','Date.now','performance.now','requestAnimationFrame'])assert.ok(!c.includes(w),'campus-world.js uses '+w);return 'default on, fallback explicit'});
+
+ok('delivery: campus.glb is a file next to the page, copied by the publisher and served from a fixed route; embedded only on request',()=>{const b=rd('build.js'),p=rd('tools/preview/publish.js'),sv=rd('tools/preview/serve.js'),c=rd('sim/campus-world.js');
+ assert.ok(b.includes("lazy.world_campus='assets/world/campus.glb?v='"),'index.html / index-cdn.html carry the file URL with a content hash');assert.ok(b.includes("process.env.BIO_CAMPUS_EMBED==='1'"),'the offline build embeds the GLB only with BIO_CAMPUS_EMBED=1');
+ assert.ok(/return fetch\(v\)\.then\(r=>\{if\(!r\.ok\)throw new Error/.test(c),'a missing file is an explicit error (campusFail), not a silent hole');
+ /* the publisher's two rules, run on sample text */
+ const pr=[...p.matchAll(/\['(world|machinery)',\/(.+?)\/g\]/g)];assert.equal(pr.length,2,'publish.js: one rule each for assets/world and assets/machinery');
+ const txt='"world_campus":"assets/world/campus.glb?v=0123456789","mach_reactor_hy1":"assets/machinery/reactor-hy1.glb?v=abcdef0123","x":"assets/world/../secret.glb","y":"assets/machinery/a/b.glb","z":"assets/world/other.glb"',got=[];
+ for(const m of pr)for(const h of txt.matchAll(new RegExp(m[2],'g')))got.push(m[1]+'/'+h[1]);assert.deepEqual(got.sort(),['machinery/reactor-hy1.glb','world/campus.glb'],'only plain names from the two folders: '+got);
+ assert.ok(p.includes("toString('latin1')!=='glTF'")&&p.includes('(hash mismatch)'),'a copied model must be a GLB and match its ?v= hash');
+ /* the preview server's route */
+ const rm=/const gm=\/(.+?)\/\.exec\(p\);/.exec(sv);assert.ok(rm,'serve.js has the model route');const re=new RegExp(rm[1]);
+ for(const u of['/assets/world/campus.glb','/assets/machinery/reactor-hy1.glb','/assets/machinery/pump-process.glb'])assert.ok(re.test(u),u+' is served');
+ for(const u of['/assets/world/../index.html','/assets/world/..glb','/assets/world/.glb','/assets/world/a/b.glb','/assets/other/campus.glb','/assets/world/Campus.GLB','/assets/world/campus.glb/','/assets/world/campus.glb%00','/assets/world/%2e%2e/x.glb','/assets/world/campus.json','/assets/world/campus.glb.bak','//assets/world/campus.glb'])assert.ok(!re.test(u),u+' must not be served');
+ assert.ok(/path\.join\(cur\.real,'assets',gm\[1\],gm\[2\]\)/.test(sv),'the file path is built from the two captured, validated parts only');
+ /* the builds, when they are here */
+ const ex=f=>fs.existsSync(path.join(D,f));if(!ex('index.html'))return 'rules OK; index.html not built here: build content NOT CHECKED';
+ /* a tracked index.html of another commit says nothing about these sources (the gate builds first) */
+ {const other=(()=>{try{const m=/<meta name="bio-build" content="([0-9a-f]{7,40})/.exec(fs.readFileSync(path.join(D,'index.html'),'utf8').slice(0,4000)),c=require('child_process').execFileSync('git',['rev-parse','--short','HEAD'],{cwd:D,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();return m&&c&&m[1]!==c?m[1]:''}catch(e){return ''}})();if(other)return 'rules OK; index.html is a build of '+other+', not of this commit: build content NOT CHECKED (node build.js)'}
+ const h=rd('index.html'),m=/"world_campus":"assets\/world\/campus\.glb\?v=([0-9a-f]{10})"/.exec(h);assert.ok(m,'index.html has no campus file URL (run node build.js)');assert.ok(sha(fs.readFileSync(path.join(D,'assets/world/campus.glb'))).startsWith(m[1]),'the ?v= of index.html is not the hash of assets/world/campus.glb (run node build.js)');
+ assert.ok(!/"world_campus":"data:/.test(h)&&h.includes('world_campus_json'),'index.html does not embed the GLB, and carries campus.json');
+ if(ex('index-offline.html')){const o=rd('index-offline.html');assert.ok(!/"world_campus":"assets\//.test(o),'the offline file must not point at a file URL');return 'rules OK; index.html fetches the file (?v='+m[1]+'), offline '+(/"world_campus":"data:/.test(o)?'embeds it (BIO_CAMPUS_EMBED=1)':'leaves it out')}
+ return 'rules OK; index.html fetches the file (?v='+m[1]+')'});
 
 console.log(bad.length?'regression-campus: '+bad.length+' FAILED ('+bad.join('; ')+')':'regression-campus: '+nOk+' checks OK');process.exit(bad.length?1:0);

@@ -44,7 +44,7 @@ function artShell(){const G=new THREE.Group();G.name='art-shell';(W3.props.fpOnl
  for(let x=-16;x<17;x+=4.2)for(const z of[-2.6,2.2])B0.box(M.lampC,x,FLY[3]+4.3,z,1.2,.05,.3);
  B0.build(G,{shadow:false});
  BW.build(G,{shadow:false});{const g=G.children[G.children.length-1];g.name='art-shell-glass';g.renderOrder=-10;g.receiveShadow=false;ART.glassMesh=g}
- artShellGlass(typeof campusWanted==='function'&&campusWanted())}
+ artShellGlass(typeof campusUp==='function'&&campusUp())}
 /* glazing look: clear glass over the real site (on=true), or the translucent daylight panel when there is nothing to show outside.
    The same material and shader program either way: only opacity, the transparent flag and depth writing change. */
 function artShellGlass(on){const m=ART.M.win;if(!m)return;on=!!on;m.transparent=on;m.opacity=on?.14:1;m.depthWrite=!on;m.needsUpdate=true;ART.glass=on}

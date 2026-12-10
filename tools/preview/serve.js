@@ -2,7 +2,8 @@
 /* BIO live preview server (owner authorisation 2026-12-09: public preview on TCP 8088).
    Serves ONLY the published build in <BIO_PREVIEW_DIR>/current (written by tools/preview/publish.js): no directory listing,
    no file-system paths taken from the request, GET/HEAD only, fixed routes, strict security headers. Runs unprivileged.
-   Routes: /  /index.html  /build.json  /health  /assets/voice/el/<name>.mp3  /assets/characters/rbx-<id>.glb|clips-<f|m>.bin  (everything else 404). Access log without client addresses. */
+   Routes: /  /index.html  /build.json  /health  /assets/voice/el/<name>.mp3  /assets/characters/rbx-<id>.glb|clips-<f|m>.bin
+   /assets/world/<name>.glb  /assets/machinery/<name>.glb  (everything else 404). Access log without client addresses. */
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const BASE=process.env.BIO_PREVIEW_DIR||'/home/bio-dev/bio-preview',PORT=+(process.env.BIO_PREVIEW_PORT||8088),HOST=process.env.BIO_PREVIEW_HOST||'::';
 const SEC={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
@@ -37,6 +38,11 @@ const srv=http.createServer({requestTimeout:30000,headersTimeout:10000,maxHeader
  if(cm){const cc=f.chars||(f.chars=new Map());let b=cc.get(cm[1]);
   if(b===undefined){try{b=fs.readFileSync(path.join(cur.real,'assets','characters',cm[1]))}catch(e){b=null}cc.set(cm[1],b)}
   if(b){send(res,200,cm[1].endsWith('.glb')?'model/gltf-binary':'application/octet-stream',b,{'Cache-Control':'public, max-age=86400'});return log(req,200,b.length)}}
+ /* models published with the release (the site round the plant, machinery variants): two fixed folders, plain lower-case names only; a miss is not remembered */
+ const gm=/^\/assets\/(world|machinery)\/([a-z0-9][a-z0-9_-]{0,40}\.glb)$/.exec(p);
+ if(gm){const gc=f.glb||(f.glb=new Map()),k=gm[1]+'/'+gm[2];let b=gc.get(k);
+  if(b===undefined){try{b=fs.readFileSync(path.join(cur.real,'assets',gm[1],gm[2]))}catch(e){b=null}if(b)gc.set(k,b)}
+  if(b){send(res,200,'model/gltf-binary',b,{'Cache-Control':'public, max-age=86400'});return log(req,200,b.length)}}
  if(p==='/'||p==='/index.html'){
   const ae=String(req.headers['accept-encoding']||''),enc=f.br&&/\bbr\b/.test(ae)?'br':f.gz&&/\bgzip\b/.test(ae)?'gzip':null,body=enc==='br'?f.br:enc==='gzip'?f.gz:f.html;
   const etag=`"${f.tag}-${enc||'id'}"`,h={'Cache-Control':'no-cache','ETag':etag,'Vary':'Accept-Encoding'};if(enc)h['Content-Encoding']=enc;

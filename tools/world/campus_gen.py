@@ -366,14 +366,15 @@ class Build:
     def tree(s, x, z, h=7.5, r=1.2, trunk=2.2, seed=0):
         """A calm, clipped tree: trunk and one crown (an ellipsoid with a little irregularity)."""
         s.cyl('concrete', x, z, .15, .11, 0, trunk + .5, 7, (.42, .33, .25), cap=False)
-        rr = np.random.default_rng(1000 + seed); nl, nt = 9, 6; cy, ry = (trunk + h) / 2, (h - trunk) / 2; k = 1 + .2 * (rr.random((nt + 1, nl)) - .5); k[0, :] = k[0, 0]; k[-1, :] = k[-1, 0]
+        rr = np.random.default_rng(1000 + seed); nl, nt = 10, 7; cy, ry = (trunk + h) / 2, (h - trunk) / 2; k = 1 + .3 * (rr.random((nt + 1, nl)) - .5); k[0, :] = k[0, 0]; k[-1, :] = k[-1, 0]
+        lob, ph0 = .09, rr.random() * 6.283                                                             # three soft lobes round the crown, widest below the middle
         P, N, UV, C, I = [], [], [], [], []; tu, tv = MATS['grass']['tile']
         for j in range(nt + 1):
             ph = math.pi * j / nt
             for i in range(nl + 1):
-                th = 2 * math.pi * i / nl; kk = k[j, i % nl]; d = (math.sin(ph) * math.cos(th), math.cos(ph), math.sin(ph) * math.sin(th))
+                th = 2 * math.pi * i / nl; kk = k[j, i % nl] * (1 + lob * math.sin(3 * th + ph0) * math.sin(ph)) * (1 + .16 * math.sin(ph) * max(0.0, -math.cos(ph))); d = (math.sin(ph) * math.cos(th), math.cos(ph), math.sin(ph) * math.sin(th))
                 P.append((x + r * kk * d[0], cy + ry * kk * d[1], z + r * kk * d[2])); n = np.array((d[0] / r, d[1] / ry, d[2] / r)); N.append(n / np.linalg.norm(n))
-                UV.append((th * r / tu * 2, ph * ry / tv * 2)); sh = .62 + .38 * (d[1] * .5 + .5); C.append((.62 * sh, .80 * sh, .58 * sh))
+                UV.append((th * r / tu * 2, ph * ry / tv * 2)); sh = .80 + .20 * (d[1] * .5 + .5); C.append((.74 * sh, .84 * sh, .76 * sh))
         for j in range(nt):
             for i in range(nl):
                 a = j * (nl + 1) + i; I += [a, a + 1, a + nl + 2, a, a + nl + 2, a + nl + 1]
@@ -383,7 +384,7 @@ class Build:
         s.add('grass', P, np.asarray(N), np.asarray(UV), np.asarray(C, np.float32), I)
 
     def hedge(s, x0, z0, x1, z1, h=0.9):
-        s.box('grass', x0, 0, z0, x1, h, z1, (.50, .66, .46), skip='b')
+        s.box('grass', x0, 0, z0, x1, h, z1, (.74, .82, .74), skip='b')
 
     def walllight(s, n, p):
         """Bulkhead light on a wall: p = centre on the wall, n = outward."""
@@ -470,7 +471,7 @@ def site():
     B.facade('panel', 'e', X1, ZS, AZ, 0, AH, [(9.5, 11.3, 0, 2.45, 'tile:entry')], W, plinth=.5)
     B.facade('panel', 'w', X0, ZS, AZ, 0, AH, [(8.0, 11.6, 0, 3.6, 'tile:door')], W, plinth=.5)
     B.wallsign('b3', (1, 0, 0), (X1, 8.7, 0.0), 6.4, 1.6); B.wallsign('n3', (1, 0, 0), (X1, 17.72, 2.55), 2.2, 2.2)       # the gable towards the forecourt
-    B.wallsign('b3', (1, 0, 0), (X1, 3.75, 10.4), 3.2, .8); B.wallsign('nosmoke', (1, 0, 0), (X1, 1.65, 12.0), .36, .36); B.wallsign('reader', (1, 0, 0), (X1, 1.2, 11.62), .32, .16)
+    B.wallsign('b3', (1, 0, 0), (X1, 4.45, 10.4), 3.2, .8); B.wallsign('nosmoke', (1, 0, 0), (X1, 1.65, 12.0), .36, .36); B.wallsign('reader', (1, 0, 0), (X1, 1.2, 11.62), .32, .16)
     B.wallsign('dock', (-1, 0, 0), (X0, 5.6, 0.0), 5.0, 1.25); B.wallsign('goods', (-1, 0, 0), (X0, 4.6, 9.8), 3.4, .85)
     for f in (0.0, 4.5, 9.0):                                                                                # exhaust and intake grilles, north side
         for x in (-12.0, -4.0, 4.0, 12.0):
@@ -611,7 +612,7 @@ def site():
         B.box('grass', x0, 0, z0, x1, .12, z1, (1.0, 1.0, .96), skip='b'); B.plan.append(('lawn', x0, z0, x1, z1, ''))
     B.hedge(-18.0, 19.3, 17.0, 20.0, .8); B.hedge(-44.0, 28.5, 13.0, 29.2, .9)
     for k, z in enumerate((-1.0, 4.0, 14.0, 19.0)):
-        B.tree(41.0, z, 8.0, 1.25, 2.4, k)
+        B.tree(41.0, z, 7.6, 1.7, 2.4, k)
     for k, x in enumerate((-38.0, -27.0, -16.0, -5.0, 7.0)):
         B.tree(x, 31.0, 6.5, 2.0, 2.2, 10 + k)
     for k, x in enumerate((44.0, 52.0, 60.0)):
@@ -788,7 +789,7 @@ def textures():
     for k in range(4):
         pj[k * q:k * q + 3, :] = 0; pj[:, k * q:k * q + 3] = 0
     T['paving_n'] = nrm_from_height(pj, 1.4)
-    g1 = fbm(n, 6, 51); g2 = fbm(n, 3, 52, 32); T['grass'] = rgb(np.stack([.23 + .12 * g1, .36 + .16 * g1 + .05 * g2, .15 + .07 * g1], 2))
+    g1 = fbm(n, 6, 51); g2 = fbm(n, 3, 52, 32); T['grass'] = rgb(np.stack([.33 + .10 * g1, .40 + .12 * g1 + .03 * g2, .26 + .08 * g1], 2))   # a greyed lawn green: the game's tone mapping saturates it (measured: lawn #4b8f1d with the first, purer green)
     s = fbm(256, 5, 71); T['steel'] = rgb((.82 + .10 * (s - .5))[:, :, None] * np.ones(3))
     tk = np.ones((n, n)); tk[::128, :] = 0; tk[:, ::170] = 0; tn = fbm(n, 5, 81)
     T['tank'] = rgb((.95 + .04 * (tn - .5))[:, :, None] * np.ones(3) * (.88 + .12 * tk)[:, :, None]); T['tank_n'] = nrm_from_height(tk, 1.6)

@@ -118,8 +118,8 @@
   },
   {
    "file": "campus/campus.glb",
-   "bytes": 1337144,
-   "sha256": "12d66ef2efe6dbe910300011d8d6deccafefeeeef7999b094780f7a1bbe15cab",
+   "bytes": 1344780,
+   "sha256": "4e75df3fa934b72ad570fc265da9f7c97eabd0efd7f368e4d70ee3518ad6fbbb",
    "kind": "glb",
    "meshes": 22,
    "primitives": 22,
@@ -133,7 +133,7 @@
   {
    "file": "campus/campus.json",
    "bytes": 3006,
-   "sha256": "b68a1cb6d550de38e798f729998446f949cc2e1dd314f88c772f936989560099",
+   "sha256": "be53e4dadad8f6bb7cc201b346e61ab2b6ea57e29f416804e25d77b4ff80a417",
    "kind": "json",
    "what": "Campus data: colliders, walkable areas, shell openings, viewpoints.",
    "provider": "own generator"
