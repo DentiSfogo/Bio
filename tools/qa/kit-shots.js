@@ -12,7 +12,9 @@ const out=path.resolve(process.argv[2]||'/tmp/kit-shots'),VAR=(process.argv[3]||
  [W,H]=(process.argv[5]||'1280x720').split('x').map(Number);
 /* x, z, yaw (0 = looking to -z, pi/2 = to -x), pitch, floor */
 const VIEWS={'hall-aisle':[14.6,6.4,Math.PI/2,-.04,0],'hall-vessels':[4.0,3.0,.46,-.05,0],'hall-floor':[8.0,2.4,Math.PI/2,-.24,0],'hall-skid':[-2.0,1.4,.29,-.02,0],
- 'hall-west':[-6.0,3.2,-Math.PI/2+.5,-.06,0],'wb1-front':[-13.5,3.9,0,-.10,0],'wb1-station':[-13.5,2.3,0,-.22,0]};
+ 'hall-west':[-6.0,3.2,-Math.PI/2+.5,-.06,0],'wb1-front':[-13.5,3.9,0,-.10,0],'wb1-station':[-13.5,2.3,0,-.22,0],
+ /* outside, at eye height (the viewpoints of assets/world/campus.json): what a trainee sees round the building; variants  before=,after=?campus=1 */
+ 'ext-forecourt':[33,14,1.337,.02,0],'ext-entrance':[24,10.4,Math.PI/2,.03,0],'ext-dock':[-34,2,-1.446,.04,0],'ext-tankfarm':[30,-10,-.785,.06,0],'ext-hall-east':[14,0,-Math.PI/2,.02,0]};
 const want=(process.argv[4]&&process.argv[4]!=='all'?process.argv[4].split(','):Object.keys(VIEWS)).filter(v=>VIEWS[v]);
 (async()=>{fs.mkdirSync(out,{recursive:true});const h=await open({out}),{js,wait,sleep,tap,key,shot}=h;let ok=true;const R={viewport:[W,H],variants:{},views:{}},say=(...a)=>console.log(...a);
  const cards=async()=>{let k=0;for(;k<10;k++){const c=await js(`(()=>{const c=document.querySelector('#card');if(!c||c.hidden)return null;const ko=c.querySelector('.lmq.ko'),q=ko?[]:[...c.querySelectorAll('.lmq')].filter(b=>!b.classList.contains('on')&&!b.disabled),f=[...c.querySelectorAll('.cft button')];
