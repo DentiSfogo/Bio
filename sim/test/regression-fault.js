@@ -31,4 +31,16 @@ for(let i=0;i<300;i++)tick(16);ok(!!ui()&&/wiederhergestellt/.test(ui().kids.h3.
 cvL.webglcontextrestored();tick(16);ok(!ui()&&ctx.__primed===1&&R3D.shadowMap.needsUpdate===true,'context restored: notice gone, shaders re-primed');
 cvL.webglcontextlost({preventDefault(){}});for(let i=0;i<520;i++){tick(16)}ok(!!ui()&&!!ui().kids.button&&/nicht verf/.test(ui().kids.h3.textContent),'no restore in 8 s -> reload offer');
 winL.error({error:new Error('boom')});winL.unhandledrejection({reason:new Error('late')});ok(F.errs.length===2&&F.errs[0].msg==='boom'&&F.errs[1].kind==='rejection','errors and rejections recorded');
+/* browser order (found on a34a14f): R3D does not exist when perf.js loads; it exists at worldInit. A > 1 s hitch followed by normal rendering must
+   never raise the notice (before the fix the hook was missing, the hitch armed the watchdog and 3 s later 'Darstellung angehalten' covered a live scene). */
+{const raf2=[];let t2=0;const R2={pr:1,setPixelRatio(){},getPixelRatio(){return 1},shadowMap:{enabled:true,autoUpdate:true},info:{render:{},programs:[]},domElement:{addEventListener(){}},render(){},
+  getViewport(x){return x},getScissor(x){return x},getScissorTest(){return false},setScissorTest(){},setViewport(){},setScissor(){}};
+ const c2={GM:{started:true,over:false},scene:{traverse(){}},cam:{},THREE:{PCFSoftShadowMap:2,PCFShadowMap:1,Vector4:function(){return {}}},performance:{now:()=>t2},console:{log(){},warn(){},error(){}},
+  window:{devicePixelRatio:1,addEventListener(){}},location:{search:'',reload(){}},localStorage:{getItem(){return null},setItem(){}},navigator:{webdriver:false},
+  document:{hidden:false,createElement:el,body:{appendChild(){}}},URLSearchParams,worldInit(){},requestAnimationFrame:f=>raf2.push(f),setTimeout(){}};
+ vm.createContext(c2);vm.runInContext(src+';this.F=PFAULT;',c2);c2.R3D=R2;c2.worldInit();
+ const fr=(ms,render)=>{t2+=ms;if(render)c2.R3D.render();raf2.splice(0).forEach(f=>f(t2))};
+ for(let i=0;i<60;i++)fr(16,true);ok(c2.F.hooked&&c2.F.renders>=60,'render hook installed at worldInit when R3D did not exist at load ('+c2.F.renders+' renders seen)');
+ fr(1600,true);for(let i=0;i<400;i++)fr(16,true);ok(!(c2.F.ui&&!c2.F.ui.hidden),'a 1.6 s hitch followed by normal rendering raises no notice');
+ for(let i=0;i<250;i++)fr(16,false);ok(!!(c2.F.ui&&!c2.F.ui.hidden),'rendering really stops during play -> notice');}
 console.log(fail?'\nFAILED '+fail:'\nALL OK');process.exit(fail?1:0);
