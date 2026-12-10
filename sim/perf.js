@@ -126,3 +126,35 @@ function gfxPrime(tag){if(typeof R3D==='undefined'||!R3D||typeof scene==='undefi
 if(typeof gfxWarm==='function'){const gw0=gfxWarm;gfxWarm=function(tag){const r=gw0.apply(this,arguments);try{if(PRIME.on&&!(typeof GFXW!=='undefined'&&!GFXW.on)){if(tag==='first-frame'||tag==='start')gfxPrime(tag);else PRIME.log.push({tag,linked:gfxLink()})}}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}return r};
  if(typeof window!=='undefined')window.gfxWarm=gfxWarm}
 if(typeof window!=='undefined')window.PRIMEDBG=PRIME;
+/* ---- P0 white screen (owner playtest 2026-12-10): never leave the trainee on an unexplained blank page.
+   (1) WebGL context loss (Safari drops the context after a long GPU stall or under memory pressure): three r128 stops drawing and rebuilds its
+       caches on restore; this adds a visible notice, re-primes the shaders on restore, and after 8 s without a restore offers a reload that keeps
+       the saved progress (gmSave first). (2) Uncaught errors and unhandled rejections are recorded (PERFDBG / ?perf=1 report: faults).
+   (3) Render watchdog: the page is visible, the game loop runs (rAF) but the scene has not been rendered for 3 s -> the same notice with the
+       first recorded error. Fault detection only: no process value, score or progress depends on it. ---- */
+const PFAULT={ctx:[],errs:[],stall:0,ui:null,lastRender:0,lost:false};
+function faultUi(title,msg,reload){try{let u=PFAULT.ui;if(!u){u=PFAULT.ui=document.createElement('div');u.id='bio-fault';u.setAttribute('role','alertdialog');
+  u.style.cssText='position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;background:rgba(14,18,22,.92);color:#eef2f4;font:15px/1.45 system-ui,sans-serif';
+  document.body.appendChild(u)}
+ u.innerHTML='<div style="max-width:440px;padding:24px 28px;border:1px solid #3a4652;border-radius:10px;background:#1b232b"><h3 style="margin:0 0 8px;font-size:18px"></h3><p style="margin:0 0 16px"></p>'+(reload?'<button type="button" style="font:600 15px system-ui;padding:10px 18px;border-radius:8px;border:0;background:#2f7dd1;color:#fff;cursor:pointer">Neu laden (Fortschritt bleibt gespeichert)</button>':'')+'</div>';
+ u.querySelector('h3').textContent=title;u.querySelector('p').textContent=msg;u.hidden=false;
+ const b=u.querySelector('button');if(b){b.onclick=()=>{try{if(typeof gmSave==='function')gmSave()}catch(e){}location.reload()};b.focus()}}catch(e){}}
+function faultHide(){if(PFAULT.ui)PFAULT.ui.hidden=true}
+function faultNote(kind,e){PFAULT.errs.push({t:Math.round(performance.now()),kind,msg:String(e&&(e.message||e.reason&&e.reason.message||e.reason)||e).slice(0,240)});if(PFAULT.errs.length>20)PFAULT.errs.shift()}
+if(typeof window!=='undefined'&&window.addEventListener){
+ window.addEventListener('error',e=>faultNote('error',e.error||e.message));
+ window.addEventListener('unhandledrejection',e=>faultNote('rejection',e.reason));
+ {const wi1=worldInit;worldInit=function(){wi1();try{const cv=R3D&&R3D.domElement;if(!cv||cv.__bioFault)return;cv.__bioFault=1;
+  cv.addEventListener('webglcontextlost',ev=>{ev.preventDefault();PFAULT.lost=true;PFAULT.ctx.push({t:Math.round(performance.now()),ev:'lost'});
+   faultUi('Grafik wird wiederhergestellt','Der Browser hat die 3D-Grafik kurz zurückgesetzt. Die Sitzung bleibt erhalten.',false);
+   const n=PFAULT.ctx.length;setTimeout(()=>{if(PFAULT.lost&&PFAULT.ctx.length===n)faultUi('Grafik nicht verfügbar','Die 3D-Grafik konnte nicht wiederhergestellt werden. Neu laden setzt die Sitzung am gespeicherten Stand fort.',true)},8000)},false);
+  cv.addEventListener('webglcontextrestored',()=>{PFAULT.lost=false;PFAULT.ctx.push({t:Math.round(performance.now()),ev:'restored'});faultHide();
+   try{if(R3D.shadowMap)R3D.shadowMap.needsUpdate=true;if(PRIME.on)requestAnimationFrame(()=>gfxPrime('restore'))}catch(e){faultNote('restore',e)}},false)}catch(e){faultNote('ctx-hook',e)}}}
+ /* render watchdog: own rAF observer (diagnostic, not a gameplay timer) */
+ {let lastF=0;const wd=now=>{requestAnimationFrame(wd);if(document.hidden||PFAULT.lost||typeof GM==='undefined'||!GM.started||GM.over){PFAULT.lastRender=now;lastF=now;return}
+   if(now-lastF>1000)PFAULT.lastRender=now;lastF=now; /* page was paused/hidden: no verdict on the gap */
+   if(PFAULT.lastRender&&now-PFAULT.lastRender>3000&&!(PFAULT.ui&&!PFAULT.ui.hidden)){PFAULT.stall++;const e=PFAULT.errs[PFAULT.errs.length-1];
+    faultUi('Darstellung angehalten','Die Szene wird nicht mehr gezeichnet'+(e?' ('+e.msg.slice(0,120)+')':'')+'. Neu laden setzt die Sitzung am gespeicherten Stand fort.',true)}};
+  if(typeof requestAnimationFrame==='function')requestAnimationFrame(wd)}
+ if(typeof R3D!=='undefined'&&R3D&&R3D.render){const rr=R3D.render;R3D.render=function(){PFAULT.lastRender=performance.now();if(PFAULT.stall&&PFAULT.ui&&!PFAULT.ui.hidden&&!PFAULT.lost)faultHide();return rr.apply(this,arguments)}}}
+if(typeof window!=='undefined')window.FAULTDBG=PFAULT;

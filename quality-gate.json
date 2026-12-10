@@ -520,6 +520,13 @@
         "node",
         "sim/test/regression-reactor-mount.js"
       ]
+    },
+    {
+      "name": "fault",
+      "command": [
+        "node",
+        "sim/test/regression-fault.js"
+      ]
     }
   ]
 }
