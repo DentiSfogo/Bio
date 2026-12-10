@@ -87,7 +87,7 @@ function player(page){
     await page.waitForTimeout(300)}
    const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);
    if(foc!==id)throw Error('focus is '+foc+' not '+id+' at '+JSON.stringify(await P.st()));
-   await page.keyboard.press('KeyE');await page.waitForTimeout(250);return foc}};
+   if(o.beforeE)await o.beforeE();await page.keyboard.press('KeyE');await page.waitForTimeout(250);return foc}};
  return P}
 
 /* shader link counter (observation only): three r128 queries ACTIVE_UNIFORMS once per program, on the program's first draw (WebGLUniforms); that query
@@ -145,8 +145,14 @@ async function alexFrame(page,P,tag){const a=await page.evaluate(()=>{const n=ty
   /* real click on the WB-101 start button of the title (no launcher call) */
   await step(page,'start',async()=>{await page.waitForSelector('#gt-wb',{timeout:60000});await page.click('#gt-wb');await page.waitForFunction('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"',null,{timeout:240000});await P.wait(1.5);await P.cards()});
   await alexFrame(page,P,'01-start');await glSnap(page,'after-start');await page.evaluate(()=>window.__perfDiag&&window.__perfDiag.reset());
-  const ok1=await step(page,'entrance-badge',async()=>{await P.useHS('wbe:badge',{walk:true});await page.waitForFunction('WBGDBG.WBE.S.badge()',null,{timeout:30000})});
-  await glSnap(page,'after-badge-0s');await P.wait(4);await glSnap(page,'after-badge-4s');await alexFrame(page,P,'02-badge');
+  /* --cpu: CDP sampling profile from the real E press at the badge reader until 4 s after acceptance (door opening, first frames of the corridor view) */
+  let cpuStop=null;const CPU=process.argv.includes('--cpu');
+  const cpuStart=async()=>{if(!CPU)return;const c=await page.context().newCDPSession(page);await c.send('Profiler.enable');await c.send('Profiler.setSamplingInterval',{interval:250});await c.send('Profiler.start');R.cpuT0=await page.evaluate(()=>performance.now());
+   cpuStop=async()=>{const {profile}=await c.send('Profiler.stop');fs.writeFileSync(path.join(OUTD,'badge.cpuprofile'),JSON.stringify(profile));
+    const by=new Map(),N=new Map(profile.nodes.map(n=>[n.id,n]));const dt=profile.timeDeltas;let tot=0;for(let i=0;i<profile.samples.length;i++){const n=N.get(profile.samples[i]),d=(dt[i+1]||0)/1000;tot+=d;const cf=n.callFrame,k=(cf.functionName||'(anon)')+' '+(cf.url||'').split('/').pop().slice(0,30)+':'+cf.lineNumber+':'+cf.columnNumber;by.set(k,(by.get(k)||0)+d)}
+    R.cpuTop={totalMs:Math.round(tot),top:[...by.entries()].sort((a,b)=>b[1]-a[1]).slice(0,30).map(([k,v])=>[k,Math.round(v)])};say('cpu top',JSON.stringify(R.cpuTop.top.slice(0,8)))}};
+  const ok1=await step(page,'entrance-badge',async()=>{await P.useHS('wbe:badge',{walk:true,beforeE:cpuStart});await page.waitForFunction('WBGDBG.WBE.S.badge()',null,{timeout:30000})});
+  await glSnap(page,'after-badge-0s');await P.wait(4);await glSnap(page,'after-badge-4s');if(cpuStop){try{await cpuStop()}catch(e){R.cpuErr=String(e).slice(0,200)}}R.diagBadge=await page.evaluate(()=>{try{return window.__perfDiag.window(8000)}catch(e){return null}});await alexFrame(page,P,'02-badge');
   const take=async(id,k)=>{await P.useHS(id,{walk:true});for(let i=0;i<4&&!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k));i++){await page.keyboard.press('KeyE');await page.waitForTimeout(700)}if(!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k)))throw Error(k+' not taken')};
   const ok2=ok1&&await step(page,'ppe',async()=>{for(const [hs,k] of [['wbe:tuta','tuta'],['wbe:scarpe','scarpe'],['wbe:casco','casco'],['wbe:occhiali','occhiali']]){await take(hs,k);if(k==='scarpe')await alexFrame(page,P,'03-gowning')}await take('ppe','guanti');if(!(await page.evaluate('wbSnap().flags.ppe===true')))throw Error('ppe not accepted')});
   await glSnap(page,'after-ppe');R.perfLog=await page.evaluate(()=>window.__perfLog&&window.__perfLog());R.links=await page.evaluate(()=>window.__links||null);R.query=XQ;
