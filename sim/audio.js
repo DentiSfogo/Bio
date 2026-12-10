@@ -11,10 +11,10 @@ function sfxMachine(v){const r=sfxClamp(Number(v.rpm)||0,0,1600),flow=Math.max(0
  return {drive:0,hiss:0,flow:0,freq:40}}
 function sfxBuffer(seconds){const c=SFX.ctx,b=c.createBuffer(1,Math.ceil(c.sampleRate*seconds),c.sampleRate),d=b.getChannelData(0);let state=0;for(let i=0;i<d.length;i++){state=state*.87+(Math.random()*2-1)*.13;d[i]=state*2}return b}
 function sfxLoop(fq,q,out){const c=SFX.ctx,n=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();n.buffer=SFX.buffer;n.loop=true;f.type='bandpass';f.frequency.value=fq;f.Q.value=q;g.gain.value=0;n.connect(f);f.connect(g);g.connect(out);n.start();return {n,f,g}}
-function sfxInit(){if(SFX.ctx){if(SFX.on&&SFX.ctx.state==='suspended')SFX.ctx.resume().catch(()=>{});return}try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=SFX.ctx=new C();SFX.g=c.createGain();SFX.g.gain.value=SFX.on?SFX.volume:0;
+function sfxInit(){if(SFX.ctx){if(SFX.on&&SFX.ctx.state==='suspended')SFX.ctx.resume().catch(()=>{});return}try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const c=SFX.ctx=new C();SFX.failed=false;SFX.g=c.createGain();SFX.g.gain.value=SFX.on?SFX.volume:0;
  const lim=c.createDynamicsCompressor();lim.threshold.value=-20;lim.ratio.value=5;SFX.g.connect(lim);lim.connect(c.destination);SFX.buffer=sfxBuffer(4);SFX.ambient=sfxLoop(360,.65,SFX.g);
  if(c.state==='suspended')c.resume().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.hidden)c.suspend().catch(()=>{});else if(SFX.on)c.resume().catch(()=>{})});
- }catch(e){SFX.ctx=null;SFX.on=false}}
+ }catch(e){SFX.ctx=null;SFX.on=false;SFX.failed=true}}
 function sfxToggle(){SFX.on=!SFX.on;if(SFX.on)sfxInit();if(SFX.g)SFX.g.gain.setTargetAtTime(SFX.on?SFX.volume:0,SFX.ctx.currentTime,.08)}
 function sfxVoice(id){if(SFX.voices[id])return SFX.voices[id];const c=SFX.ctx,g=c.createGain(),pan=typeof c.createStereoPanner==='function'?c.createStereoPanner():c.createGain();g.gain.value=0;g.connect(pan);pan.connect(SFX.g);const o=c.createOscillator(),m=c.createGain(),h=c.createOscillator(),hm=c.createGain();
  o.type='triangle';h.type='sine';m.gain.value=0;hm.gain.value=0;o.connect(m);h.connect(hm);m.connect(g);hm.connect(g);o.start();h.start();
@@ -53,6 +53,17 @@ function mxOcc(sRoom,sFl,lRoom,lFl){const fl=Math.abs((sFl||0)-(lFl||0));let g=1
  const sr=sFl>0?'prod':sRoom,lr=lFl>0?'prod':lRoom;
  if(sr!==lr){const hall=sr==='prod'||lr==='prod',open=hall&&(sr==='corr'||lr==='corr');g*=open?.55:hall?.32:.4;lp=Math.min(lp,open?2600:1500)}
  return {g,lp}}
+/* footstep surfaces (sounds.js sfx hook): one existing take set per surface, the cadence comes from the player's stride (world.js bob phase, ux.js guide walk).
+   epoxy = Garderobe, corridor, WB1 (assets/sfx-wb101/step_epoxy); grating = upper floors and stairs (step_metal); tile = control room and lab (stand-in: the concrete takes,
+   pitched up 2 semitones and a little lighter, there is no tile recording); concrete = the rest (hall, store). v = gain, rate = playback rate factor. */
+const MXSTEP={epoxy:{s:'step_epoxy',pick:0,v:.85,rate:1},grating:{s:'step_metal',pick:4,v:.52,rate:1},tile:{s:'step_concrete',pick:4,v:.55,rate:1.12},concrete:{s:'step_concrete',pick:4,v:.62,rate:1}};
+function mxSurface(room,fl,stairs,epoxy){if(fl>0||stairs)return 'grating';if(epoxy)return 'epoxy';if(room==='lab'||room==='sala')return 'tile';return 'concrete'}
+/* doors that exist as openings: sound sources sit at the opening, not at the player. The Garderobe leaf is held open against the corridor wall, the material-lock door of
+   WB1 is fixed decoration in the Marble shell and WB1 itself is an open bay (no leaf): nothing moves, so only the Garderobe threshold is played automatically. */
+const MXDOORS={spog:{x:14.6,z:8.2,fl:0,n:'Garderobe door'},lock:{x:-15.65,z:-1.0,fl:0,n:'material-lock door WB1'}};
+/* door state events (contract for World/Gameplay): BIO.emit('door:state',{id:'spog'|'lock', state:'opening'|'closing'|'refused'|'open'|'closed'}).
+   Only the transitions make a sound: opening -> open, closing -> close, refused (interlock denies the open request, PPE incomplete) -> interlock buzz at the door. */
+function mxDoorCue(e){if(!e||!MXDOORS[e.id])return null;return e.state==='opening'?'open':e.state==='closing'?'close':e.state==='refused'?'refuse':null}
 /* voice over everything else: duck effects and ambience while a voice line plays */
 const mxDuck=(on,reduced)=>on?{sfx:reduced?.45:.6,amb:reduced?.3:.42}:{sfx:1,amb:1};
 /* user mix: sliders 0..1.5 and the reduced-intensity switch (lower peaks, calmer machinery) */
@@ -69,4 +80,4 @@ function vxCode(text){const s=vxStrip(text);let h=0x811c9dc5;for(let i=0;i<s.len
 /* order: 1. user upload (rec)  2. ElevenLabs/studio files assets/voice/el/<code>.mp3 (ASSET.voice_el_<code>)  3. built-in Piper file assets/voice/<code>.mp3 (ASSET.voice_<code>)
    (4. device speechSynthesis is the caller's fallback when this returns null) */
 const vxLookup=(code,rec,assets)=>(rec&&rec[code])||(assets&&(assets['voice_el_'+code]||assets['voice_'+code]))||null;
-if(typeof module!=='undefined')module.exports={sfxMachine,sfxClamp,MXD,mxDist,mxDist3,MXZ,mxZone,mxOcc,mxDuck,MXS0,mxClean,mxPack,mxUnpack,mxScale,vxNorm,vxStrip,vxCode,vxLookup};
+if(typeof module!=='undefined')module.exports={MXSTEP,mxSurface,MXDOORS,mxDoorCue,sfxMachine,sfxClamp,MXD,mxDist,mxDist3,MXZ,mxZone,mxOcc,mxDuck,MXS0,mxClean,mxPack,mxUnpack,mxScale,vxNorm,vxStrip,vxCode,vxLookup};

@@ -23,5 +23,5 @@ const tgt=(n,nm)=>path.join(SL,'targets',`t${n}-${nm}.jpg`),frame=(lab,n,nm,tag=
 const build=lab=>{try{const s=JSON.parse(fs.readFileSync(path.join(SL,'poses',lab,'stats.json'),'utf8'));return s.build||''}catch(e){return ''}};
 const bB=build(BEFORE)||BEFORE,bA=build(AFTER)||AFTER;
 sheet([P.slice(0,4).map(([n,nm])=>[tgt(n,nm),`Ziel T${n} ${nm}`]),P.slice(4).concat([['','']]).map(([n,nm])=>n?[tgt(n,nm),`Ziel T${n} ${nm}`]:[null,' '])],path.join(OUT,'targets.jpg'));
-sheet(P.map(([n,nm])=>[[tgt(n,nm),`P${n} Ziel`],[frame(BEFORE,n,nm),`P${n} vorher ${bB}`],[frame(AFTER,n,nm),`P${n} nachher ${bA}`]]),path.join(OUT,`before-after-${AFTER}.jpg`));
+sheet(P.map(([n,nm])=>[[tgt(n,nm),`P${n} Ziel`],[frame(BEFORE,n,nm),`P${n} vorher ${bB}`],[frame(AFTER,n,nm,arg('--after-tag','')),`P${n} nachher ${bA}${arg('--after-tag','')}`]]),path.join(OUT,`before-after-${AFTER}.jpg`));
 sheet([['5','wb1-front'],['6','wb1-operator']].map(([n,nm])=>[[tgt(n,nm),`P${n} Ziel`],[frame(AFTER,n,nm),`P${n} Marble-Splat an`],[frame(AFTER,n,nm,'-splat0'),`P${n} ?splat=0`]]),path.join(OUT,`marble-${AFTER}.jpg`));

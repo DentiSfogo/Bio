@@ -12,7 +12,9 @@ Status words: PASS / FAIL / BLOCKED / NOT RUN. Gate: `node tools/quality-gate.js
 - Reuse check: Poly Haven has no usable stainless/cabinet asset; recorded in assets/LICENSE.md. No Scenario spend by me.
 
 - P6 clutter fix (gate PASS, visually NOT RUN): fx.js `propsBuild()` builds a legacy WB1 equipment group at E.WB1 (bench, panes, printer, pole, 'FLOW AUS kg' terminal, floor plate); `art-wb101.js` now hides it (keeps cylinders + 2.7x0.9 return wall). `WB3D.legacyHidden` = count.
-- Blender (numpy now available per owner approval): `blend_opt.py` queued under the v51 lock by the coordinator; my Node-trimmed GLBs are backed up in scratchpad `glb_trim/`. Swap into assets/props only after checking parts/names/size and a route check.
+- Blender optimisation DONE (numpy from owner-approved extraction): terminal/scale/printer/feeder/drum re-exported by `blend_opt.py`; part names identical, anchors identical (node check), station triangles 69.1k -> 56.2k, wb101_*.glb total 1.93 -> 1.46 MB (under the 1.5 MB cap). Swapped into assets/props (booth stays the Node-trimmed 240 KB). Node-trimmed originals backed up in scratchpad `glb_trim/`. Route/visual check NOT RUN (needs QA capture).
+
+- Booth HMI panel (UI `wbBoothHmiCanvas(1024,576)`) mounted on the canopy fascia (booth-local x .62, y 2.2); `WB3D.hmi`, `WB3D.press(hit)`, `WB3D.anchor.boothHmi`. Gameplay must raycast `wb3d-booth-hmi` and call `WB3D.press`. NOT RUN visually; station draw-call estimate now ~59.
 
 ## In progress / awaiting QA (NOT RUN)
 - P6 + close frames d1-d5 (round 4), P1/P2 recapture after the near-black locker fix, terminal face capture (UI + 3D confirm net-weight size).

@@ -152,7 +152,15 @@ function mrgTick(){if(!MRG.on||MRG.err||typeof scene==='undefined')return;const 
  if(MRG.phase===0&&now-MRG.t0>1500){mrgMark();MRG.tm=now;MRG.fm=f;MRG.phase=1}
  else if(MRG.phase===1&&now-MRG.tm>2000&&f-MRG.fm>=3){mrgRun();MRG.phase=0;MRG.t0=now+8500}
  if(MRG.batches.length)mrgWatch()}
-{const wp=worldPre;worldPre=function(dt){wp(dt);try{mrgTick()}catch(e){MRG.err=String(e&&e.message||e).slice(0,200);console.warn('merge',e);
+{const wp=worldPre;worldPre=function(dt){wp(dt);try{const a=performance.now();mrgTick();MRG.ms=performance.now()-a;if(MRG.ms>(MRG.maxMs||0))MRG.maxMs=Math.round(MRG.ms)}catch(e){MRG.err=String(e&&e.message||e).slice(0,200);console.warn('merge',e);
   for(const B of MRG.batches){for(const o of B.list)o.__mrgB=null;MRG.grp&&MRG.grp.remove(B.mesh)}MRG.batches=[]}}}
 {const F=THREE.Frustum.prototype,io2=F.intersectsObject;F.intersectsObject=function(o){if(o.__mrgB)return false;return io2.call(this,o)}}
 window.MRGDBG=MRG;
+/* ?prof=1 (VPS diagnostics, render scheduling only): per-frame CPU split worldPre / batching / render and a GPU flush estimate
+   (1-pixel readPixels after every 4th render) into window.GPROF.fr = [t, preMs, mrgMs, renderMs, gpuMs, calls, tris] */
+const GPROF={on:/[?&]prof=1/.test(location.search),fr:[],n:0};window.GPROF=GPROF;
+if(GPROF.on){{const wp=worldPre;worldPre=function(dt){const a=performance.now();GPROF.t=a;wp(dt);GPROF.pre=performance.now()-a}}
+ {const wi=worldInit;worldInit=function(){const r=wi.apply(this,arguments);try{const gl=R3D.getContext(),rr=R3D.render,px=new Uint8Array(4);
+  R3D.render=function(sc,cm){const a=performance.now();rr.call(R3D,sc,cm);const b=performance.now();if(sc!==scene)return;let g=-1;
+   if(++GPROF.n%4===0){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);g=+(performance.now()-b).toFixed(1)}
+   GPROF.fr.push([Math.round(GPROF.t||a),+(GPROF.pre||0).toFixed(1),+(MRG.ms||0).toFixed(1),+(b-a).toFixed(1),g,R3D.info.render.calls,R3D.info.render.triangles]);if(GPROF.fr.length>400)GPROF.fr.shift()}}catch(e){GPROF.err=String(e)}return r}}}

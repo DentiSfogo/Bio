@@ -71,6 +71,13 @@ function sndLoop(key,name,vol,rate,pos,o){o=o||{};const c=SFX.ctx,b=SND.buf[name
  if(L.sp)mxOccApply(L.sp,c,now,.25);else if(L.lp&&o.lp)L.lp.frequency.setTargetAtTime(o.lp,now,.6);
  L.q=v<.003?L.q+1:0;L.live=1;if(L.q>25)sndKill(key)}
 function sndKill(key){const L=SND.loops[key];if(!L)return;try{L.s.stop();L.s.disconnect();L.g.disconnect();if(L.lp)L.lp.disconnect();if(L.sp){L.sp.lp.disconnect();L.sp.og.disconnect();L.sp.pn.disconnect()}}catch(e){}delete SND.loops[key]}
+/* door leaf moved by the game (World/Gameplay call this when a leaf really opens or closes): sndDoor('spog'|'lock','open'|'close'); sound at the door's position (MXDOORS).
+   Nothing calls it today: both leaves are static (see audio.js MXDOORS). Stand-in sample: 'door' (close = as is, open = latch release, lower and slower). */
+function sndDoor(id,state){const d=MXDOORS[id];if(!d||(state!=='open'&&state!=='close'))return false;const sc=mxScale(MX.s);return sndPlay('door',state==='close'?{v:.34*sc.step,pos:d}:{v:.2*sc.step,rate:.85,pos:d})}
+/* the door leaf is driven by the game: BIO 'door:state' (audio.js mxDoorCue). From the first event on, the automatic threshold sound of the Garderobe is off (the leaf's own sound replaces it). */
+function sndDoorEvent(e){const cue=mxDoorCue(e);if(!cue)return false;SND.doorEvents=true;const sc=mxScale(MX.s),d=MXDOORS[e.id];
+ if(cue==='refuse')return SND.buf.interlock_buzz?sndPlay('interlock_buzz',{v:.45*sc.step,pos:d}):false;return sndDoor(e.id,cue)}
+if(typeof BIO!=='undefined'&&BIO.on)BIO.on('door:state',e=>{try{sndDoorEvent(e)}catch(x){console.error('door sound',x)}});
 /* cart: see the contract at the top of this file */
 function sndCart(speed,pos){MX.cartV=Math.max(0,Number(speed)||0);MX.cartPos=pos||null;MX.cartAt=performance.now()}
 function sndCartState(){if(performance.now()-MX.cartAt<400)return {v:MX.cartV,pos:MX.cartPos};
@@ -98,7 +105,7 @@ function sndSync(){const c=SFX.ctx;if(!c||!SFX.on||c.state!=='running')return;co
   const cs=sndCartState();if(cs.v>.12||SND.loops.cart)sndLoop('cart','cart',cs.v>.12?.5*Math.pow(Math.min(1,cs.v/1.8),.8):0,Math.max(.8,Math.min(1.3,.82+cs.v*.16)),cs.pos,{bus:'sfx'});
   if(PL.lift||SND.loops.lift)sndLoop('lift','lift',PL.lift?.5:0,1,null,{bus:'sfx'});
   /* a door falls shut behind you when you change room */
-  const rr=MX.room,shut=x=>x==='spog'||x==='sala'||x==='mag';if(SND.room&&rr!==SND.room&&(shut(rr)||shut(SND.room))){sndPlay('door',{v:.34*sc.step});if(SND.buf.interlock_buzz&&(rr==='spog'||SND.room==='spog'))sndPlay('interlock_buzz',{v:.3*sc.step,delay:.12})}SND.room=rr}
+  const rr=MX.room,shut=x=>x==='spog'||x==='sala'||x==='mag';if(SND.room&&rr!==SND.room&&(shut(rr)||shut(SND.room))){const dp=rr==='spog'||SND.room==='spog'?MXDOORS.spog:null;if(!(dp&&SND.doorEvents))sndPlay('door',dp?{v:.34*sc.step,pos:dp}:{v:.34*sc.step});if(SND.buf.interlock_buzz&&dp&&!SND.doorEvents)sndPlay('interlock_buzz',{v:.3*sc.step,delay:.12,pos:dp})}SND.room=rr}
  /* WB-101 station loops (sim/wb101-audio.js): kept alive from the controller state, same rules as the machine loops above */
  if(act&&typeof wbaSync==='function'){try{wbaSync(now,act)}catch(e){console.error('wba sync',e)}}
  for(const k in SND.loops){const L=SND.loops[k];if(!L.live){L.g.gain.setTargetAtTime(0,now,.2);L.q++;if(L.q>25)sndKill(k)}}}
@@ -112,7 +119,9 @@ function sndEpoxy(){if(MX.room==='spog'||MX.room==='corr')return true;const w=ty
  const FLOOR={prod:1,corr:.85,lab:.7,sala:.65,spog:.7,mag:.8};
  sfx=function(k){if(SND.ok&&SFX.on&&SFX.ctx&&SFX.ctx.state==='running'){const now=performance.now(),sc=mxScale(MX.s);
    if(k==='step'||k==='stepm'){if(SFX.last[k]&&now-SFX.last[k]<65)return;SFX.last[k]=now;const spd=sfxClamp((PL.mv||2)/3.2,.55,1.25),surf=k==='stepm'?1:(FLOOR[MX.room]||.85);
-    const ep=k==='step'&&SND.buf.step_epoxy&&sndEpoxy();if(sndPlay(ep?'step_epoxy':sndPick(k==='step'?'step_concrete':'step_metal',4),{v:(k==='step'?(ep?.85:.62):.52)*surf*sc.step*(.8+.25*spd),rate:(.94+Math.random()*.12)*(k==='stepm'?1:.98+.05*spd)}))return}
+    /* surface per floor material (audio.js mxSurface): epoxy / grating / tile / concrete, one stride = one step sound (the caller counts the stride) */
+    const sk=k==='stepm'?'grating':mxSurface(MX.room,PL.fl,false,!!(SND.buf.step_epoxy&&sndEpoxy())),T=MXSTEP[sk],nm=T.pick?sndPick(T.s,T.pick):T.s;SND.surf=sk;SND.steps=(SND.steps||0)+1;
+    if(sndPlay(nm,{v:T.v*surf*sc.step*(.8+.25*spd),rate:T.rate*(.94+Math.random()*.12)*(k==='stepm'?1:.98+.05*spd)}))return}
    else if(ONE[k]&&SND.buf[ONE[k][0]]&&!(k==='valve'&&typeof ASMR!=='undefined'&&ASMR.id)){if(SFX.last[k]&&now-SFX.last[k]<(k==='alarm'?1400:65))return;SFX.last[k]=now;if(sndPlay(ONE[k][0],{v:ONE[k][1]*(k==='alarm'?sc.alarm:1),rate:k==='valve'?.95+Math.random()*.1:1}))return}}
   s0(k)};
  sfxSync=function(){if(!SND.ok){sync0();return}sndSync()};
@@ -140,7 +149,7 @@ if(typeof cpAudio==='function'){const au0=cpAudio;
   box.insertBefore(d,box.querySelector('.au-t')||null);
   for(const k of['sfx','amb','voice']){const e=$('#mx-'+k);if(e){e.oninput=ev=>mxSet(k,+ev.target.value/100);e.onchange=()=>{if(k==='sfx')sfx('click')}}}
   $('#mx-red').onclick=e=>{mxSet('reduced',!MX.s.reduced);e.currentTarget.classList.toggle('on',MX.s.reduced)}}catch(e){console.error('mixer panel',e)}}}
-window.SNDDBG={SND,sndPlay,sndInit,SFX,toggle:()=>sfxToggle(),MX,sndCart,
+window.SNDDBG={SND,sndPlay,sndInit,SFX,toggle:()=>sfxToggle(),MX,sndCart,sndDoor,sndDoorEvent,
  /* graph inspection for tests: listener, zone and every loop with its place, expected distance gain and wall factor */
  snapshot:()=>{const c=SFX.ctx,L=c&&c.listener,o={state:c&&c.state,zone:MX.zone,room:MX.room,duck:MX.duck,mix:MX.s,listener:L&&L.positionX?{x:L.positionX.value,y:L.positionY.value,z:L.positionZ.value}:null,loops:{}};
   for(const k in SND.loops){const l=SND.loops[k];o.loops[k]={name:l.name,gain:l.g.gain.value,spatial:!!l.sp,panner:l.sp?l.sp.pn.panningModel:null,pos:l.pos,lp:l.sp?l.sp.lp.frequency.value:l.lp?l.lp.frequency.value:null,wall:l.sp?l.sp.og.gain.value:null,

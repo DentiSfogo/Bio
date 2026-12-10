@@ -30,7 +30,7 @@ const arrive=R=>{R.at=X.WBG_TARGET[R.sn().hint];R.step(1)};
 function opening(R){R.A({action:'ppe',value:1})}
 
 ok('start: Alex guides to the locker with the welcome line (first intent, say wb_ppe, reason welcome)',()=>{const R=session('guided');const i=R.I[0];assert.equal(R.I.length,1);
- assert.deepEqual([i.intent,i.reason,i.say,i.target.id,i.lookAt,i.step,i.exam],['guide','welcome','wb_ppe','ppe','target','ppe',false]);assert.equal(i.seq,1)});
+ assert.deepEqual([i.intent,i.reason,i.say,i.target.id,i.lookAt,i.step,i.exam],['guide','welcome','wb_welcome','ppe','target','ppe',false]);assert.equal(i.seq,1)});
 ok('guided happy path: every step says its line exactly once, on demonstrate; guide is silent; observe is silent',()=>{const R=session('guided');
  const OKP=['status','cal','zero','hood'],steps=[];
  const go=(label,action)=>{const k=R.sn().hint;steps.push(k);if(R.at!==X.WBG_TARGET[k])arrive(R);action()};
@@ -53,7 +53,7 @@ ok('same station, next step: Alex stays and demonstrates again (tare -> start ->
 ok('no repeats: identical intent is not emitted again while nothing changes',()=>{const R=session('guided');R.near='all';R.step(1);const c=R.I.length;R.step(30);assert.equal(R.I.length,c)});
 ok('lagging player: guide -> wait after 6.0 s virtual (once, facing the player), then demonstrate when he arrives',()=>{const R=session('guided');R.step(59);assert.equal(last(R).intent,'guide');
  R.step(1);const w=last(R);assert.deepEqual([w.intent,w.reason,w.lookAt,w.target.id,w.say],['wait','lagging','player','ppe',null]);const c=R.I.length;R.step(40);assert.equal(R.I.length,c);
- R.at='ppe';R.step(1);assert.deepEqual([last(R).intent,last(R).say],['demonstrate',null],'welcome line was already said by guide')});
+ R.at='ppe';R.step(1);assert.deepEqual([last(R).intent,last(R).say],['demonstrate','wb_ppe'],'the welcome is not the step line')});
 ok('player leaves the station: Alex guides again (hysteresis), arrival repeats demonstrate silently',()=>{const R=session('guided');R.at='ppe';R.step(1);assert.equal(last(R).intent,'demonstrate');R.at=null;R.step(1);
  assert.deepEqual([last(R).intent,last(R).reason],['guide','follow']);R.at='ppe';R.step(1);assert.equal(last(R).intent,'demonstrate')});
 ok('observe after DEMO ticks at the station (4.0 s virtual), watching the hands',()=>{const R=session('guided');R.at='ppe';R.step(1);R.step(39);assert.equal(last(R).intent,'demonstrate');R.step(1);
@@ -90,8 +90,8 @@ ok('targets are existing anchors: ids from WBG_TARGET (+ booth), positions = WB1
  R.step(1);opening(R);R.A({action:'hood',value:1});for(const i of R.I)if(i.target)seen.add(i.target.id);const ok_=new Set([...Object.values(X.WBG_TARGET),'wb:plate']);
  for(const id of seen)assert(ok_.has(id),'unknown anchor '+id);for(const i of R.I)if(i.target){const k=i.target.id.replace(/^wb:/,'');const f=i.target.id==='ppe'?[15.3,1.35,11.85]:X.WBG_FB[k];
   assert.equal(JSON.stringify([i.target.x,i.target.y,i.target.z]),JSON.stringify(f),i.target.id)}});
-ok('speech executor: only intents with say speak (via wbaSay with the step key); exam intents never',()=>{const R=session('guided');assert.deepEqual(spoken,['ppe'],'welcome');R.step(1);R.near='all';R.at='ppe';R.step(1);assert.deepEqual(spoken,['ppe'],'demonstrate after the welcome is silent');
- R.A({action:'ppe',value:1});assert.deepEqual(spoken,['ppe','hood'])});
+ok('speech executor: only intents with say speak (via wbaSay with the step key); exam intents never',()=>{const R=session('guided');assert.deepEqual(spoken,['welcome'],'welcome');R.step(1);R.near='all';R.at='ppe';R.step(1);assert.deepEqual(spoken,['welcome','ppe']);
+ R.A({action:'ppe',value:1});assert.deepEqual(spoken,['welcome','ppe','hood'])});
 ok('determinism: the same inputs give the same intents (ticks, seq, say)',()=>{const run=()=>{const R=session('guided','wrong-label');R.near='all';opening(R);R.A({action:'hood',value:1});for(const k of['status','cal','zero','hood'])R.A({action:'precheck',item:k,judged:'ok'});R.A({action:'equipment'});R.A({action:'viewLabel'});R.A({action:'label',ratings:BAD});R.step(30);return JSON.stringify(R.I)};assert.equal(run(),run())});
 ok('subscribers: unsubscribe works, a throwing listener does not break the others',()=>{const R=session('guided');const a=[];const u=X.wbOnAlex(i=>a.push(i.seq));X.wbOnAlex(()=>{throw new Error('x')});
  const err=console.error;let logged=0;console.error=()=>{logged++};R.near='all';R.step(1);console.error=err;assert(a.length>=1&&logged>=1);u();X.WBALEX.subs.length=0;const c=a.length;R.at='ppe';R.near=null;R.step(1);R.A({action:'ppe',value:1});assert.equal(a.length,c)});

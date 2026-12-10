@@ -205,7 +205,7 @@ ok('Alex locomotion clips: every track name resolves on the loaded Alex rig, in-
  assert.match(src,/wbcMode\(\)==='exam'/)});
 
 ok('slice sound hooks: interlock buzz, helmet on and Garderobe HVAC bind to generated files when present and fall back to the existing sounds when absent',()=>{
- const so=rd('sounds.js');assert.match(so,/SND\.buf\.garderobe_hvac_loop/);assert.match(so,/SND\.buf\.interlock_buzz&&\(rr==='spog'\|\|SND\.room==='spog'\)/);assert.match(so,/helmet:\['helmet_on',\.7\]/);assert.match(so,/SND\.buf\.step_epoxy&&sndEpoxy\(\)/);assert.match(so,/MX\.room==='spog'\|\|MX\.room==='corr'/);
+ const so=rd('sounds.js');assert.match(so,/SND\.buf\.garderobe_hvac_loop/);assert.match(so,/const dp=rr==='spog'\|\|SND\.room==='spog'\?MXDOORS\.spog:null/);assert.match(so,/SND\.buf\.interlock_buzz&&dp&&!SND\.doorEvents\)sndPlay\('interlock_buzz'/);assert.match(so,/helmet:\['helmet_on',\.7\]/);assert.match(so,/SND\.buf\.step_epoxy&&sndEpoxy\(\)/);assert.match(so,/MX\.room==='spog'\|\|MX\.room==='corr'/);
  /* every guarded name is also what build.js would embed from assets/sfx-wb101 once the file is in the manifest (the fallbacks stay: door, zipper_cloth, synthesised helmet) */
  const M=JSON.parse(fs.readFileSync(path.join(D,'..','assets','sfx-wb101','manifest.json'),'utf8')).map(e=>e.name);for(const nm of['door','locker','zipper_cloth','vent_loop','step_concrete_1'])assert.ok(JSON.parse(fs.readFileSync(path.join(D,'..','assets','audio','manifest.json'),'utf8')).some(e=>e.name===nm),nm);assert.ok(Array.isArray(M))});
 
@@ -314,5 +314,51 @@ ok('instructor intents: every WBTXT.voice id (as say, with or without the wb_ pr
  const g=rd('wb101-game.js');assert.match(g,/BIO\.on\('wb101:alex',i=>\{if\(!i\.say\|\|i\.exam\)return;/);assert.match(g,/wbaSay\(k\)/);
  const ss=rd('sounds.js');assert.match(ss,/cpSpeak=function\(tx,rate,o\)\{[^]*vxPlay\(\{code,kind:vxKind\(code\)/);
  assert.match(rd('ux.js'),/cpSpeak\(l\.tx,1\.02\)/);assert.match(rd('voices.js'),/vxSpeech\(phase,me,d\)/)});
+
+/* ---- footsteps per floor material, doors at their real positions ---- */
+ok('footsteps: epoxy, grating, tile and concrete by place; every sample exists; tile is a declared stand-in (concrete takes, pitched up)',()=>{
+ const {MXSTEP,mxSurface,MXDOORS}=require('../audio.js'),EP={spog:1,corr:1};
+ assert.equal(mxSurface('spog',0,false,true),'epoxy');assert.equal(mxSurface('corr',0,false,true),'epoxy');assert.equal(mxSurface('prod',0,false,true),'epoxy','WB1 is epoxy inside the hall zone');
+ assert.equal(mxSurface('prod',0,false,false),'concrete');assert.equal(mxSurface('mag',0,false,false),'concrete');assert.equal(mxSurface('lab',0,false,false),'tile');assert.equal(mxSurface('sala',0,false,false),'tile');
+ assert.equal(mxSurface('prod',1,false,false),'grating');assert.equal(mxSurface('corr',0,true,true),'grating','stairs are grating, whatever the room');
+ for(const [k,t] of Object.entries(MXSTEP)){assert.ok(t.v>0&&t.v<=1&&t.rate>=.9&&t.rate<=1.2,k);const names=t.pick?Array.from({length:t.pick},(_,i)=>t.s+'_'+(i+1)):[t.s];
+  for(const nm of names){assert.equal(typeof LUFS[nm],'number',nm);assert.ok(LUFS[nm]+20*Math.log10(t.v)<=-18.5-5,k+' step under the voice by 5 dB: '+(LUFS[nm]+20*Math.log10(t.v)).toFixed(1))}}
+ assert.ok(MXSTEP.tile.s==='step_concrete'&&MXSTEP.tile.rate>1.05);
+ assert.deepEqual(Object.keys(MXDOORS).sort(),['lock','spog']);assert.deepEqual([MXDOORS.spog.x,MXDOORS.spog.z],[14.6,8.2]);assert.ok(MXDOORS.lock.x<-15&&MXDOORS.lock.z===-1);
+ const ss=rd('sounds.js');assert.match(ss,/mxSurface\(MX\.room,PL\.fl,false,/);assert.match(ss,/pos:dp/);assert.match(ss,/function sndDoor\(id,state\)/);
+ /* the stride drives the step: world.js bob phase and the guide walk call sfx('step'|'stepm') once per half cycle, sounds.js only maps surface to sample */
+ assert.match(rd('world.js'),/st!==W3\.step\)\{W3\.step=st;if\(typeof sfx==='function'\)sfx\(PL\.fl>0\|\|PL\.st!=null\?'stepm':'step'\)/);void EP});
+
+/* ---- Alex's voice is ON by default (fresh profile, WB-101 session) and only an explicit saved choice turns it off ---- */
+ok('voice default ON: fresh profile, legacy/corrupt storage and a WB-101 session keep Alex audible; only an explicit saved vox:false / on:false mutes',()=>{
+ const corp=rd('corp.js'),m=/CP=\{[^\n]*?\bvox:(true|false)/.exec(corp);assert.ok(m&&m[1]==='true','CP.vox defaults to true');
+ const line=corp.split('\n').find(l=>l.startsWith("{let s={};try{s=JSON.parse(localStorage.getItem(CP.k)"));assert.ok(line,'settings loader line of corp.js');
+ const run=(raw,coarse)=>{const store={};if(raw!==undefined)store['pharma-audio-v1']=raw;const c={CP:{k:'pharma-audio-v1',vox:true},SFX:{on:true,volume:.5},localStorage:{getItem:k=>k in store?store[k]:null},window:{matchMedia:()=>({matches:!!coarse})},matchMedia:()=>({matches:!!coarse}),JSON,Math};
+  vm.createContext(c);vm.runInContext(line,c);return {vox:c.CP.vox,on:c.SFX.on,vol:c.SFX.volume}};
+ assert.deepEqual(J(run(undefined)),{vox:true,on:true,vol:.7},'fresh profile: voice on, sound on');
+ for(const raw of['{}','{"v":0.4}','{"on":true,"vox":true}','not json','null','[]','{"vox":"false"}','{"vox":0}','{"vox":null}','{"compat":true}'])assert.equal(run(raw).vox,true,'stays on for '+raw);
+ for(const raw of['{"vox":true}','{"v":0.4,"on":true}'])assert.equal(run(raw).on,true,raw);
+ assert.equal(run('{"vox":false}').vox,false,'explicit user choice is respected');assert.equal(run('{"on":false}').on,false,'explicit sound off is respected');assert.equal(run('{"vox":false}').on,true,'voice off does not mute the effects');
+ /* nothing but the user's voice toggle ever writes CP.vox; no gameplay/WB-101/exam module can switch Alex off */
+ for(const f of fs.readdirSync(D).filter(f=>f.endsWith('.js'))){const src=rd(f),hits=src.match(/CP\.vox\s*=(?!=)/g)||[];assert.equal(hits.length,f==='corp.js'?2:0,f+' writes CP.vox '+hits.length+' times (corp.js: the settings loader and the user toggle)')}
+ assert.match(corp,/\$\('#au-vx'\)\.onclick=e=>\{CP\.vox=!CP\.vox/);
+ /* the game save (pharma-sim-v3) holds no audio settings, so an old save cannot change them; the mix sliders default to full voice */
+ const g=rd('game.js');assert.ok(!/vox|pharma-audio-v1/.test(g),'game.js save/restore does not touch audio settings');
+ const {mxUnpack,mxClean}=require('../audio.js');assert.equal(mxUnpack(null).voice,1);assert.equal(mxClean(null).voice,1);assert.equal(mxUnpack('garbage').voice,1);
+ /* WB-101: Alex's line is shown with voice=true by default (uxSay o.voice!==false -> cpSpeak) */
+ assert.match(rd('ux.js'),/voice:o\.voice!==false/);assert.match(rd('ux.js'),/l\.voice&&typeof cpSpeak==='function'/)});
+
+ok('door state events: opening/closing/refused map to open sound, close sound and interlock buzz at the door; other states and unknown doors are silent; threshold sound steps aside once events exist',()=>{
+ const {mxDoorCue}=require('../audio.js');assert.equal(mxDoorCue({id:'spog',state:'opening'}),'open');assert.equal(mxDoorCue({id:'spog',state:'closing'}),'close');assert.equal(mxDoorCue({id:'spog',state:'refused'}),'refuse');
+ for(const st of['open','closed','locked',undefined])assert.equal(mxDoorCue({id:'spog',state:st}),null,String(st));assert.equal(mxDoorCue({id:'nowhere',state:'opening'}),null);assert.equal(mxDoorCue(null),null);
+ const ss=rd('sounds.js');assert.match(ss,/BIO\.on\('door:state'/);assert.match(ss,/cue==='refuse'\)return SND\.buf\.interlock_buzz\?sndPlay\('interlock_buzz'/);assert.match(ss,/if\(!\(dp&&SND\.doorEvents\)\)sndPlay\('door'/)});
+
+ok('failed AudioContext start does not persist on:false (slider save), a user choice still does',()=>{
+ const corp=rd('corp.js'),fn=/function cpSave\(\)\{[^\n]*\}\n/.exec(corp);assert.ok(fn,'cpSave');
+ const run=(stored,sfx)=>{const store={};if(stored!==undefined)store.k=stored;const c={CP:{k:'k',vox:true,compat:false},SFX:Object.assign({volume:.5},sfx),localStorage:{getItem:k=>k in store?store[k]:null,setItem:(k,v)=>{store[k]=v}},JSON};vm.createContext(c);vm.runInContext(fn[0]+';cpSave()',c);return JSON.parse(store.k)};
+ assert.equal(run(undefined,{on:false,failed:true}).on,true,'fresh profile, context failed: stays on');
+ assert.equal(run('{"on":true}',{on:false,failed:true}).on,true);assert.equal(run('{"on":false}',{on:false,failed:true}).on,false,'earlier explicit off is kept');
+ assert.equal(run('{"on":true}',{on:false}).on,false,'user toggled off (no failure): saved');assert.equal(run('{"on":false}',{on:true}).on,true);assert.equal(run('garbage',{on:false,failed:true}).on,true);
+ const au=rd('audio.js');assert.match(au,/SFX\.ctx=null;SFX\.on=false;SFX\.failed=true/);assert.match(au,/SFX\.failed=false/)});
 
 console.log('\n'+n+' passed');

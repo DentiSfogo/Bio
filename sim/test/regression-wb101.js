@@ -166,9 +166,20 @@ ok('deterministic replay from recorded inputs',()=>{
  const r=X.wb101Replay({scenario:'exam',mode:'exam'},a.inputs());r.step(a.snapshot().tick-r.snapshot().tick);assert.deepEqual(r.events(),a.events());assert.deepEqual(r.snapshot(),a.snapshot())});
 
 ok('tags: stable ids, units, precision, quality propagation',()=>{
- const s=X.wb101Create();let t=s.tags();assert.deepEqual([...t.map(x=>x.id)],['WB-101.WI-101.GROSS','WB-101.WI-101.NET','WB-101.WI-101.TARE','WB-101.WI-101.SP','WB-101.WI-101.TOL']);
- assert.ok(t.every(x=>x.unit==='g'&&x.precision===1&&typeof x.t==='number'));assert.equal(t[3].value,2500);
+ const s=X.wb101Create();let t=s.tags();assert.deepEqual([...t.map(x=>x.id)],['WB-101.WI-101.GROSS','WB-101.WI-101.NET','WB-101.WI-101.TARE','WB-101.WI-101.SP','WB-101.WI-101.TOL','WB-101.BOOTH.AIRFLOW','WB-101.BOOTH.DP','WB-101.BOOTH.LIGHT']);
+ const W=t.filter(x=>x.id.startsWith('WB-101.WI-101.'));assert.ok(W.every(x=>x.unit==='g'&&x.precision===1&&typeof x.t==='number'));assert.equal(t[3].value,2500);
  s.apply({action:'fault',cause:'signal',actor:'simulation'});s.step(1);t=s.tags();assert.equal(t[1].quality,'stale');assert.equal(t[1].value,null)});
+ok('booth tags: derived from hood and shield only, synthetic limits labelled synthetic (contract extension)',()=>{
+ const s=X.wb101Create(),B=()=>Object.fromEntries(s.tags().filter(x=>/BOOTH/.test(x.id)).map(x=>[x.id.split('.').pop(),x]));
+ let b=B();assert.equal(b.AIRFLOW.value,0);assert.equal(b.DP.value,0);assert.equal(b.AIRFLOW.unit,'m/s');assert.equal(b.DP.unit,'Pa');assert.equal(b.LIGHT.unit,'lx');
+ assert.ok(['AIRFLOW','DP','LIGHT'].every(k=>b[k].synthetic===true&&b[k].quality==='good'));
+ s.apply({action:'hood',value:1});b=B();assert.equal(b.AIRFLOW.value,0.5);assert.equal(b.DP.value,-25);assert.ok(b.AIRFLOW.value>=b.AIRFLOW.lo&&b.AIRFLOW.value<=b.AIRFLOW.hi);assert.ok(b.DP.value>=b.DP.lo&&b.DP.value<=b.DP.hi);
+ s.apply({action:'shield',value:0});b=B();assert.ok(b.AIRFLOW.value>0&&b.AIRFLOW.value<b.AIRFLOW.lo,'shield open: airflow below the low limit');assert.ok(b.DP.value>b.DP.hi,'shield open: pressure outside the limits');assert.equal(s.snapshot().cause,'draft');
+ s.apply({action:'shield',value:1});b=B();assert.equal(b.AIRFLOW.value,0.5);s.apply({action:'hood',value:0});b=B();assert.equal(b.AIRFLOW.value,0);
+ const before=JSON.stringify(B());s.step(50);assert.equal(JSON.stringify(B()).replace(/"t":[\d.]+/g,''),before.replace(/"t":[\d.]+/g,''),'no drift without a state change (no random, no clock)')});
+ok('equipment record: calibration due is a fixed synthetic date; last zero is the sim time of the accepted Nullpunkt check',()=>{
+ const s=X.wb101Create();let e=s.snapshot().equipment;assert.equal(e.calDue,'2027-03-09');assert.equal(e.calDueNote,'synthetisch');assert.equal(e.zeroAt,null);assert.equal(e.zeroJudged,null);
+ s.apply({action:'ppe',value:1});s.apply({action:'hood',value:1});s.step(25);s.apply({action:'precheck',item:'zero',judged:'ok'});e=s.snapshot().equipment;assert.equal(e.zeroJudged,'ok');assert.ok(e.zeroAt>=2.5&&e.zeroAt<=3,'sim time of the check: '+e.zeroAt)});
 
 ok('no wall clock or random source in the controller',()=>{
  const src=fs.readFileSync(path.join(D,'wb101.js'),'utf8').replace(/\/\*[\s\S]*?\*\//g,'');

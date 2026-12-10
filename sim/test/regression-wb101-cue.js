@@ -45,5 +45,7 @@ ok('objective routing covers every next() key: WBTXT text + hotspot target or wa
  const T=vm.runInContext(rd('wb101-text.js')+';WBTXT',vm.createContext({console})),tg=vm.runInContext(g.slice(g.indexOf('const WBG_TARGET='),g.indexOf('/* only used when WBTXT.next lacks'))+';WBG_TARGET',vm.createContext({})),
   keys=['done','awaitReview','reportDeviation','clearCause','ack','ppe','equipment','hood','precheck','viewLabel','label','secondCheck','placeContainer','tare','start','settle','confirmWeight','dose','remove','applyLabel','secondVisum','review'],none=['done','awaitReview','review'];
  for(const k of keys){assert(T.next[k]&&T.next[k].title,'WBTXT.next.'+k);assert(tg[k]||none.includes(k),'no target for '+k)}
- for(const k in tg)assert(keys.includes(k),'stale target '+k)});
+ const ENTRY=['badge','tuta','scarpe','casco','occhiali','guanti'],ET=vm.runInContext(g.slice(g.indexOf('const WBE_TXT='),g.indexOf('const wbgT='))+';WBE_TXT',vm.createContext({}));
+ for(const k of ENTRY){assert(tg[k],'no target for entry step '+k);assert(ET[k]&&ET[k].title&&ET[k].alex&&ET[k].hint,'WBE_TXT.'+k)}
+ for(const k in tg)assert(keys.includes(k)||ENTRY.includes(k),'stale target '+k)});
 console.log(n+' passed');

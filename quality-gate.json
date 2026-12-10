@@ -162,7 +162,7 @@
     {
       "name": "browser-wb101",
       "browser": true,
-      "timeoutMinutes": 40,
+      "timeoutMinutes": 120,
       "command": [
         "node",
         "sim/test/e2e/wb101.js"
@@ -201,6 +201,13 @@
       "command": [
         "node",
         "sim/test/regression-wb101-input.js"
+      ]
+    },
+    {
+      "name": "wb101-entry",
+      "command": [
+        "node",
+        "sim/test/regression-wb101-entry.js"
       ]
     },
     {
