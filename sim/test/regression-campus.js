@@ -95,7 +95,7 @@ ok('runtime contract: on by default, replaces the first outdoor props, one glazi
  for(const w of['Math.random','setTimeout','setInterval','Date.now','performance.now','requestAnimationFrame'])assert.ok(!c.includes(w),'campus-world.js uses '+w);return 'default on, fallback explicit'});
 
 ok('delivery: campus.glb is a file next to the page, copied by the publisher and served from a fixed route; embedded only on request',()=>{const b=rd('build.js'),p=rd('tools/preview/publish.js'),sv=rd('tools/preview/serve.js'),c=rd('sim/campus-world.js');
- assert.ok(b.includes("lazy.world_campus='assets/world/campus.glb?v='"),'index.html / index-cdn.html carry the file URL with a content hash');assert.ok(b.includes("process.env.BIO_CAMPUS_EMBED==='1'"),'the offline build embeds the GLB only with BIO_CAMPUS_EMBED=1');
+ assert.ok(b.includes("if(WCAMPUS&&!assets.world_campus)lazy.world_campus='assets/world/campus.glb?v='"),'index.html / index-cdn.html carry the file URL with a content hash unless the GLB is embedded');assert.ok(b.includes("process.env.BIO_CAMPUS_EMBED==='1'"),'the GLB is embedded only with BIO_CAMPUS_EMBED=1');
  assert.ok(/return fetch\(v\)\.then\(r=>\{if\(!r\.ok\)throw new Error/.test(c),'a missing file is an explicit error (campusFail), not a silent hole');
  /* the publisher's two rules, run on sample text */
  const pr=[...p.matchAll(/\['(world|machinery)',\/(.+?)\/g\]/g)];assert.equal(pr.length,2,'publish.js: one rule each for assets/world and assets/machinery');
@@ -111,9 +111,33 @@ ok('delivery: campus.glb is a file next to the page, copied by the publisher and
  const ex=f=>fs.existsSync(path.join(D,f));if(!ex('index.html'))return 'rules OK; index.html not built here: build content NOT CHECKED';
  /* a tracked index.html of another commit says nothing about these sources (the gate builds first) */
  {const other=(()=>{try{const m=/<meta name="bio-build" content="([0-9a-f]{7,40})/.exec(fs.readFileSync(path.join(D,'index.html'),'utf8').slice(0,4000)),c=require('child_process').execFileSync('git',['rev-parse','--short','HEAD'],{cwd:D,encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();return m&&c&&m[1]!==c?m[1]:''}catch(e){return ''}})();if(other)return 'rules OK; index.html is a build of '+other+', not of this commit: build content NOT CHECKED (node build.js)'}
- const h=rd('index.html'),m=/"world_campus":"assets\/world\/campus\.glb\?v=([0-9a-f]{10})"/.exec(h);assert.ok(m,'index.html has no campus file URL (run node build.js)');assert.ok(sha(fs.readFileSync(path.join(D,'assets/world/campus.glb'))).startsWith(m[1]),'the ?v= of index.html is not the hash of assets/world/campus.glb (run node build.js)');
+ const h=rd('index.html');if(/"world_campus":"data:model\/gltf-binary/.test(h)){assert.ok(h.includes('world_campus_json'),'campus.json');return 'rules OK; index.html embeds the GLB (built with BIO_CAMPUS_EMBED=1)'}
+ const m=/"world_campus":"assets\/world\/campus\.glb\?v=([0-9a-f]{10})"/.exec(h);assert.ok(m,'index.html has no campus file URL (run node build.js)');assert.ok(sha(fs.readFileSync(path.join(D,'assets/world/campus.glb'))).startsWith(m[1]),'the ?v= of index.html is not the hash of assets/world/campus.glb (run node build.js)');
  assert.ok(!/"world_campus":"data:/.test(h)&&h.includes('world_campus_json'),'index.html does not embed the GLB, and carries campus.json');
  if(ex('index-offline.html')){const o=rd('index-offline.html');assert.ok(!/"world_campus":"assets\//.test(o),'the offline file must not point at a file URL');return 'rules OK; index.html fetches the file (?v='+m[1]+'), offline '+(/"world_campus":"data:/.test(o)?'embeds it (BIO_CAMPUS_EMBED=1)':'leaves it out')}
  return 'rules OK; index.html fetches the file (?v='+m[1]+')'});
 
-console.log(bad.length?'regression-campus: '+bad.length+' FAILED ('+bad.join('; ')+')':'regression-campus: '+nOk+' checks OK');process.exit(bad.length?1:0);
+/* an older preview server has no route for the file: the page must find that out without a failed request */
+const okA=async(name,fn)=>{try{const r=await fn();nOk++;console.log('  ok  '+name+(r?'  ['+r+']':''))}catch(e){bad.push(name);console.log('  FAIL '+name+'\n       '+String(e&&e.message||e).split('\n')[0])}};
+okA('a preview host is asked what it serves before the file is requested; an older server costs no request for the file and no change',async()=>{
+ const c=rd('sim/campus-world.js'),p=rd('tools/preview/publish.js'),sv=rd('tools/preview/serve.js'),m=/function campusHost\(\)\{[\s\S]*?\.catch\(\(\)=>false\)\}/.exec(c);assert.ok(m,'campusHost not found');
+ const run=async(meta,health)=>{const asked=[],doc={querySelector:q=>{assert.equal(q,'meta[name="bio-host"]');return meta==null?null:{getAttribute:()=>meta}}},
+   fx=(u,o)=>{asked.push(u);if(health==='down')return Promise.reject(new Error('net'));return Promise.resolve({ok:health!=null,text:()=>Promise.resolve(health||'not found')})};
+  return {can:await new Function('document','fetch',m[0]+';return campusHost()')(doc,fx),asked}};
+ let r=await run(null,'x');assert.deepEqual([r.can,r.asked],[true,[]],'a host that is not a BIO preview is asked for the file directly');
+ r=await run('other','x');assert.deepEqual([r.can,r.asked],[true,[]],'only the stamp "preview" counts');
+ r=await run('preview','ok 0123456789abcdef');assert.deepEqual([r.can,r.asked],[false,['health']],'older server: one request to /health, none for the file');
+ for(const [h,want] of[['ok 0123456789abcdef assets=world,machinery',true],['ok ab assets=machinery,world',true],['ok ab assets=world',true],['ok ab assets=machinery',false],['ok ab assets=underworld',false],['ok ab xassets=world',false],['ok ab assets=world2',false],[null,false],['down',false]]){
+  r=await run('preview',h);assert.equal(r.can,want,'health "'+h+'"')}
+ /* the refusal changes nothing: no prop hidden, no slab cut, no console output, the reason is kept */
+ const L=c.slice(c.indexOf('function campusLoad()'),c.indexOf('{const wi=worldInit')),no=L.indexOf("if(!can){CAMPUS.loading=false;CAMPUS.off='this host does not serve assets/world yet';return null}"),hide=L.indexOf('campusOld(true);campusSlab(true);\n  return campusBytes(src)');
+ assert.ok(no>0&&hide>no,'the host is asked before the first props are hidden');assert.ok(L.indexOf('campusOld(true)')>L.indexOf('if(CAMPUS.g){')&&!/console\./.test(L.slice(no,hide)),'nothing is changed or logged when the host cannot deliver');
+ assert.ok(/CAMPUS\.off\|\|typeof ASSET/.test(L)&&c.includes('off:CAMPUS.off||null'),'the state is kept and reported (CAMPUSDBG.state().off)');
+ /* the publisher stamps every published page, the server says what it serves, the publisher's smoke follows the same answer */
+ assert.ok(p.includes('<meta name="bio-host" content="preview">')&&p.includes('no <head> in the build for the host stamp'),'publish.js stamps the page');
+ assert.ok(sv.includes("Buffer.from('ok '+f.tag+' assets=world,machinery')"),'serve.js: /health names the model folders it has routes for');
+ assert.ok(p.includes("if(!can(k)){late.push(k);continue}")&&p.includes('preview: WARNING the running server has no route for assets/'),'an older server is a warning in the publisher, not a rollback');
+ assert.ok(!rd('build.js').includes('bio-host')&&!rd('sim/shell.html').includes('bio-host'),'a build is never stamped, only a published copy');
+ return 'no stamp: file asked directly; stamp + older server: /health only; stamp + assets=world: file'}).then(()=>{
+console.log(bad.length?'regression-campus: '+bad.length+' FAILED ('+bad.join('; ')+')':'regression-campus: '+nOk+' checks OK');process.exit(bad.length?1:0);});
+

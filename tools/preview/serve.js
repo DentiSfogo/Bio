@@ -25,7 +25,8 @@ const srv=http.createServer({requestTimeout:30000,headersTimeout:10000,maxHeader
  if(p.length>64){send(res,414,'text/plain; charset=utf-8',Buffer.from('uri too long'));return log(req,414,0)}
  const f=release();
  if(!f){send(res,503,'text/plain; charset=utf-8',Buffer.from('preview not published yet'),{'Cache-Control':'no-store'});return log(req,503,0)}
- if(p==='/health'){send(res,200,'text/plain; charset=utf-8',Buffer.from('ok '+f.tag),{'Cache-Control':'no-store'});return log(req,200,0)}
+ /* health also says which lazily loaded folders this server has routes for: a page published for a newer server asks here before it requests a file (sim/campus-world.js) */
+ if(p==='/health'){send(res,200,'text/plain; charset=utf-8',Buffer.from('ok '+f.tag+' assets=world,machinery'),{'Cache-Control':'no-store'});return log(req,200,0)}
  if(p==='/build.json'){send(res,200,'application/json; charset=utf-8',f.meta,{'Cache-Control':'no-store'});return log(req,200,f.meta.length)}
  if(p==='/favicon.ico'){send(res,204,'image/x-icon',null);return log(req,204,0)}
  /* voice recordings published with the release: fixed folder, plain file name only (no slash, no dot except .mp3), loaded once */

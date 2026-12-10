@@ -15,8 +15,8 @@ const fs=require('fs'),path=require('path'),{execFileSync}=require('child_proces
 const out=path.resolve(process.argv[2]||'/tmp/campus-shots'),[W,H]=(process.argv[4]||'1280x720').split('x').map(Number);
 (async()=>{fs.mkdirSync(out,{recursive:true});const h=await open({out}),{js,wait,sleep,tap,key,shot}=h;let ok=true;const R={viewport:[W,H],views:{}},say=(...a)=>console.log(...a);
  try{await h.viewport(W,H);await h.load(true,'');await tap('#gt-go');await wait(()=>js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'start',120000);
-  await wait(async()=>{const s=await js('window.CAMPUSDBG?CAMPUSDBG.state():null');return s&&(s.ok||s.err)},'campus loaded',120000);
-  const st=await js('CAMPUSDBG.state()');R.state=st;say('state',JSON.stringify(st));if(!st.ok)throw new Error('campus not loaded: '+st.err);
+  await wait(async()=>{const s=await js('window.CAMPUSDBG?CAMPUSDBG.state():null');return s&&(s.ok||s.err||s.off)},'campus loaded',120000);
+  const st=await js('CAMPUSDBG.state()');R.state=st;say('state',JSON.stringify(st));if(!st.ok)throw new Error('campus not loaded: '+(st.err||st.off));
   /* shader programs: how many exist at the start of play, what the mount of the site compiled (sim/gfx.js warm-up log), and whether any appeared later */
   const progs=()=>js('window.PRIMEDBG&&typeof PRIMEDBG.programs==="function"?PRIMEDBG.programs().map(p=>p.name+" "+p.id):null');const P0=await progs();
   R.programs={atStart:P0?P0.length:null,warm:await js('window.GFXWDBG?GFXWDBG.log.map(e=>({tag:e[0],compileMs:e[1],texMs:e[2],programs:e[3],textures:e[4]})):null')};say('programs at start',R.programs.atStart,'warm-up log',JSON.stringify(R.programs.warm));

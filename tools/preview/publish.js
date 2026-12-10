@@ -71,6 +71,9 @@ else{console.error(CAND?'preview: NOT PUBLISHED. The candidate needs --qualified
 if(banner){const div='<div id="bio-build-banner" aria-hidden="true" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:'+banner[0]+';color:#fff;font:600 12px/1.7 system-ui,sans-serif;letter-spacing:.04em;padding:1px 14px;border-radius:0 0 6px 6px;opacity:.94;white-space:nowrap">'+banner[1].replace(/[<>&"]/g,'')+'</div>';
  if(!/<body[^>]*>/.test(text)){console.error('preview: REFUSED, no <body> in the build for the banner');process.exit(1)}
  html=Buffer.from(text.replace(/<body[^>]*>/,m=>m+div),'utf8')}
+/* host stamp (every published page): this page is served by tools/preview/serve.js, whose routes are fixed. A module that wants a file from a route an
+   older server may not have asks /health first instead of running into a 404 (sim/campus-world.js). The build itself is not touched. */
+{const t=html.toString('utf8');if(!/<head[^>]*>/.test(t)){console.error('preview: REFUSED, no <head> in the build for the host stamp');process.exit(1)}html=Buffer.from(t.replace(/<head[^>]*>/,m=>m+'\n<meta name="bio-host" content="preview">'),'utf8')}
 const sha256=crypto.createHash('sha256').update(html).digest('hex'),id=at.replace(/[-:]/g,'').replace(/\..*/,'')+'-'+commit.slice(0,7)+(dirty?'-wip':'')+(qualification.startsWith('UNQUALIFIED')?'-review':qualification.startsWith('WORK IN PROGRESS')?'-wip':'');
 const dir=path.join(REL,id);fs.mkdirSync(dir);
 fs.writeFileSync(path.join(dir,'index.html'),html);
@@ -115,10 +118,13 @@ const firstIn=d=>{try{return fs.readdirSync(d)[0]||null}catch(e){return null}};
  const ix=await get('/');if(ix.code!==200||ix.body.length!==html.length)fails.push('page '+ix.code+' '+ix.body.length+'/'+html.length);
  const v=firstIn(voDir);if(v){const r=await get('/assets/voice/el/'+v);if(r.code!==200)fails.push('voice '+r.code)}
  const c=firstIn(chDir);if(c){const r=await get('/assets/characters/'+c);if(r.code!==200)fails.push('character file '+r.code)}
- /* a 404 here with files on disk = the preview server runs an older tools/preview/serve.js (routes /assets/world, /assets/machinery): restart it, then publish */
- const g=['world','machinery'].map(k=>[k,firstIn(glDir(k))]).filter(x=>x[1]);for(const [k,n] of g){const r=await get('/assets/'+k+'/'+n);if(r.code!==200)fails.push(k+' file '+r.code)}
+ /* model folders: a server that says it serves them (/health: assets=world,machinery) must deliver; an older server without those routes is not a
+    failed release: the page asks /health as well and keeps the first exterior until the server is updated (install tools/preview/serve.js, restart) */
+ const hl=await get('/health'),can=k=>hl.code===200&&new RegExp('(^|\\s)assets=([a-z]+,)*'+k+'(,|\\s|$)').test(hl.body.toString('utf8')),late=[];
+ const g=['world','machinery'].map(k=>[k,firstIn(glDir(k))]).filter(x=>x[1]);for(const [k,n] of g){if(!can(k)){late.push(k);continue}const r=await get('/assets/'+k+'/'+n);if(r.code!==200)fails.push(k+' file '+r.code)}
  if(fails.length){if(prev)swap(prev);else try{fs.unlinkSync(CUR)}catch(e){}fs.rmSync(dir,{recursive:true,force:true});
   console.error('preview: SMOKE FAIL ('+fails.join('; ')+'): rolled back to '+(prev?path.basename(prev):'nothing'));process.exit(1)}
  for(const old of releases().slice(0,-8))if(old!==id)fs.rmSync(path.join(REL,old),{recursive:true,force:true});
- console.log('preview: smoke PASS on :'+PORT+' (build.json, page'+(v?', voice':'')+(c?', character file':'')+g.map(x=>', '+x[0]+' file').join('')+')');
+ console.log('preview: smoke PASS on :'+PORT+' (build.json, page'+(v?', voice':'')+(c?', character file':'')+g.filter(x=>!late.includes(x[0])).map(x=>', '+x[0]+' file').join('')+')');
+ if(late.length)console.warn('preview: WARNING the running server has no route for assets/'+late.join(', assets/')+' (older serve.js): published but not served; the page keeps its first exterior / built-in machinery until tools/preview/serve.js is installed and the server restarted');
  console.log(`preview: published ${id} (${(html.length/1048576).toFixed(1)} MB, ${n} inline scripts parsed, sanitizer clean, ${vo} voice files ${(voBytes/1048576).toFixed(1)} MB, ${ch} character files ${(chBytes/1048576).toFixed(1)} MB, ${gl} model files ${(glBytes/1048576).toFixed(1)} MB)`);})();
