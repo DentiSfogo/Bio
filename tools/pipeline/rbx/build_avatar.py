@@ -64,6 +64,15 @@ RECIPES = {
         gloves=dict(kind='nitrile', color='#4f86c9'),
         glasses=True,
     ),
+    # WB-101 operator "Reto Ammann" (second person at the weighing booth): white coat and trousers, white hard hat,
+    # blue nitrile gloves, glasses
+    'op2': dict(
+        source='Medical_Male_01', gender='m',
+        suit=dict(color=None, trousers='#e9eaee'),
+        helmet=dict(donor='Construction_Male_06', color='#f2f3f4'),
+        gloves=dict(kind='nitrile', color='#4f86c9'),
+        glasses=True,
+    ),
 }
 
 

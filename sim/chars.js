@@ -296,9 +296,18 @@ function csAnimInit(c){const A=c.an={act:{},off:{},cur:null,want:'idle',fade:0,n
   const a=c.mixer.clipAction(clip);if(S[1]!=null){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}A.act[st]=a}
  if(A.act.idle){A.act.idle.play();A.cur='idle'}return A}
 function csAnimStep(c,dt){const A=c.an;A.fade=Math.max(0,A.fade-dt);
- if(A.want!==A.cur&&A.fade<=0&&A.act[A.want]){const from=A.act[A.cur],to=A.act[A.want];to.reset();if(A.off[A.want])to.time=A.off[A.want];
-  if(from&&A.cur.charCodeAt(0)===119&&A.want.charCodeAt(0)===119)to.time=from.time/from.getClip().duration*to.getClip().duration;   /* walk to walk: the same phase of the stride (all cycles start on the right foot) */
-  to.setEffectiveTimeScale(1);to.setEffectiveWeight(1);to.play();if(from)to.crossFadeFrom(from,CS_FADE,false);A.cur=A.want;A.fade=CS_FADE;A.n++}
+ /* a state is kept for one crossfade before the next change, except a walk order: the mover is already moving, every frame in a
+    standing pose is a slide (real-browser take p1: two frames = 20 cm). A walk that cuts into a running crossfade takes over from
+    the weights the two actions have at that moment, so the weights still add up to 1 and nothing pops. */
+ const pre=A.fade>0&&A.want.charCodeAt(0)===119&&A.cur.charCodeAt(0)!==119;
+ if(A.want!==A.cur&&(A.fade<=0||pre)&&A.act[A.want]){const from=A.act[A.cur],to=A.act[A.want],old=pre?A.act[A.prev]:null,lv=a=>{const w=a.getEffectiveWeight();a.stopFading();a.setEffectiveWeight(w);a.fadeOut(CS_FADE)};
+  let w0=-1;if(pre&&old===to){w0=to.getEffectiveWeight();to.stopFading();to.setEffectiveWeight(1)}   /* the walk she had just left is still in the blend: it comes back from where it is, its stride goes on */
+  else{to.reset();if(A.off[A.want])to.time=A.off[A.want];
+   if(from&&A.cur.charCodeAt(0)===119&&A.want.charCodeAt(0)===119)to.time=from.time/from.getClip().duration*to.getClip().duration;   /* walk to walk: the same phase of the stride (all cycles start on the right foot) */
+   to.setEffectiveTimeScale(1);to.setEffectiveWeight(1);to.play()}
+  if(!pre){if(from)to.crossFadeFrom(from,CS_FADE,false)}
+  else{if(old&&old!==to)lv(old);if(from)lv(from);if(w0>=0&&to._scheduleFading)to._scheduleFading(CS_FADE,w0,1);else to.fadeIn(CS_FADE)}
+  A.prev=A.cur;A.cur=A.want;A.fade=CS_FADE;A.n++}
  c.mixer.update(dt)}
 /* which state shows what the game is doing with her */
 const CS_GAITS=['walk_slow','walk','walk_fast'],CS_VMAX=1.9,CS_LAG=.15;   /* m/s: the fastest walk the captured cycles show without sliding; nobody runs in the plant */
@@ -324,22 +333,25 @@ function csSimple(c,n,dt){const A=c.an,J=c.L.J.clips,S=c.sm||(c.sm={x:n.x,y:n.y,
  else if(S.tn){const T=S.tn,a=A.act[T.k];if(A.cur===T.k){const C=T.C,p=clamp((csRootAt(C,'y',a.time*C.fps)-C._va)/((C._vb-C._va)||1),0,1);c.vry=csWrap(T.y0+T.tot*p);a.setEffectiveTimeScale(CS_TURN);
     {const fr=Math.min(a.time*C.fps,C._b),f=(csRootAt(C,'f',fr)-T.f0)*T.sc,l=(csRootAt(C,'l',fr)-T.l0)*T.sc,sy=Math.sin(T.y0),cy=Math.cos(T.y0);S.ox=T.bx+f*sy+l*cy;S.oz=T.bz+f*cy-l*sy}   /* the few centimetres the captured body travels while it turns: shown, so planted feet stay */
     if(a.time*C.fps>=C._b||!a.isRunning()){c.vry=csWrap(T.y0+T.tot);S.tn=null;S.tnT=CS.t+.6}}}
- else{const e=csWrap(ty-c.vry),ad=Math.abs(e)*57.2958;
-  if(Math.abs(e)>CS_TURN_MIN&&!S.pt&&CS.t>=S.tnT){let k=null;const tot=ty===n.ry?e:e-Math.sign(e)*.28;   /* the mover stops easing 0.3 rad short of the trainee */
+ else{const e=csWrap(ty-c.vry),ad=Math.abs(e)*57.2958,settled=S.v<.05&&A.fade<=0&&A.cur.charCodeAt(0)!==119;
+  if(Math.abs(e)>CS_TURN_MIN&&!S.pt&&CS.t>=S.tnT&&settled){let k=null;   /* only from a settled standing pose: a turn blended into the last step slid the planted foot (p1: 16 cm) */const tot=ty===n.ry?e:e-Math.sign(e)*.28;   /* the mover stops easing 0.3 rad short of the trainee */
    for(const [deg,lim] of CS_TURN_SET)if(ad<lim){k='turn_'+(e>0?'l':'r')+deg;break}
    if(k&&A.act[k]){const C=csTrim(J[CS_STATES[k][0]]);S.tn={k,y0:c.vry,tot,C,f0:csRootAt(C,'f',C._a),l0:csRootAt(C,'l',C._a),bx:S.ox,bz:S.oz,sc:c.K.rs*c.s}}}
-  if(!S.tn)c.vry+=Math.sign(e)*Math.min(Math.abs(e),(Math.abs(e)>CS_TURN_MIN?3:2)*dt)}
+  if(!S.tn&&(settled||Math.abs(e)<=CS_TURN_MIN))c.vry+=Math.sign(e)*Math.min(Math.abs(e),(Math.abs(e)>CS_TURN_MIN?3:2)*dt)}   /* a large change waits for the stand, then steps round: never a body gliding round on the spot */
  let st='idle';
  if(mv){const v=n.path.length?n.v||1.35:step?1.5:S.gv||1.35;if(!S.gait||Math.abs(v-S.gv)>.3){S.gait=csGait(c,v);S.gv=v}S.pt=null;
-  if(S.gait){st=S.gait;if(A.cur===st){const C=J[CS_STATES[st][0]];A.act[st].setEffectiveTimeScale(clamp(Math.max(S.v,.2)/((C.speed||1.3)*c.K.rs*c.s*Math.max(.3,A.act[st].getEffectiveWeight())),.25,1.3))}}}
+  if(S.gait){st=S.gait;if(A.cur===st){const C=J[CS_STATES[st][0]],w=A.act[st].getEffectiveWeight(),wn=A.fade>0?Math.min(1,w+dt/CS_FADE):w;   /* the weight this frame will be drawn with: at 12 frames a second the fade-in is three frames long */
+   A.act[st].setEffectiveTimeScale(clamp(Math.max(S.v+(S.ov||0),.2)/((C.speed||1.3)*c.K.rs*c.s*Math.max(.3,wn)),.25,1.3))}}}
  else{S.gait=null;const t=c.aim;if(!t)S.ptOk=true;
   /* point: one captured gesture per request, to the side the thing is on; it plays to its end (only a walk order interrupts it) */
   else if(!S.pt&&!S.tn&&S.ptOk&&CS.t>=S.ptT){const a=csWrap(Math.atan2(t.x-n.x,t.z-n.z)-c.vry),k=Math.abs(a)>.45&&Math.abs(a)<1.9?(a>0?'point_l':'point_r'):null;   /* the arm goes out 50 deg to the side: only for things that are there (26..109 deg), never for a thing behind her */if(k&&A.act[k]){S.pt=k;S.ptOk=false}}
   if(S.tn){S.pt=null;st=S.tn.k}
   else if(S.pt){if(A.cur===S.pt&&A.fade<=0&&!A.act[S.pt].isRunning()){S.pt=null;S.ptT=CS.t+3.5}else st=S.pt}
   if(!S.pt&&!S.tn)st=c.spk&&A.act.talk?'talk':c.pose==='listen'&&A.act.listen?'listen':'idle'}
- /* that offset goes away unseen: within her first steps when she walks, otherwise by a centimetre a second */
- if(!S.tn&&(S.ox||S.oz)){const d=Math.hypot(S.ox,S.oz),k=Math.max(0,d-(mv?.3:.01)*dt)/(d||1);S.ox*=k;S.oz*=k}
+ /* that offset goes away unseen: 5 cm a second while she walks (2.5 cm in one stance; 30 cm/s showed as a 20 cm slide of the
+    first step in the real-browser take p1), a centimetre a second while she stands; only what is over 25 cm goes faster */
+ S.ov=0;if(!S.tn&&(S.ox||S.oz)){const d=Math.hypot(S.ox,S.oz),k=Math.max(0,d-((mv?.05:.01)+(d>.25?.3:0))*dt)/(d||1),ax=S.ox,az=S.oz;S.ox*=k;S.oz*=k;
+  if(mv&&dt>1e-5)S.ov=((S.ox-ax)*Math.sin(n.ry)+(S.oz-az)*Math.cos(n.ry))/dt}   /* what that adds to her speed along the way: the stride follows it */
  {const sy=Math.sin(n.ry),cy=Math.cos(n.ry),wx=S.ox+S.px-n.x,wz=S.oz+S.pz-n.z;c.root.position.x=wx*cy-wz*sy;c.root.position.z=wx*sy+wz*cy;c.oy=S.py-n.y}
  if(A.act[st])A.want=st;csAnimStep(c,dt)}
 /* feet on the floor: where a blend of two poses would put a foot under the floor (up to 2.5 cm for a moment between a stride and a

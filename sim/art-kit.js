@@ -38,7 +38,9 @@ function kitClass(m){if(!m.isMeshStandardMaterial||m.userData.kit||m.map||m.norm
 function kitMaterials(){const M=typeof GMP!=='undefined'?GMP.M:{},A=typeof ART!=='undefined'?ART.M:{};
  /* the named ones */
  if(M.floor)kitApply(M.floor,'epoxy',.25,.25,1,{colour:true,white:true});            /* world UVs in metres: 4 m tile */
- if(M.wall){const m=M.wall;if(kitHas('panel')&&!m.userData.kit){m.normalMap=kitTex('panel','n',1/1.2,1/3);m.normalScale.set(1,1);m.roughnessMap=kitTex('panel','orm',1/1.2,1/3);m.roughness=Math.min(1,m.roughness/KIT_SET.panel.g);m.userData.kit='panel';m.needsUpdate=true;KIT.stats.mats.panel=(KIT.stats.mats.panel||0)+1}}
+ /* wall panels: first real frames (kit/k1, WB-101) showed diagonal streaks and a darker wall instead of a clean panel, so the
+    panel set is not applied by default until it is tuned on a GPU (?kit=all keeps it for that work) */
+ if(M.wall&&KIT.loose){const m=M.wall;if(kitHas('panel')&&!m.userData.kit){m.normalMap=kitTex('panel','n',1/1.2,1/3);m.normalScale.set(1,1);m.roughnessMap=kitTex('panel','orm',1/1.2,1/3);m.roughness=Math.min(1,m.roughness/KIT_SET.panel.g);m.userData.kit='panel';m.needsUpdate=true;KIT.stats.mats.panel=(KIT.stats.mats.panel||0)+1}}
  for(const k of['ss','trim'])if(M[k])kitApply(M[k],'ss_brush',2,2,.8);
  if(A.ss)kitApply(A.ss,'ss_brush',4,2,.8);if(A.ssd)kitApply(A.ssd,'ss_bead',4,4,.8);if(A.zinc)kitApply(A.zinc,'galv',2,2,.8);if(A.rub)kitApply(A.rub,'rubber',4,4,.8);
  /* the plant floor of sim/gfx.js (one plane, its own UVs 0..1) and everything nobody named */

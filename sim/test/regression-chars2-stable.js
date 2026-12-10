@@ -60,7 +60,10 @@ const frame=dt=>{clock.ms+=dt*1000;X.tick(dt);X.csTick(dt);n.m.g.updateMatrixWor
 const M={fr:0,low:[9,-9],lowAt:'',lowStand:-9,pel:0,spn:0,head:0,hyaw:0,two:0,ms:0};
 const check=()=>{const A=ch.an,mx=ch.mixer;M.fr++;let sum=0,act=0;for(const st of STATES){const w=mx._isActiveAction(A.act[st])?A.act[st].getEffectiveWeight():0;   /* an action that was never played is not evaluated */
   assert.ok(w>=0&&w<=1+1e-9,'weight of '+st+' = '+w);sum+=w;if(w>1e-6)act++}
- assert.ok(Math.abs(sum-1)<1e-6,'weights add up to 1 (sum '+sum.toFixed(6)+', state '+A.cur+', frame '+M.fr+')');assert.ok(act<=2,'at most two actions blend ('+act+')');if(act===2)M.two++;
+ assert.ok(Math.abs(sum-1)<1e-6,'weights add up to 1 (sum '+sum.toFixed(6)+', state '+A.cur+', frame '+M.fr+')');/* two actions blend, never more; the one exception is a walk order that cuts into a running crossfade (she must not stand while the mover moves):
+    then three for at most one crossfade (0.25 s), and only while she walks */
+ if(act>2){assert.ok(act===3&&/^walk/.test(A.cur),'at most two actions blend, three only when a walk order cut into a crossfade ('+act+', state '+A.cur+')');M.three3=(M.three3||0)+1;M.threeN=(M.threeN||0)+1;assert.ok(M.three3<=62,'three actions blend for one crossfade at most (0.25 s; '+M.three3+' frames in a row)')}else M.three3=0;
+ if(act===2)M.two++;
  assert.ok(mx._bindings.length>=mx._nActiveBindings,'bindings complete ('+mx._bindings.length+' of '+mx._nActiveBindings+' active)');
  assert.equal(mx._actions.length,STATES.length,'no action was added or removed');
  for(let i=0;i<bones.length;i++){const o=bones[i],q=o.quaternion;assert.ok(Number.isFinite(q.x+q.y+q.z+q.w+o.position.x+o.position.y+o.position.z),'bone '+o.name+' finite');assert.ok(Math.abs(q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w-1)<1e-3,'bone '+o.name+' rotation normalised');
@@ -100,6 +103,23 @@ ok('walk is shown exactly while she moves, at her real speed; a run order become
   run(1,1/60);assert.equal(arrived,1,'arrival callback once');assert.ok(Math.abs(n.z-7)<1e-9&&Math.abs(n.x)<1e-9,'on the last waypoint');assert.equal(ch.an.cur,'idle','idle after arrival');out.push(v+'->'+seen+' x'+ts.toFixed(2))}
  return out.join(', ')});
 
+ok('as recorded in the real game (take p1): a walk order right after a change of state starts the walk at once; she turns on the spot only once she stands; also at 12 frames a second',()=>{const out=[],mx=ch.mixer,rp=new THREE.Vector3();
+ for(const dt of[1/60,1/12]){halt(n);n.x=0;n.z=0;n.ry=0;ch.sm=null;ch.pose=null;run(1.5,1/60);
+  ch.pose='listen';run(2*dt,dt);assert.ok(ch.an.fade>0,'a crossfade is running when the order comes');ch.pose=null;go(n,[[0,4]],1.35,null,2.1);
+  let prev=null,slide=0,first=null,glide=0,early=0,turned=false,py=ch.vry,t0=-1;
+  run(4/1.35+4.5,dt,t=>{const A=ch.an,S=ch.sm;rp.setFromMatrixPosition(ch.root.matrixWorld);const z=rp.z,walking=/^walk/.test(A.cur),turning=/^turn/.test(A.cur);
+   if(t>0&&first==null&&n.path.length)first=A.cur;
+   if(prev!=null&&t<1.2){const vb=(z-prev)/dt;let vs=0;for(const g of['walk_slow','walk','walk_fast']){const a=A.act[g];if(mx._isActiveAction(a))vs+=a.getEffectiveWeight()*a.getEffectiveTimeScale()*J.clips[g].speed*ch.K.rs*ch.s}slide+=Math.abs(vb-vs)*dt;if(process.env.DBG&&dt>.05)console.log(t.toFixed(2),A.cur,'vb',vb.toFixed(2),'vs',vs.toFixed(2),'Sv',S?S.v.toFixed(2):'-','w',A.act.walk.getEffectiveWeight().toFixed(2),'ts',A.act.walk.getEffectiveTimeScale().toFixed(2),'nz',n.z.toFixed(2),'z',z.toFixed(2))}
+   if(turning){turned=true;if(S&&S.v>=.05)early++}
+   else if(!n.path.length&&!walking&&Math.abs(X.csWrap?X.csWrap(n.ry-py):n.ry-py)>.7)glide=Math.max(glide,Math.abs(ch.vry-py));   /* a large change of heading is pending and no turn plays: the body must not rotate */
+   py=ch.vry;prev=z});
+  assert.ok(/^walk/.test(first),'walking from the first frame of the order, not after the running crossfade ('+first+')');
+  assert.ok(slide<.03,'foot slide while starting '+(slide*100).toFixed(1)+' cm at '+Math.round(1/dt)+' fps');
+  assert.ok(turned,'she turns on the spot to the heading asked for on arrival');assert.equal(early,0,'the turn starts only once she stands ('+early+' frames of a turn while still moving)');
+  assert.ok(glide<.02,'no gliding rotation while the turn waits ('+(glide*57.3).toFixed(1)+' deg in one frame)');
+  assert.ok(Math.abs(Math.atan2(Math.sin(ch.vry-2.1),Math.cos(ch.vry-2.1)))<.05,'ends on the heading asked for ('+ch.vry.toFixed(2)+')');assert.equal(ch.an.cur,'idle');
+  out.push(Math.round(1/dt)+' fps: start slide '+(slide*100).toFixed(1)+' cm')}
+ return out.join('; ')});
 ok('start and stop: the body eases into the walk and onto the spot, the feet do not slide while the poses blend',()=>{const out=[],mx=ch.mixer,rp=new THREE.Vector3();
  for(const v of[.8,1.35,1.6]){halt(n);n.x=0;n.z=0;n.ry=0;run(1,1/60);let arrived=0,prev=null,slide=[0,0],vmax=0,acc=0,pv=0,lag=0;go(n,[[0,6]],v,()=>arrived++);
   run(6/v+1.6,1/60,t=>{});   /* dry run for the duration, then measured */
