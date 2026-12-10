@@ -17,6 +17,7 @@
 #tos-bar .tosx-i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}#tos-bar .tosx-i.s{width:17px;height:17px}
 #tos-home-btn,#tos-back-btn,#tos-close{width:36px;height:36px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:var(--bio-chrome-ink,#eef2f5);cursor:pointer;padding:0;transition:background var(--bio-dur,140ms) ease-out}
 #tos-home-btn:hover,#tos-back-btn:hover:not(:disabled),#tos-close:hover{background:var(--bio-chrome-3,#2a3138)}
+@media(pointer:coarse){#tos-home-btn,#tos-back-btn,#tos-close{width:44px;height:44px}}
 #tos-home-btn[aria-pressed=true]{background:var(--bio-accent,#1e4fa0);color:#fff}#tos-back-btn:disabled{opacity:.35;cursor:default}
 .tos-al{display:inline-flex;align-items:center;gap:4px;color:var(--bio-chrome-mute,#a7b3bd)}.tos-al b{font:700 13px var(--bio-num,system-ui);min-width:8px;font-variant-numeric:tabular-nums}
 .tos-al.on,.tos-al.on .tosx-i{color:var(--bio-alarm-hi,#ff8b7f)}
@@ -96,12 +97,13 @@
 /* ================= rugged device, held centred in front of the view (target P7) ================= */
 @media(min-width:861px){
  #app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,1060px);--bio-tablet-height:min(74vh,680px)}
- #app:not(.dcs-on) #brw.tos{box-sizing:border-box;position:absolute;left:50%;right:auto;top:auto!important;bottom:14px;width:var(--bio-tablet-width);height:var(--bio-tablet-height);max-height:none;
-  transform:translateX(-50%);padding:20px 22px;border-radius:34px;z-index:8;
+ #app:not(.dcs-on) #brw.tos{box-sizing:border-box;position:absolute;left:0;right:0;margin-inline:auto;top:auto!important;bottom:14px;width:var(--bio-tablet-width);height:var(--bio-tablet-height);max-height:none;
+  /* centred with auto margins, not translateX(-50%): crossing the 860 px breakpoint must not animate the transform (hit tests during that transition land on a moving tablet) */
+  transform:none;padding:20px 22px;border-radius:34px;z-index:8;
   background:#16191c;
   box-shadow:0 36px 90px rgba(0,0,0,.6),0 3px 0 #070809,inset 0 0 0 2px #34393e,inset 0 2px 1px rgba(255,255,255,.1)}
  #app.tab-on:not(.dcs-on) #brw.tos{transition:transform var(--bio-dur,140ms) ease-out,opacity var(--bio-dur,140ms) ease-out}
- #app:not(.tab-on):not(.dcs-on) #brw.tos{transform:translate(-50%,calc(100% + 40px));opacity:0;pointer-events:none}
+ #app:not(.tab-on):not(.dcs-on) #brw.tos{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none}
  /* reinforced corner bumpers: four black rubber corner pads with a ridge, drawn inside the frame (no outside lugs) */
  #app:not(.dcs-on) #brw.tos::before,#app:not(.dcs-on) #brw.tos::after,#app:not(.dcs-on) #brw.tos .ux-bump{display:none}
  /* rugged device: solid moulded housing, inner ridge and a darker bumper rim (no gradients) */
@@ -208,10 +210,12 @@
 
 /* ================= responsive device (no clipping at 1280x720, 1440x900, 1512x982, 1920x1080) ================= */
 @media(min-width:861px){
- #app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,1400px,calc((100vh - 128px)*1.55));--bio-tablet-height:calc(var(--bio-tablet-width)/1.55)}
+ /* the tablet stays centred and clears the dock column (right 12 px + ~137 px buttons) even though the dock is faded out while it is open */
+ #app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,1400px,calc((100vh - 128px)*1.55),calc(100vw - 312px));--bio-tablet-height:calc(var(--bio-tablet-width)/1.55)}
  #app:not(.dcs-on) #brw.tos{height:var(--bio-tablet-height);min-height:0}
 }
 @media(max-height:620px){#app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,calc((100vh - 112px)*1.55));--bio-tablet-height:calc(var(--bio-tablet-width)/1.55)}}
+@media(max-height:620px) and (min-width:861px){#app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,calc((100vh - 112px)*1.55),calc(100vw - 312px))}}
 /* dock: every app is always reachable (WB-101 session included); Einwaage is the eighth */
 #app.wbg #brw.tos #ttabs.tos-dock button[data-tt]{display:flex!important}
 /* native WB-101 session apps: list / detail on the graphite app surface */

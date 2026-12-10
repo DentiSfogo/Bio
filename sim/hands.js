@@ -28,7 +28,9 @@ function hxSnd(k){try{if(typeof aPlay==='function'&&aPlay(k))return;if(typeof sf
 function hxGrab(m,out){out=out||V3(0,0,0);if(m.kind==='lever'){m.v.lv.updateWorldMatrix(true,false);return out.set(.26,0,0).applyMatrix4(m.v.lv.matrixWorld)}if(m.kind==='clamp')return out.copy(m.g.cl.position);return out.copy(m.pos)}
 function hxScr(v){cam.updateMatrixWorld(true);const w=R3D.domElement.clientWidth,h=R3D.domElement.clientHeight,r=R3D.domElement.getBoundingClientRect(),p=HXV.d.copy(v).project(cam);return {x:r.left+(p.x+1)/2*w,y:r.top+(1-p.y)/2*h,z:p.z}}
 function hxNear(m){const p=hxGrab(m,HXV.a);return Math.hypot(p.x-PL.x,p.z-PL.z)<2.6&&Math.abs(p.y-PL.y-1.2)<2.6&&hsVisible(HSI[m.id])}
-function hxPick(x,y,touch){let best=null,bd=touch?54:40;for(const id in HXM){const m=HXM[id];if(!hxNear(m))continue;const s=hxScr(hxGrab(m,HXV.a));if(s.z>1||s.z< -1)continue;const d=Math.hypot(s.x-x,s.y-y);if(d<bd){bd=d;best=m}}return best}
+/* a lever is a bar, not a point: it can be taken anywhere along its length (pivot -> grip). After the valve has swung open the tip can sit under the HUD, the bar still shows */
+function hxSegD(px,py,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy,t=l>1e-6?Math.max(0,Math.min(1,((px-a.x)*dx+(py-a.y)*dy)/l)):0;return Math.hypot(px-(a.x+dx*t),py-(a.y+dy*t))}
+function hxPick(x,y,touch){let best=null,bd=touch?54:40;for(const id in HXM){const m=HXM[id];if(!hxNear(m))continue;const s=hxScr(hxGrab(m,HXV.a));if(s.z>1||s.z< -1)continue;let d=Math.hypot(s.x-x,s.y-y);if(m.kind==='lever'){const q=hxScr(m.v.lv.getWorldPosition(HXV.b));d=Math.min(d,hxSegD(x,y,s,{x:s.x+(q.x-s.x)*.85,y:s.y+(q.y-s.y)*.85}))}if(d<bd){bd=d;best=m}}return best}
 function hxFree(){return HX.mode==='idle'&&VIEW==='fp'&&GM.started&&!GM.over&&!gmBlocked()&&!PL.sg&&!PL.lift&&PL.st==null&&!$('#app').classList.contains('dcs-on')}
 /* ---- ingressi: tela, segnaposto, tastiera, pulsante d'azione ---- */
 function hxDown(e,id){if(HX.mode!=='idle')return VIEW==='fp';/* un secondo dito non gira la visuale mentre tieni qualcosa */if(!hxFree())return false;const m=id?HXM[id]:hxPick(e.clientX,e.clientY,e.pointerType==='touch');if(!m||!hxNear(m))return false;return hxBegin(m,'ptr',e)}
@@ -148,4 +150,5 @@ function hxCarryCancel(){if(typeof hxCarryDrop==='function')hxCarryDrop(false)}
 if(typeof handsTick==='function'){const h0=handsTick;handsTick=function(dt){if(!HXA.ok){h0(dt);return}if(FXS.hands)FXS.hands.g.visible=false;FXS.act=Math.max(0,FXS.act-dt*2.6)}}
 if(typeof JOBT!=='undefined'){delete JOBT.mv;delete JOBT.gnd}
 {const v0=gmVerb;gmVerb=function(id){const s=v0(id);return HXM[id]?s+' · '+acL('tieni premuto','gedrückt halten'):s}}
-window.HXDBG={HX,MAN:HXM,HXA,xy:id=>{const m=HXM[id];if(!m)return null;const s=hxScr(hxGrab(m,V3(0,0,0)));return {x:s.x,y:s.y}}};
+window.HXDBG={HX,MAN:HXM,HXA,/* where a person can take it: the grip, or (levers) the nearest point along the bar that is not covered by chrome */
+ xy:id=>{const m=HXM[id];if(!m)return null;const s=hxScr(hxGrab(m,V3(0,0,0)));if(m.kind==='lever'){const q=hxScr(m.v.lv.getWorldPosition(V3(0,0,0))),cv=R3D.domElement;for(let i=0;i<=8;i++){const t=i*.1,x=s.x+(q.x-s.x)*t,y=s.y+(q.y-s.y)*t;if(x<=2||y<=2||x>=innerWidth-2||y>=innerHeight-2)continue;if(document.elementFromPoint(x,y)===cv)return {x,y}}}return {x:s.x,y:s.y}}};
