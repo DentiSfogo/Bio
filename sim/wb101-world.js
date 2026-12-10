@@ -38,7 +38,9 @@ const WBW_TIER={low:40000,medium:80000,high:200000},WBW_FLOOR=4000,WBW_BOT=15000
 const WBW_M={on:false,n:0,reason:'loading',visible:false};window.__marble=WBW_M;
 /* owner art direction 2026-12-10 (docs/ART_DIRECTION.md): interiors are 3D + PBR, Marble is for the exterior campus.
    The WB1 interior splat stays available as an explicit opt-in comparison (?splat=1); default OFF with a visible reason. */
-function wbwOff(){try{if(new URLSearchParams(location.search).get('splat')==='1')return ''}catch(e){}return 'default off (interior PBR, ?splat=1 opt-in)'}
+/* off reason, read ONCE (P0 perf: no per-frame URL parsing); '' = on (?splat=1) */
+const WBW_OFF=(()=>{try{if(new URLSearchParams(location.search).get('splat')==='1')return ''}catch(e){}return 'default off (interior PBR, ?splat=1 opt-in)'})();
+function wbwOff(){return WBW_OFF}
 function wbwFail(r){WBW.reason=r;if(WBW.warned!==r){WBW.warned=r;console.warn('Marble WB1 OFF: '+r)}}
 /* ---- self-contained cores (run in the Worker, or on the main thread as fallback; no outer references) ---- */
 async function wbwUnpack(b64){const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
@@ -152,7 +154,9 @@ function wbwGovern(){const now=performance.now(),dt=WBW.lastT?now-WBW.lastT:0;WB
 /* on whenever the player or the camera is in / in front of WB1 on the ground floor and the room box is in the view frustum;
    the PBR shell is hidden meanwhile; nothing is sorted or drawn otherwise */
 function wbwIn(p){return p.x>-18&&p.x<-7.5&&p.z>-2.5&&p.z<7.6}
-function wbwTick(){if(typeof cam==='undefined'||!cam)return;const w=typeof GMP!=='undefined'&&GMP.wb1,p=cam.position;
+/* off (default): fully inert, the status object is written once and nothing runs per frame */
+function wbwTick(){if(WBW_OFF){if(!WBW.inert){WBW.inert=true;WBW.reason=WBW_OFF;const M=WBW_M;M.on=false;M.n=0;M.total=0;M.reason=WBW_OFF;M.visible=false;M.shell=false;M.renderer='gaussian-ewa'}return}
+ if(typeof cam==='undefined'||!cam)return;const w=typeof GMP!=='undefined'&&GMP.wb1,p=cam.position;
  const near=(p.y<4.2&&wbwIn(p))||(typeof PL!=='undefined'&&!(PL.fl>0)&&wbwIn(PL));const off=wbwOff();
  if(off)WBW.reason=off;const on=near&&WBW.ready&&!off;
  if(near&&!on&&!off&&WBW.reason)wbwFail(WBW.reason);

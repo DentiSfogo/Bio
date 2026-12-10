@@ -20,7 +20,9 @@ function gmpUseEnv(mat,k){if(!mat)return;GMP.envQ.push([mat,k]);if(GMP.env){mat.
 /* source choice for the A/B pair: ?env=gmp (Scenario panorama, LDR) or ?env=ph (Poly Haven 'Photo Studio 01', CC0, HDR,
    512x256 RGBE in assets/env_ph_studio.hdr); also localStorage 'bio-env'. Default: Scenario panorama. */
 function gmpEnvSrc(){let v=null;try{v=new URLSearchParams(location.search).get('env')||localStorage.getItem('bio-env')}catch(e){}return v==='ph'&&typeof ASSET!=='undefined'&&ASSET.env_ph_studio&&THREE.RGBELoader?'ph':'gmp'}
-function gmpEnvDone(tex){GMP.env=tex;GMP.stats.env=GMP.envQ.length;GMP.stats.envSrc=GMP.envSrc;for(const [m,k] of GMP.envQ){m.envMap=GMP.env;if(k!=null)m.envMapIntensity=k;m.needsUpdate=true}}
+function gmpEnvDone(tex){GMP.env=tex;GMP.stats.env=GMP.envQ.length;GMP.stats.envSrc=GMP.envSrc;for(const [m,k] of GMP.envQ){m.envMap=GMP.env;if(k!=null)m.envMapIntensity=k;m.needsUpdate=true}
+ /* the envMap changes these materials' programs: rebuild them now (warm-up, sim/gfx.js), not when first seen */
+ if(typeof gfxWarm==='function')GFXW.want=GFXW.want||'room-env'}
 function gmpEnvInit(){if(GMP.envT||typeof ASSET==='undefined'||typeof R3D==='undefined')return;GMP.envSrc=gmpEnvSrc();
  if(GMP.envSrc==='ph'){GMP.envT=1;try{const s=ASSET.env_ph_studio,bin=atob(s.slice(s.indexOf(',')+1)),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
    const d=new THREE.RGBELoader().setDataType(THREE.UnsignedByteType).parse(u.buffer);const tx=new THREE.DataTexture(d.data,d.width,d.height,d.format,d.type);tx.encoding=THREE.RGBEEncoding;tx.minFilter=tx.magFilter=THREE.NearestFilter;tx.generateMipmaps=false;tx.flipY=true;tx.needsUpdate=true;
@@ -236,6 +238,8 @@ function gmpRoute(){const M=GMP.M,S=GMP.stats,G=new THREE.Group();G.name='gmp-ro
  {scene.traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.width===420&&o.geometry.parameters.height===105){o.visible=false;S.mtnHidden=(S.mtnHidden||0)+1}});
   const bg=document.createElement('canvas');bg.width=4;bg.height=256;const c=bg.getContext('2d'),gr=c.createLinearGradient(0,0,0,256);gr.addColorStop(0,'#c9ced2');gr.addColorStop(.55,'#dfe2e4');gr.addColorStop(1,'#e9ebec');c.fillStyle=gr;c.fillRect(0,0,4,256);
   const bt=new THREE.CanvasTexture(bg);bt.encoding=THREE.sRGBEncoding;scene.background=bt;if(scene.fog)scene.fog.color.set(0xe2e5e7)}
+ /* Garderobe atlas (stainless lockers, bench): the bright room environment as its own map, set once (no per-room swap) */
+ if(typeof SPOG!=='undefined'&&SPOG.M&&SPOG.M.a&&!SPOG.M.a.envMap&&!GMPL.envSwap)gmpUseEnv(SPOG.M.a);
  gmpEnvInit();for(const [m,k] of[[M.ss,1],[M.trim,1.1],[M.grille,1],[M.floor,.6],[M.wall,.4],[M.cove,.4],[M.ceil,.25],[M.diff,.25]])gmpUseEnv(m,k);
  GMP.ok=true;window.GMPDBG=GMP}
 {const wi=worldInit;worldInit=function(){wi();try{gmpRoute()}catch(e){GMP.err=String(e&&e.stack||e).slice(0,400);console.warn('art-rooms',e)}}}
@@ -247,18 +251,22 @@ function gmpRoute(){const M=GMP.M,S=GMP.stats,G=new THREE.Group();G.name='gmp-ro
    hall/corridor read too bright and cool-green against t3/t4/t5 (warm, darker industrial light), Garderobe close to t1/t2 */
 const GMPL={k:1,zone:'',lastIn:1,lastOut:-1,envHall:undefined,EXP:{spog:1.04,corr:.95,wb1:1.0,hall:.88},
  WB:{spog:[1,.985,.96],corr:[1,.97,.93],wb1:[1,.975,.94],hall:[1,.965,.91]},wb:[1,1,1],L:null,scanF:0,off:false};
-try{GMPL.off=new URLSearchParams(location.search).get('roomlook')==='0'}catch(e){}
+try{GMPL.off=new URLSearchParams(location.search).get('roomlook')==='0';GMPL.envSwap=new URLSearchParams(location.search).get('roomenv')==='1'}catch(e){}
 /* ?envmap=0: no image-based lighting anywhere (raster-cost A/B, diagnostics only) */
 try{GMPL.noEnv=new URLSearchParams(location.search).get('envmap')==='0'}catch(e){}
 function gmpZone(p){if(p.y>4.3)return 'hall';if(p.x>13.2&&p.x<17.2&&p.z>8.2&&p.z<12.4)return 'spog';if(p.x>-16.3&&p.x<-10.75&&p.z>-1&&p.z<3.35)return 'wb1';
  if(p.z>4.7&&p.z<7.6)return 'corr';return 'hall'}
 function gmpLook(dt){if(GMPL.off||!GMP.ok||typeof cam==='undefined'||!cam||typeof VIEW==='undefined')return;const fp=VIEW==='fp',z=fp?gmpZone(cam.position):'hall';
  if(GMPL.envHall===undefined)GMPL.envHall=scene.environment;
- GMPL.zone=z;{const want=GMPL.noEnv?null:z!=='hall'&&GMP.env?GMP.env:GMPL.envHall;if(scene.environment!==want)scene.environment=want}
+ /* P0 perf: swapping scene.environment per room changed the program key of every material that reads it (different PMREM
+    encoding) -> a mass shader recompile / re-setup at each room boundary (first crossing = freeze). Off by default; the
+    Garderobe atlas gets the room environment as its own envMap once instead (gmpRoute). ?roomenv=1 restores the swap (A/B). */
+ GMPL.zone=z;if(GMPL.envSwap){const want=GMPL.noEnv?null:z!=='hall'&&GMP.env?GMP.env:GMPL.envHall;if(scene.environment!==want)scene.environment=want}
+ else if(GMPL.noEnv&&scene.environment)scene.environment=null
  const k=GMPL.EXP[z]||1;GMPL.k+=(k-GMPL.k)*Math.min(1,dt*3);
  if(R3D.toneMappingExposure!==GMPL.lastOut)GMPL.lastIn=R3D.toneMappingExposure;GMPL.lastOut=R3D.toneMappingExposure=GMPL.lastIn*GMPL.k;
  /* white balance: every light keeps its own base colour (scanned again every ~300 frames for lights added later) */
- if(!GMPL.L||++GMPL.scanF>300){GMPL.scanF=0;const L=[];scene.traverse(o=>{if(o.isLight&&o.color&&!o.__wbSkip){if(!o.__wbBase)o.__wbBase=o.color.clone();L.push(o)}});GMPL.L=L}
+ if(!GMPL.L||++GMPL.scanF>(GMPL.scans>6?3600:300)){GMPL.scanF=0;GMPL.scans=(GMPL.scans||0)+1;/* full traversal: every 300 frames at first (late lights), then every 3600 */const L=[];scene.traverse(o=>{if(o.isLight&&o.color&&!o.__wbSkip){if(!o.__wbBase)o.__wbBase=o.color.clone();L.push(o)}});GMPL.L=L}
  const T=GMPL.WB[z]||[1,1,1],w=GMPL.wb,a=Math.min(1,dt*3);let ch=false;for(let i=0;i<3;i++){const v=w[i]+(T[i]-w[i])*a;if(Math.abs(v-w[i])>1e-5){w[i]=v;ch=true}}
  if(ch||GMPL.scanF===0)for(const o of GMPL.L){/* someone else recoloured the light since our last write: that colour becomes the new base */
   if(o.__wbK&&o.color.r!==o.__wbLast)o.__wbBase.setRGB(o.color.r/o.__wbK[0],o.color.g/o.__wbK[1],o.color.b/o.__wbK[2]);
