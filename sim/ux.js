@@ -243,7 +243,10 @@ function uxAlexActive(){return GM.started&&!GM.over&&guided()&&!!NPC.trainer}
 function uxAlexDist(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
 function uxAlexNear(a,b,limit=2.8){return a.fl===b.fl&&uxAlexDist(a,b)<=limit&&navClear(a,b,b.fl)}
 function uxAlexHalt(n){n.path=[];n.to=null;n.cb=null;n.face=null;if(n.m){n.m.LL.rotation.x=n.m.LR.rotation.x=n.m.AR.rotation.x=0;if(!n.clip)n.m.AL.rotation.x=0}}
-function uxAlexStances(n){const p=PL,out=[];for(const radius of[1.65,1.05,2.25])for(const k of[0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8]){const a=p.ry+k*Math.PI/8,q={x:p.x+Math.sin(a)*radius,z:p.z+Math.cos(a)*radius,fl:p.fl};if(navFree(q.x,q.z,q.fl)&&navClear(p,q,q.fl))out.push(q)}return n?out.sort((a,b)=>uxAlexDist(n,a)-uxAlexDist(n,b)):out}
+/* Where the trainer stands by the trainee: in front of him, about 36 degrees off his view axis (inside the picture, out of his walk path), on his left first
+   (the right side of the screen carries the tablet buttons and her subtitle), then further round to the side, behind him last, dead ahead never.
+   Just under 2 m shows the whole figure; closer only when there is no room. The order is the preference (PL.ry + pi = his view, -k = his left). */
+function uxAlexStances(n){const p=PL,out=[];let i=0;for(const k of[-6.4,6.4,-5.6,5.6,-4.5,4.5,-7.2,7.2,-3.4,3.4,-2,2,-1,1,0])for(const radius of[1.95,2.5,1.5]){const a=p.ry+k*Math.PI/8,q={x:p.x+Math.sin(a)*radius,z:p.z+Math.cos(a)*radius,fl:p.fl,c:i++*.12};if(navFree(q.x,q.z,q.fl)&&navClear(p,q,q.fl))out.push(q)}return n?out.sort((a,b)=>uxAlexDist(n,a)+a.c-uxAlexDist(n,b)-b.c):out}
 function uxAlexReset(){if(!uxAlexActive())return false;const n=NPC.trainer,q=uxAlexStances(null)[0];uxAlexHalt(n);if(!q)return false;Object.assign(n,{x:q.x,z:q.z,fl:q.fl,y:FLY[q.fl],ry:Math.atan2(PL.x-q.x,PL.z-q.z),turn:false,vis:true});return true}
 function uxAlexTick(){const n=NPC.trainer;if(!n)return;if(!uxAlexActive()){if(n.path.length)uxAlexHalt(n);return}n.vis=true;
  // Never replan while a ramp or its landing is being traversed.

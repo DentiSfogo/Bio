@@ -24,6 +24,9 @@ const PSKIP=process.env.BIO_SPOG_TRIPO==='1'?{dcsconsole:1}:{dcsconsole:1,locker
 const PD=path.join(AD,'props');if(fs.existsSync(PD))for(const f of fs.readdirSync(PD))if(f.endsWith('.glb')&&!PSKIP[f.replace('.glb','')])assets['prop_'+f.replace('.glb','')]='data:model/gltf-binary;base64,'+fs.readFileSync(path.join(PD,f)).toString('base64');
 for(const c of['operator','labcoat','alex','alex_mpfb']){const GLB=path.join(AD,'characters',c+'.glb');if(fs.existsSync(GLB))assets['char_'+c]='data:model/gltf-binary;base64,'+fs.readFileSync(GLB).toString('base64')}
 if(fs.existsSync(path.join(AD,'characters','alex_mpfb.ready')))assets.char_alex_default='mpfb';
+/* character system 2 (sim/chars.js): assets/characters/rbx-<id>.glb, clips-<f|m>.json (index) and clips-<f|m>.bin (int16 keys) */
+{const CD=path.join(AD,'characters');for(const f of fs.existsSync(CD)?fs.readdirSync(CD):[]){let m;const b=()=>fs.readFileSync(path.join(CD,f)).toString('base64');
+ if((m=f.match(/^rbx-([a-z0-9]+)\.glb$/)))assets['rbx_'+m[1]]='data:model/gltf-binary;base64,'+b();else if((m=f.match(/^clips-([a-z])\.json$/)))assets['rbx_clips_'+m[1]]=fs.readFileSync(path.join(CD,f),'utf8');else if((m=f.match(/^clips-([a-z])\.bin$/)))assets['rbx_clips_'+m[1]+'_bin']='data:application/octet-stream;base64,'+b()}}
 for(const [k,f] of[['char_alex_clips','alex_clips.json'],['char_alex_mpfb_clips','alex_mpfb_clips.json']]){const CJ=path.join(AD,'characters',f);if(fs.existsSync(CJ))assets[k]=fs.readFileSync(CJ,'utf8')}/* Alex gesture clips (retargeted, upper body) used by sim/wb101-chars.js */
 {const VD=path.join(AD,'voice'),MT={mp3:'audio/mpeg',ogg:'audio/ogg',m4a:'audio/mp4',wav:'audio/wav',webm:'audio/webm'};/* the male Piper TTS clips (assets/voice/<code>.mp3) are off at runtime (VXCFG.piper=false, sim/voices.js: Alex is female, cast voices only),
  so they are not shipped: 3.5 MB less to download and parse, and no male take in the release. BIO_PIPER=1 node build.js embeds them again. */
@@ -77,6 +80,8 @@ function emit(assets){let h=h0;
    (one file, works from a USB stick / file://). */
 const lazy=Object.assign({},assets);
 {const ED=path.join(AD,'voice','el');if(fs.existsSync(ED))for(const f of fs.readdirSync(ED)){const m=f.match(/^([a-z0-9_]+)\.(mp3|ogg|m4a|wav|webm)$/);if(m&&lazy['voice_el_'+m[1]])lazy['voice_el_'+m[1]]='assets/voice/el/'+f+'?v='+require('crypto').createHash('sha256').update(fs.readFileSync(path.join(ED,f))).digest('hex').slice(0,10)}}
+/* characters and their clip data are fetched after the first frame as well (index.html / index-cdn.html); a missing file leaves the previous characters in place */
+for(const k of Object.keys(lazy)){const m=k.match(/^rbx_(?:clips_([a-z])_bin|(?!clips_)([a-z0-9]+))$/);if(!m)continue;const f=m[1]?'clips-'+m[1]+'.bin':'rbx-'+m[2]+'.glb';lazy[k]='assets/characters/'+f+'?v='+require('crypto').createHash('sha256').update(fs.readFileSync(path.join(AD,'characters',f))).digest('hex').slice(0,10)}
 const L=emit(lazy),O=emit(assets);
 fs.writeFileSync(path.join(__dirname,'index-cdn.html'),L.cdn);fs.writeFileSync(path.join(__dirname,'index.html'),L.off);fs.writeFileSync(path.join(__dirname,'index-offline.html'),O.off);
 console.log('index.html',(L.off.length/1024|0)+' kB · index-cdn.html',(L.cdn.length/1024|0)+' kB · index-offline.html',(O.off.length/1024|0)+' kB')

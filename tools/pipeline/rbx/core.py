@@ -19,20 +19,26 @@ def reset():
     bpy.ops.wm.read_factory_settings(use_empty=True)
 
 
+LAST_IMAGES = []
+YUP = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))    # Blender Z-up -> glTF Y-up: (x, y, z) -> (x, z, -y)
+
+
 def import_fbx(path):
-    before = set(bpy.data.objects)
+    global LAST_IMAGES
+    before = set(bpy.data.objects); imgs = set(bpy.data.images)
     bpy.ops.wm.fbx_import(filepath=path)
     new = [o for o in bpy.data.objects if o not in before]
+    LAST_IMAGES = [i for i in bpy.data.images if i not in imgs]
     arm = next((o for o in new if o.type == 'ARMATURE'), None)
     meshes = [o for o in new if o.type == 'MESH']
     return arm, meshes, new
 
 
-def fix_textures(tex_dir):
-    """Point image datablocks at the files in tex_dir (the FBX stores the artist's absolute paths)."""
+def fix_textures(tex_dir, images=None):
+    """Point the image datablocks of the last import at the files in tex_dir (the FBX stores the artist's absolute paths)."""
     tex = {os.path.basename(p).lower(): p for p in glob.glob(os.path.join(tex_dir, '*'))}
     out = {}
-    for img in bpy.data.images:
+    for img in (LAST_IMAGES if images is None else images):
         if img.source != 'FILE':
             continue
         b = os.path.basename(img.filepath.replace('\\', '/')).lower()
@@ -52,6 +58,16 @@ def fix_textures(tex_dir):
 
 def normalize(arm, meshes):
     """Bake object transforms: metres, armature object at the origin with identity transform."""
+    bpy.context.view_layer.update()
+    aw = arm.matrix_world.copy()
+    mws = [m.matrix_world.copy() for m in meshes]
+    for o in [arm] + list(meshes):                                 # an imported take would restore the old transforms
+        o.animation_data_clear()
+    if arm.parent is not None:
+        arm.parent = None
+    arm.matrix_world = aw
+    for m, mw in zip(meshes, mws):
+        m.matrix_world = mw
     bpy.context.view_layer.update()
     for m in meshes:
         mw = m.matrix_world.copy()

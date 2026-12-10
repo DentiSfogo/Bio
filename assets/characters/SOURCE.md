@@ -112,3 +112,35 @@ pantaloni sotto l'orlo e il davanti del colletto. Totale 14 212 triangoli, 0,84 
 
 `node tools/pipeline/check_character.js assets/characters/operator.glb` carica il file con
 three.js r128 e il `GLTFLoader` di `vendor/` e stampa clip, ossa, materiali e dimensioni.
+
+---
+
+# Character system 2 (rbx-*.glb, clips-*.json/.bin): sources and licences
+
+Runtime: `sim/chars.js` ("CHARACTER SYSTEM 2"), instructor behaviour `sim/wb101-chars.js`. Build: `tools/pipeline/rbx/`
+(`core.py` import/normalise/pose transfer, `tex.py` texture edits, `build_avatar.py` characters, `hybrid.py` generated garment on the rig,
+`build_clips.py` motion library). Everything is produced by these scripts from the sources below; nothing is edited by hand.
+
+| File | Content | Source | Licence |
+|---|---|---|---|
+| `rbx-alex.glb` | Alex, Ausbilderin (simulated person): head, hair, hands, skeleton (54 bones), skin weights, 45 facial morph targets (visemes, expressions, blink, eye look), hard hat | Microsoft Rocketbox Avatar Library, avatars `Medical_Female_03` (body, face) and `Construction_Female_01` (hard hat) | MIT, `LICENSE-rocketbox.txt` |
+| `rbx-alex.glb` | Safety glasses | procedural (`build_avatar.py: make_glasses`) | project |
+| `rbx-alex.glb` (coverall build only) | One-piece royal-blue coverall body: mesh and PBR textures | generated through Scenario from our own bind-pose turnaround of the Rocketbox avatar and the owner's art-direction sheet; see "Generated garment" | generated content, project use; ledger `bio-ops/CREDITS.md` |
+| `clips-f.json`, `clips-f.bin` | 57 motion-capture clips for the female skeleton: walk / jog / run loops, starts, stops, turns, idles, talk, listen, gestures, document handling | Microsoft Rocketbox Avatar Library, animation sets `static`, `xy`, `xyz` (30 fps) | MIT, `LICENSE-rocketbox.txt` |
+| `clips-m.json`, `clips-m.bin` | the same set for the male skeleton | as above | MIT |
+
+Rocketbox: https://github.com/microsoft/Microsoft-Rocketbox (MIT, Copyright (c) Microsoft Corporation). The MIT notice must stay with every
+distribution: `assets/characters/LICENSE-rocketbox.txt`.
+
+## Generated garment (Scenario, team/project in `bio-ops/CREDITS.md`)
+
+| Step | Model | Job | Output asset | CU |
+|---|---|---|---|---|
+| 4-view turnaround in the rig's bind pose, restyled to the art direction (inputs: our pose sheet `asset_gmBxwPRmnycu7tMm4CyFZdp4`, owner reference `asset_gusbzwweLFGKcxqYdktSdVMD`) | `model_openai-gpt-image-2`, quality high, 3072x1152 | `job_8n2Tdajx4kxp8rug9WmwTu48` | `asset_3NJ5h8FMogcCTHnfEJjmqxVx` | 57 |
+| Multiview to 3D (front/left/back/right cutouts), PBR, detailed geometry and texture, 60k faces | `model_tripo-h3-5-multiview-to-3d` | `job_KneD714dbP8duvktceeFziiE` | `asset_sQW1dEpXNAbbDwUgXP5u9MSv` | 130 |
+
+`hybrid.py` then fits the mesh to the avatar, copies the avatar's skin weights onto it, removes the generated head and hands (the avatar keeps its
+animated head and its hands with finger bones), decimates and re-encodes the textures. No runtime AI: the game only loads the finished GLB.
+
+The people shown are fictional; names and signatures in the simulator are labelled as simulated.
+
