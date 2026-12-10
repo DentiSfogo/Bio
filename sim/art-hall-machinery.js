@@ -16,13 +16,14 @@ function hmxMats(T){const A=(typeof ART!=='undefined'&&ART&&ART.M)||{},mk=(c,o)=
  const M={ss:g('ss',0xd3d8dc,{metalness:1,roughness:.26}),ssd:g('ssd',0x9aa3aa,{metalness:1,roughness:.36}),zinc:g('zinc',0xaeb6bb,{metalness:.9,roughness:.45}),blk:g('blk',0x1b1f23,{roughness:.55}),
   yel:g('yel',0xe8b400,{roughness:.45,metalness:.1}),blu:g('blu',0x24558f,{roughness:.4,metalness:.3}),grn:g('grn',0x1f7a46,{roughness:.45,metalness:.1}),gry:g('gry',0x56636e,{roughness:.55,metalness:.35}),
   drv:g('drv',0x365d86,{roughness:.38,metalness:.4}),wht:g('wht',0xeceff1,{roughness:.4})};
- M.con=mk(0x9a9ea0,{roughness:.92});M.led=new T.MeshBasicMaterial({color:0xe2e8f0});M.led.name='hmx-led';M.con.name='hmx-plinth';return M}
+ M.acc=mk(0xffffff,{roughness:.45,vertexColors:true});M.acc.name='hmx-accent';M.con=mk(0x9a9ea0,{roughness:.92});M.led=new T.MeshBasicMaterial({color:0xe2e8f0});M.led.name='hmx-led';M.con.name='hmx-plinth';return M}
 function hmxGenerate(T,M,rt){
+ rt=rt||{};const RXP=rt.reactor||null;
  const out={meshes:[],colliders:[],bounds:[]},cells=HMX.NC,L=new Map(),_e=new T.Euler(),_q=new T.Quaternion(),_p=new T.Vector3(),_s=new T.Vector3(),_u=new T.Vector3(0,1,0);
  const U={box:new T.BoxGeometry(1,1,1),c8:new T.CylinderGeometry(1,1,1,8,1),c16:new T.CylinderGeometry(1,1,1,16,1),c24:new T.CylinderGeometry(1,1,1,24,1),sph:new T.SphereGeometry(1,10,7)};
  const m4=(x,y,z,rx,ry,rz,sx,sy,sz)=>{_e.set(rx||0,ry||0,rz||0,'YXZ');_q.setFromEuler(_e);return new T.Matrix4().compose(_p.set(x,y,z),_q,_s.set(sx,sy,sz))};
  const cellOf=x=>Math.max(0,Math.min(cells-1,Math.floor((x-HMX.X0)/HMX.CELL)));
- const add=(mat,geo,mx)=>{const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(mx);const c=cellOf(mx.elements[12]);const k=c+'|'+mat.uuid;let e=L.get(k);if(!e){e={c,mat,l:[]};L.set(k,e)}e.l.push(g)};
+ const add=(mat,geo,mx,col)=>{const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(mx);if(col){const n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++){a[i*3]=col[0];a[i*3+1]=col[1];a[i*3+2]=col[2]}g.setAttribute('color',new T.BufferAttribute(a,3))}const c=cellOf(mx.elements[12]);const k=c+'|'+mat.uuid;let e=L.get(k);if(!e){e={c,mat,l:[]};L.set(k,e)}e.l.push(g)};
  const box=(mat,x,y,z,w,h,d,ry)=>add(mat,U.box,m4(x,y,z,0,ry,0,w,h,d));
  const cyl=(mat,x,y,z,r,h,rx,ry,rz,k)=>add(mat,U[k||'c8'],m4(x,y,z,rx,ry,rz,r,h,r));
  const sph=(mat,x,y,z,r,sy)=>add(mat,U.sph,m4(x,y,z,0,0,0,r,r*(sy||1),r));
@@ -46,7 +47,13 @@ function hmxGenerate(T,M,rt){
  /* cable tray over the free strip z 1.9 and cable bundles */
  box(M.gry,.85,3.0,1.95,22.3,.05,.45);box(M.gry,.85,3.1,1.73,22.3,.12,.02);box(M.gry,.85,3.1,2.17,22.3,.12,.02);for(const dz of[-.12,0,.12])seg(M.blk,[-10.3,3.06,1.95+dz],[12,3.06,1.95+dz],.025);for(let x=-9.9;x<12;x+=2.5)for(const s of[-1,1])seg(M.gry,[x,3.0,1.95+s*.24],[x,DECK,1.95+s*.24],.01);
  /* ---- vessels ---- */
- const vessel=(x,z,r,h,k)=>{const ys=.62,rj=r*1.13;
+ const vessel=(x,z,r,h,k)=>{const ys=.62;let rj=r*1.13;
+  let top=[x-.35,h+.5,z-.2];
+  if(RXP){/* generated reactor (assets/props/reactor.glb, Scenario Opus 5.5 3D): static, merged, uniformly scaled; shell 0.756 m, jacket 0.795 m, jacket nozzles to 0.99 m, height 3.0 m */
+   const sc=h/3.0,Y=Math.PI*(k.yaw||0),Rm=new T.Matrix4().compose(new T.Vector3(x,0,z),new T.Quaternion().setFromAxisAngle(_u,Y),new T.Vector3(sc,sc,sc));
+   for(const q of RXP.parts)add(q.mat,q.geo,new T.Matrix4().multiplyMatrices(Rm,q.m),q.col);
+   top=[x+RXP.top[0]*sc,RXP.top[1]*sc,z+RXP.top[2]*sc];rj=.99*sc}
+  else{
   for(const [ax,az] of[[1,1],[-1,1],[1,-1],[-1,-1]]){const lx=x+ax*r*.78,lz=z+az*r*.78;box(M.ssd,lx,ys/2,lz,.09,ys,.09);box(M.gry,lx,.012,lz,.22,.024,.22)}
   lathe(M.ss,[[.001,ys],[r*.45,ys+.02],[r*.85,ys+.14],[r,ys+.4],[r,h-.4],[r*.86,h-.17],[r*.45,h-.04],[.001,h]],36,x,0,z);
   lathe(M.zinc,[[r,ys+.55],[rj,ys+.58],[rj,h-.62],[r,h-.6]],36,x,0,z);
@@ -57,10 +64,11 @@ function hmxGenerate(T,M,rt){
   cyl(M.blk,x-.35,h-.12,z+r*.55,.075,.04,Math.PI/2*0,0,0,'c16');seg(M.ssd,[x+rj-.02,ys+.9,z+.05],[x+rj-.02,h-.9,z+.05],.02);box(M.ss,x+rj+.05,(ys+h)/2,z+.05,.08,h-ys-1.6,.04);
   cyl(M.ssd,x-rj,h*.62,z,.02,.2,0,0,Math.PI/2);cyl(M.ss,x-rj-.1,h*.62,z,.055,.03,0,0,Math.PI/2,'c16');
   /* nozzle stubs: top (to rack), jacket in/out */
-  const top=[x-.35,h+.02,z-.2];seg(M.ss,[x-.35,h-.1,z-.2],[x-.35,h+.5,z-.2],.055);flange([x-.35,h+.5,z-.2],[0,1,0],.055,M.ssd);
+  seg(M.ss,[x-.35,h-.1,z-.2],[x-.35,h+.5,z-.2],.055);flange([x-.35,h+.5,z-.2],[0,1,0],.055,M.ssd);
   for(const dz of[-.3,.3]){seg(M.ssd,[x+rj,ys+.9+(dz>0?0:1.1),z+dz],[x+rj+.18,ys+.9+(dz>0?0:1.1),z+dz],.035);flange([x+rj+.18,ys+.9+(dz>0?0:1.1),z+dz],[1,0,0],.035,M.ssd)}
+  }
   /* riser to the rack A (z -3.3, y 3.35) with a valve, then the cross spool */
-  const ry=3.3,rz=-3.3;run(M.ss,[[x-.35,h+.5,z-.2],[x-.35,ry,z-.2],[x-.35,ry,rz]],.055,0);valve(x-.35,Math.min(ry-.5,h+1.1),z-.2,.055);
+  const ry=3.3,rz=-3.3;run(M.ss,[top,[top[0],ry,top[2]],[top[0],ry,rz]],.055,0);valve(top[0],Math.min(ry-.5,top[1]+.6),top[2],.055);
   /* platform beside the vessel (east side), caged ladder on its outer edge, railing */
   if(k.plat){const pz=z,px=x+rj+.7,hp=k.hp||1.9,w=1.2,d=1.4;box(M.gry,px,hp,pz,w,.045,d);for(const s of[[-1,-1],[1,-1],[-1,1],[1,1]])box(M.gry,px+s[0]*(w/2-.05),hp/2,pz+s[1]*(d/2-.05),.07,hp,.07);box(M.gry,px,hp*.5,pz,w,.05,.05);
    for(const [a,b] of[[[px-w/2,pz-d/2],[px+w/2,pz-d/2]],[[px+w/2,pz-d/2],[px+w/2,pz+d/2]],[[px+w/2,pz+d/2],[px-w/2,pz+d/2]]]){seg(M.yel,[a[0],hp+1.05,a[1]],[b[0],hp+1.05,b[1]],.018);seg(M.yel,[a[0],hp+.55,a[1]],[b[0],hp+.55,b[1]],.014);seg(M.yel,[a[0],hp+.03,a[1]],[b[0],hp+.03,b[1]],.02)}
@@ -77,7 +85,7 @@ function hmxGenerate(T,M,rt){
   let p=P(.35,0);lathe(M.ssd,[[.001,-.17],[.14,-.16],[.2,-.06],[.21,.06],[.13,.17],[.001,.18]],20,p[0],.35,p[1]);cyl(M.ssd,p[0],.35,p[1],.06,.7,0,0,Math.PI/2,'c16');
   p=P(-.28,0);cyl(M.drv,p[0],.38,p[1],.15,.5,0,(ry||0)+Math.PI/2,Math.PI/2,'c16');box(M.yel,P(.05,0)[0],.37,P(.05,0)[1],.22,.12,.18,ry);box(M.ssd,P(-.28,0)[0],.17,P(-.28,0)[1],.4,.1,.3,ry);
   const a=P(.55,0);seg(M.ss,[a[0],.35,a[1]],[a[0],.8,a[1]],.045);flange([a[0],.8,a[1]],[0,1,0],.045,M.ssd);out.colliders.push([x-.85,z-.5,x+.85,z+.5]);out.bounds.push([x-.85,z-.5,x+.85,z+.5,0,.9])};
- pump(-6.1,-0.9,0);pump(-0.7,-0.9,0);pump(5.3,-0.9,0);
+ pump(-4.9,-0.7,0);pump(-0.7,-0.7,0);pump(5.3,-0.7,0);
  /* ---- low pipe bank along the back wall (z -4.0), four levels, posts every 3.5 m, valves ---- */
  const LV=[[.45,M.ss,.05,0,.8],[1.05,M.zinc,.08,1,3.4],[1.65,M.blu,.045,0,6.2],[2.25,M.grn,.05,0,2.1]],BX0=-7.2,BX1=13.8,BZ=-4.0;
  for(let x=BX0+.4;x<BX1;x+=3.5){box(M.gry,x,1.35,BZ-.22,.1,2.7,.1);for(const l of LV)box(M.gry,x,l[0]-.07,BZ-.1,.1,.04,.5)}
@@ -86,15 +94,28 @@ function hmxGenerate(T,M,rt){
  /* ---- high-bay LED fittings over the vessel row: dark housing, emissive panel, two hanger rods ---- */
  for(const [x,z] of[[-8.2,-2.6],[-3.2,-3.3],[2.8,-3.1],[-5.7,-0.4],[-0.2,-0.4],[5.3,-0.4]]){box(M.blk,x,4.12,z,1.2,.08,.22);box(M.led,x,4.075,z,1.12,.012,.16);for(const s of[-1,1])seg(M.gry,[x+s*.5,4.16,z],[x+s*.5,DECK,z],.008)}
  /* ---- build merged meshes ---- */
- let calls=0,tris=0;for(const e of L.values()){let n=0;for(const g of e.l)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3);let o=0;for(const g of e.l){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);o+=g.attributes.position.count;g.dispose()}
-  const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(P,3));G.setAttribute('normal',new T.BufferAttribute(N,3));G.computeBoundingBox();G.computeBoundingSphere();
+ let calls=0,tris=0;for(const e of L.values()){let n=0;for(const g of e.l)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),UV=new Float32Array(n*2),CO=e.mat.vertexColors?new Float32Array(n*3):null;let o=0;
+  for(const g of e.l){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);if(g.attributes.uv)UV.set(g.attributes.uv.array,o*2);if(CO&&g.attributes.color)CO.set(g.attributes.color.array,o*3);o+=g.attributes.position.count;g.dispose()}
+  const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(P,3));G.setAttribute('normal',new T.BufferAttribute(N,3));G.setAttribute('uv',new T.BufferAttribute(UV,2));if(CO)G.setAttribute('color',new T.BufferAttribute(CO,3));G.computeBoundingBox();G.computeBoundingSphere();
   out.meshes.push({cell:e.c,mat:e.mat,geometry:G,name:'hmx:'+e.c+':'+(e.mat.name||e.mat.uuid.slice(0,4))});calls++;tris+=n/3}
- out.stats={calls,tris:Math.round(tris),vessels:4,pumps:3};return out}
+ out.stats={calls,tris:Math.round(tris),vessels:4,pumps:3,glbVessels:!!RXP};return out}
+/* generated reactor (assets/props/reactor.glb): static parts as {geo,mat,m,col}; brushed stainless keeps its GLB material (map + ORM), every painted/glass/dial part goes to one
+   vertex-colour material so a vessel costs 2 draw calls per cell. The internal agitator shaft is dropped (hidden by the shell). Pure: takes the parsed glTF scene. */
+function hmxReactorParts(T,root,M){root.updateMatrixWorld(true);const parts=[];let top=null;
+ root.traverse(n=>{if(!n.isMesh||!n.geometry)return;const nm=(n.parent&&n.parent!==root&&n.parent.name)||n.name;if(/^agitator_shaft/.test(nm))return;const mat=n.material,ss=/Stainless/i.test(mat.name||'');
+  if(!n.geometry.boundingBox)n.geometry.computeBoundingBox();
+  if(/^nozzle_top_1/.test(nm)&&!top){const b=n.geometry.boundingBox,c=new T.Vector3((b.min.x+b.max.x)/2,b.max.y,(b.min.z+b.max.z)/2).applyMatrix4(n.matrixWorld);top=[c.x,c.y,c.z]}
+  if(ss){mat.envMapIntensity=1;parts.push({geo:n.geometry,mat,m:n.matrixWorld.clone(),col:null})}else parts.push({geo:n.geometry,mat:M.acc,m:n.matrixWorld.clone(),col:[mat.color.r,mat.color.g,mat.color.b]})});
+ return {parts,top:top||[-.52,2.19,-.2]}}
 function hmxInit(){let q;try{q=new URLSearchParams(location.search)}catch(e){q=new URLSearchParams('')}if(q.get('hallmx')==='0'||typeof scene==='undefined'||typeof THREE==='undefined')return;
  try{const M=hmxMats(THREE),r=hmxGenerate(THREE,M),G=new THREE.Group();G.name='hall-machinery';G.userData.hmx=1;
-  for(const m of r.meshes){const me=new THREE.Mesh(m.geometry,m.mat);me.name=m.name;me.castShadow=false;me.receiveShadow=true;G.add(me)}scene.add(G);
+  const fill=(g,res)=>{for(const m of res.meshes){const me=new THREE.Mesh(m.geometry,m.mat);me.name=m.name;me.castShadow=false;me.receiveShadow=true;g.add(me)}};
+  fill(G,r);scene.add(G);
   if(typeof artBlock==='function')for(const c of r.colliders)artBlock(0,c[0],c[1],c[2],c[3]);
-  HMX.on=true;HMX.stats=r.stats;HMX.group=G;HMX.bounds=r.bounds}
+  HMX.on=true;HMX.stats=r.stats;HMX.group=G;HMX.bounds=r.bounds;
+  /* generated reactor asset: when it has parsed, rebuild the group with the GLB vessels (procedural vessels stay if it is absent or fails) */
+  if(typeof artGlb==='function'&&typeof ASSET!=='undefined'&&ASSET.prop_reactor&&q.get('hallrx')!=='0')artGlb('prop_reactor',(src)=>{try{const rx=hmxReactorParts(THREE,src,M),r2=hmxGenerate(THREE,M,{reactor:rx});
+   for(const c of G.children.slice()){G.remove(c);c.geometry.dispose()}fill(G,r2);HMX.stats=r2.stats;HMX.bounds=r2.bounds}catch(e){HMX.err=String(e&&e.stack||e).slice(0,300)}})}
  catch(e){HMX.err=String(e&&e.stack||e).slice(0,400);console.warn('art-hall-machinery',e)}}
 {const wi=worldInit;worldInit=function(){wi();hmxInit()}}
 window.HMXDBG=HMX;
