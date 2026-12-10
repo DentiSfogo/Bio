@@ -9,9 +9,11 @@ function readGLB(file){const b=fs.readFileSync(file);if(b.readUInt32LE(0)!==0x46
  if(J.extensionsRequired&&J.extensionsRequired.length)throw new Error('extensions not supported: '+J.extensionsRequired);
  const acc=i=>{if(i==null)return null;const a=J.accessors[i],v=J.bufferViews[a.bufferView],[T,sz]=CT[a.componentType],n=NC[a.type],off=(v.byteOffset||0)+(a.byteOffset||0),st=v.byteStride||sz*n,out=new T(a.count*n);
   for(let k=0;k<a.count;k++)for(let c=0;c<n;c++){const o=off+k*st+c*sz;out[k*n+c]=T===Float32Array?bin.readFloatLE(o):T===Uint16Array?bin.readUInt16LE(o):T===Uint32Array?bin.readUInt32LE(o):bin[o]}return out};
+ /* vertex colours as float RGB 0..1 (read only: writeGLB does not write them) */
+ const rgb=i=>{if(i==null)return null;const a=J.accessors[i],v=acc(i),n=NC[a.type],k=a.componentType===5126?1:a.componentType===5123?65535:255,o=new Float32Array(a.count*3);for(let j=0;j<a.count;j++)for(let c=0;c<3;c++)o[j*3+c]=v[j*n+c]/k;return o};
  const images=(J.images||[]).map(im=>{const v=J.bufferViews[im.bufferView];return {name:im.name,mimeType:im.mimeType,data:Buffer.from(bin.slice(v.byteOffset||0,(v.byteOffset||0)+v.byteLength))}});
  const nodes=J.nodes.map(n=>({name:n.name,t:n.translation?n.translation.slice():[0,0,0],r:n.rotation?n.rotation.slice():[0,0,0,1],s:n.scale?n.scale.slice():[1,1,1],extras:n.extras?{...n.extras}:null,children:n.children?n.children.slice():[],
-  prims:n.mesh==null?[]:J.meshes[n.mesh].primitives.map(p=>({pos:acc(p.attributes.POSITION),nrm:acc(p.attributes.NORMAL),uv:acc(p.attributes.TEXCOORD_0),idx:Uint32Array.from(acc(p.indices)),mat:p.material}))}));
+  prims:n.mesh==null?[]:J.meshes[n.mesh].primitives.map(p=>({pos:acc(p.attributes.POSITION),nrm:acc(p.attributes.NORMAL),uv:acc(p.attributes.TEXCOORD_0),col:rgb(p.attributes.COLOR_0),idx:Uint32Array.from(acc(p.indices)),mat:p.material}))}));
  return {nodes,roots:J.scenes[J.scene||0].nodes.slice(),materials:JSON.parse(JSON.stringify(J.materials||[])),textures:JSON.parse(JSON.stringify(J.textures||[])),samplers:JSON.parse(JSON.stringify(J.samplers||[])),images,extras:JSON.parse(JSON.stringify(J.scenes[J.scene||0].extras||{}))}}
 function writeGLB(file,M,generator){const chunks=[];let len=0;const views=[],accs=[],pad=()=>{const p=(4-len%4)%4;if(p){chunks.push(Buffer.alloc(p));len+=p}};
  const view=(buf,target)=>{pad();views.push(Object.assign({buffer:0,byteOffset:len,byteLength:buf.length},target?{target}:{}));chunks.push(buf);len+=buf.length;return views.length-1};
