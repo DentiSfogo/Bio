@@ -190,3 +190,8 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
   - badge-probe: turn fix ported from p0-baseline (look drag must start on the canvas); 17.3 x stalls were the probe walking into the east wall.
   - First floor (floor-calls.json c3742872): main pass 811-883, shadow pass ~735 on refresh frames → Fable item 4A static fp shadow map 35b8c3d merged (68ac229).
   - P1 noted: without pointer lock a look drag that starts on a hotspot marker does not turn the view.
+- 19:14 UTC LIVE d4637b1 (smoke clean). Badge CPU profile (cpu-d4637b1): collide/navAstar gone from the top (was 2.3-2.5 s); start, badge, PPE pass with real input.
+  OPEN next: (1) 6 program links (2.4 s CPU) while walking to the WB1 hood → find the late materials (PRIMEDBG.keys diff at that phase);
+  (2) talk-alex: focus null at the booth (probe or game); (3) owner approval pending to restart the :8088 server (Fable campus 8097385 needs the new
+  routes; not merged until Fable's numbers); (4) first-floor main pass ~835-893 calls (Fable item 4B + operator mesh merge); (5) owner Mac ?perf=1 report;
+  (6) post-P0: multiplayer assessment (Colyseus) with the Experience team.
