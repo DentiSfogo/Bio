@@ -1,0 +1,44 @@
+#!/usr/bin/env node
+/* Reactor variants (assets/machinery/reactor-hy1.glb, reactor-gl.glb) built by tools/pipeline/reactor/build-variants.js from the
+   recovered paid asset: in sync with the builder, the simulator's sizes, the 26 named parts and pivots that sim/art-reactor.js
+   drives, pipe anchors, section flags, tag plates, mesh sanity.                    node sim/test/regression-reactor-variants.js */
+const fs=require('fs'),path=require('path'),vm=require('vm'),os=require('os'),assert=require('assert');
+const D=path.join(__dirname,'..','..'),G=require(path.join(D,'tools/pipeline/reactor/glb.js')),BV=require(path.join(D,'tools/pipeline/reactor/build-variants.js'));
+let nOk=0;const bad=[],ok=(name,fn)=>{try{const r=fn();nOk++;console.log('  ok  '+name+(r?'  ['+r+']':''))}catch(e){bad.push(name);console.log('  FAIL '+name+'\n       '+String(e&&e.message||e).split('\n')[0])}};
+const rxSrc=fs.readFileSync(path.join(D,'sim/art-reactor.js'),'utf8'),RXC=vm.createContext({Math});vm.runInContext(rxSrc.slice(0,rxSrc.indexOf('/*RX-END*/'))+';this.R={RX,rxFind,rxBind};',RXC);const {RX,rxFind,rxBind}=RXC.R;
+const eng=fs.readFileSync(path.join(D,'sim/engine.js'),'utf8'),sim=id=>{const m=eng.match(new RegExp("reac\\('"+id+"','[^']*',(\\d+),(true|false),([\\d.]+),([\\d.]+),"));assert.ok(m,'reac('+id+') in sim/engine.js');return {cap:+m[1],gl:m[2]==='true',R:+m[3],H:+m[4]}};
+const base=G.readGLB(path.join(D,'assets/props/reactor.glb')),bt={};for(const n of base.nodes)bt[n.name]=n.t;
+const radial=n=>{let r=0;for(const p of n.prims)for(let i=0;i<p.pos.length;i+=3)r=Math.max(r,Math.hypot(p.pos[i],p.pos[i+2]));return r},sub=(a,b)=>a.map((c,i)=>c-b[i]),len=v=>Math.hypot(...v);
+for(const key of Object.keys(BV.VAR)){const v=BV.VAR[key],file=path.join(D,'assets/machinery',v.file),M=G.readGLB(file),N={};for(const n of M.nodes)N[n.name]=n;const S=sim(v.tags[0][0]),T=key.toUpperCase()+': ';
+ ok(T+'the file is what the builder makes today (deterministic, nothing edited by hand)',()=>{const keep=fs.readFileSync(file);try{const log=console.log;console.log=()=>{};try{BV.build(key)}finally{console.log=log}assert.ok(fs.readFileSync(file).equals(keep),'rebuild differs from the committed file')}finally{fs.writeFileSync(file,keep)}
+  assert.ok(keep.length<1.6e6,'size '+keep.length);return keep.length+' bytes'});
+ ok(T+'the simulator\'s vessel: shell radius, cylinder height and lining as in sim/engine.js for '+v.tags.map(t=>t[0]).join(', '),()=>{for(const [tag] of v.tags){const s=sim(tag);assert.equal(s.R,S.R);assert.equal(s.H,S.H);assert.equal(s.gl,v.gl,tag+' glass-lined')}
+  let r=0;   /* the bottom ring of the shell cylinder */for(const p of N.shell_body.prims)for(let i=0;i<p.pos.length;i+=3)if(p.pos[i+1]<.02)r=Math.max(r,Math.hypot(p.pos[i],p.pos[i+2]));
+  assert.ok(Math.abs(r-S.R)<.01,'shell radius '+r.toFixed(3)+' for '+S.R);assert.ok(Math.abs(M.extras.cylinderHeight-S.H)<1e-9&&Math.abs(M.extras.jointY-M.extras.shellBaseY-S.H)<1e-3,'cylinder '+S.H);
+  assert.equal(!!N.liner_inner,v.gl,'inner lining only in the glass-lined vessel');return 'R '+r.toFixed(3)+' m, H '+S.H+' m'});
+ ok(T+'the 26 named parts and their pivots: sim/art-reactor.js finds and drives them like the base asset',()=>{for(const k of RX.NAMES)assert.ok(N[k]&&N[k].prims.length,'part '+k);
+  const s=N.agitator_shaft.t;assert.ok(Math.abs(s[0])<1e-6&&Math.abs(s[2])<1e-6,'agitator on the vessel axis');
+  for(const [c,p] of[['gauge_needle','gauge_body'],['manway_cover','manway_ring'],['agitator_motor','agitator_gearbox']]){const a=sub(N[c].t,N[p].t),b=sub(bt[c],bt[p]).map(x=>x*v.sp);assert.ok(len(sub(a,b))<1e-5,c+' keeps its place on '+p)}
+  assert.ok(len(sub(sub(N.bottom_outlet_handwheel.t,N.bottom_outlet_body.t),sub(bt.bottom_outlet_handwheel,bt.bottom_outlet_body)))<1e-6,'handwheel stays on the valve');
+  for(const k of['gauge_needle','bottom_outlet_handwheel','manway_cover'])assert.deepEqual(Array.from(N[k].r).map(x=>+x.toFixed(6)),Array.from(base.nodes.find(n=>n.name===k).r).map(x=>+x.toFixed(6)),k+' axis unchanged');
+  const tree={name:'root',kids:M.nodes.map(n=>({name:n.name,rotation:{x:0,y:0,z:0}})),traverse(f){f(this);this.kids.forEach(f)}},parts=rxFind(tree);assert.equal(Object.keys(parts).length,26,'rxFind finds 26 parts');
+  for(let i=0;i<120;i++)rxBind(parts,{agit:true,rpm:120,valve:true,P:3},1/60);assert.ok(Math.abs(parts.agitator_shaft.rotation.y-6)<.01&&parts.bottom_outlet_handwheel.rotation.z>9&&Math.abs(parts.gauge_needle.rotation.z-(RX.NEEDLE_REST-.5*RX.SWEEP))<.01,'rxBind: agitator turns, valve opens, needle at 3 bar');return '26 parts'});
+ ok(T+'it stands on the floor, nothing is below it, the agitator ends inside the vessel',()=>{let lo=Infinity;for(const n of M.nodes)for(const p of n.prims)for(let i=0;i<p.pos.length;i+=3){const y=G.qRot(n.r,[p.pos[i]*n.s[0],p.pos[i+1]*n.s[1],p.pos[i+2]*n.s[2]])[1]+n.t[1];if(y<lo)lo=y}
+  assert.ok(lo>-.002,'lowest point '+lo.toFixed(3));for(let i=1;i<=4;i++){const b=G.bbox(N['leg_'+i]);assert.ok(Math.abs(b.lo[1]+N['leg_'+i].t[1])<.002,'leg '+i+' on the floor');assert.ok(b.hi[1]>M.extras.shellBaseY+.15,'leg '+i+' reaches the jacket')}
+  const sb=G.bbox(N.agitator_shaft),tip=N.agitator_shaft.t[1]+sb.lo[1],cone=N.cone_bottom.t[1]+G.bbox(N.cone_bottom).lo[1];assert.ok(tip>cone+.05&&tip<M.extras.shellBaseY,'shaft tip '+tip.toFixed(2)+' between cone bottom '+cone.toFixed(2)+' and shell base');
+  assert.ok(radial(N.agitator_shaft)<S.R-.12,'impeller '+radial(N.agitator_shaft).toFixed(2)+' clears the wall');const out=N.bottom_outlet_body.t[1]+G.bbox(N.bottom_outlet_body).lo[1];assert.ok(out>.05,'outlet '+out.toFixed(2)+' m over the floor (room for a pipe)');return 'outlet '+out.toFixed(2)+' m, shaft tip '+tip.toFixed(2)+' m'});
+ ok(T+'pipe anchors: no mesh, on the outside, +Y pointing out of the nozzle',()=>{const A=M.nodes.filter(n=>/^anchor_/.test(n.name)),want=['nozzle_top_1','nozzle_top_2','nozzle_top_3','jacket_in','jacket_out','bottom_outlet'].concat(v.gl?[]:['h2_in','psv_out']);
+  for(const w of want)assert.ok(N['anchor_'+w],'anchor_'+w);assert.equal(A.length,want.length);
+  for(const a of A){assert.equal(a.prims.length,0,a.name+' has no mesh');assert.ok(Math.abs(len(a.r)-1)<1e-5,'unit rotation');assert.ok(a.extras&&a.extras.anchor===1&&a.extras.dn>20,'extras');const d=G.qRot(a.r,[0,1,0]),rad=G.norm([a.t[0],0,a.t[2]]);
+   if(/top/.test(a.name))assert.ok(d[1]>.9&&a.t[1]>M.extras.jointY,a.name+' points up, above the joint');else if(/bottom/.test(a.name))assert.ok(d[1]<-.9&&a.t[1]<M.extras.shellBaseY,a.name+' points down');
+   else{assert.ok(G.dot(d,rad)>.9,a.name+' points away from the axis');assert.ok(Math.hypot(a.t[0],a.t[2])>S.R+.03,a.name+' is outside the shell')}}return A.length+' anchors'});
+ ok(T+'section flags, platform brackets, tag plates',()=>{const clip=M.nodes.filter(n=>n.extras&&n.extras.clip).map(n=>n.name).sort();assert.deepEqual(clip,['cone_bottom','head_top','jacket_cladding','shell_body'].concat(v.gl?['liner_inner']:[]).sort());
+  assert.ok(N.internal_baffle&&N.internal_baffle.extras.internal===1&&N.agitator_shaft.extras.internal===1,'internals are marked');
+  for(let i=1;i<=4;i++){const s=N['support_lug_'+i];assert.ok(s&&s.extras.alt==='leg_'+i&&s.prims.length,'support_lug_'+i);assert.ok(Math.abs(Math.hypot(s.t[0],s.t[2])-.795*S.R/.756)<.01,'on the jacket')}
+  for(const [tag,vol] of v.tags){const t=N['tagplate_'+tag];assert.ok(t&&t.extras.tag===tag,'tagplate_'+tag);const m=M.materials[t.prims[0].mat],im=M.images[M.textures[m.pbrMetallicRoughness.baseColorTexture.index].source];assert.equal(im.mimeType,'image/png');
+   assert.ok(im.data.length>300&&im.data.length<8000,'tag texture '+im.data.length+' bytes');assert.deepEqual(t.extras.text,[tag,vol,'SIMULIERT'],'synthetic plate text');assert.deepEqual(Array.from(t.t),Array.from(N.nameplate.t))}
+  assert.ok(/synthetic/.test(M.extras.note),'marked synthetic');return clip.length+' cut parts, '+v.tags.length+' tag plate(s)'});
+ ok(T+'meshes: finite, unit normals, indices in range, triangle budget',()=>{let tris=0,worst=0;for(const n of M.nodes)for(const p of n.prims){const cnt=p.pos.length/3;assert.equal(p.nrm.length,p.pos.length,n.name);for(let i=0;i<p.pos.length;i++)assert.ok(Number.isFinite(p.pos[i]),n.name+' position');
+   for(let i=0;i<p.nrm.length;i+=3){const l=Math.hypot(p.nrm[i],p.nrm[i+1],p.nrm[i+2]);worst=Math.max(worst,Math.abs(l-1))}for(let i=0;i<p.idx.length;i++)assert.ok(p.idx[i]<cnt,n.name+' index');assert.ok(p.mat>=0&&p.mat<M.materials.length);tris+=p.idx.length/3}
+  assert.ok(worst<.02,'normal length off by '+worst.toFixed(3));assert.ok(tris<=32000,'triangles '+tris);const b=base.nodes.reduce((a,n)=>a+n.prims.reduce((s,p)=>s+p.idx.length/3,0),0);return tris+' triangles (base '+b+')'})}
+console.log('regression-reactor-variants: '+(bad.length?bad.length+' FAILED, ':'')+nOk+(bad.length?' ok':' checks OK'));process.exit(bad.length?1:0);
