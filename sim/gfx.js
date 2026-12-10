@@ -291,3 +291,66 @@ if(GPROF.on){{const wp=worldPre;worldPre=function(dt){const a=performance.now();
   R3D.render=function(sc,cm){const a=performance.now();rr.call(R3D,sc,cm);const b=performance.now();if(sc!==scene)return;let g=-1;
    if(++GPROF.n%4===0){gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);g=+(performance.now()-b).toFixed(1)}
    GPROF.fr.push([Math.round(GPROF.t||a),+(GPROF.pre||0).toFixed(1),+(MRG.ms||0).toFixed(1),+(b-a).toFixed(1),g,R3D.info.render.calls,R3D.info.render.triangles]);if(GPROF.fr.length>400)GPROF.fr.shift()}}catch(e){GPROF.err=String(e)}return r}}}
+/* ---- SHD:begin ---- the sun's shadow map is redrawn only when its picture changed (first person) ----
+   Owner P0 2026-12-10 (the lead's measurement, tools/qa/floor-calls.js): on the first floor the shadow pass drew ~735 casters every
+   third frame (the cadence of sim/perf.js) although nothing in the map had changed. In first person the whole plant stands under
+   its roof: the sun reaches the floors only through the glazing, so the map is a picture of things at rest. It now holds the
+   casters AT REST and is redrawn when
+     - a still caster starts to move or is hidden (its shadow goes), a moving one has been at rest for 90 frames or one is shown
+       (its shadow comes back); a batch member that starts to move is handed to the batch watcher and the map follows once more;
+     - the caster set changed (late props, a rebuilt world; looked at every 240 frames) or a shadow light moved;
+     - the view or the section changes, a map was resized, a module asks for it (PERF.force), the priming pass has run;
+     - 900 frames have passed (a cap on what the checks above cannot see, such as instance matrices).
+   Casters in motion and characters (skinned meshes and what their bones carry) stay out of the first-person map: under the roof
+   their sun shadow does not exist, and a frozen copy of it in a sun patch would be wrong. The open overview (orbit / plant views),
+   where the sun lights everything, keeps the cadence of sim/perf.js and every caster; so does any other camera or scene.
+   castShadow flags are only lowered for the length of the pass (batch keys and priming see the same scene as before).
+   ?shstatic=0 gives the previous behaviour for A/B; ?shcull=1 (old shadow culling) switches it off as well. */
+const SHD={on:!/[?&]shstatic=0/.test(location.search),still:90,scan:240,safe:900,f:0,list:null,chars:[],cs:0,M:null,V:null,MV:null,FC:null,ids:0,fScan:-1e9,fDraw:-1e9,again:0,sig:null,lsig:0,force:true,prime:false,
+ drawn:0,kept:0,pass:0,why:{},last:'',moving:0,hk:false,err:null};
+/* casters that count as the world: meshes that cast, not skinned, not carried by a bone. The state of a caster that was
+   already known is kept across a rescan. Returns true when the set changed. */
+function shdScan(){const L=[],C=[];let ids=0,cs=0;
+ const walk=(o,bone)=>{if(o.isBone)bone=true;if(o.isMesh&&o.castShadow){if(o.isSkinnedMesh||bone){C.push(o);cs+=o.id}else{L.push(o);ids+=o.id}}const ch=o.children;for(let i=0;i<ch.length;i++)walk(ch[i],bone)};walk(scene,false);
+ const chars=C.length!==SHD.chars.length||cs!==SHD.cs;SHD.chars=C;SHD.cs=cs;if(SHD.list&&SHD.list.length===L.length&&SHD.ids===ids)return chars;
+ const n=L.length,M=new Float64Array(n*6),V=new Uint8Array(n),MV=new Uint8Array(n),FC=new Int32Array(n),old=new Map();if(SHD.list)for(let i=0;i<SHD.list.length;i++)old.set(SHD.list[i],i);
+ for(let i=0;i<n;i++){const j=old.get(L[i]),k=i*6;if(j!==undefined){for(let q=0;q<6;q++)M[k+q]=SHD.M[j*6+q];V[i]=SHD.V[j];MV[i]=SHD.MV[j];FC[i]=SHD.FC[j]}
+  else{const e=L[i].matrixWorld.elements;M[k]=e[0];M[k+1]=e[5];M[k+2]=e[10];M[k+3]=e[12];M[k+4]=e[13];M[k+5]=e[14];V[i]=2}}   /* 2 = not judged yet */
+ SHD.list=L;SHD.M=M;SHD.V=V;SHD.MV=MV;SHD.FC=FC;SHD.ids=ids;return true}
+/* why the map has to be redrawn in frame f ('' = its picture is still right) */
+function shdEval(lights,f){let why='';const forced=SHD.force;
+ if(forced){SHD.force=false;why='force'}
+ const sig=(typeof VIEW!=='undefined'?VIEW:'')+'|'+(typeof SECT!=='undefined'?SECT:'');if(sig!==SHD.sig){SHD.sig=sig;why=why||'view'}
+ let ls=0;for(let i=0;i<lights.length;i++){const l=lights[i],sh=l.shadow,e=l.matrixWorld.elements,t=l.target&&l.target.matrixWorld.elements;if(!sh||!sh.map)why=why||'map';ls+=e[12]+e[13]*3+e[14]*7+(t?t[12]*11+t[13]*13+t[14]*17:0)+(sh&&sh.mapSize?sh.mapSize.x:0)}
+ if(ls!==SHD.lsig){SHD.lsig=ls;why=why||'light'}
+ if(!SHD.list||forced||f-SHD.fScan>=SHD.scan){SHD.fScan=f;if(shdScan())why=why||'set'}
+ const L=SHD.list,M=SHD.M,V=SHD.V,MV=SHD.MV,FC=SHD.FC;let ch=0,mv=0;
+ for(let i=0;i<L.length;i++){const o=L[i],e=o.matrixWorld.elements,k=i*6,was=V[i];let vis=1,p=o;for(;p;p=p.parent){if(p.visible===false){vis=0;break}if(p===scene)break}if(!p)vis=0;   /* hidden, or no longer in the scene */
+  if(M[k]!==e[0]||M[k+1]!==e[5]||M[k+2]!==e[10]||M[k+3]!==e[12]||M[k+4]!==e[13]||M[k+5]!==e[14]){M[k]=e[0];M[k+1]=e[5];M[k+2]=e[10];M[k+3]=e[12];M[k+4]=e[13];M[k+5]=e[14];FC[i]=f;
+   if(!MV[i]){MV[i]=1;if(was===1){ch++;if(o.__mrgB&&typeof mrgDirty==='function'){mrgDirty(o);SHD.again=f+2}}}}
+  else if(MV[i]&&f-FC[i]>=SHD.still){MV[i]=0;if(vis)ch++}
+  if(vis!==was){V[i]=vis;if(was===2||!MV[i])ch++}
+  if(MV[i])mv++}
+ SHD.moving=mv;if(ch)why=why||'moved';
+ if(SHD.again&&f>=SHD.again){SHD.again=0;why=why||'settle'}
+ if(!why&&f-SHD.fDraw>=SHD.safe)why='safety';
+ return why}
+function shdInstall(){if(typeof R3D==='undefined'||!R3D||!R3D.shadowMap||!R3D.shadowMap.render)return false;const sm=R3D.shadowMap;
+ if(!sm.__shdW){sm.__shdW=true;const r0=sm.render;
+  sm.render=function(lights,s,c){
+   if(typeof scene==='undefined'||s!==scene||typeof cam==='undefined'||c!==cam)return r0.call(this,lights,s,c);
+   const f=++SHD.f;
+   if(!SHD.on||CULL.shc||sm.enabled===false||!lights.length||!(sm.autoUpdate||sm.needsUpdate))return r0.call(this,lights,s,c);
+   if(SHD.prime||!(typeof VIEW!=='undefined'&&VIEW==='fp')){SHD.sig=null;SHD.pass++;return r0.call(this,lights,s,c)}   /* priming, overview: every caster, the cadence of sim/perf.js */
+   let why='';try{why=shdEval(lights,f)}catch(e){SHD.err=String(e&&e.message||e).slice(0,200);SHD.on=false;return r0.call(this,lights,s,c)}
+   if(!why){sm.needsUpdate=false;SHD.kept++;return}
+   SHD.drawn++;SHD.last=why;SHD.why[why]=(SHD.why[why]||0)+1;SHD.fDraw=f;
+   const off=[],C=SHD.chars,L=SHD.list,MV=SHD.MV;for(let i=0;i<C.length;i++)if(C[i].castShadow){C[i].castShadow=false;off.push(C[i])}for(let i=0;i<L.length;i++)if(MV[i]&&L[i].castShadow){L[i].castShadow=false;off.push(L[i])}
+   try{return r0.call(this,lights,s,c)}finally{for(let i=0;i<off.length;i++)off[i].castShadow=true}}}
+ /* a module that asks sim/perf.js for fresh shadows is heard here too; the priming pass (sim/perf.js) draws hidden nodes as well: every caster then, and a clean map after it */
+ if(typeof PERF!=='undefined'&&PERF&&typeof PERF.force==='function'&&!PERF.force.__shd){const f0=PERF.force;PERF.force=function(){SHD.force=true;return f0.apply(this,arguments)};PERF.force.__shd=1}
+ if(typeof gfxPrime==='function'&&!gfxPrime.__shd){const g0=gfxPrime;gfxPrime=function(){SHD.prime=true;try{return g0.apply(this,arguments)}finally{SHD.prime=false;SHD.force=true}};gfxPrime.__shd=1}
+ return SHD.hk=true}
+{const wi=worldInit;worldInit=function(){const r=wi.apply(this,arguments);try{SHD.list=null;SHD.sig=null;SHD.force=true;SHD.again=0;shdInstall()}catch(e){SHD.err=String(e&&e.message||e).slice(0,200)}return r}}
+if(typeof window!=='undefined')window.SHDDBG={SHD,state:()=>({on:SHD.on,hooked:SHD.hk,frames:SHD.f,drawn:SHD.drawn,kept:SHD.kept,passed:SHD.pass,why:Object.assign({},SHD.why),last:SHD.last,casters:SHD.list?SHD.list.length:0,chars:SHD.chars.length,moving:SHD.moving,err:SHD.err}),force(){SHD.force=true}};
+/* ---- SHD:end ---- */
