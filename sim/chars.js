@@ -184,14 +184,22 @@ function alexApply(){if(!ALEX.src||typeof NPC==='undefined'||!NPC.trainer||!W3.o
    converted by tools/pipeline/rbx/build_clips.py: absolute parent-relative rotations in three.js axes (a key is assigned to
    bone.quaternion as is, for every avatar of that skeleton), pelvis position relative to a clean root, root path per clip
    (forward metres, yaw), foot-contact intervals and the walk-cycle frame at which start/stop clips connect.
-   Locomotion is ROOT-MOTION DRIVEN: the NPC advances along its path by exactly the distance the captured root travelled, so planted
-   feet stay planted (turn in place -> start -> loop -> stop; the stride is warped by a few percent so the stop lands on the last
-   waypoint, the clock is scaled so arrival happens at the ETA npcGo promised). A toe lock + two-bone leg IK removes what is left.
+   DEFAULT (owner P0 2026-12-10, "simplify and stabilize"): the game's own mover owns position, heading and collision; a small cached
+   state machine shows it (idle, walk in place at the real speed, talk, listen, point) with standard crossfades; a guard puts a
+   character back on a valid place and lets the trainer step out of the trainee's way. See "default animation" below.
+   ONLY WITH ?cs=plan (comparison): locomotion is root-motion driven: the NPC advances along its path by exactly the distance the
+   captured root travelled (turn in place -> start -> loop -> stop; the stride is warped by a few percent so the stop lands on the last
+   waypoint, the clock is scaled so arrival happens at the ETA npcGo promised), with a toe lock + two-bone leg IK (?cs=ik).
    View layer only: reads NPC path/speed/facing and the speech event; never writes process state. Fallback: without the files the
    previous characters stay (chrLoad/alexLoad above). ?chars=legacy forces the fallback. */
 const CS={ok:false,on:true,lib:{},src:{},inst:[],sp:{},err:[],t:0,
+ /* default: the small set (see "default animation" below). plan = root-motion planner with start/stop/turn clips, ik = foot lock,
+    aim = procedural arm aim, gest = gesture clips, eyes = procedural eye tracking and saccades, face = face morph targets (blink,
+    expression, lip-sync): for comparison only, ?cs=full or a list such as ?cs=face,eyes */
+ f:{plan:false,ik:false,aim:false,gest:false,eyes:false,face:false},rc:{n:0,last:null},yn:0,
  chars:{alex:{g:'f'},marcel:{g:'m'},tech:{g:'f'},clean:{g:'m'}},
- cast:{trainer:{ch:'alex'}}};
+ cast:{trainer:{ch:'alex',yield:true}}};
+function csFlags(q){const m=/[?&]cs=([a-z,]+)/.exec(q||'');if(!m)return CS.f;const L=m[1].split(',');for(const k in CS.f)CS.f[k]=L.includes('full')||L.includes(k);if(CS.f.ik||CS.f.aim||CS.f.gest)CS.f.plan=true;return CS.f}   /* eyes and face work with either animation */
 const CS_UP=/^(Spine1|Spine2|Neck|Head|[LR](Clavicle|UpperArm|Forearm|Hand|Finger\d+))$/,CS_NOPATH=[];
 function csWrap(a){while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a}
 function csHash(i){let x=Math.imul(i^0x9e3779b9,0x85ebca6b);x^=x>>>13;x=Math.imul(x,0xc2b2ae35);x^=x>>>16;return (x>>>0)/4294967296}
@@ -216,29 +224,147 @@ function csPrepare(id,scene){const K={id,scene,g:(CS.chars[id]||{}).g||'f',rs:1}
   if(/opacity/i.test(m.name)){m.transparent=false;m.alphaTest=.42;m.side=THREE.DoubleSide;m.depthWrite=true}
   else if(/glass/i.test(m.name)){n.material=new THREE.MeshPhysicalMaterial({color:0xe6f2f8,transparent:true,opacity:.2,roughness:.04,metalness:0,side:THREE.DoubleSide,depthWrite:false,skinning:true,envMapIntensity:1.4});n.material.name='x_glass';n.renderOrder=3;n.castShadow=false}});
  for(const k of['Pelvis','Head','LThigh','LCalf','LFoot','LToe0','RThigh','RCalf','RFoot','RToe0'])if(!B[k])throw new Error('rig bone missing: '+k);
- const v=new THREE.Vector3();K.hip=v.setFromMatrixPosition(B.Pelvis.matrixWorld).y;K.eye=B.LEye?v.setFromMatrixPosition(B.LEye.matrixWorld).y:K.hip*1.75;K.ank=v.setFromMatrixPosition(B.LFoot.matrixWorld).y;K.rest={};for(const k in B)K.rest[k]=B[k].quaternion.clone();return K}
+ const v=new THREE.Vector3();K.hip=v.setFromMatrixPosition(B.Pelvis.matrixWorld).y;K.eye=B.LEye?v.setFromMatrixPosition(B.LEye.matrixWorld).y:K.hip*1.75;K.ank=v.setFromMatrixPosition(B.LFoot.matrixWorld).y;K.fy={};for(const k of['LFoot','RFoot','LToe0','RToe0'])K.fy[k]=v.setFromMatrixPosition(B[k].matrixWorld).y;K.rest={};for(const k in B)K.rest[k]=B[k].quaternion.clone();return K}
 function csLoadChar(id){if(CS.src[id])return Promise.resolve(CS.src[id]);const v=ASSET['rbx_'+id];if(!v)return Promise.reject(new Error('no character '+id));
  return csBuf(v).then(buf=>new Promise((res,rej)=>new THREE.GLTFLoader().parse(buf,'',g=>{try{res(CS.src[id]=csPrepare(id,g.scene))}catch(e){rej(e)}},rej)))}
 function csFoot(){return {on:false,tx:0,tz:0,w:0,cool:0,dx:0,dz:0}}
 function csMake(id,o){const K=CS.src[id],L=K&&CS.lib[K.g];if(!K||!L)return null;const root=THREE.SkeletonUtils.clone(K.scene),s=(o&&o.h)||1;root.scale.setScalar(s);
- const B={};let face=null;root.traverse(n=>{if(n.isBone)B[n.name]=n;if(n.isSkinnedMesh&&n.morphTargetDictionary&&n.morphTargetDictionary.v_aa!=null)face=n});
+ /* the face has two parts (skin; lashes and hair cards): the skin carries the morph targets, the other part shares its influences */
+ const B={},fm=[];root.traverse(n=>{if(n.isBone)B[n.name]=n;if(n.isSkinnedMesh&&n.morphTargetDictionary&&n.morphTargetDictionary.v_aa!=null)fm.push(n)});
+ fm.sort((a,b)=>b.geometry.attributes.position.count-a.geometry.attributes.position.count);const face=fm[0]||null;for(let i=1;i<fm.length;i++)fm[i].morphTargetInfluences=face.morphTargetInfluences;
  K.rs=Math.round(K.hip/L.J.hip*1000)/1000;
  const c={v2:1,ch:id,K,L,root,B,s,mixer:new THREE.AnimationMixer(root),A:{},w:0,hd:null,nk:null,sp:0,work:0,face,md:face?face.morphTargetDictionary:{},
   lay:[],lo:{mode:'idle',u:0,plan:null,idleT:0,idleN:0},vry:0,lx:null,lz:null,ft:{L:csFoot(),R:csFoot()},
   gz:{y:0,p:0,ey:0,ep:0,bl:-1,nb:1.5+csHash(CS.inst.length*7+1)*3,n:0,sx:0,sy:0,st:0,tgt:null},vis:{},ex:{},exT:{},gest:null,seed:CS.inst.length*101+7,dbg:{}};
- CS.inst.push(c);return c}
-/* ---------- animation layers: times and weights are set by hand, the mixer only evaluates (deterministic, phase-exact blends) ---------- */
+ CS.inst.push(c);if(!CS.f.plan)csAnimInit(c);return c}
+/* ---------- animation layers (only with ?cs=plan): times and weights are set by hand, the mixer only evaluates (deterministic, phase-exact blends) ---------- */
 function csLayer(c,id){let l=c.lay.find(x=>x.id===id);if(l)return l;const clip=csClip(c.L,id,null,c.K.rs);if(!clip)return null;const a=c.mixer.clipAction(clip);a.setLoop(THREE.LoopRepeat,Infinity);a.setEffectiveTimeScale(0);a.setEffectiveWeight(0);a.play();
  l={id,a,dur:clip.duration,C:clip.meta,t:0,w:0,tw:0,k:5,auto:false,once:false,done:false};c.lay.push(l);return l}
 function csBase(c,id,o){o=o||{};const l=csLayer(c,id);if(!l)return null;const k=1/Math.max(.01,o.fade==null?.25:o.fade);for(const x of c.lay){x.tw=x===l?1:0;x.k=k}
  if(l.w<.02||o.restart){l.t=o.t||0;l.done=false}l.auto=!!o.auto;l.once=!!o.once;c.base=l;return l}
 function csMix(c,dt){let sum=0;for(const l of c.lay){const d=l.tw-l.w,st=l.k*dt;l.w+=Math.abs(d)<=st?d:Math.sign(d)*st;if(l.auto){l.t+=dt;if(l.once){if(l.t>=l.dur-1e-3){l.t=l.dur-1e-3;l.done=true}}else if(l.t>=l.dur)l.t-=l.dur}sum+=l.w}
  if(sum<=0&&c.base){c.base.w=1;sum=1}
- for(let i=c.lay.length-1;i>=0;i--){const l=c.lay[i];if(l.w<=0&&l.tw<=0&&l!==c.base){l.a.stop();c.mixer.uncacheAction(l.a.getClip());c.lay.splice(i,1);continue}
+ for(let i=c.lay.length-1;i>=0;i--){const l=c.lay[i];if(l.w<=0&&l.tw<=0&&l!==c.base){l.a.stop();c.lay.splice(i,1);continue}   /* stop only: three r128 loses the shared bone bindings of the other actions when one is uncached (bindings are not reference-counted per action), and the next update() throws */
   const sm=l.w*l.w*(3-2*l.w);l.a.time=Math.max(0,Math.min(l.dur-1e-4,l.t));l.a.setEffectiveWeight(sm)}
  let s2=0;for(const l of c.lay)s2+=l.a.getEffectiveWeight();if(s2>0)for(const l of c.lay)l.a.setEffectiveWeight(l.a.getEffectiveWeight()/s2);
  c.mixer.update(0)}
-/* ---------- locomotion ---------- */
+/* ================= default animation: a minimal state machine (owner P0 2026-12-10) =================
+   Position, heading and collision belong to the game's own mover (npcTick: route, speed, arrival callback). This part only shows it.
+   - One action per state, made when the character is made and kept for her lifetime: nothing is uncached or rebuilt while playing
+     (three r128 loses the shared bone bindings of the other actions when one is uncached; the next update() then throws).
+   - A state change is one standard three.js crossfade (crossFadeFrom). A running crossfade ends before the next one starts and the
+     latest wish wins, so the weights always add up to 1: the bind pose never shows through, however fast the game changes its mind.
+   - idle (breathing only), walk (three captured cycles, played in place at the speed she really moves), talk, listen, point (a captured
+     presenting gesture to her left or right, once per request). The mixer runs on the game's dt. No IK, no procedural arm, no root
+     motion. The head turns a little to the trainee (rigid head and neck bones, clamped); the eyes rest in the head and the face
+     keeps the sculpted expression: no morph target, no eye bone and no lip-sync is driven unless ?cs=face / ?cs=eyes asks for it. */
+const CS_FADE=.25,CS_STATES={idle:['idle_breathe'],walk_slow:['walk_slow'],walk:['walk'],walk_fast:['walk_fast'],talk:['talk_1'],listen:['listen'],point_l:['present_l',84,216],point_r:['present_r',80,180],
+ turn_l60:['turn_l60',0,-1],turn_l90:['turn_l90',0,-1],turn_l120:['turn_l120',0,-1],turn_l180:['turn_l180',0,-1],turn_r60:['turn_r60',0,-1],turn_r90:['turn_r90',0,-1],turn_r120:['turn_r120',0,-1],turn_r180:['turn_r180',0,-1]};
+/* a state [clip] loops; [clip,f0,f1] plays frames f0..f1 once and holds the last one; [clip,0,-1] plays the whole clip once (the turns) */
+const CS_TURN_MIN=.7,CS_TURN_SET=[[60,75],[90,105],[120,150],[180,999]];   /* rad: smaller heading changes are followed without a step; [clip angle, used below this many degrees] */
+/* frames f0..f1 of a clip as a clip of its own, every track sampled on every frame (no track is lost, whatever its keys) */
+function csSub(clip,key,f0,f1,fps){const tr=[];for(const t of clip.tracks){const ip=t.createInterpolant(),m=f1-f0+1,vs=t.getValueSize(),tm=new Float32Array(m),v=new Float32Array(m*vs);
+  for(let i=0;i<m;i++){tm[i]=i/fps;const r=ip.evaluate(Math.min(clip.duration,(f0+i)/fps));for(let k=0;k<vs;k++)v[i*vs+k]=r[k]}tr.push(new t.constructor(t.name,tm,v))}
+ return new THREE.AnimationClip(key,(f1-f0)/fps,tr)}
+function csAnimInit(c){const A=c.an={act:{},off:{},cur:null,want:'idle',fade:0,n:0};
+ for(const st in CS_STATES){const S=CS_STATES[st];let clip=csClip(c.L,S[0],null,c.K.rs);if(!clip)continue;
+  if(S[1]!=null&&S[2]>0){const key=clip.name+'#'+S[1]+'-'+S[2];clip=c.L.clips[key]||(c.L.clips[key]=csSub(clip,key,S[1],S[2],c.L.J.clips[S[0]].fps))}
+  if(S[2]===-1){const C=csTrim(c.L.J.clips[S[0]]);A.off[st]=C._a/C.fps}                 /* a turn starts where the captured body starts to turn */
+  const a=c.mixer.clipAction(clip);if(S[1]!=null){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true}A.act[st]=a}
+ if(A.act.idle){A.act.idle.play();A.cur='idle'}return A}
+function csAnimStep(c,dt){const A=c.an;A.fade=Math.max(0,A.fade-dt);
+ if(A.want!==A.cur&&A.fade<=0&&A.act[A.want]){const from=A.act[A.cur],to=A.act[A.want];to.reset();if(A.off[A.want])to.time=A.off[A.want];
+  if(from&&A.cur.charCodeAt(0)===119&&A.want.charCodeAt(0)===119)to.time=from.time/from.getClip().duration*to.getClip().duration;   /* walk to walk: the same phase of the stride (all cycles start on the right foot) */
+  to.setEffectiveTimeScale(1);to.setEffectiveWeight(1);to.play();if(from)to.crossFadeFrom(from,CS_FADE,false);A.cur=A.want;A.fade=CS_FADE;A.n++}
+ c.mixer.update(dt)}
+/* which state shows what the game is doing with her */
+const CS_GAITS=['walk_slow','walk','walk_fast'],CS_VMAX=1.9;   /* m/s: the fastest walk the captured cycles show without sliding; nobody runs in the plant */
+function csGait(c,v){let best=null,bs=9;for(const g of CS_GAITS){if(!c.an.act[g])continue;const sp=(c.L.J.clips[g].speed||1.3)*c.K.rs*c.s,e=Math.abs(Math.log(v/sp));if(e<bs){bs=e;best=g}}return best}
+function csSimple(c,n,dt){const A=c.an,J=c.L.J.clips,S=c.sm||(c.sm={x:n.x,y:n.y,z:n.z,v:0,gait:null,gv:0,pt:null,ptOk:true,ptT:0,tn:null,tnT:0,ox:0,oz:0});
+ const d=Math.hypot(n.x-S.x,n.z-S.z),tele=d>1.2||Math.abs(n.y-S.y)>1.5,step=!!(c.gd&&c.gd.ys),mv=(n.path.length>0||step)&&!tele;
+ S.x=n.x;S.y=n.y;S.z=n.z;S.v=tele||dt<1e-5?0:S.v+(d/dt-S.v)*Math.min(1,dt*12);
+ /* heading: the game's heading, followed at a human rate (no snap at a corner, on arrival or when she is told to face somebody).
+    Standing, a change of more than 40 degrees is a captured turn on the spot: the body turns exactly as far as the feet of that
+    clip step (its own turn curve, scaled to the angle that is asked for), then the clip settles into the standing pose. The mover
+    eases its heading to the trainee (n.turn), so the angle is taken to where that will end. A walk order ends the turn at once. */
+ const ty=!mv&&n.turn&&n.look&&typeof PL!=='undefined'&&PL.fl===n.fl?Math.atan2(PL.x-n.x,PL.z-n.z):n.ry;
+ if(tele||!Number.isFinite(c.vry)){c.vry=n.ry;S.tn=null;S.ox=S.oz=0}
+ else if(mv){S.tn=null;const e=csWrap(n.ry-c.vry);c.vry+=Math.sign(e)*Math.min(Math.abs(e),7.5*dt)}
+ else if(S.tn){const T=S.tn,a=A.act[T.k];if(A.cur===T.k){const C=T.C,p=clamp((csRootAt(C,'y',a.time*C.fps)-C._va)/((C._vb-C._va)||1),0,1);c.vry=csWrap(T.y0+T.tot*p);a.setEffectiveTimeScale(CS_TURN);
+    {const fr=Math.min(a.time*C.fps,C._b),f=(csRootAt(C,'f',fr)-T.f0)*T.sc,l=(csRootAt(C,'l',fr)-T.l0)*T.sc,sy=Math.sin(T.y0),cy=Math.cos(T.y0);S.ox=T.bx+f*sy+l*cy;S.oz=T.bz+f*cy-l*sy}   /* the few centimetres the captured body travels while it turns: shown, so planted feet stay */
+    if(a.time*C.fps>=C._b||!a.isRunning()){c.vry=csWrap(T.y0+T.tot);S.tn=null;S.tnT=CS.t+.6}}}
+ else{const e=csWrap(ty-c.vry),ad=Math.abs(e)*57.2958;
+  if(Math.abs(e)>CS_TURN_MIN&&!S.pt&&CS.t>=S.tnT){let k=null;const tot=ty===n.ry?e:e-Math.sign(e)*.28;   /* the mover stops easing 0.3 rad short of the trainee */
+   for(const [deg,lim] of CS_TURN_SET)if(ad<lim){k='turn_'+(e>0?'l':'r')+deg;break}
+   if(k&&A.act[k]){const C=csTrim(J[CS_STATES[k][0]]);S.tn={k,y0:c.vry,tot,C,f0:csRootAt(C,'f',C._a),l0:csRootAt(C,'l',C._a),bx:S.ox,bz:S.oz,sc:c.K.rs*c.s}}}
+  if(!S.tn)c.vry+=Math.sign(e)*Math.min(Math.abs(e),(Math.abs(e)>CS_TURN_MIN?3:2)*dt)}
+ let st='idle';
+ if(mv){const v=n.path.length?n.v||1.35:1.5;if(!S.gait||Math.abs(v-S.gv)>.3){S.gait=csGait(c,v);S.gv=v}S.pt=null;
+  if(S.gait){st=S.gait;if(A.cur===st){const C=J[CS_STATES[st][0]];A.act[st].setEffectiveTimeScale(clamp(Math.max(S.v,.45)/((C.speed||1.3)*c.K.rs*c.s),.6,1.3))}}}
+ else{S.gait=null;const t=c.aim;if(!t)S.ptOk=true;
+  /* point: one captured gesture per request, to the side the thing is on; it plays to its end (only a walk order interrupts it) */
+  else if(!S.pt&&!S.tn&&S.ptOk&&CS.t>=S.ptT){const a=csWrap(Math.atan2(t.x-n.x,t.z-n.z)-c.vry),k=Math.abs(a)>.5&&Math.abs(a)<2.7?(a>0?'point_l':'point_r'):null;if(k&&A.act[k]){S.pt=k;S.ptOk=false}}
+  if(S.tn){S.pt=null;st=S.tn.k}
+  else if(S.pt){if(A.cur===S.pt&&A.fade<=0&&!A.act[S.pt].isRunning()){S.pt=null;S.ptT=CS.t+3.5}else st=S.pt}
+  if(!S.pt&&!S.tn)st=c.spk&&A.act.talk?'talk':c.pose==='listen'&&A.act.listen?'listen':'idle'}
+ /* that offset goes away unseen: within her first steps when she walks, otherwise by a centimetre a second */
+ if(!S.tn&&(S.ox||S.oz)){const d=Math.hypot(S.ox,S.oz),k=Math.max(0,d-(mv?.3:.01)*dt)/(d||1);S.ox*=k;S.oz*=k}
+ {const sy=Math.sin(n.ry),cy=Math.cos(n.ry);c.root.position.x=S.ox*cy-S.oz*sy;c.root.position.z=S.ox*sy+S.oz*cy}
+ if(A.act[st])A.want=st;csAnimStep(c,dt)}
+/* feet on the floor: where a blend of two poses would put a foot under the floor (up to 2.5 cm for a moment between a stride and a
+   standing pose), the whole figure is lifted by exactly that much. No IK: one height, taken from the four foot joints. */
+function csGround(c,n){const B=c.B,F=c.K.fy,s=c.s,e=13;let low=Infinity;for(const k in F){const y=B[k].matrixWorld.elements[e]-F[k]*s;if(y<low)low=y}
+ low-=n.y+(c.gy||0);c.gy=low<0&&low>-.5?Math.min(.06,-low):0;c.root.position.y=c.gy}
+/* an exception while animating one character (never seen with the cached actions; kept as a net): her mixer is made again, at most
+   three times, then she is left alone. Nobody else is affected. */
+function csFault(c,e){c.errN=(c.errN||0)+1;if(!CS.terr){CS.terr=String(e&&e.stack||e);console.warn('chars2 tick',e)}if(c.errN>3){c.off=true;return}
+ try{c.mixer.stopAllAction()}catch(x){}c.mixer=new THREE.AnimationMixer(c.root);c.lay.length=0;c.base=null;c.gest=null;if(CS.f.plan){csBase(c,'idle',{auto:true});c.base.w=1}else csAnimInit(c)}
+/* ---------- safe recovery and giving way (logic side, after the mover) ----------
+   A character that is where she cannot be (no valid position, below the floor, on a route without making way for 2 s, standing
+   outside the walkable area for 2 s) is put on the nearest place she can stand; the walk order ends and its callback runs, so the
+   game never waits for her. Each case is counted (CSDBG.st: recov) and logged. */
+function csNear(n){if(typeof navFree!=='function')return null;for(let r=0;r<=4.01;r+=.25)for(let k=0;k<(r?16:1);k++){const a=k*Math.PI/8,x=n.x+Math.sin(a)*r,z=n.z+Math.cos(a)*r;if(navFree(x,z,n.fl))return {x,z}}return null}
+function csRecover(c,n,why){const G=c.gd,last=n.path.length?n.path[n.path.length-1]:null;let q=null;
+ if(why==='stuck on the way'&&last&&Number.isFinite(last.x)&&Number.isFinite(last.z)){q={x:last.x,z:last.z};if(last.fl!=null)n.fl=last.fl;if(Number.isFinite(last.y))n.y=last.y}
+ else{if(!Number.isFinite(n.x)||!Number.isFinite(n.z)){n.x=G.x;n.z=G.z}q=csNear(n)||{x:G.x,z:G.z};const fy=typeof FLY!=='undefined'?FLY[n.fl]:null;if(fy!=null)n.y=fy;else if(!Number.isFinite(n.y))n.y=G.y||0}
+ n.x=q.x;n.z=q.z;n.path.length=0;n.to=null;if(n.face!=null)n.ry=n.face;if(!Number.isFinite(n.ry))n.ry=0;G.x=n.x;G.y=n.y;G.z=n.z;G.still=0;G.off=0;
+ CS.rc.n++;CS.rc.last={id:n.id,why,x:+n.x.toFixed(2),z:+n.z.toFixed(2),t:+CS.t.toFixed(1)};if(CS.rc.n<6)console.warn('chars2: '+n.id+' put back on a valid place ('+why+')');
+ if(n.m&&n.m.g){n.m.g.position.set(n.x,n.y,n.z);n.m.g.rotation.y=n.ry}const cb=n.cb;n.cb=null;if(cb)try{cb()}catch(e){console.warn('chars2',e)}}
+/* she never stands in the trainee's way: when he walks at her, or stands in her, she steps off his line, about a metre to the side
+   that is nearer and free, and faces him again. The step is hers (no walk order is used or cancelled); a walk order ends it. */
+function csYield(c,n,dt){const k=CS.cast[n.id],G=c.gd;G.yc=Math.max(0,G.yc-dt);
+ if(G.ys){const q=G.ys;if(n.path.length){G.ys=null;return true}const dx=q.x-n.x,dz=q.z-n.z,d=Math.hypot(dx,dz),st=1.5*dt;
+  if(!(d>st)){n.x=q.x;n.z=q.z;G.ys=null;if(typeof PL!=='undefined')n.ry=Math.atan2(PL.x-n.x,PL.z-n.z)}else{n.x+=dx/d*st;n.z+=dz/d*st;n.ry+=csWrap(Math.atan2(dx,dz)-n.ry)*Math.min(1,dt*8)}
+  G.x=n.x;G.z=n.z;if(n.m&&n.m.g){n.m.g.position.set(n.x,n.y,n.z);n.m.g.rotation.y=n.ry}return true}
+ if(!k||!k.yield||G.yc>0||n.path.length||typeof PL==='undefined'||PL.fl!==n.fl||typeof navFree!=='function')return false;
+ const dx=n.x-PL.x,dz=n.z-PL.z,d=Math.hypot(dx,dz);if(d>3.2)return false;const sp=Math.hypot(PL.vx||0,PL.vz||0);let ux,uz;
+ /* walking: his line passes within 0.6 m of her and he would be there in less than 0.8 s; standing: he is closer than 0.6 m */
+ if(sp>.3&&d>.05){ux=PL.vx/sp;uz=PL.vz/sp;const a=dx*ux+dz*uz;if(a<=0||a>Math.max(.9,sp*.8)||Math.abs(dz*ux-dx*uz)>.6)return false}
+ else if(d<.6){if(d>.05){ux=dx/d;uz=dz/d}else{ux=Math.sin(n.ry);uz=Math.cos(n.ry)}}else return false;
+ const al=Math.max(.5,dx*ux+dz*uz),sd=(dz*ux-dx*uz)>=0?1:-1;
+ for(const [s,r,a] of[[sd,1,al],[-sd,1,al],[sd,1,al+.7],[-sd,1,al+.7],[sd,1.5,al],[-sd,1.5,al]]){const q={x:PL.x+ux*a-uz*s*r,y:n.y,z:PL.z+uz*a+ux*s*r,fl:n.fl};
+  if(!navFree(q.x,q.z,n.fl)||(typeof navClear==='function'&&!navClear(n,q,n.fl)))continue;
+  G.ys=q;G.yc=1.4;CS.yn++;if(typeof wbiYielded==='function')wbiYielded(n,q);return true}
+ return false}
+function csGuard(dt){for(const id in NPC){const n=NPC[id],c=n.m&&n.m.glb;if(!c||!c.v2||!n.vis)continue;const G=c.gd||(c.gd={x:n.x,y:n.y,z:n.z,still:0,off:0,yc:0,ys:null,kx:null,kz:0});let why=null;
+  const fy=typeof FLY!=='undefined'?FLY[n.fl]:null,walk=n.path.length>0;
+  if(!Number.isFinite(n.x)||!Number.isFinite(n.z)||!Number.isFinite(n.y))why='no valid position';
+  else if(fy!=null&&n.y<fy-.05)why='below the floor';
+  else if(walk){G.off=0;if(Math.hypot(n.x-G.x,n.z-G.z)+Math.abs(n.y-G.y)>.25){G.x=n.x;G.y=n.y;G.z=n.z;G.still=0}else if((G.still+=dt)>2)why='stuck on the way'}
+  else{G.still=0;G.x=n.x;G.y=n.y;G.z=n.z;      /* a place she was put on twice is meant (a staged scene): left alone the second time */
+   if(typeof navFree==='function'&&!G.ys&&!navFree(n.x,n.z,n.fl)&&!(G.kx!=null&&Math.hypot(n.x-G.kx,n.z-G.kz)<.1)){if((G.off+=dt)>2){G.kx=n.x;G.kz=n.z;why='outside the walkable area'}}else G.off=0}
+  if(why){G.ys=null;csRecover(c,n,why)}else csYield(c,n,dt)}}
+/* the mover: by default the game's own (npcTick), for every character alike, at a walking pace; with ?cs=plan a system-2 character
+   advances by the root motion of her clips instead. Either way the guard runs after it. */
+function csNpcTick(nt,dt){const d=Math.min(.1,dt||0);
+ if(CS.ok&&CS.f.plan){const held=[];for(const id in NPC){const n=NPC[id],c=n.m&&n.m.glb;if(c&&c.v2){held.push(n,n.path,n.look);n.path=CS_NOPATH;n.look=false}}
+  nt(dt);for(let i=0;i<held.length;i+=3){const n=held[i];n.path=held[i+1];n.look=held[i+2];try{csLoco(n.m.glb,n,d)}catch(e){if(!CS.lerr){CS.lerr=String(e&&e.stack||e);console.warn('chars2 loco',e)}n.m.glb.lo.mode='lin'}
+   n.m.g.position.set(n.x,n.y,n.z);n.m.g.rotation.y=n.ry}}
+ else{let hl=null;if(CS.ok)for(const id in NPC){const n=NPC[id],c=n.m&&n.m.glb;if(!c||!c.v2)continue;if(n.path.length&&n.v>CS_VMAX)n.v=CS_VMAX;
+   if(c.gd&&c.gd.ys&&n.look){n.look=false;(hl||(hl=[])).push(n)}}          /* while she steps aside the mover does not turn her to the trainee */
+  nt(dt);if(hl)for(const n of hl)n.look=true}
+ if(CS.ok)try{csGuard(d)}catch(e){if(!CS.lerr){CS.lerr=String(e&&e.stack||e);console.warn('chars2 guard',e)}}}
+/* ---------- locomotion (only with ?cs=plan) ---------- */
 const CS_TURN=1.15;                                                  /* turn clips play a little faster than captured */
 function csRemain(n){let L=0,x=n.x,y=n.y,z=n.z;for(const q of n.path){L+=Math.hypot(q.x-x,q.y-y,q.z-z);x=q.x;y=q.y;z=q.z}return L}
 function csAhead(n,dist){let x=n.x,z=n.z,rem=dist;for(const q of n.path){const d=Math.hypot(q.x-x,q.z-z);if(d>=rem&&d>1e-4){const k=rem/d,ax=x+(q.x-x)*k-n.x,az=z+(q.z-z)*k-n.z;if(Math.hypot(ax,az)>.02)return Math.atan2(ax,az)}rem-=d;x=q.x;z=q.z}
@@ -343,7 +469,7 @@ function csLocoAnim(c,dt){const lo=c.lo,P=lo.plan,J=c.L.J.clips;
  lo.idleT+=dt;const V=['idle','idle_2','idle_breathe','idle_3','idle_look'],pick=()=>{const r=csHash(c.seed+lo.idleN*13);return r<.5?'idle':V[1+Math.floor((r-.5)*2*(V.length-1))%(V.length-1)]};
  if(!lo.idleId||(c.base&&c.base.id===lo.idleId&&lo.idleT>c.base.dur-.4)){lo.idleN++;lo.idleT=0;lo.idleId=c.work?'idle':pick();if(!J[lo.idleId])lo.idleId='idle'}
  const id=c.talk&&J[c.talk]?c.talk:c.work&&J[c.workId||'docs_idle']?(c.workId||'docs_idle'):c.pose&&J[c.pose]?c.pose:lo.idleId;csBase(c,id,{fade:.4,auto:true})}
-function csGesture(c,id,o){if(!c||!c.v2||!c.L.J.clips[id])return false;if(c.lo.mode!=='idle')return false;c.gest=Object.assign({id,fresh:true},o||{});return true}
+function csGesture(c,id,o){if(!CS.f.gest||!c||!c.v2||!c.L.J.clips[id])return false;if(c.lo.mode!=='idle')return false;c.gest=Object.assign({id,fresh:true},o||{});return true}
 /* ---------- indicating: one arm reaches toward a world point (c.aim={x,y,z}) over whatever clip plays, the hand opens. Only while standing. ---------- */
 function csAim(c,n,dt){const t=c.aim;let want=t&&c.lo.mode==='idle'?1:0;
  if(want){const a=csWrap(Math.atan2(t.x-n.x,t.z-n.z)-c.vry);if(!c.aimS||c.aimW<.04)c.aimS=a>0?'L':'R';if(Math.abs(a)>2.1)want=0;else(c.aimP||(c.aimP=new THREE.Vector3())).set(t.x,t.y,t.z)}
@@ -386,14 +512,19 @@ function csFeet(c,n,dt){const B=c.B,l=c.base;if(!l)return;const lo=c.lo,fr=l.t*l
 function csGazeTarget(c,n){const g=c.gz;if(c.look&&typeof c.look==='object'){g.tgt=c.look;return}
  const want=c.look==='player'||((n.look||c.spk)&&c.lo.mode!=='move');
  if(want&&typeof cam!=='undefined'&&cam&&typeof PL!=='undefined'&&n.fl===PL.fl){const d=Math.hypot(cam.position.x-n.x,cam.position.z-n.z);if(d<8&&d>.3){g.tgt=cam.position;return}}g.tgt=null}
+/* the head turn of the last frame is taken off before the clips are evaluated: the mixer writes a bone only when its value changed, so
+   a turn left on a bone that a clip holds still would be added to again and again */
+function csUngaze(c){const u=c.gq;if(u&&u.on){c.B.Head.quaternion.copy(u.h);if(c.B.Neck)c.B.Neck.quaternion.copy(u.n);u.on=false}}
 function csGaze(c,n,dt){const B=c.B,g=c.gz,hd=B.Head,nk=B.Neck,le=B.LEye,re=B.REye;if(!hd)return;const lat=_cv[1],E=_cv[0],up=_cv[5].set(0,1,0);
  if(le&&re){const a=csWPos(le,_cv[3]),b=csWPos(re,_cv[4]);lat.subVectors(a,b).setY(0).normalize();E.addVectors(a,b).multiplyScalar(.5)}else{lat.set(Math.cos(c.vry),0,-Math.sin(c.vry));csWPos(hd,E);E.y+=.09*c.s}
- const ya=Math.atan2(-lat.z,lat.x),T=g.tgt;let ty=0,tp=0,has=false;
- if(T){const dx=T.x-E.x,dy=T.y-E.y,dz=T.z-E.z,dh=Math.hypot(dx,dz);if(dh>.25&&Math.abs(csWrap(Math.atan2(dx,dz)-c.vry))<1.95){ty=csWrap(Math.atan2(dx,dz)-ya);tp=Math.atan2(dy,dh);has=true}}
+ if(le&&re&&c.K.rest.LEye&&c.K.rest.REye){le.quaternion.copy(c.K.rest.LEye);re.quaternion.copy(c.K.rest.REye)}   /* no clip animates the eye bones: without this every frame's turn is added to the last one */
+ const ya=Math.atan2(-lat.z,lat.x),T=g.tgt,sm=!CS.f.plan,hb=sm&&!!c.an&&!!c.an.cur&&/^(walk|point|turn)/.test(c.an.cur);let ty=0,tp=0,hy=0,has=false;   /* hb: walking, pointing or turning on the spot: the head is the clip's */
+ if(T){const dx=T.x-E.x,dy=T.y-E.y,dz=T.z-E.z,dh=Math.hypot(dx,dz);const rel=csWrap(Math.atan2(dx,dz)-c.vry);if(dh>.25&&Math.abs(rel)<(sm?2.1:1.95)){ty=csWrap(Math.atan2(dx,dz)-ya);tp=Math.atan2(dy,dh);has=true;hy=sm?(hb?0:csWrap(clamp(rel,-.6,.6)+c.vry-ya)):ty*.72}}
  if(has&&Math.abs(ty-(g.ly||0))>.5&&g.bl<0)g.bl=0;g.ly=ty;
- const kh=1-Math.exp(-dt/.17);g.y+=((has?clamp(ty*.72,-1,1):0)-g.y)*kh;g.p+=((has?clamp(tp*.65,-.42,.36):0)-g.p)*kh;
+ const kh=1-Math.exp(-dt/(sm?.32:.17));g.y+=((has?clamp(hy,sm?-.8:-1,sm?.8:1):0)-g.y)*kh;g.p+=((has&&!hb?clamp(tp*.65,sm?-.3:-.42,sm?.25:.36):0)-g.p)*kh;
  const turn=(b,yaw,pit)=>{_cq[0].setFromAxisAngle(up,yaw);const lr=_cv[6].copy(lat).applyQuaternion(_cq[0]);_cq[1].setFromAxisAngle(lr,-pit).multiply(_cq[0]);csRotW(b,_cq[1])};
- if(Math.abs(g.y)>2e-4||Math.abs(g.p)>2e-4){if(nk)turn(nk,g.y*.35,g.p*.35);turn(hd,g.y*.65,g.p*.65)}
+ if(Math.abs(g.y)>2e-4||Math.abs(g.p)>2e-4){const u=c.gq||(c.gq={h:new THREE.Quaternion(),n:new THREE.Quaternion(),on:false});u.h.copy(hd.quaternion);if(nk)u.n.copy(nk.quaternion);u.on=true;if(nk)turn(nk,g.y*.35,g.p*.35);turn(hd,g.y*.65,g.p*.65)}
+ if(!CS.f.eyes){g.ey=g.ep=0;g.bl=-1;return}
  /* eyes take what the head does not; small saccades keep them alive */
  g.st-=dt;if(g.st<=0){g.n++;g.st=.9+csHash(c.seed+g.n*3)*2.2;g.sx=(csHash(c.seed+g.n*5)-.5)*.07;g.sy=(csHash(c.seed+g.n*11)-.5)*.04}
  const ke=1-Math.exp(-dt/.035);g.ey+=((has?clamp(ty-g.y,-.5,.5):0)+g.sx-g.ey)*ke;g.ep+=((has?clamp(tp-g.p,-.36,.27):0)+g.sy-g.ep)*ke;
@@ -422,7 +553,8 @@ function csLevel(){/* loudness of the voice bus (real audio), for lines without 
 function csSpeak(c,n,dt){const S=CS.sp[n.id];let spk=!!S;if(S&&S.sec&&csSpT(S)>S.sec+.5){delete CS.sp[n.id];spk=false}
  if(!spk&&typeof chrSpeaking==='function')try{spk=!!chrSpeaking(n.id)}catch(e){}
  c.spk=spk;c.sp+=((spk?1:0)-c.sp)*(1-Math.exp(-dt/.2));const TK=['talk_1','talk_relaxed','talk_2','talk_3'];if(spk){if(!c.talk)c.talk=TK[((S?S.n:0)+c.seed)%TK.length]}else c.talk=null}
-function csFace(c,n,dt){const f=c.face;if(!f)return;const inf=f.morphTargetInfluences,md=c.md,g=c.gz,S=CS.sp[n.id],V=c.vis,set=(k,w)=>{const i=md[k];if(i!=null)inf[i]=Math.max(inf[i],w)};
+function csFace(c,n,dt){const f=c.face;if(!f)return;const inf=f.morphTargetInfluences;if(!CS.f.face){if(c.fz!==0){for(let i=0;i<inf.length;i++)inf[i]=0;c.fz=0}return}c.fz=1;
+ const md=c.md,g=c.gz,S=CS.sp[n.id],V=c.vis,set=(k,w)=>{const i=md[k];if(i!=null)inf[i]=Math.max(inf[i],w)};
  for(let i=0;i<inf.length;i++)inf[i]=0;
  const tg={};if(S&&S.tl.length){const t=csSpT(S);for(const s of S.tl){if(t<s.a-.08)break;if(t>s.b+.08)continue;const w=Math.max(0,Math.min(1,(t-(s.a-.05))/.07,((s.b+.06)-t)/.08));if(w>(tg[s.v]||0))tg[s.v]=w}}
  else if(c.spk){const lv=csLevel();tg.aa=lv*.8;tg.O=lv*.25*(.5+.5*Math.sin(CS.t*7.3+c.seed))}
@@ -435,16 +567,20 @@ function csFace(c,n,dt){const f=c.face;if(!f)return;const inf=f.morphTargetInflu
  set('eyeBlinkLeft',Math.max(bl,dn*.35));set('eyeBlinkRight',Math.max(bl,dn*.35));if(dn>.02){set('eyeLookDownLeft',dn*.6);set('eyeLookDownRight',dn*.6)}if(upw>.02){set('eyeLookUpLeft',upw*.6);set('eyeLookUpRight',upw*.6)}}
 function csExpr(c,name,secs){if(!c||!c.v2||!CS_EXPR[name])return false;c.exName=name;c.exU=secs||2.5;return true}
 /* ---------- per frame ---------- */
-function csTick(dt){if(!CS.ok||typeof NPC==='undefined')return;dt=Math.min(.1,dt||0);CS.t+=dt;const px=typeof PL!=='undefined'?PL.x:0,pz=typeof PL!=='undefined'?PL.z:0;
- for(const id in NPC){const n=NPC[id],c=n.m&&n.m.glb;if(!c||!c.v2)continue;c.root.rotation.y=csWrap(c.vry-n.ry);if(!n.vis||!n.m.g.visible)continue;const d=Math.abs(n.x-px)+Math.abs(n.z-pz);if(d>60)continue;
-  csSpeak(c,n,dt);csLocoAnim(c,dt);csMix(c,dt);if(d<28){n.m.g.updateMatrixWorld(true);csFeet(c,n,dt);csAim(c,n,dt);csGazeTarget(c,n);csGaze(c,n,dt);csFace(c,n,dt);
-   if(CS.rec&&CS.rec.length<6000&&id===(CS.recId||'trainer')){const l=c.base,fr=l?l.t*l.C.fps:0,a=csWPos(c.B.LToe0,_cv[0]),b=csWPos(c.B.RToe0,_cv[1]);
-    CS.rec.push([+CS.t.toFixed(3),n.x,n.z,c.vry,c.lo.mode,l?l.id:'',a.x,a.y,a.z,l&&csPlanted(l.C,'L',fr,l.C.loop)?1:0,b.x,b.y,b.z,l&&csPlanted(l.C,'R',fr,l.C.loop)?1:0])}}}}
+function csTick(dt){if(!CS.ok||typeof NPC==='undefined')return;dt=Math.min(.1,dt||0);CS.t+=dt;const px=typeof PL!=='undefined'?PL.x:0,pz=typeof PL!=='undefined'?PL.z:0,full=CS.f.plan;
+ for(const id in NPC){const n=NPC[id],c=n.m&&n.m.glb;if(!c||!c.v2||c.off)continue;
+  try{c.root.rotation.y=csWrap(c.vry-n.ry);if(!n.vis||!n.m.g.visible)continue;const d=Math.abs(n.x-px)+Math.abs(n.z-pz);if(d>60)continue;
+   csUngaze(c);csSpeak(c,n,dt);if(full){csLocoAnim(c,dt);csMix(c,dt)}else{csSimple(c,n,dt);c.root.rotation.y=csWrap(c.vry-n.ry)}
+   if(d<28){n.m.g.updateMatrixWorld(true);if(!full)csGround(c,n);if(full&&CS.f.ik)csFeet(c,n,dt);if(full&&CS.f.aim)csAim(c,n,dt);csGazeTarget(c,n);csGaze(c,n,dt);csFace(c,n,dt);
+    if(CS.rec&&CS.rec.length<6000&&id===(CS.recId||'trainer')){const l=c.base,A=c.an,a=csWPos(c.B.LToe0,_cv[0]),b=csWPos(c.B.RToe0,_cv[1]);let C=l?l.C:null,fr=l?l.t*l.C.fps:0,lp=l?l.C.loop:true;
+     if(!full&&A&&A.cur){const S=CS_STATES[A.cur];C=c.L.J.clips[S[0]];fr=A.act[A.cur].time*C.fps+(S[1]||0);lp=S[1]==null}
+     CS.rec.push([+CS.t.toFixed(3),n.x,n.z,c.vry,full?c.lo.mode:n.path.length||(c.gd&&c.gd.ys)?'move':'idle',l?l.id:A?A.cur:'',a.x,a.y,a.z,C&&csPlanted(C,'L',fr,lp)?1:0,b.x,b.y,b.z,C&&csPlanted(C,'R',fr,lp)?1:0])}}}
+  catch(e){csFault(c,e)}}}
 function csAttach(n,k){const old=n.m.glb;if(old&&old.v2)return old;const c=csMake(k.ch,k);if(!c)return null;if(old&&old.root){n.m.g.remove(old.root);const i=CHR.mix.indexOf(old);if(i>=0)CHR.mix.splice(i,1)}
- n.m.g.children.slice().forEach(ch=>{ch.visible=false});c.vry=n.ry;c.exDef=k.expr||'neutral';n.m.g.add(c.root);n.m.glb=c;csBase(c,'idle',{auto:true});c.base.w=1;CS.ok=true;return c}
+ n.m.g.children.slice().forEach(ch=>{ch.visible=false});c.vry=n.ry;c.exDef=k.expr||'neutral';n.m.g.add(c.root);n.m.glb=c;if(CS.f.plan){csBase(c,'idle',{auto:true});c.base.w=1}CS.ok=true;return c}
 function csReady(id){const k=CS.cast[id];return !!(CS.on&&k&&CS.src[k.ch]&&CS.lib[CS.src[k.ch].g])}
 function csApply(){if(!CS.on||typeof NPC==='undefined'||typeof W3==='undefined'||!W3.ok)return;for(const id in CS.cast)if(NPC[id]&&NPC[id].m&&csReady(id))csAttach(NPC[id],CS.cast[id])}
-function csLoad(){if(typeof ASSET==='undefined'||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;if(typeof location!=='undefined'&&/[?&]chars=legacy/.test(location.search)){CS.on=false;return}
+function csLoad(){if(typeof ASSET==='undefined'||!THREE.GLTFLoader||!THREE.SkeletonUtils)return;if(typeof location!=='undefined'){if(/[?&]chars=legacy/.test(location.search)){CS.on=false;return}csFlags(location.search)}
  const need={};for(const id in CS.cast){const ch=CS.cast[id].ch;if(ASSET['rbx_'+ch])need[ch]=1}
  for(const ch in need){const g=(CS.chars[ch]||{}).g||'f';Promise.all([csLoadLib(g),csLoadChar(ch)]).then(()=>{try{csApply()}catch(e){CS.err.push(String(e&&e.stack||e));console.warn('chars2',e)}},e=>{CS.err.push(String(e&&e.message||e));console.warn('chars2',e)})}}
 {const wi=worldInit,ca=chrApply,sw=chrSwap,wp=worldPre,nt=npcTick;
@@ -452,12 +588,9 @@ function csLoad(){if(typeof ASSET==='undefined'||!THREE.GLTFLoader||!THREE.Skele
  chrApply=function(r){ca(r);try{csApply()}catch(e){console.warn('chars2',e)}};
  chrSwap=function(h,o,old){if(CS.ok&&typeof NPC!=='undefined')for(const id in NPC){const n=NPC[id];if(n.m&&n.m.g===h){if(n.m.glb&&n.m.glb.v2)return n.m.glb;if(csReady(id)){const c=csAttach(n,CS.cast[id]);if(c)return c}}}return sw(h,o,old)};
  worldPre=function(dt){wp(dt);try{csTick(dt)}catch(e){if(!CS.terr){CS.terr=String(e&&e.stack||e);console.warn('chars2 tick',e)}}};
- /* NPCs with a system-2 character are moved by their root motion; everybody else keeps the linear mover of npcTick */
- npcTick=function(dt){const held=[];if(CS.ok)for(const id in NPC){const n=NPC[id],c=n.m&&n.m.glb;if(c&&c.v2){held.push(n,n.path,n.look);n.path=CS_NOPATH;n.look=false}}
-  nt(dt);for(let i=0;i<held.length;i+=3){const n=held[i];n.path=held[i+1];n.look=held[i+2];try{csLoco(n.m.glb,n,Math.min(.1,dt||0))}catch(e){if(!CS.lerr){CS.lerr=String(e&&e.stack||e);console.warn('chars2 loco',e)}n.m.glb.lo.mode='lin'}
-   n.m.g.position.set(n.x,n.y,n.z);n.m.g.rotation.y=n.ry}};
+ npcTick=function(dt){csNpcTick(nt,dt)};
  if(typeof window!=='undefined'){window.addEventListener('bio:speech',e=>{try{csSpeech(e.detail)}catch(x){}});/* diagnostics for tools/qa/chars2-capture.js: state of one character, a walk order through the normal npcGo, a per-frame record of the toes */
   window.CSDBG={CS,csGesture,csExpr,goNav:(id,x,z,v)=>{const n=NPC[id];if(!n||typeof navCompute!=='function')return 0;const r=navCompute({x:n.x,z:n.z,fl:n.fl},{x,z,fl:n.fl});if(!navRouteValid(r))return 0;n.path=r.R.slice(1);n.to={x,z,fl:n.fl};n.v=v||1.35;n.cb=null;n.face=null;return n.path.length},navFree:(x,z,fl)=>navFree(x,z,fl||0),navClear:(a,b,fl)=>navClear(a,b,fl||0),gesture:(id,g,o)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;return !!(c&&c.v2&&csGesture(c,g,o))},expr:(id,e,secs)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;return !!(c&&c.v2&&csExpr(c,e,secs))},aim:(id,x,y,z)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;if(!c||!c.v2)return false;c.aim=x==null?null:{x,y,z};return true},pose:(id,p)=>{const n=NPC[id],c=n&&n.m&&n.m.glb;if(!c||!c.v2)return false;c.pose=p||null;return true},csPlan,csSpeech,csG2V,go:(id,x,z,fl)=>npcGo(id,{x,z,fl:fl||0},0,null),char:id=>{const n=NPC[id];return n&&n.m&&n.m.glb&&n.m.glb.v2?n.m.glb:null},
    st:id=>{const n=NPC[id],c=n&&n.m&&n.m.glb;if(!c||!c.v2)return {v2:false,err:CS.err,on:CS.on,lib:Object.keys(CS.lib),src:Object.keys(CS.src)};const lo=c.lo,P=lo.plan,p=P&&P.ph[Math.min(P.i,P.ph.length-1)];
-    return {v2:true,x:+n.x.toFixed(3),z:+n.z.toFixed(3),fl:n.fl,ry:+n.ry.toFixed(3),vry:+c.vry.toFixed(3),mode:lo.mode,ph:p?p.k:null,clip:c.base&&c.base.id,w:P?+P.w.toFixed(3):1,ts:P?+P.ts.toFixed(3):1,path:n.path.length,vis:n.vis,spk:c.spk,aim:c.aim?+(c.aimW||0).toFixed(2):0,arm:c.aimS||null,look:c.look&&typeof c.look==='object'?'point':c.look||null,pose:c.pose||null,gest:c.gest?c.gest.id:null,expr:c.exName||null,lay:c.lay.length,terr:CS.terr||null,lerr:CS.lerr||null,err:CS.err}},
+    return {v2:true,x:+n.x.toFixed(3),y:+n.y.toFixed(3),z:+n.z.toFixed(3),fl:n.fl,ry:+n.ry.toFixed(3),vry:+c.vry.toFixed(3),simple:!CS.f.plan,state:c.an?c.an.cur:null,changes:c.an?c.an.n:0,actions:c.mixer._actions?c.mixer._actions.length:null,recov:CS.rc.n,rlast:CS.rc.last,yields:CS.yn,errN:c.errN||0,off:!!c.off,mode:CS.f.plan?lo.mode:n.path.length||(c.gd&&c.gd.ys)?'move':'idle',ph:p?p.k:null,clip:c.base?c.base.id:c.an&&c.an.cur?CS_STATES[c.an.cur][0]:null,w:P?+P.w.toFixed(3):1,ts:P?+P.ts.toFixed(3):1,path:n.path.length,vis:n.vis,spk:c.spk,aim:c.aim?+(c.aimW||0).toFixed(2):0,arm:c.aimS||null,look:c.look&&typeof c.look==='object'?'point':c.look||null,pose:c.pose||null,gest:c.gest?c.gest.id:null,expr:c.exName||null,lay:c.lay.length,terr:CS.terr||null,lerr:CS.lerr||null,err:CS.err}},
    rec:on=>{CS.rec=on?[]:null},recData:()=>CS.rec,pclock:on=>{CS.pclock=!!on;return CS.pclock}}}}

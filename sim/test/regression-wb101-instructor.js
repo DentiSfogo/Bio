@@ -52,12 +52,12 @@ ok('guide: walks to her place at walking pace, faces the trainee, indicates the 
  assert.ok(Math.abs(wrap(ang(nn,X.PL)-nn.ry))<.31,'turned to the trainee');assert.equal(aims,1,'indicated once');assert.equal(ch.look,'player','eye contact');
  feed(intent('wait',ST,{reason:'lagging'}));aims=0;was=false;step(ch,nn,6,()=>{const on=!!ch.aim;if(on&&!was)aims++;was=on});assert.ok(aims>=1&&aims<=2,'lagging: indicates again ('+aims+')');assert.equal(nn.path.length,0,'stays')});
 
-ok('demonstrate: between station and trainee, arm on the anchor, gaze changes between anchor and trainee',()=>{const {ch,nn}=fresh(7,5);feed(intent('guide',ST));step(ch,nn,12);
+ok('demonstrate: between station and trainee, indicates the anchor once, gaze changes between anchor and trainee',()=>{const {ch,nn}=fresh(7,5);feed(intent('guide',ST));step(ch,nn,12);
  Object.assign(X.PL,{x:4,z:2.0,ry:0});feed(intent('demonstrate',ST,{lookAt:'target',gesture:'point',reason:'at-station',say:'wb_x'}));
- let aimT=0,lookT=0,lookP=0,total=0;step(ch,nn,9,(t,st)=>{if(!st)return;total++;if(ch.aim){aimT++;assert.ok(Math.abs(ch.aim.x-ST.x)<1e-6&&Math.abs(ch.aim.y-ST.y)<1e-6,'aims at the anchor')}if(ch.look==='player')lookP++;else if(ch.look)lookT++});
+ let aimT=0,lookT=0,lookP=0,total=0,edges=0,was=false;step(ch,nn,20,(t,st)=>{if(!st)return;total++;if(!!ch.aim!==was){was=!!ch.aim;if(was)edges++}if(ch.aim){aimT++;assert.ok(Math.abs(ch.aim.x-ST.x)<1e-6&&Math.abs(ch.aim.y-ST.y)<1e-6,'aims at the anchor')}if(ch.look==='player')lookP++;else if(ch.look)lookT++});
  const d=Math.hypot(nn.x-X.PL.x,nn.z-X.PL.z);assert.ok(d>=.95&&d<=3.2,'beside the trainee ('+d.toFixed(2)+' m)');assert.ok(X.navClear(nn,X.PL),'sees him');
  const dT=ang(nn,ST),dP=ang(nn,X.PL),e1=Math.abs(wrap(nn.ry-dT)),e2=Math.abs(wrap(nn.ry-dP)),sp=Math.abs(wrap(dP-dT));assert.ok(e1<=sp+.31&&e2<=sp+.31,'turned between station and trainee');
- assert.ok(aimT>total*.2&&aimT<total*.75,'points part of the time ('+(aimT/total).toFixed(2)+')');assert.ok(lookT>total*.15&&lookP>total*.25,'looks at both ('+(lookT/total).toFixed(2)+' / '+(lookP/total).toFixed(2)+')');
+ assert.ok(aimT>0&&edges===1,'indicates the anchor once in 20 s, not again and again ('+edges+' times, '+(aimT/total).toFixed(2)+' of the time)');assert.ok(lookT>total*.15&&lookP>total*.25,'looks at both ('+(lookT/total).toFixed(2)+' / '+(lookP/total).toFixed(2)+')');
  assert.ok(calls.includes('e:soft'),'friendly face')});
 
 ok('observe: watches the hands in a listening pose, no pointing; exam: never looks for eye contact',()=>{const {ch,nn}=fresh(4,2);feed(intent('observe',ST,{lookAt:'hands',reason:'player-working'}));

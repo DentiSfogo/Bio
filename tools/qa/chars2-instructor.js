@@ -17,8 +17,8 @@ const out=path.resolve(process.argv[2]||'/tmp/chars2-instructor'),STEPS=+process
      look:a.look,aim:a.aim,arm:a.arm,pose:a.pose,gest:a.gest,expr:a.expr,spk:a.spk,walk:!!(window.UXDBG&&UXDBG.UX&&UXDBG.UX.walk),card:!document.querySelector('#card').hidden,err:w.err||a.terr||a.lerr||null,log:w.log}})()`);
   const press=code=>h.key(code);
   /* a blocking card: click its buttons like a person (safety check: tick the points, confirm; anything else: the last button) */
-  const cards=async()=>{for(let k=0;k<8;k++){const c=await js(`(()=>{const c=document.querySelector('#card');if(!c||c.hidden)return null;const q=[...c.querySelectorAll('.lmq')].filter(b=>!b.classList.contains('on')&&!b.disabled),f=[...c.querySelectorAll('.cft button')];
-      const b=q.length?q[0]:f.length?(c.querySelector('.lmq')?f[0]:f[f.length-1]):null;if(!b)return {none:1};const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,t:(b.textContent||'').trim().slice(0,30)}})()`);
+  const cards=async()=>{for(let k=0;k<8;k++){const c=await js(`(()=>{const c=document.querySelector('#card');if(!c||c.hidden)return null;const ko=c.querySelector('.lmq.ko'),q=ko?[]:[...c.querySelectorAll('.lmq')].filter(b=>!b.classList.contains('on')&&!b.disabled),f=[...c.querySelectorAll('.cft button')];
+      const b=q.length?q[0]:f.length?(c.querySelector('.lmq')?f[ko?Math.min(1,f.length-1):0]:f[f.length-1]):null;if(!b)return {none:1};const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,t:(b.textContent||'').trim().slice(0,30)}})()`);
     if(!c)return k;if(c.none){await press('Escape')}else await h.tapXY(c.x,c.y);await sleep(600)}return -1};
   const seen={place:false,look:false,aim:false,pose:false,gest:new Set(),intents:new Set()};
   const watch=async(tag,n,every,shots)=>{const rows=[];for(let i=0;i<n;i++){await sleep(every);const s=await snap();rows.push(s);if(s.i)seen.intents.add(s.i.split(':')[0]);if(s.held&&s.spot)seen.place=true;if(s.look)seen.look=true;if(s.aim>.5)seen.aim=true;if(s.pose)seen.pose=true;if(s.gest)seen.gest.add(s.gest);

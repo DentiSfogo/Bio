@@ -157,9 +157,10 @@ if(typeof window!=='undefined')window.WBCDBG={WBC,expr:(n)=>{const c=wbcAlex(),w
    stands, where she looks and what her hands and face do. The game says WHAT and WHY, this layer decides HOW:
      guide        walks ahead to a place beside the station (never on the trainee's line to it), turns to the trainee, indicates the station once
      wait         stays there with eye contact; indicates the station again when the trainee lags
-     demonstrate  stands between station and trainee, indicates the anchor while the line plays, eye contact in between
+     demonstrate  stands between station and trainee, indicates the anchor once when the line starts, eye contact in between
      observe      watches the trainee's hands, glances at his face now and then, nods at a correct action (wbcApprove)
      respond      stops, turns to the trainee, concerned face, a short "no" for a wrong action; indicates the station for an alarm
+   While the trainee reads the tablet or a card or works a panel she stands still: no gesture, no turn (owner P0 2026-12-10).
    Without a station (tablet, QA review, colleague, done), on another floor and outside a WB-101 run the companion of sim/ux.js keeps her near the
    trainee. No timers: the clock is the character clock CS.t (advanced by the game loop). She never runs (speed policy in sim/chars.js).        */
 const WBI={i:null,t0:0,spot:null,chk:0,ind:0,indU:0,gq:null,held:false,look0:null,hands:{x:0,y:0,z:0},tp:{x:0,y:0,z:0},err:null,log:[]};
@@ -176,7 +177,9 @@ function wbiSpot(n,tg){const P=wbiTrainee(tg),f=Math.atan2(P.x-tg.x,P.z-tg.z),d0
   if(dp<1.0||dp>2.7||!navFree(q.x,q.z,q.fl)||!navClear(q,P,q.fl))continue;
   const sc=Math.abs(Math.abs(th)-1.05)*.7+Math.abs(dp-1.45)*.9+Math.hypot(q.x-n.x,q.z-n.z)*.1+(Math.hypot(q.x-PL.x,q.z-PL.z)<.95?3:0);if(sc<bs){bs=sc;best=q}}
  return best}
-function wbiGo(n,q){const r=navCompute({x:n.x,z:n.z,fl:n.fl},q);if(!navRouteValid(r))return false;n.path=r.R.slice(1);n.to=q;n.v=2.3;n.cb=null;n.face=null;return true}
+function wbiGo(n,q){const r=navCompute({x:n.x,z:n.z,fl:n.fl},q);if(!navRouteValid(r))return false;n.path=r.R.slice(1);n.to=q;n.v=1.6;n.cb=null;n.face=null;return true}   /* a brisk walk, never a run */
+/* she stepped out of the trainee's way (sim/chars.js csYield): that is her place now, no walking back into his line */
+function wbiYielded(n,q){if(typeof NPC==='undefined'||n!==NPC.trainer||!WBI.held)return;WBI.spot={x:q.x,z:q.z,fl:n.fl};WBI.chk=CS.t+2.5}
 function wbiRelease(c,n){if(!WBI.held)return;WBI.held=false;n.look=WBI.look0;c.aim=null;c.pose=null;c.look=null}
 function wbiTick(){const c=wbiChar(),i=WBI.i;if(!c)return false;const n=NPC.trainer,tg=i&&i.target;
  if(!i||!tg||tg.x==null||!GM.started||GM.over||!n.vis||typeof wbSnap!=='function'||!wbSnap()||tg.fl!==n.fl||tg.fl!==PL.fl||typeof navCompute!=='function'){wbiRelease(c,n);c.look=i&&GM.started&&!GM.over?'player':null;return false}
@@ -184,16 +187,17 @@ function wbiTick(){const c=wbiChar(),i=WBI.i;if(!c)return false;const n=NPC.trai
  const t=CS.t,u=t-WBI.t0,k=i.intent,busy=gmBlocked()||VIEW!=='fp'||PL.st!=null||PL.lift||PL.sg,dpl=Math.hypot(PL.x-n.x,PL.z-n.z),H=WBI.hands,T=WBI.tp;
  H.x=PL.x-Math.sin(PL.ry)*.42;H.z=PL.z-Math.cos(PL.ry)*.42;H.y=PL.y+1.02;T.x=tg.x;T.z=tg.z;T.y=tg.y==null?n.y+1.1:tg.y;
  if(k==='respond'&&n.path.length){n.path=[];n.to=null;n.cb=null;n.face=null}
- const moving=n.path.length>0||c.lo.mode!=='idle';
+ const moving=n.path.length>0||c.lo.mode!=='idle'||!!(c.gd&&c.gd.ys);
  /* her place: chosen when the station changes, checked again about once a second (the trainee may have walked into her or out of sight) */
  if(!busy&&k!=='respond'&&t>=WBI.chk){WBI.chk=t+1.1;const S=WBI.spot,at=k==='demonstrate'||k==='observe';
   if(!S||(!moving&&(Math.hypot(S.x-PL.x,S.z-PL.z)<.9||dpl<.8||(at&&(dpl>3.2||!navClear(n,PL,n.fl)))))){const q=wbiSpot(n,tg);if(q)WBI.spot=q}
   const q=WBI.spot;if(q&&!moving&&Math.hypot(q.x-n.x,q.z-n.z)>.7)wbiGo(n,q)}
- if(moving){c.aim=null;c.look=null;c.pose=null;return true}
+ if(moving){c.aim=null;c.look=null;c.pose=null;WBI.indU=0;return true}   /* a gesture cut short by a step is not started again */
+ if(busy){c.aim=null;c.pose=null;c.look='player';return true}   /* the trainee reads the tablet, a card or works a panel: she stands still, no gesture, no turn of the body */
  const dT=wbiAng(n,tg),dP=wbiAng(n,PL);let want=null,look='player',aim=false,pose=null;
  if(k==='guide'||k==='wait'){want=dpl<14?dP:null;
   if(dpl<12&&dpl>2.2&&u>.4&&WBI.ind<(k==='wait'?2:1)&&t>WBI.indU+3){WBI.ind++;WBI.indU=t+1.9}aim=t<WBI.indU}                    /* "over here" */
- else if(k==='demonstrate'){want=dT+wbiWrap(dP-dT)*.42;const ph=u%9;aim=ph<2.8||(ph>5.2&&ph<7);look=ph<2.2||(ph>5.2&&ph<6.6)?T:'player'}
+ else if(k==='demonstrate'){want=dT+wbiWrap(dP-dT)*.42;const ph=u%9;if(WBI.ind<1&&u>.4){WBI.ind++;WBI.indU=t+2.6}aim=t<WBI.indU;look=ph<2.2||(ph>5.2&&ph<6.6)?T:'player'}
  else if(k==='observe'){const dH=wbiAng(n,H);want=dH+wbiWrap(dT-dH)*.3;const ph=(u+2)%8.5;look=c.spk?(ph<5.5?'player':T):(ph<1.3&&!i.exam?'player':H);pose='listen'}
  else if(k==='respond'){want=dP;aim=u>1.6&&u<4.4&&/alarm|overweight/.test(i.reason)}
  if(want!=null&&Math.abs(wbiWrap(want-n.ry))>.3)n.ry=want;

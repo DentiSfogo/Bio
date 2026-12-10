@@ -15,8 +15,8 @@ const PICK=`(()=>{const s=CSDBG.st('trainer'),o={x:s.x,z:s.z},fl=s.fl||0;let bes
  try{await h.viewport(960,540);await h.load(true,query);await tap('#gt-go');
   await wait(()=>js('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"'),'start',90000);
   /* blocking cards are answered like a person would (safety check: tick the points, then confirm; anything else: its last button) */
-  const cards=async()=>{let ft=0,k=0;for(;k<10;k++){const c=await js(`(()=>{const c=document.querySelector('#card');if(!c||c.hidden)return null;const q=[...c.querySelectorAll('.lmq')].filter(b=>!b.classList.contains('on')&&!b.disabled),f=[...c.querySelectorAll('.cft button')];
-     const b=q.length?q[0]:f.length?(c.querySelector('.lmq')?f[Math.min(f.length-1,${ft>1?1:0})]:f[f.length-1]):null;if(!b)return {none:1};const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,foot:!q.length}})()`);
+  const cards=async()=>{let ft=0,k=0;for(;k<10;k++){const c=await js(`(()=>{const c=document.querySelector('#card');if(!c||c.hidden)return null;const ko=c.querySelector('.lmq.ko'),q=ko?[]:[...c.querySelectorAll('.lmq')].filter(b=>!b.classList.contains('on')&&!b.disabled),f=[...c.querySelectorAll('.cft button')];
+     const b=q.length?q[0]:f.length?(c.querySelector('.lmq')?f[Math.min(f.length-1,ko||${ft>1?1:0}?1:0)]:f[f.length-1]):null;if(!b)return {none:1};const r=b.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2,foot:!q.length}})()`);
     if(!c)return k;if(c.none)await h.key('Escape');else{if(c.foot)ft++;await h.tapXY(c.x,c.y)}await sleep(600)}return k};
   const settle=async()=>{let n=0;for(let k=0;k<6;k++){await sleep(1000);n+=await cards();if(n&&k>1)break}return n};
   const st=()=>js('window.CSDBG?CSDBG.st("trainer"):null');

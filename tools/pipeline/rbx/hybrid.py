@@ -214,7 +214,7 @@ def face_colors(ob, image_path):
     return out
 
 
-def tone_match(gen, mesh, hi, imgs, fc, garment, dark, neck, head, neck_floor, dead):
+def tone_match(gen, mesh, hi, imgs, fc, garment, dark, neck, head, neck_floor, dead, cand=None):
     """Scale the skin texels of the generated colour map so that its neck/chest skin has the mean colour of the avatar's neck."""
     from PIL import Image
     hmat = mesh.material_slots[hi[0]].material
@@ -222,8 +222,8 @@ def tone_match(gen, mesh, hi, imgs, fc, garment, dark, neck, head, neck_floor, d
     fa = face_colors(mesh, bpy.path.abspath(himg.filepath)); A = co(mesh)
     ref = [p.index for p in mesh.data.polygons if p.material_index in hi and neck_floor - 0.01 < np.mean([A[i, 2] for i in p.vertices]) < neck_floor + 0.06]
     deadset = set(dead)
-    own = [p.index for p in gen.data.polygons if p.index not in deadset and not garment[p.index] and not dark[p.index]
-           and float(neck[list(p.vertices)].mean() + head[list(p.vertices)].mean()) > 0.05]
+    own = [p.index for p in gen.data.polygons if not garment[p.index] and not dark[p.index]      # cut faces count too: same skin, more samples
+           and (float(neck[list(p.vertices)].mean() + head[list(p.vertices)].mean()) > 0.05 or (cand is not None and cand[p.index]))]
     skin = lambda c: (c[:, 0] > c[:, 1]) & (c[:, 1] > c[:, 2] * 0.95) & (c[:, 0] > 0.3) & (c[:, 0] - c[:, 2] > 0.07)
     ra = fa[ref]; ra = ra[skin(ra)]; ga = fc[own]; ga = ga[skin(ga)]
     if len(ra) < 20 or len(ga) < 20:
@@ -287,7 +287,7 @@ def swap_body(cid, R, arm, mesh, work, poly_part, body_color=None):
     near = (r_v < 0.13) & (V[:, 2] > neck_floor - 0.08)
     for p in gen.data.polygons:
         vs = list(p.vertices); h = float(head[vs].mean()); nk = float(neck[vs].mean()); hd = float(hand[vs].mean()); z = float(V[vs, 2].mean())
-        g = bool(garment[p.index]); above = bool(near[vs].all()) and z > float(zb_v[vs].mean()) + 0.004
+        g = bool(garment[p.index]); above = bool(near[vs].all()) and z > float(zb_v[vs].mean()) + 0.03
         if (hd > 0.45 and not g) or (h > 0.5 and (not g or z > z_chin)) or (not g and above) or \
                 (not g and dark[p.index] and h + nk > 0.2 and z > neck_floor - 0.02):
             dead.append(p.index)
@@ -295,16 +295,17 @@ def swap_body(cid, R, arm, mesh, work, poly_part, body_color=None):
     for p in gen.data.polygons:
         if p.index not in deadset:
             (ng if garment[p.index] else ns)[list(p.vertices)] += 1
-    rim = (ns > 0) & (ng == 0) & near & (V[:, 2] > zb_v - 0.05)       # skin-only vertices: the collar keeps its shape
-    t = np.clip((V[:, 2] - (zb_v - 0.05)) / 0.05, 0, 1); t = t * t * (3 - 2 * t)
-    k = np.where(rim, (r_v + (rb_v - 0.005 - r_v) * t) / np.maximum(r_v, 1e-6), 1.0)
+    rim = (ns > 0) & (ng == 0) & near & (V[:, 2] > zb_v - 0.04)       # skin-only vertices: the collar keeps its shape
+    t = np.clip((V[:, 2] - (zb_v - 0.04)) / 0.04, 0, 1); t = t * t * (3 - 2 * t)   # full at the edge and above it: hidden inside the avatar's neck
+    k = np.where(rim, (r_v + (rb_v - 0.006 - r_v) * t) / np.maximum(r_v, 1e-6), 1.0)
+    cand = np.array([bool(near[list(p.vertices)].all()) for p in gen.data.polygons])
     V[:, 0] = NE['cx'] + (V[:, 0] - NE['cx']) * k; V[:, 1] = NE['cy'] + (V[:, 1] - NE['cy']) * k
     gen.data.vertices.foreach_set('co', V.reshape(-1)); gen.data.update()
     log('neck', 'floor', round(neck_floor, 3), 'chin', round(z_chin, 3), 'edge verts', NE['n'], 'edge z', round(float(NE['z'].min()), 3), round(float(NE['z'].max()), 3),
         'edge r', round(float(NE['r'].mean()), 3), 'rim verts drawn in', int(rim.sum()), 'rim r before', round(float(r_v[rim].mean()) if rim.any() else 0, 3))
     # skin tone of the generated chest/neck -> the avatar's neck
     try:
-        tone_match(gen, mesh, hi, imgs, fc, garment, dark, neck, head, neck_floor, dead)
+        tone_match(gen, mesh, hi, imgs, fc, garment, dark, neck, head, neck_floor, dead, cand)
     except Exception as e:                                            # cosmetic: never stops a build
         log('tone match skipped:', repr(e))
     bm = bmesh.new(); bm.from_mesh(gen.data); bm.faces.ensure_lookup_table()
