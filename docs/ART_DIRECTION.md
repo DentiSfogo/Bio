@@ -54,3 +54,9 @@ Every state shown by colour also has text or a shape. Contrast ≥ 4.5:1 for tex
 
 ## Forbidden
 AI slop (melted text, fake logos, impossible geometry), decorative progress bars, random telemetry, generic web dashboards, gradients/glows on process displays, colour-only status, illegible small text, placeholder art presented as final.
+
+## Marble / Gaussian splat worlds (owner correction 2026-12-10)
+- Marble is for the exterior pharmaceutical campus: surrounding buildings, distant infrastructure, sky and environmental depth seen from outdoors and through windows, doors and gates.
+- Playable interiors (Garderobe, corridor, hall, WB1 and later rooms) use optimised interactive 3D geometry, PBR materials and realistic lighting. No cropped splat wall overlays inside rooms.
+- The WB1 interior splat (v1/v2) stays in the code as opt-in evidence only; the default goes OFF once the recovery candidate is closed.
+- No further Scenario spend on Marble until the owner has reviewed the proposed exterior reference.
