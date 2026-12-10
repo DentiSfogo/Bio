@@ -422,6 +422,13 @@
         "node",
         "sim/test/regression-wb101-instructor.js"
       ]
+    },
+    {
+      "name": "perf-overlay",
+      "command": [
+        "node",
+        "sim/test/regression-perf.js"
+      ]
     }
   ]
 }

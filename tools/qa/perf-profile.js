@@ -47,7 +47,7 @@ const LOCS=[['garderobe-start',14.6,8.62,0,Math.PI,-.06],['corridor',4,6,0,Math.
   if(SMOKE){step('smoke-report',await js('(()=>{const r=__perfLog();return {window:r.window2s,chars:r.characters,totals:r.totals,stalls:r.assetStalls.slice(-6),h:r.hitches.slice(-4)}})()'));
    step('overlay-text',await js('document.getElementById("perfdiag").textContent'));step('console-errors',h.errors.slice(0,5));wj('meta.json',meta);return}
   /* ---- locations ---- */
-  const S=await js('(()=>({S:STAIRS.map(s=>({f:s.f,sx:s.sx,za:s.za,zb:s.zb,dir:s.dir})),FLY}))()');meta.stairs=S;
+  const S=await js('(()=>({S:(typeof STAIRS=="undefined"?[]:STAIRS).map(s=>({f:s.f,sx:s.sx,za:s.za,zb:s.zb,dir:s.dir})),FLY}))()');meta.stairs=S;
   for(const [name,x0,z0,fl,ry,pt] of LOCS){
    let x=x0,z=z0;if(x0==='S0'||x0==='S1'){const s=S.S[x0==='S0'?0:1];if(!s)continue;x=s.sx;z=s.zb+(s.zb>s.za?1:-1)*1.2}
    await js(`(()=>{SIMDBG.teleport({x:${x},z:${z},fl:${fl}},${ry});PL.pt=${pt};return 1})()`);const nc=await settle();await sleep(1500);
