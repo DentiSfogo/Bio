@@ -118,6 +118,11 @@ Visual-first total ≈ 9,500 CU of the 22,331 approved ceiling; the rest stays f
 | 2026-12-10 03:48 | job_8n2Tdajx4kxp8rug9WmwTu48 | gpt-image-2 high 3072x1152, 1 output | Alex body pilot (Fable, lead-approved cap 190 CU): 4-view A-pose turnaround restyled to the owner BIO character sheet (asset_3NJ5h8FMogcCTHnfEJjmqxVx) | 57 | 57 | success | 3,035 |
 | 2026-12-10 ~03:50 | job_KneD714dbP8duvktceeFziiE | Tripo H3.5 multiview-to-3D, texture+pbr, detailed, faceLimit 60k | Alex body pilot mesh from the 4 views (uploads 0 CU); rig, face, hands and clips stay Rocketbox (MIT) | 130 | 130 | success 03:52–03:54 (asset_sQW1dEpXNAbbDwUgXP5u9MSv, 59,760 tris) | 3,165 |
 
+## Owner approval 2026-12-10 ~08:35 UTC: autonomous premium product quality directive
+- Exterior campus (Marble): **max 512 CU combined**, covering references, drafts and the final world. Dry-run before every job; the best quality-to-cost pipeline (reference-driven: Skybox GPT pano / image refs → Marble Draft for layout → 1.1 or 1.1 Plus only if justified). A second full world only for a demonstrated defect within the cap. Every paid job is coordinated through the lead (single ledger, no duplicate submissions).
+- Self-approval of references, drafts and experiments within the authorized budget; no purchases, subscriptions or external services; the rest of the period budget is kept for other milestones.
+- Executor: the Fable session (World & Environment brief); the lead logs each job here.
+
 ## ElevenLabs (owner subscription, Starter 40,000 credits/month; owner authorization 2026-12-09 ~23:35 UTC: approved voice "Lea Brandt – Explainer", within the included allowance, no overage)
 | Time (UTC) | Flow | Model | Purpose | Est. | Actual | Account after |
 |---|---|---|---|---|---|---|
