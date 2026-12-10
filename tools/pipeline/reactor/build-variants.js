@@ -22,7 +22,7 @@ const VAR={hy1:{file:'reactor-hy1.glb',R:.62,H:1.10,zb:.68,sp:.82,gl:false,tags:
 const lin=h=>[(h>>16&255),(h>>8&255),(h&255)].map(c=>{c/=255;return +(c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4)).toFixed(5)}).concat(1);
 const FONT={H:'10001100011000111111100011000110001',Y:'10001100010101000100001000010000100',R:'11110100011000111110101001001010001',S:'01111100001000001110000010000111110',I:'01110001000010000100001000010001110',
  M:'10001110111010110101100011000110001',U:'10001100011000110001100011000101110',L:'10000100001000010000100001000011111',E:'11111100001000011110100001000011111',T:'11111001000010000100001000010000100',
- 0:'01110100011001110101110011000101110',1:'00100011000010000100001000010001110',2:'01110100010000100010001000100011111',3:'11110000010000101110000010000111110',5:'11111100001111000001000011000101110',' ':'0'.repeat(35)};
+ 0:'01110100011001110101110011000101110',1:'00100011000010000100001000010001110',2:'01110100010000100010001000100011111',3:'11110000010000101110000010000111110',5:'11111100001111000001000011000101110',P:'11110100011000111110100001000010000','-':'00000000000000011111000000000000000',' ':'0'.repeat(35)};
 function tagImage(lines){const W=256,H=128,px=new Uint8Array(W*H*3),put=(x,y,v)=>{if(x>=0&&y>=0&&x<W&&y<H){const i=(y*W+x)*3;px[i]=px[i+1]=px[i+2]=v}};
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const v=196+((x*7+y*3)%5)-((y%4)===0?6:0);put(x,y,v)}                       /* brushed plate, deterministic */
  for(let x=6;x<W-6;x++)for(const y of[6,7,H-8,H-7])put(x,y,40);for(let y=6;y<H-6;y++)for(const x of[6,7,W-8,W-7])put(x,y,40);
@@ -101,4 +101,4 @@ function build(key){const v=VAR[key],M=G.readGLB(SRC),N={};for(const n of M.node
  fs.mkdirSync(OUT,{recursive:true});const r=G.writeGLB(path.join(OUT,v.file),M,'bio tools/pipeline/reactor/build-variants.js');
  console.log(key.padEnd(4),v.file.padEnd(18),'tris',r.tris,'bytes',r.bytes,'nodes',M.nodes.length,'materials',M.materials.length);return r}
 if(require.main===module){const want=process.argv.slice(2).filter(k=>VAR[k]);for(const k of want.length?want:Object.keys(VAR))build(k)}
-module.exports={build,VAR,B};
+module.exports={build,VAR,B,tagImage,lin};

@@ -2,7 +2,7 @@
 /* CPU picture of static GLB props, no browser and no Blender (z-buffer rasteriser, 2x2 supersampling): the same cameras for every
    file, one row per file, so a before / after pair is a real comparison.
      node tools/qa/glb-render.js <out.png> <a.glb> [b.glb ...] [--tile=480x600] [--views=front,back,top,cut,detail,low] [--alt]
-                                  [--cams=<json with {name:[ex,ey,ez,tx,ty,tz]}> --views=<names>] [--fov=32]
+                                  [--cams=<json with {name:[ex,ey,ez,tx,ty,tz]}> --views=<names>] [--fov=32] [--only=<regex of node names>] [--zoom=2]
    Materials: base colour factor or, for our own small PNG textures, the texture; JPEG-textured metal is drawn as brushed steel with
    a studio reflection. View "cut" removes the quadrant x > 0, z > 0 of every node with extras.clip (the game's section view).
    It shows shape, proportions, detail and material assignment; it is not the game's renderer and says nothing about frame rate. */
@@ -22,7 +22,8 @@ function load(file){const M=G.readGLB(file),tris=[],lo=[1e9,1e9,1e9],hi=[-1e9,-1
  const mats=M.materials.map(m=>{const p=m.pbrMetallicRoughness||{},f=p.baseColorFactor||[1,1,1,1];let tex=null,steel=false;
   if(p.baseColorTexture){const im=M.images[M.textures[p.baseColorTexture.index].source];tex=im.mimeType==='image/png'?pngRGB(im.data):jpgRGB(im.data);if(!tex)steel=true}
   return {name:m.name,col:steel?[.56,.58,.6]:f.slice(0,3),metal:steel?1:(p.metallicFactor==null?1:p.metallicFactor),rough:steel?.35:(p.roughnessFactor==null?1:p.roughnessFactor),tex,glass:/Glass_Sight/.test(m.name),unlit:/sky|backdrop/.test(m.name||'')}});
- for(const n of M.nodes){if(n.extras&&n.extras.alt&&!opt.alt)continue;   /* alternative parts (platform brackets instead of legs) only with --alt */
+ const only=opt.only?new RegExp(opt.only):null;   /* --only=<regex>: draw (and frame) only the nodes whose name matches */
+ for(const n of M.nodes){if(only&&!only.test(n.name))continue;if(n.extras&&n.extras.alt&&!opt.alt)continue;   /* alternative parts (platform brackets instead of legs) only with --alt */
   const clip=!!(n.extras&&n.extras.clip);for(const p of n.prims){const cnt=p.pos.length/3,wp=new Float32Array(cnt*3),wn=new Float32Array(cnt*3);
    for(let i=0;i<cnt;i++){const q=G.qRot(n.r,[p.pos[i*3]*n.s[0],p.pos[i*3+1]*n.s[1],p.pos[i*3+2]*n.s[2]]),m=G.qRot(n.r,[p.nrm[i*3],p.nrm[i*3+1],p.nrm[i*3+2]]);
     for(let c=0;c<3;c++){wp[i*3+c]=q[c]+n.t[c];wn[i*3+c]=m[c];if(wp[i*3+c]<lo[c])lo[c]=wp[i*3+c];if(wp[i*3+c]>hi[c])hi[c]=wp[i*3+c]}}
@@ -31,7 +32,7 @@ function load(file){const M=G.readGLB(file),tris=[],lo=[1e9,1e9,1e9],hi=[-1e9,-1
 const models=files.map(load),lo=[0,1,2].map(c=>Math.min(...models.map(m=>m.lo[c]))),hi=[0,1,2].map(c=>Math.max(...models.map(m=>m.hi[c]))),size=Math.hypot(hi[0]-lo[0],hi[1]-lo[1],hi[2]-lo[2]);
 const sheet=new Uint8Array(TW*want.length*TH*models.length*3),toS=v=>Math.round(255*Math.pow(Math.min(1,Math.max(0,v)),1/2.2));
 function render(m,vn,ox,oy){const V=VIEWS[vn];let eye,fwd;if(V.eye){eye=V.eye;fwd=G.norm([V.at[0]-eye[0],V.at[1]-eye[1],V.at[2]-eye[2]])}
-  else{const [az,el,df,th]=V,tg=[(lo[0]+hi[0])/2,lo[1]+(hi[1]-lo[1])*(th==null?.5:th),(lo[2]+hi[2])/2],dist=size*1.5*df;fwd=[-Math.sin(az)*Math.cos(el),-Math.sin(el),-Math.cos(az)*Math.cos(el)];eye=[tg[0]-fwd[0]*dist,tg[1]-fwd[1]*dist,tg[2]-fwd[2]*dist]}
+  else{const [az,el,df,th]=V,tg=[(lo[0]+hi[0])/2,lo[1]+(hi[1]-lo[1])*(th==null?.5:th),(lo[2]+hi[2])/2],dist=size*1.5*df/(+opt.zoom||1);fwd=[-Math.sin(az)*Math.cos(el),-Math.sin(el),-Math.cos(az)*Math.cos(el)];eye=[tg[0]-fwd[0]*dist,tg[1]-fwd[1]*dist,tg[2]-fwd[2]*dist]}
   const rt=G.norm(G.cross(fwd,[0,1,0])),up=G.cross(rt,fwd),f=H/2/Math.tan(.5*FOV*Math.PI/180),cut=vn==='cut';
  const col=new Float32Array(W*H*3),zb=new Float32Array(W*H).fill(Infinity);for(let y=0;y<H;y++){const g=.80-.16*y/H;for(let x=0;x<W;x++){const i=(y*W+x)*3;col[i]=g*.97;col[i+1]=g*.985;col[i+2]=g}}
  const L1=G.norm([.5,.8,.45]),L2=G.norm([-.7,.3,-.2]);

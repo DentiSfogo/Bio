@@ -51,6 +51,14 @@ function prism(r,y0,y1,n,o){o=o||{};const S=solid(),ri=o.ri||0,flat=o.flat,ph=o.
  return S}
 function torus(R,r,n,m,y){const S=solid();for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a);for(let j=0;j<=m;j++){const b=j/m*Math.PI*2,cb=Math.cos(b),sb=Math.sin(b);S.pos.push((R+r*cb)*ca,(y||0)+r*sb,(R+r*cb)*sa);S.nrm.push(cb*ca,sb,cb*sa);S.uv.push(i/n,j/m)}}
  for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j,b=a+m+1;S.idx.push(a,a+1,b,b,a+1,b+1)}return S}
+/* pipe bend: a quarter (or any angle) of a torus in the XY plane, from the +X end turning towards +Y; centre line radius R, pipe radius r */
+function bend(R,r,ang,n,m){const S=solid();for(let i=0;i<=n;i++){const a=i/n*ang,ca=Math.cos(a),sa=Math.sin(a);for(let j=0;j<=m;j++){const b=j/m*Math.PI*2,cb=Math.cos(b),sb=Math.sin(b);S.pos.push((R+r*cb)*ca-R,(R+r*cb)*sa,r*sb);S.nrm.push(cb*ca,cb*sa,sb);S.uv.push(i/n,j/m)}}
+ for(let i=0;i<n;i++)for(let j=0;j<m;j++){const a=i*(m+1)+j,b=a+m+1;S.idx.push(a,b,a+1,b,b+1,a+1)}return S}
+/* part of a tube wall along Y (a guard, a half shell): from angle a0 to a1, drawn from both sides by a double-sided material */
+function arc(r,y0,y1,a0,a1,n){const S=solid();for(let k=0;k<=n;k++){const a=a0+(a1-a0)*k/n,c=Math.cos(a),s=Math.sin(a);S.pos.push(c*r,y0,s*r,c*r,y1,s*r);S.nrm.push(c,0,s,c,0,s);S.uv.push(k/n,0,k/n,1)}
+ for(let k=0;k<n;k++){const i=k*2;S.idx.push(i,i+1,i+3,i,i+3,i+2)}return S}
+/* an empty model to build into */
+function model(){return {nodes:[],roots:[],materials:[],textures:[],samplers:[{magFilter:9729,minFilter:9987}],images:[],extras:{}}}
 function move(S,t){for(let i=0;i<S.pos.length;i+=3){S.pos[i]+=t[0];S.pos[i+1]+=t[1];S.pos[i+2]+=t[2]}return S}
 function rotate(S,q){for(let i=0;i<S.pos.length;i+=3){const p=qRot(q,[S.pos[i],S.pos[i+1],S.pos[i+2]]),n=qRot(q,[S.nrm[i],S.nrm[i+1],S.nrm[i+2]]);S.pos[i]=p[0];S.pos[i+1]=p[1];S.pos[i+2]=p[2];S.nrm[i]=n[0];S.nrm[i+1]=n[1];S.nrm[i+2]=n[2]}return S}
 function scale(S,s){const inv=[1/s[0],1/s[1],1/s[2]];for(let i=0;i<S.pos.length;i+=3){S.pos[i]*=s[0];S.pos[i+1]*=s[1];S.pos[i+2]*=s[2];const n=norm([S.nrm[i]*inv[0],S.nrm[i+1]*inv[1],S.nrm[i+2]*inv[2]]);S.nrm[i]=n[0];S.nrm[i+1]=n[1];S.nrm[i+2]=n[2]}return S}
@@ -66,4 +74,4 @@ function crc(buf){let c=0xffffffff;for(let i=0;i<buf.length;i++)c=CRC[(c^buf[i])
 function png(w,h,px,ch){ch=ch||3;const raw=Buffer.alloc((w*ch+1)*h);for(let y=0;y<h;y++){raw[y*(w*ch+1)]=0;Buffer.from(px.buffer,px.byteOffset+y*w*ch,w*ch).copy(raw,y*(w*ch+1)+1)}
  const chunk=(t,d)=>{const b=Buffer.alloc(12+d.length);b.writeUInt32BE(d.length,0);b.write(t,4,'ascii');d.copy(b,8);b.writeUInt32BE(crc(b.slice(4,8+d.length)),8+d.length);return b},ih=Buffer.alloc(13);
  ih.writeUInt32BE(w,0);ih.writeUInt32BE(h,4);ih[8]=8;ih[9]=ch===4?6:2;return Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('IDAT',zlib.deflateSync(raw,{level:9})),chunk('IEND',Buffer.alloc(0))])}
-module.exports={readGLB,writeGLB,qRot,qMul,qInv,qFromY,qAxis,norm,cross,dot,solid,quad,box,prism,torus,move,rotate,scale,merge,addTo,bbox,png};
+module.exports={bend,arc,model,readGLB,writeGLB,qRot,qMul,qInv,qFromY,qAxis,norm,cross,dot,solid,quad,box,prism,torus,move,rotate,scale,merge,addTo,bbox,png};
