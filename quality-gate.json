@@ -555,6 +555,13 @@
         "node",
         "sim/test/regression-nav-edges.js"
       ]
+    },
+    {
+      "name": "campus",
+      "command": [
+        "node",
+        "sim/test/regression-campus.js"
+      ]
     }
   ]
 }
