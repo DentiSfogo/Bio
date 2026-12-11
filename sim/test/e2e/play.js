@@ -3,10 +3,10 @@
    The debug API (SIMDBG / NAVDBG) is read here only to assert positions and to choose a diagnostic target.
    No teleport, no state mutation. Slow software WebGL runs the game at 1-4 fps and the game clamps frame time to
    0.1 s, so every wait here is on game time (window.__gt) or on a condition, never on wall-clock time. */
-const {loadPlaywright,ARGS,ROOT}=require('../../../tools/qa/env.js'),{start}=require('../../../tools/qa/serve.js'),{LITE}=require('../../../tools/qa/probe.js');
+const {launchBrowser,ROOT}=require('../../../tools/qa/env.js'),{start}=require('../../../tools/qa/serve.js'),{LITE}=require('../../../tools/qa/probe.js');
 const GT=`(()=>{window.__gt=0;let l=performance.now();const f=n=>{window.__gt+=Math.min(.1,Math.max(0,(n-l)/1000));l=n;requestAnimationFrame(f)};requestAnimationFrame(f)})();`;
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
-async function boot(o={}){const {chromium}=loadPlaywright(),srv=await start(ROOT),br=await chromium.launch({headless:true,args:ARGS}),
+async function boot(o={}){const srv=await start(ROOT),br=await launchBrowser(),
   page=await br.newPage({viewport:{width:o.w||640,height:o.h||400}}),errs=[];
  page.on('pageerror',e=>errs.push(String(e).slice(0,240)));page.on('crash',()=>console.log('PAGE CRASH'));page.on('close',()=>console.log('PAGE CLOSED'));br.on('disconnected',()=>console.log('BROWSER DISCONNECTED'));page.setDefaultTimeout(120000);
  if(o.lite!==false)await page.addInitScript(LITE);await page.addInitScript(GT);

@@ -16,4 +16,7 @@ function loadPlaywright(){
 const GL=process.env.BIO_GL==='gpu'?['--ignore-gpu-blocklist']:['--use-angle=swiftshader','--enable-unsafe-swiftshader'];
 const ARGS=[...GL,'--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required'];
 const ROOT=path.resolve(__dirname,'../..');
-module.exports={loadPlaywright,ARGS,ROOT,LIBS};
+/* BIO_BROWSER=webkit: Playwright WebKit (WPE, headless; NOT Safari) through the user-local launcher with the missing noble libs
+   (~/.local/webkit-libs/bin/wk_run.sh, override BIO_WEBKIT_RUN). Default Chromium with ARGS. */
+function launchBrowser(){const pw=loadPlaywright();if(process.env.BIO_BROWSER==='webkit')return pw.webkit.launch({headless:true,executablePath:process.env.BIO_WEBKIT_RUN||path.join(os.homedir(),'.local/webkit-libs/bin/wk_run.sh')});return pw.chromium.launch({headless:true,args:ARGS})}
+module.exports={loadPlaywright,launchBrowser,ARGS,ROOT,LIBS};

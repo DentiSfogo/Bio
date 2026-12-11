@@ -10,7 +10,7 @@
 const fs=require('node:fs'),path=require('node:path'),{spawnSync}=require('node:child_process');
 const LOCK='/home/bio-dev/bio-release/v51-browser.lock';
 if(!process.env.BIO_V51_LOCKED){const r=spawnSync('flock',[LOCK,'timeout','3000',process.execPath,__filename,...process.argv.slice(2)],{stdio:'inherit',env:{...process.env,BIO_V51_LOCKED:'1'}});process.exit(r.status==null?1:r.status)}
-const {loadPlaywright,ARGS}=require('./env.js'),{start}=require('./serve.js'),{LITE}=require('./probe.js');
+const {loadPlaywright,launchBrowser}=require('./env.js'),{start}=require('./serve.js'),{LITE}=require('./probe.js');
 const ROOT=path.resolve((()=>{const i=process.argv.indexOf('--root');return i>0?process.argv[i+1]:path.join(__dirname,'../..')})());
 const GT=`(()=>{window.__gt=0;let l=performance.now();const f=n=>{window.__gt+=Math.min(.1,Math.max(0,(n-l)/1000));l=n;requestAnimationFrame(f)};requestAnimationFrame(f)})();`;
 const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
@@ -19,7 +19,7 @@ const say=(...a)=>console.log(new Date().toISOString().slice(11,19),...a);
 function check(name,ok,why){results.push({name,ok:!!ok});if(!ok)failed++;console.log(ok?'PASS':'FAIL',name,ok?'':'- '+(why||''))}
 
 async function openPage(srv,chromium,keepStorage){
- const br=await chromium.launch({headless:true,args:ARGS}),page=await br.newPage({viewport:{width:960,height:540},deviceScaleFactor:1}),errs=[];
+ const br=await launchBrowser(),page=await br.newPage({viewport:{width:960,height:540},deviceScaleFactor:1}),errs=[];
  page.on('pageerror',e=>errs.push(String(e).slice(0,300)));page.on('crash',()=>say('PAGE CRASH'));page.setDefaultTimeout(120000);
  await page.addInitScript(LITE);await page.addInitScript(LINKS);await page.addInitScript(GT);
  await page.addInitScript(()=>{try{if(!sessionStorage.s){localStorage.clear();sessionStorage.s=1}}catch(e){}});
