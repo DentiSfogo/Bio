@@ -10,6 +10,8 @@ ok(/<html lang="de" class="boot">/.test(html),'page starts German with html.boot
 ok(/html\.boot body>\*:not\(#boot\)\{visibility:hidden!important\}/.test(html),'everything but #boot is hidden while html.boot');
 ok(/<body>\s*<div id="boot"/.test(html),'#boot is the first element of <body>');
 const firstScript=html.indexOf('<script>'),bootAt=html.indexOf('var B=window.__boot=');ok(bootAt>firstScript&&bootAt<html.indexOf('<script>',firstScript+8),'sim/boot.js is the first inline script');
+/* after ready no skin may show #boot again (owner 2026-12-11 Safari: loading screen came back over the running game at the last percent) */
+ok(/html:not\(\.boot\)(?::not\([^)]*\))*\s*#boot\{display:none!important\}/.test(html),'after ready #boot is hidden with !important (a skin selector cannot bring it back)');
 {const tj=html.search(/\bWebGLRenderer\b/);ok(tj>0&&bootAt<tj,'boot runs before three.js is parsed');}
 const chunks=(html.match(/Object\.assign\(__BA,/g)||[]).length,prog=(html.match(/Object\.assign\(__BA,[\s\S]*?\);__lp\(\d+,"[^"]+ geladen","Datei \d+ von \d+"\)/g)||[]).length;
 ok(chunks>0&&prog===chunks,'every asset chunk reports progress and what it loaded ('+prog+'/'+chunks+')');
