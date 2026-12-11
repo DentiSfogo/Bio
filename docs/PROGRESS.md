@@ -218,3 +218,11 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
   THREE: bio/three-modern 2a808f6 (not pushed/deployed): merged v5.1 (4523967), r187 API fixes (updateRange, colorSpace), draw calls equal
   to r128 within ~1 % (old 1063 vs 387 = stale frames); programs 67 → 140 explained (r187 'opaque' key flag + two-pass DoubleSide),
   forceSinglePass accessor → 130. Remaining before deploy: owner-Mac visual + boot-time check, p0/hitch browser runs on r187.
+- 2026-12-11 02:18 UTC LIVE **b5dd64a** (smoke clean, build.json verified). browser-wb1-criteria PASS after fix: the open equipment panel
+  was refreshed only from updateUI; the simulated colleague's second check completes in the background → panel stale, commission disabled.
+  Now a 4 Hz (frame time) signature check from worldPost (regression plant-refresh). All four previously failing browser checks now PASS on
+  this line: browser-p0 42/0, menu-visual, tablet-focus, wb1-criteria.
+  Waiting on owner: Mac ?perf=1 report (badge, hall, stairs) on b5dd64a; approval to install tools/preview/serve.js into
+  /home/bio-dev/bio-preview/bin + restart :8088 (campus routes); r187 visual/boot check on the Mac (branch not deployed).
+  Next (lead): 30 badge / 20 stair browser cycles (Chromium; WebKit runner not set up), multiplayer assessment (Colyseus vs Experience
+  team's SSE reference, docs/COOP-CONTRACT.md) once the Mac confirms P0, second-person actor in sim/wb101.js.
