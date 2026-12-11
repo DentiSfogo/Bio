@@ -7,10 +7,13 @@ try{
  await h.viewport(1440,900);await h.load(true);
  const objText=()=>js('(()=>{const vis=e=>e&&e.getBoundingClientRect().width>2&&e.getBoundingClientRect().height>2;const a=document.querySelector("#mhud .mh-obj"),b=document.querySelector("#mhud .mh-more"),w=document.querySelector("#way");const tx=vis(a)?a.textContent+" "+(vis(b)?b.textContent:""):vis(w)?w.textContent:"";return tx.replace(/\\s+/g," ").trim()})()');
  const norm=x=>String(x).toLowerCase().replace(/[^a-z0-9àèéìòù]+/g,' ').trim();
- /* the LMRA card appears on the first entry into production: answer it like a player would, with real taps */
+ /* the LMRA review is owed on the first entry into production: open it at the door post with E and answer it like a player would, with real taps */
  const lmra=async()=>{
   if(!await js('SIMDBG.roomOf(SIMDBG.PL)==="prod"&&(!CORPDBG.CP.lmra||CORPDBG.CP.lmraPend)'))return;
-  await wait(()=>js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .lm")'),'production entry safety review',20000);
+  /* since 2007775 the review no longer opens by itself: stand at the corridor door post (debug placement) and press E (real key) */
+  const up=()=>js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .lm")');
+  if(!await up()){await place('lmra:door');await sleep(900);for(let k=0;k<4&&!(await up());k++){await key('KeyE');await sleep(600)}}
+  await wait(up,'production entry safety review (E at the door post lmra:door)',20000);
   const submit='#card [data-cb="0"]';
   if(await js('document.querySelectorAll("#card .lmq.on").length<4')){
    await tap(submit);

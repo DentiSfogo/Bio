@@ -97,7 +97,9 @@
 /* ================= rugged device, held centred in front of the view (target P7) ================= */
 @media(min-width:861px){
  #app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,1060px);--bio-tablet-height:min(74vh,680px)}
- #app:not(.dcs-on) #brw.tos{box-sizing:border-box;position:absolute;left:0;right:0;margin-inline:auto;top:auto!important;bottom:14px;width:var(--bio-tablet-width);height:var(--bio-tablet-height);max-height:none;
+ /* bottom 52 px: #ux-nav (put-away handle, Tab) hangs 40 px below the device; at 14 px it ended ~26 px below the viewport (tablet-focus '#ux-put clickable', 1440x900).
+    The width formula reserves 128 px of height, so the raised device still clears the 52 px top bar. */
+ #app:not(.dcs-on) #brw.tos{box-sizing:border-box;position:absolute;left:0;right:0;margin-inline:auto;top:auto!important;bottom:52px;width:var(--bio-tablet-width);height:var(--bio-tablet-height);max-height:none;
   /* centred with auto margins, not translateX(-50%): crossing the 860 px breakpoint must not animate the transform (hit tests during that transition land on a moving tablet) */
   transform:none;padding:20px 22px;border-radius:34px;z-index:8;
   background:#16191c;
@@ -215,7 +217,8 @@
  #app:not(.dcs-on) #brw.tos{height:var(--bio-tablet-height);min-height:0}
 }
 @media(max-height:620px){#app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,calc((100vh - 112px)*1.55));--bio-tablet-height:calc(var(--bio-tablet-width)/1.55)}}
-@media(max-height:620px) and (min-width:861px){#app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,calc((100vh - 112px)*1.55),calc(100vw - 312px))}}
+@media(max-height:620px) and (min-width:861px){#app.tab-on:not(.dcs-on){--bio-tablet-width:min(92vw,calc((100vh - 112px)*1.55),calc(100vw - 312px))}
+ #app:not(.dcs-on) #brw.tos{bottom:48px}}
 /* dock: every app is always reachable (WB-101 session included); Einwaage is the eighth */
 #app.wbg #brw.tos #ttabs.tos-dock button[data-tt]{display:flex!important}
 /* native WB-101 session apps: list / detail on the graphite app surface */
