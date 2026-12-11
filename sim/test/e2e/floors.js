@@ -4,7 +4,7 @@
    jede geprüfte Bewegung selbst läuft über echte Eingaben. Gefordert: jede der 3 Treppen in beiden Richtungen, der
    Lastenaufzug mit schwerem Wagen (echte Karten), jede Tür und mehrere Ecken im Erdgeschoss, und nie länger als
    5 Sekunden Spielzeit ohne Positionsänderung bei gehaltener Taste, wo Platz zum Gehen ist.
-   FLOORS_ONLY=stairs|lift|rooms wählt einen Teil.  Screenshots: /home/bio-dev/bio-release/screenshots/floors-*.png */
+   FLOORS_ONLY=stairs|lift|rooms|cycles wählt einen Teil. FLOORS_CYCLES=n (Standard 20): Treppe 1 n-mal hoch und wieder runter (Owner-Regression P0).  Screenshots: /home/bio-dev/bio-release/screenshots/floors-*.png */
 const {boot,wrap}=require('./play.js');
 let bad=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)bad++};
 const ONLY=process.env.FLOORS_ONLY||'',want=k=>!ONLY||ONLY===k;
@@ -37,6 +37,15 @@ const headingFor=dz=>dz>0?Math.PI:0;                    /* Blickrichtung ry für
     if(!(cur.fl===top.fl&&Math.hypot(cur.x-top.x,cur.z-top.z)<.6)){const w=await P.walkTo(top,{tol:.3});ok(w.ok,'Podest '+(S.f+1)+': zum Einstieg der Treppe nach unten gelaufen'+(w.ok?'':' ('+w.why+')'))}
     await flight(S,false)}
   }
+  /* ------------------------------------------------------------------ P0 Owner-Regression: n Zyklen Treppe 1 (EG ↔ 1. OG), nur mit FLOORS_ONLY=cycles */
+  if(ONLY==='cycles'){const n=+(process.env.FLOORS_CYCLES||20),S=ST[0];let okN=0,worst=0,stuck=0;
+   await stand(S.sx,S.za-S.dir*.4,0);await P.cards();
+   for(let i=0;i<n;i++){const u=await flight(S,true);const top={x:S.sx,z:S.zb+S.dir*.5,fl:1},cur=await P.st();
+    if(!(cur.fl===1&&Math.hypot(cur.x-top.x,cur.z-top.z)<.6)){const w=await P.walkTo(top,{tol:.3});if(!w.ok)say('cycle',i+1,'walk to top failed',w.why)}
+    const d=await flight(S,false);const c=u.done&&d.done&&!u.stuck&&!d.stuck;if(c)okN++;if(u.stuck||d.stuck)stuck++;worst=Math.max(worst,u.t||0,d.t||0);
+    say('cycle',i+1,'/',n,c?'ok':'FAIL','up',(u.t||0).toFixed(1)+'s','down',(d.t||0).toFixed(1)+'s');
+    const b=await P.st();if(!(b.fl===0&&Math.hypot(b.x-S.sx,b.z-(S.za-S.dir*.4))<.8)){const w=await P.walkTo({x:S.sx,z:S.za-S.dir*.4,fl:0},{tol:.3});if(!w.ok)say('cycle',i+1,'walk back failed',w.why)}}
+   ok(okN===n,'Treppe 1: '+okN+' / '+n+' Zyklen hoch+runter vollständig, '+stuck+' mit Stillstand > 5 s, längste Strecke '+worst.toFixed(1)+' s Spielzeit')}
   /* ------------------------------------------------------------------ Lastenaufzug mit schwerem Wagen */
   if(want('lift')){
    say('Lastenaufzug');

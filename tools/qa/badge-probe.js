@@ -155,6 +155,15 @@ async function alexFrame(page,P,tag){const a=await page.evaluate(()=>{const n=ty
     R.cpuTop={totalMs:Math.round(tot),top:[...by.entries()].sort((a,b)=>b[1]-a[1]).slice(0,30).map(([k,v])=>[k,Math.round(v)])};say('cpu top',JSON.stringify(R.cpuTop.top.slice(0,8)))}};
   const ok1=await step(page,'entrance-badge',async()=>{await P.useHS('wbe:badge',{walk:true,beforeE:cpuStart});await page.waitForFunction('WBGDBG.WBE.S.badge()',null,{timeout:30000})});
   await glSnap(page,'after-badge-0s');await P.wait(4);await glSnap(page,'after-badge-4s');if(cpuStop){try{await cpuStop()}catch(e){R.cpuErr=String(e).slice(0,200)}}R.diagBadge=await page.evaluate(()=>{try{return window.__perfDiag.window(8000)}catch(e){return null}});await alexFrame(page,P,'02-badge');
+  /* --badge-n N (owner P0 regression: 30 badge interactions): press E at the reader N more times with real input; per press the time until
+     two frames later (main-thread hitch), state must stay 'badged', no page error, no card left open */
+  if(process.argv.includes('--badge-n')&&ok1!==false){const n=+process.argv[process.argv.indexOf('--badge-n')+1]||30;
+   await step(page,'badge-repeat-'+n,async()=>{const ms=[];let lost=0,cards=0,focs=0;
+    for(let i=0;i<n;i++){/* the reader hides itself once badged (wb101-game.js vis: !badge()), so the repeat presses E at the same spot: it must stay a no-op without a hitch */const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);if(foc)focs++;await page.keyboard.press('KeyE');
+     ms.push(await page.evaluate(()=>new Promise(r=>{const t0=performance.now();requestAnimationFrame(()=>requestAnimationFrame(()=>r(Math.round(performance.now()-t0))))})));
+     if(!(await page.evaluate(()=>WBGDBG.WBE.S.badge())))lost++;if(await page.evaluate(()=>!document.querySelector('#card').hidden)){cards++;await P.cards()}await page.waitForTimeout(300)}
+    const sorted=ms.slice().sort((a,b)=>a-b);R.badgeRepeat={n,focusedPresses:focs,maxMs:sorted[n-1],p95Ms:sorted[Math.floor(n*.95)-1]||sorted[n-1],medianMs:sorted[n>>1],lost,cards};say('badge repeat',JSON.stringify(R.badgeRepeat));
+    if(lost)throw Error('badge state lost '+lost+'x')})}
   const take=async(id,k)=>{await P.useHS(id,{walk:true});for(let i=0;i<4&&!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k));i++){await page.keyboard.press('KeyE');await page.waitForTimeout(700)}if(!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k)))throw Error(k+' not taken')};
   const ok2=ok1&&await step(page,'ppe',async()=>{for(const [hs,k] of [['wbe:tuta','tuta'],['wbe:scarpe','scarpe'],['wbe:casco','casco'],['wbe:occhiali','occhiali']]){await take(hs,k);if(k==='scarpe')await alexFrame(page,P,'03-gowning')}await take('ppe','guanti');if(!(await page.evaluate('wbSnap().flags.ppe===true')))throw Error('ppe not accepted')});
   await glSnap(page,'after-ppe');R.perfLog=await page.evaluate(()=>window.__perfLog&&window.__perfLog());R.links=await page.evaluate(()=>window.__links||null);R.query=XQ;
