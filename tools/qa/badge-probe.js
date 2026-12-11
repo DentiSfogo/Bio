@@ -144,6 +144,31 @@ async function alexFrame(page,P,tag){const a=await page.evaluate(()=>{const n=ty
   await page.evaluate(INSTR);
   R.build=await page.evaluate(()=>(document.querySelector('meta[name=bio-build]')||{}).content||'');say('build',R.build,'run',RUN);
   await page.evaluate(()=>{window.__alex=[];try{BIO.on('wb101:alex',i=>window.__alex.push(i.intent+':'+i.reason+':'+(i.say||'')))}catch(e){}return true});
+  /* --stall (owner P0 2026-12-11): per real interaction a CDP CPU profile from the input until the game accepted it plus two frames + 1.5 s:
+     busy main-thread ms, longest busy streak (approx. longest task), top self-time functions. Interactions: title start (#gt-wb = guided
+     WB-101, the Academy activity), badge reader E, the four PPE items, gloves at the own locker. Session 1 = cold (new browser); with --warm the
+     page is reloaded with cleared storage in the same browser (HTTP and shader caches warm) and the same interactions run again. No GL queries. */
+  if(process.argv.includes('--stall')){
+   const prof=async(sess,name,input,accepted)=>{const c=await page.context().newCDPSession(page);await c.send('Profiler.enable');await c.send('Profiler.setSamplingInterval',{interval:500});await c.send('Profiler.start');
+    const w0=Date.now();let err=null;try{await input();await page.waitForFunction(accepted,null,{timeout:240000,polling:100})}catch(e){err=String(e).slice(0,160)}const accMs=Date.now()-w0;
+    await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await page.waitForTimeout(1500);
+    const {profile}=await c.send('Profiler.stop');await c.detach().catch(()=>{});fs.writeFileSync(path.join(OUTD,sess+'-'+name+'.cpuprofile'),JSON.stringify(profile));
+    const N=new Map(profile.nodes.map(n=>[n.id,n]));const by=new Map();let busy=0,streak=0,longest=0;
+    for(let i=0;i<profile.samples.length;i++){const n=N.get(profile.samples[i]),d=(profile.timeDeltas[i+1]||0)/1000,fn=n.callFrame.functionName;
+     if(fn==='(idle)'||fn==='(program)'){longest=Math.max(longest,streak);streak=0;continue}busy+=d;streak+=d;const k=(fn||'(anon)')+':'+n.callFrame.lineNumber;by.set(k,(by.get(k)||0)+d)}
+    longest=Math.max(longest,streak);const o={sess,name,ok:!err,err,acceptMs:accMs,busyMs:Math.round(busy),longestBusyMs:Math.round(longest),top:[...by].sort((x,y)=>y[1]-x[1]).slice(0,10).map(([k,v])=>[k,Math.round(v)])};
+    (R.stall=R.stall||[]).push(o);say('stall',sess,name,'accept',accMs,'ms busy',o.busyMs,'longest',o.longestBusyMs,JSON.stringify(o.top.slice(0,5)));return !err};
+   const sessRun=async sess=>{
+    await page.waitForSelector('#gt-wb',{timeout:120000});
+    await prof(sess,'start',()=>page.click('#gt-wb'),'SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"');await P.wait(1.5);await P.cards();
+    const near=async id=>{await P.useHS(id,{walk:true,beforeE:async()=>{throw Object.assign(Error('stop'),{stopBeforeE:1})}}).catch(e=>{if(!e.stopBeforeE)throw e})};
+    await near('wbe:badge');await prof(sess,'badge',()=>page.keyboard.press('KeyE'),'WBGDBG.WBE.S.badge()');await P.wait(2);await P.cards();
+    for(const [hs,k] of [['wbe:tuta','tuta'],['wbe:scarpe','scarpe'],['wbe:casco','casco'],['wbe:occhiali','occhiali'],['ppe','guanti']]){await near(hs);
+     await prof(sess,'ppe-'+k,()=>page.keyboard.press('KeyE'),'WBGDBG.WBE.S.has('+JSON.stringify(k)+')||!document.querySelector("#card").hidden');
+     if(!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k))){for(let i=0;i<4&&!(await page.evaluate(k=>WBGDBG.WBE.S.has(k),k));i++){await page.keyboard.press('KeyE');await page.waitForTimeout(700)}}await P.cards()}};
+   try{await sessRun('cold');if(process.argv.includes('--warm')){await page.evaluate(()=>{try{localStorage.clear()}catch(e){}});await page.reload();await page.waitForFunction('!!window.SIMDBG&&!document.querySelector("#load")',null,{timeout:240000});await sessRun('warm')}}
+   catch(e){R.stallErr=String(e).slice(0,300);say('stall error',R.stallErr)}
+   R.pageErrors=A.errs;fs.writeFileSync(path.join(OUTD,'result.json'),JSON.stringify(R,null,1));say('stall done',JSON.stringify((R.stall||[]).map(o=>o.sess+'/'+o.name+':'+o.longestBusyMs)));await A.br.close();await srv.close();process.exit(R.stallErr?1:0)}
   /* real click on the WB-101 start button of the title (no launcher call) */
   await step(page,'start',async()=>{await page.waitForSelector('#gt-wb',{timeout:60000});await page.click('#gt-wb');await page.waitForFunction('SIMDBG.GM.started&&document.querySelector("#app").dataset.view==="fp"',null,{timeout:240000});await P.wait(1.5);await P.cards()});
   await alexFrame(page,P,'01-start');await glSnap(page,'after-start');await page.evaluate(()=>window.__perfDiag&&window.__perfDiag.reset());

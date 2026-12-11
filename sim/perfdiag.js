@@ -142,7 +142,9 @@
  function chars(){const o={total:0,active:0,near:0,v2:0};if(typeof NPC==='undefined')return o;const px=typeof PL!=='undefined'?PL.x:0,pz=typeof PL!=='undefined'?PL.z:0;
   for(const id in NPC){const n=NPC[id];o.total++;const c=n.m&&n.m.glb;if(!c)continue;if(c.v2)o.v2++;if(!n.vis||!n.m.g||!n.m.g.visible)continue;const d=Math.abs(n.x-px)+Math.abs(n.z-pz);if(d<=60)o.active++;if(d<28)o.near++}return o}
  function loadingNow(){const a=[];const now=P.now();for(let i=0;i<LDN;i++)if(ldName[i])a.push(ldName[i]+' '+((now-ldT0[i])/1000).toFixed(1)+'s');return a}
- function renderer(){try{const g=R3D.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER)}catch(e){return ''}}
+ /* the GPU name is read once: getParameter is a synchronous GL query (a pipeline flush; 1.5 s per call measured on SwiftShader), and the
+    report is built on P and by QA probes around interactions, so it must not add a stall to the moment it measures */
+ let gpuName=null;function renderer(){if(gpuName)return gpuName;try{const g=R3D.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');gpuName=String(e?g.getParameter(e.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER))}catch(e){return ''}return gpuName}
  function hitches(){const a=[];for(let j=0;j<hCount;j++){const h=H[(hHead-hCount+j+NH)%NH];a.push({t:h.t,cls:h.cls,gapMs:h.gap,updateMs:h.upd,animMs:h.anim,renderMs:h.render,loadMs:h.load,restMs:h.rest,topScript:h.top,topScriptMs:h.topMs,lastAsset:h.cls==='LOAD'?h.loadName:'',keys:h.keys,x:h.x,z:h.z,floor:h.fl,room:h.room,playing:!!h.play,newTextures:h.dTex,newGeometries:h.dGeo,newPrograms:h.dProg,dHeapMB:h.dHeapMB,loaf:h.loaf})}return a}
  function report(){const w=windowStats(WIN),i=typeof R3D!=='undefined'&&R3D&&R3D.info?R3D.info:null,bm=document.querySelector('meta[name="bio-build"]');
   return {tool:'perfdiag v1',build:bm?bm.content:'',ua:navigator.userAgent,gpu:renderer(),devicePixelRatio:window.devicePixelRatio,viewport:innerWidth+'x'+innerHeight,
