@@ -271,3 +271,14 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
   KALIBRIERT sticker lost dark background (Fable). Diagonal floor lines = likely shadows of thin overhead meshes (Fable probing).
   Scenario: 4,922 / 5,000 CU, 78 left; TA 1,300 authorisation fully used. Memory: ~3.6 GB free; legacy TEAM 01-03 sessions ~0.8 GB (not ours).
   NEXT: env_warehouse_1k (2.1 MB) via a boot preload step; sounds async; Safari owner evidence; MP-3 (Experience) + 2-browser coop e2e.
+- 2026-12-11 10:45 UTC (lead) efd345b staged verify (v5.1/stage-efd345b): boot-visible 4/4 PASS (WebKit+Chromium, px on/off), campus
+  Chromium 21 s / WebKit 8 s 0 page errors, startup cold title 14.8 s / playable 10.9 s, warm 19.3 s (= old page's slow frames before the
+  reload; assets cached 24 h by ?v= hash, so not Safari evidence). Probe start/badge/PPE/Alex OK; wb101-start-hood FAIL = PROBE GAP:
+  E on the hood opens the LMRA card, the probe pressed the first footer button ("Stopp, ich frage") -> fixed 578b727 (press "Freie Bahn").
+  asset-diff compares by content (sha256 of bytes, aa5750b): embedded->file is no change.
+  bio/integration c5abb5c = + Fable 34176bf (transmission glass removed: hall-aisle 1683 -> 880 calls, +45 vs no props, +0 programs)
+  + Experience ca67911/4d2b424 (WB-101 team bridge, alive(), coopwb e2e) + MP-3 page UI 840f82e (team-run cards answer "Gesendet",
+  #wbu-team [data-team=secondCheck|secondVisum], regression-wb101-team-ui) + team.js alive heartbeat. Gate PASS.
+  :8088 server: serve.js/team.js/rules reinstalled 10:43 (backup bin/backup-20261211-1043), pid 1087245, hello 200.
+  c5abb5c staged on /r187/; verify (scratchpad/verify-stage2.sh -> v5.1/stage-c5abb5c), then /int/, then coopwb against /int/.
+  Fable: investigating intermittent 3D whiteout (tools/qa/bright-probe.js: exposure writers, shadow map lifecycle, context loss).
