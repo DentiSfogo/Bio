@@ -256,3 +256,18 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
   (scratchpad/parity.sh -> v5.1/parity-e7ea802). Next: startup profile -> externalise embedded assets / progressive world; stall profile
   (badge-probe --stall --warm); owner Safari evidence still needed for acceptance.
   Ledger note: Experience reports the owner told it directly to spend 408 ElevenLabs credits (Lot voice, 23 lines); not authorised via lead.
+- 2026-12-11 10:10 UTC (lead) CONTINUOUS INT (owner: every new change/asset onto /int/, proactive, day and night).
+  bio/integration (LOCAL, worktree scratchpad/wt-int): 0f281cd live on /int/ = r187 + release + boot fix (dcc6725, both sides: shell.html
+  hide rule !important + Experience 388fad8 skin scoped to html.boot) + r187 light parity (74bde73: exact r128 point/spot falloff, PLK=pi)
+  + Fable up to a08991e (lab fit-out, Scenario pumps/lab props/cabinets/shower, cable tubes) + Experience up to 3aa59fc (Lot voice, radio,
+  boot skin, MP-0 four eyes, MP-1 team-room) + MP-2 team endpoints (0f281cd, tools/preview/team.js; installed on :8088 with rules in
+  bin/team/, checkpoint <preview>/team/int.json). Boot fix verified real browser (boot-visible.js, WebKit+Chromium, px on/off, PASS).
+  efd345b (startup assets as files, index.html 27.6 -> 10.7 MB, br 13.8 -> 5.9 MB) STAGED on /r187/ (lead only), browser verify queued
+  (scratchpad/verify-stage.sh -> v5.1/stage-efd345b); promote to /int/ only after it passes. :8088 serve.js now has props/env routes.
+  LESSONS: run publish.js FROM THE BUILD ROOT (BIO_BUILD_ROOT=<wt> and cd <wt>): the v5.1 copy does not copy new asset kinds.
+  Tests never had ?px=1: boot overlay bug slipped through -> boot-visible.js samples #boot after ready with px on/off.
+  `git cherry-pick` has no -q. Never `pkill -f <pattern>` that matches the own command line.
+  Parity r128 vs r187 (v5.1/parity-e7ea802): machine views luma +15% on r187 (fixed by 74bde73, re-shoot queued: scratchpad/parity2.sh),
+  KALIBRIERT sticker lost dark background (Fable). Diagonal floor lines = likely shadows of thin overhead meshes (Fable probing).
+  Scenario: 4,922 / 5,000 CU, 78 left; TA 1,300 authorisation fully used. Memory: ~3.6 GB free; legacy TEAM 01-03 sessions ~0.8 GB (not ours).
+  NEXT: env_warehouse_1k (2.1 MB) via a boot preload step; sounds async; Safari owner evidence; MP-3 (Experience) + 2-browser coop e2e.
