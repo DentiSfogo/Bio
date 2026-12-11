@@ -18,6 +18,20 @@ Evidence: text in `bio-ops/evidence/<milestone>/`, binaries (screenshots, logs, 
    - FFWPROC now also covers the Einfüllung/transfer waits IDR3, IDR4, IDR13, C2, D3. Tolerance fills IDR2 and B5 stay manual (a 1-min step overshoots).
 4. **NPC avatars:** Fable 3bee1ee (Rocketbox family, 6 GLBs) merged (efa2912). Not yet browser-verified on /int/.
 - Multiplayer frozen. Open: coopwb tuta stall (diag trace b3a5736 ready), WebKit probe PPE walk.
+- **16:01 UTC: /int/ = abbd4bd** (release 20261211T160107-abbd4bd; build.json verified; 54 asset refs all 200; boot-visible PASS WebKit 5.4 s / Chromium 15.1 s on staging; campus result ok from 802175a, no world change since). Contents:
+  - bloom off (whiteout + ceiling glow);
+  - gfx watchdog/reports;
+  - WB-101 rate + plant exam skip (Inertisierung, Einfüllung);
+  - Rocketbox NPCs;
+  - Experience 656b95a + abbd4bd: s.how exact procedure on all 69 rows ("Anweisung" on the step card and in the printed Batch Record; N₂ = inertised O₂ ≤ 1 %/5 %, ≤ 0.5 bar(g), H₂ zu) and ver:1 on EVERY row. OP2 verifies consecutive rows without a walk when within 7 m.
+- Ceiling lights: Fable reproduced the owner's picture with ?post=1 on 7e9034a (fable/ceil/b); with bloom off (41fecd9) 13 views are clean (fable/ceil/c). No ceiling code change needed. 41fecd9 (tools) merged.
+- NOT RUN / unverified:
+  - owner Mac Safari on abbd4bd (the decisive check);
+  - bright-probe before/after numbers (cancelled for the publish; Fable's frames stand in);
+  - stairs ×10 transitions under post=1;
+  - NPC draw-call cost;
+  - plant exam skip and the ver-everywhere flow in a real browser (Node only);
+  - WB-101 full route e2e.
 
 ## Milestone state
 | Milestone | State |
