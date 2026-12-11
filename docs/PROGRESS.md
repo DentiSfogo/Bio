@@ -195,3 +195,16 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
   (2) talk-alex: focus null at the booth (probe or game); (3) owner approval pending to restart the :8088 server (Fable campus 8097385 needs the new
   routes; not merged until Fable's numbers); (4) first-floor main pass ~835-893 calls (Fable item 4B + operator mesh merge); (5) owner Mac ?perf=1 report;
   (6) post-P0: multiplayer assessment (Colyseus) with the Experience team.
+- 2026-12-11 00:16 UTC LIVE **9f87d86** (smoke clean, build.json verified). Since d4637b1:
+  - a57588d Fable campus merged (lazy assets/world/campus.glb, fetched only when /health advertises assets=world → currently OFF on :8088 until
+    tools/preview/serve.js is installed into /home/bio-dev/bio-preview/bin and the server restarted: owner approval pending). Inside cost A/B
+    (floor-calls with frame wait): on vs off within ±15 calls per view.
+  - floor-calls.js waits for 3 new frames per pose (fixed sleeps read stale frames at 1-2 FPS: the "+587 calls" was an artefact).
+  - 9f87d86 **WB-101 booth hitch**: Alex's v2 model is attached in play (in view) → 6 skinned programs compiled there (2.3 s SwiftShader). Now
+    character sources are compiled inside the world scene right after parsing (under the title; perf.js hooks csLoadChar before chars.js csLoad),
+    priming also calls R3D.compile, fresh csAttach forces a draw. Booth arrival: 6 new programs → 0 (browser, teleport = measurement only).
+    0150613 (PPE gear avatars primed) stays: harmless, covers later gear swaps.
+  - Experience team (bio/experience a067b0d, ?px=1, not merged): co-op contract docs/COOP-CONTRACT.md; their SSE reference room server as a dev tool
+    is OK; second-person actor in sim/wb101.js is the lead's job after P0.
+  OPEN: talk-alex probe step (focus null near Alex), browser FAILs (wb1-criteria #pu-com, menu-visual, tablet-focus), owner Mac ?perf=1 report,
+  30 badge / 20 stair browser cycles (Chromium + WebKit), three.js modernization milestone (not started), Fable item 4B + operator mesh merge.
