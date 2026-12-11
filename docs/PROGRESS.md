@@ -208,3 +208,13 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
     is OK; second-person actor in sim/wb101.js is the lead's job after P0.
   OPEN: talk-alex probe step (focus null near Alex), browser FAILs (wb1-criteria #pu-com, menu-visual, tablet-focus), owner Mac ?perf=1 report,
   30 badge / 20 stair browser cycles (Chromium + WebKit), three.js modernization milestone (not started), Fable item 4B + operator mesh merge.
+- 2026-12-11 01:52 UTC LIVE **a49edaf** (smoke clean, build.json verified). Browser checks on this line (SwiftShader, real input):
+  browser-p0 PASS 42/0 · browser-menu-visual PASS · browser-tablet-focus PASS · badge-probe start/badge/PPE/talk-alex ok (alex3-9f87d86).
+  Fixes: tablet put-away handle inside the viewport (4309335), tablet bar on 390 px phones (a49edaf), stale tests (LMRA door post,
+  illustration per Academy tile, moving Alex target), badge-probe --until. Lesson: badge-probe self-locks unless BIO_V51_LOCKED=1 —
+  wrapping it in flock without that flag deadlocks until the timeout.
+  OPEN browser-wb1-criteria: '#pu-com hit target' — the WB1 panel still shows "Zweitkontrolle angefragt 0/4" after PLANTDBG reports
+  canCommission; likely two state sources (plant.js record vs WB-101 controller view) → integration bug, not a test issue. Next for the lead.
+  THREE: bio/three-modern 2a808f6 (not pushed/deployed): merged v5.1 (4523967), r187 API fixes (updateRange, colorSpace), draw calls equal
+  to r128 within ~1 % (old 1063 vs 387 = stale frames); programs 67 → 140 explained (r187 'opaque' key flag + two-pass DoubleSide),
+  forceSinglePass accessor → 130. Remaining before deploy: owner-Mac visual + boot-time check, p0/hitch browser runs on r187.
