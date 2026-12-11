@@ -9,10 +9,12 @@ const CAND=process.argv[2],REF=process.argv[3]&&!process.argv[3].startsWith('--'
 const acc=(process.argv.find(a=>a.startsWith('--accept='))||'').slice(9);
 function inv(file){const s=fs.readFileSync(file,'utf8'),o={};
  for(const m of s.matchAll(/Object\.assign\(__BA,(\{[\s\S]*?\})\);(?:__lp|<\/script>)/g)){let j;try{j=JSON.parse(m[1])}catch(e){continue}
-  for(const [k,v] of Object.entries(j)){const lazy=/^assets\/[a-z]+\/[A-Za-z0-9_.-]+\?v=([0-9a-f]+)$/.exec(v);o[k]=lazy?'file:'+v.replace(/^.*\//,''):'emb:'+crypto.createHash('sha256').update(v).digest('hex').slice(0,12)}}
+  for(const [k,v] of Object.entries(j)){const lazy=/^assets\/[a-z]+\/[A-Za-z0-9_.-]+\?v=([0-9a-f]+)$/.exec(v);
+  /* content hash in both delivery forms: sha256 of the bytes, first 10 hex (= the ?v= of a file), so moving an asset from embedded to a file is not a change */
+  if(lazy){o[k]=lazy[1].slice(0,10);continue}const m=/^data:[^,]*;base64,(.*)$/s.exec(v);o[k]=crypto.createHash('sha256').update(m?Buffer.from(m[1],'base64'):Buffer.from(v)).digest('hex').slice(0,10)}}
  return o}
 const a=inv(REF),b=inv(CAND),removed=[],changed=[],added=[];
-for(const k of Object.keys(a)){if(!(k in b))removed.push(k);else if(a[k]!==b[k]){/* a file key moved between embedded and file delivery with the same name is not a content change */changed.push(k+' '+a[k]+' -> '+b[k])}}
+for(const k of Object.keys(a)){if(!(k in b))removed.push(k);else if(a[k]!==b[k]){changed.push(k+' '+a[k]+' -> '+b[k])}}
 for(const k of Object.keys(b))if(!(k in a))added.push(k);
 const R={reference:REF,candidate:CAND,counts:{reference:Object.keys(a).length,candidate:Object.keys(b).length},removed,changed,added,accepted:acc||null};
 if(process.argv.includes('--json'))fs.writeFileSync(process.argv[process.argv.indexOf('--json')+1],JSON.stringify(R,null,1));
