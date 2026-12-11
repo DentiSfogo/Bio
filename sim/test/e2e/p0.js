@@ -11,9 +11,9 @@ try{
  const lmra=async()=>{
   if(!await js('SIMDBG.roomOf(SIMDBG.PL)==="prod"&&(!CORPDBG.CP.lmra||CORPDBG.CP.lmraPend)'))return;
   /* since 2007775 the review no longer opens by itself: stand at the corridor door post (debug placement) and press E (real key) */
-  const up=()=>js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .lm")');
-  if(!await up()){await place('lmra:door');await sleep(900);for(let k=0;k<4&&!(await up());k++){await key('KeyE');await sleep(600)}}
-  await wait(up,'production entry safety review (E at the door post lmra:door)',20000);
+  const lmUp=()=>js('!document.querySelector("#card").hidden&&!!document.querySelector("#card .lm")');
+  if(!await lmUp()){await place('lmra:door');await sleep(900);for(let k=0;k<4&&!(await lmUp());k++){await key('KeyE');await sleep(600)}}
+  await wait(lmUp,'production entry safety review (E at the door post lmra:door)',20000);
   const submit='#card [data-cb="0"]';
   if(await js('document.querySelectorAll("#card .lmq.on").length<4')){
    await tap(submit);
@@ -107,7 +107,7 @@ try{
  /* --- touch --- */
  await h.viewport(390,844,true);await sleep(800);
  for(const k of['tablet','map','radio','help'])await check('touch dock: '+k+' visible and not covered',async()=>{const p=await at('[data-dock="'+k+'"]');return p&&!p.off&&p.hit});
- await check('touch: Tablet button opens and closes the tablet',async()=>{await tap('[data-dock="tablet"]');const a=await js('document.querySelector("#app").classList.contains("tab-on")');/* the open tablet hides the dock on purpose (tablet-os.css: #app.tab-on #dock); its own visible close control is the touch way back */const c=await at('#tos-close');if(!c||c.off||!c.hit)throw Error('tablet close control not actionable');await tap('#tos-close');const b=await js('document.querySelector("#app").classList.contains("tab-on")');return a&&!b});
+ await check('touch: Tablet button opens and closes the tablet',async()=>{await tap('[data-dock="tablet"]');const a=await js('document.querySelector("#app").classList.contains("tab-on")');/* the open tablet hides the dock on purpose (tablet-os.css: #app.tab-on #dock); its own visible close control is the touch way back *//* the device slides in (transform transition, slow frames on SwiftShader): the control must become actionable, checked as a user would see it */let c=null;for(let k=0;k<20;k++){c=await at('#tos-close');if(c&&!c.off&&c.hit)break;await sleep(250)}if(!c||c.off||!c.hit)throw Error('tablet close control not actionable within 5 s '+JSON.stringify(c));await tap('#tos-close');const b=await js('document.querySelector("#app").classList.contains("tab-on")');return a&&!b});
  await place(V);await sleep(900);
  await check('touch: a tap walks up to the valve and does not switch it',async()=>{const s0=await vOpen(),p=await grab(V);await tapXY(p.x,p.y);await sleep(500);await settle();return (await vOpen())===s0});
  await shot('p0-05-touch-valve');

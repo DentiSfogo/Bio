@@ -435,3 +435,8 @@ button.tos-li{cursor:pointer}button.tos-li:hover{border-color:#5b7184}button.tos
 #brw.tos #tos-unstuck b{font-size:var(--bio-fs-md,14px);font-weight:600}
 #brw.tos #tos-unstuck small{font-size:var(--bio-fs-cap,11px);color:var(--bio-chrome-mute,#a7b3bd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #brw.tos #tos-unstuck kbd{flex:none;min-width:22px;padding:2px 6px;border-radius:4px;border:1px solid var(--bio-chrome-line-2,#46515b);font:600 12px/1.2 var(--bio-font,Archivo,system-ui,sans-serif);text-align:center;color:var(--bio-chrome-mute,#a7b3bd)}
+/* P0 touch (browser-p0 at 390x844, 4309335): the bar's items overflowed and the alarm counter slid under #tos-close, so the touch way back
+   was not hittable and the open tablet then covered the lever checks. Narrow phones: no separator and no TRAINING chip (the PRÜFUNG chip stays: modes must remain distinct), tighter gaps, the area
+   label takes the remaining width and truncates, the close control never shrinks. */
+@media(max-width:560px){#tos-bar{gap:6px;padding:4px 6px}#tos-bar .tos-role:not(.exam),#tos-bar .tos-sep{display:none}
+ #tos-area{flex:1 1 auto;max-width:none;white-space:nowrap}#tos-bar .sp{display:none}#tos-al,#tos-close,#tos-clk{flex:none}}
