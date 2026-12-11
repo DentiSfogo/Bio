@@ -282,3 +282,16 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
   :8088 server: serve.js/team.js/rules reinstalled 10:43 (backup bin/backup-20261211-1043), pid 1087245, hello 200.
   c5abb5c staged on /r187/; verify (scratchpad/verify-stage2.sh -> v5.1/stage-c5abb5c), then /int/, then coopwb against /int/.
   Fable: investigating intermittent 3D whiteout (tools/qa/bright-probe.js: exposure writers, shadow map lifecycle, context loss).
+- 2026-12-11 13:15 UTC (lead) /int/ history today: 2588fce (11:29) -> 684fbe8 (12:15) -> e3240c4 (promotion queued). Every promotion = gate +
+  staged /r187/ + boot-visible WebKit+Chromium (?px=1) PASS + campus PASS, then publish (asset guard: --accept-assets for campus.glb/json
+  Fable 0a3ab9a + voice_el_meta Experience a4becc2). All referenced asset files 200 (48 on 2588fce).
+  Startup: warehouse HDRI = file + assetPreload (one retry) + boot waits for preloads; index.html 8.6 MB (was 27.6), embedded 4.3 MB left
+  (small textures/UI images/loop sounds: next pass, consumers already async via TextureLoader/<img>).
+  Single-player probe (real input, SwiftShader) 2588fce and 684fbe8: start/badge/PPE/Alex/WB-101 hood ALL OK (first full pass; earlier
+  hood failures = probe pressed "Stopp, ich frage", fixed 578b727). One PPE focus miss on c5abb5c-stage (not repeated in 3 later runs).
+  CO-OP coopwb (Experience tools/px/coop-wb.js, two contexts, real input, MP-2 server on /int/): 684fbe8 passed 1-10 (profiles, team by
+  code, roles/ready, both in WB-101 room same plant, badge, PPE synced to both, corridor+LMRA, hall/booth/hood, Vorkontrolle by clicks on
+  both pages); step 11 failed on a lead bug (team-run Vorkontrolle card did not close on acceptance) -> fixed e3240c4 + regression.
+  Fable today: transmission glass removed (+45 calls net), PMREM rebuild after context restore (luma back within 1-3 %), HDRI-fallback
+  baselines, __gfxCheck (?shaderdebug=1), WB-101 cable fix 03c5f0c (13 m wire to world origin = the owner's diagonal lines).
+  Whiteout: NOT reproduced in any mode on SwiftShader; owner's __gfxCheck line from the Mac needed.
