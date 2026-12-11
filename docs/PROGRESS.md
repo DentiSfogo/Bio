@@ -3,6 +3,22 @@
 Branch `bio/professional-v5.1` · baseline `fe73c3b` (= commit deployed on the stable site) · tracker `docs/acceptance.json` · credits `bio-ops/CREDITS.md`.
 Evidence: text in `bio-ops/evidence/<milestone>/`, binaries (screenshots, logs, caches) in `/home/bio-dev/bio-release/v5.1/`.
 
+## 2026-12-11 ~16:30 UTC — owner freeze (8 % usage left): four priorities, state on bio/integration (wt-int)
+1. **Whiteout (owner screenshot /tmp/bio-whiteout.jpeg, Mac Safari, 514fef6: HUD clean, 3D washed white, glow bleeding off the yellow railings).**
+   - Root cause (code, not yet GPU-confirmed): sim/gfx.js post stack. On r187 the bloom reads LINEAR HalfFloat colour before exposure and tone mapping, but its threshold .93 was tuned for r128 sRGB 8-bit. Lit surfaces pass it, so the whole frame blooms.
+   - Never seen in QA: postPref() is off under navigator.webdriver, so every automated browser skipped the stack.
+   - Fix: bloom OFF by default (`?bloom=1` opts in); OutputPass + FXAA stay. regression-post-bloom (fails 4 checks on the old gfx.js).
+   - Defence in depth: sim/gfx-guard.js watchdog (luma sampling → report → repair → compatibility mode; `?gfx=safe` / `?gfx=normal`); serve.js POST /int|r187/gfxreport → `<BASE>/gfx/<ch>.jsonl`. Commit cc73c48.
+   - Evidence pending: bright-probe `?post=1&bloom=1` vs `?post=1` → /home/bio-dev/bio-release/v5.1/whiteout/. Owner Mac confirmation needed.
+   - Lesson: any real-user-only render path (`!navigator.webdriver`) needs a forced QA run (`?post=1`).
+2. **Ceiling lights:** given to Fable (art-rooms.js LED panels + additive halos; validate with `?post=1`). Waiting for their SHA.
+3. **Exam acceleration:**
+   - WB-101: controller rate 1/2/5/10× (6216b11, regression-wb101-rate 15); Experience UX px-rate (35e59e5, 5f76840).
+   - Plant (reactor): the existing ffw "Vorspulen" is now offered in exam as "Wartezeit überspringen" (Experience 5f76840). Inertisierung (IDR1/D1/E1/I1) was already skippable.
+   - FFWPROC now also covers the Einfüllung/transfer waits IDR3, IDR4, IDR13, C2, D3. Tolerance fills IDR2 and B5 stay manual (a 1-min step overshoots).
+4. **NPC avatars:** Fable 3bee1ee (Rocketbox family, 6 GLBs) merged (efa2912). Not yet browser-verified on /int/.
+- Multiplayer frozen. Open: coopwb tuta stall (diag trace b3a5736 ready), WebKit probe PPE walk.
+
 ## Milestone state
 | Milestone | State |
 |---|---|
