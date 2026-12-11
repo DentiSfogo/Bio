@@ -295,3 +295,10 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
   Fable today: transmission glass removed (+45 calls net), PMREM rebuild after context restore (luma back within 1-3 %), HDRI-fallback
   baselines, __gfxCheck (?shaderdebug=1), WB-101 cable fix 03c5f0c (13 m wire to world origin = the owner's diagonal lines).
   Whiteout: NOT reproduced in any mode on SwiftShader; owner's __gfxCheck line from the Mac needed.
+- 2026-12-11 14:40 UTC (lead) /int/ = 1e5ebb7 (13:53). Garderobe P0 fix: bench collider (45 cm) counted as a wall in wbgWallBetween ->
+  gloves marker hidden from part of the room while the HUD asked for gloves (diag from coopwb: vis/reach true, sight blocked). Colliders
+  carry an optional height (artBlock 6th arg); sight ignores < 1.2 m; regression-wb101-sight (4 of 8 fail without the fix). Team-run
+  Vorkontrolle card closes on acceptance (e3240c4). Single-player probe all 5 steps OK on 2588fce, 684fbe8, e3240c4, 1e5ebb7.
+  coopwb: best run 684fbe8 = steps 1-10 OK; 1e5ebb7 run = PPE step time limit (two pages share one SwiftShader process, walker
+  overshoots at ~0.5 fps; no exception -> asked Experience for per-item limits + diag on timeout). Campus check: judge by result
+  (campus.ok, inScene, 0 errors), screenshot timeouts on SwiftShader are not failures.
