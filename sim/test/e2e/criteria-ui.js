@@ -103,7 +103,10 @@ const {open}=require('./harness');
   await wait(()=>js('PLANTDBG.eqView("WB1").canCommission'),'independent second verification',90000);
   assert.equal(await js('document.querySelector("#card").hidden'),false,'commission becomes available without reopening');
   assert.equal(await js('PLANTDBG.eqView("WB1").record.by!==PLANTDBG.eqView("WB1").verification.by'),true,'distinct verifier');
-  await visible('#pu-com');await wait(()=>js('PLANTDBG.eqView("WB1").status==="in-use"'),'commissioned',20000);
+  /* diagnostic on failure: model vs panel (state source, guidance, panel cache) */
+  try{await visible('#pu-com')}catch(e){const d=await js('(()=>{const v=PLANTDBG.eqView("WB1"),n=PLANTDBG.plantNext("WB1"),b=document.querySelector("#pu-com");return JSON.stringify({status:v.status,can:v.canCommission,blockers:v.blockers,rec:v.record&&{st:v.record.status,by:v.record.by},ver:v.verification,next:n&&{act:n.act,why:n.why,who:n.who},pui:{id:PLANTDBG.PUI.id,sig:String(PLANTDBG.PUI.sig).slice(0,300),busy:PLANTDBG.PUI.busy,drawing:PLANTDBG.PUI.drawing},btn:b&&{dis:b.disabled,cls:b.className},card:!document.querySelector("#card").hidden,paused:SIMDBG.SIM&&SIMDBG.SIM.paused})})()').catch(x=>String(x));for(let i=0;i<d.length;i+=380)console.log('PU-DIAG'+i,d.slice(i,i+380));
+   const d2=await js('(()=>{const ae=document.activeElement;const r={ae:ae&&(ae.id||ae.tagName),uiTick:typeof updateUI},p=PLANTDBG.plantPanel("WB1");r.redraw=p;const b=document.querySelector("#pu-com");r.btnAfter=b&&{dis:b.disabled};r.sigAfter=String(PLANTDBG.PUI.sig).slice(0,40);return JSON.stringify(r)})()').catch(x=>String(x));console.log('PU-DIAG2',d2);throw e}
+  await wait(()=>js('PLANTDBG.eqView("WB1").status==="in-use"'),'commissioned',20000);
   await shot('wb1-in-use');
   assert.deepEqual(h.errors,[],'no uncaught browser exceptions');
   console.log('PASS WB1 wrong answer, four checks, independent verification and commission without reopening');

@@ -150,6 +150,10 @@ function puRow(){const s=ST[SIM.stepI],box=$('#step');if(!s||s.id!=='A2'||!box||
  /* Batch Record: Ausrüstungsliste statt Lampenliste */
  const rb1=renderBR;renderBR=function(){rb1();try{puRow()}catch(e){console.error('plant row',e)}};
  const uu0=updateUI;updateUI=function(a,b){uu0(a,b);try{puRow();if(GM.tt==='eqp'&&$('#app').classList.contains('tab-on'))puList();puTick()}catch(e){console.error('plant ui',e)}};
+ /* P0 (browser-wb1-criteria, a49edaf): the open panel was refreshed only from updateUI (player actions). The second check is completed by the
+    simulated colleague in the background, so the panel kept "Zweitkontrolle angefragt 0/4" and a disabled commission button while the model
+    was 'ready'. The open panel now also compares its signature from the frame loop, 4x per second of frame time (signature only, redraw on change). */
+ if(typeof worldPost==='function'){const wpP=worldPost;worldPost=function(dt){wpP.apply(this,arguments);PUI.acc=(PUI.acc||0)+(dt||0);if(PUI.acc>=.25){PUI.acc=0;try{if(!$('#card').hidden&&$('#card [data-pu-eq]'))puTick()}catch(e){console.error('plant ui',e)}}}}
  /* alter Spielstand ohne Anlagenzustand: neu anlegen (Vorschicht, wenn A2 schon visiert ist) */
 /* new mission: colleagues have certified most of the plant before the shift (sim/plant.js plantPreCert); a resumed game keeps its saved state */
 {const fs1=fieldStart;fieldStart=function(){const r=fs1.apply(this,arguments);try{if(typeof plantPreCert==='function')plantPreCert()}catch(e){console.error('plant precert',e)}return r}}

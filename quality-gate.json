@@ -562,6 +562,13 @@
         "node",
         "sim/test/regression-campus.js"
       ]
+    },
+    {
+      "name": "plant-refresh",
+      "command": [
+        "node",
+        "sim/test/regression-plant-refresh.js"
+      ]
     }
   ]
 }
