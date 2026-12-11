@@ -106,7 +106,7 @@ ok('delivery: campus.glb is a file next to the page, copied by the publisher and
  const rm=/const gm=\/(.+?)\/\.exec\(p\);/.exec(sv);assert.ok(rm,'serve.js has the model route');const re=new RegExp(rm[1]);
  for(const u of['/assets/world/campus.glb','/assets/machinery/reactor-hy1.glb','/assets/machinery/pump-process.glb'])assert.ok(re.test(u),u+' is served');
  for(const u of['/assets/world/../index.html','/assets/world/..glb','/assets/world/.glb','/assets/world/a/b.glb','/assets/other/campus.glb','/assets/world/Campus.GLB','/assets/world/campus.glb/','/assets/world/campus.glb%00','/assets/world/%2e%2e/x.glb','/assets/world/campus.json','/assets/world/campus.glb.bak','//assets/world/campus.glb'])assert.ok(!re.test(u),u+' must not be served');
- assert.ok(/path\.join\(cur\.real,'assets',gm\[1\],gm\[2\]\)/.test(sv),'the file path is built from the two captured, validated parts only');
+ assert.ok(/path\.join\(f\.real,'assets',gm\[1\],gm\[2\]\)/.test(sv),'the file path is built from the two captured, validated parts only');
  /* the builds, when they are here */
  const ex=f=>fs.existsSync(path.join(D,f));if(!ex('index.html'))return 'rules OK; index.html not built here: build content NOT CHECKED';
  /* a tracked index.html of another commit says nothing about these sources (the gate builds first) */
