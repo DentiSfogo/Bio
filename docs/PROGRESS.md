@@ -229,3 +229,9 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
 - 2026-12-11 02:45 UTC owner regression scenarios on b5dd64a (Chromium/SwiftShader, real input): stairs 20/20 cycles, 0 stand-stills,
   longest flight 3.0 s game time; badge 30 presses: state kept, 0 errors (hitch not resolvable on SwiftShader, Mac needed). WebKit: NOT RUN
   (no WebKit runner on the VPS). Multiplayer assessment: docs/MULTIPLAYER-ASSESSMENT.md (387e1c0), sent to Experience.
+- 2026-12-11 02:43 UTC **39399fc live** (published 20261211T024317-39399fc-wip, /build.json verified). P0 HUD: updateUI threw on every frame
+  ('frame TypeError E[e][k]') because tablet-os.js used data-on="1" as a flag on #tos-unstuck; ui.js binds every [data-on] as Entity|key.
+  Flag renamed data-wired; static regression sim/test/regression-dataon.js (gate data-on, fails on old code). Found by the first WebKit run.
+  WebKit on the VPS: Playwright webkit-2395 (WPE, headless) + 13 user-local noble libs unpacked to ~/.local/webkit-libs/root (no root),
+  launcher ~/.local/webkit-libs/bin/wk_run.sh (the bundled wrapper overwrites LD_LIBRARY_PATH). tools/qa/webkit-smoke.js on live 39399fc:
+  0 console/page errors, WebGL 2.0, start 9 s, real W moved 2.07 m (queue/c39399fc/webkit.json). Not Safari; Mac check still owner's.
