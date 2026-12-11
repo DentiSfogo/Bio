@@ -583,6 +583,13 @@
         "node",
         "sim/test/regression-preview-channel.js"
       ]
+    },
+    {
+      "name": "boot",
+      "command": [
+        "node",
+        "sim/test/regression-boot.js"
+      ]
     }
   ]
 }

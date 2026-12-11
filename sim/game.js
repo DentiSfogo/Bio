@@ -331,9 +331,9 @@ function gmBoot(){$('#shift-radio').onclick=()=>{if(!gmBlocked())shiftInbox()};$
  $('#ovw').onclick=()=>{if(cam)camTween={t0:performance.now(),a:ctl.target.clone(),b:new THREE.Vector3(-.5,7,0),pa:cam.position.clone(),pb:new THREE.Vector3(9,16,42)}};
  $('#brclose').onclick=()=>{$('#brdoc').hidden=true};$('#brprint').onclick=()=>{renderDoc();window.print()};$('#brcur').onclick=()=>{const c=$('#brpaper .cu');if(c)c.scrollIntoView({block:'center',behavior:'smooth'})};
  const lg0=onLog;onLog=(type,msg)=>{lg0(type,msg);if(FLD.on&&(type==='dev'||type==='alarm'))dvFromLog(msg);if(typeof sfx==='function'){if(type==='alarm'||type==='palm'){sfx('alarm');shiftAlarm()}else if(type==='ilk')sfx('deny');else if(type==='ok')sfx('ok')}};
- follow=false;SECT=false;let ok3d=!!(window.THREE&&THREE.OrbitControls);if(ok3d){try{init3D();setSection(false);worldInit();$('#load').remove()}catch(e){ok3d=false;W3.ok=false;console.error('WebGL initialization failed',e)}}if(!ok3d)$('#load').textContent=webglHelp();
+ follow=false;SECT=false;let ok3d=!!(window.THREE&&THREE.OrbitControls);if(ok3d){try{init3D();setSection(false);worldInit();if(window.__boot&&__boot.mark)__boot.mark('world-built',null);$('#load').remove()}catch(e){ok3d=false;W3.ok=false;console.error('WebGL initialization failed',e)}}if(!ok3d)$('#load').textContent=webglHelp();
  let sv=null;try{const pk=bsvPeek(localStorage,Object.assign(bsvCtx(),{stepIds:ST.map(x=>x.id)}));if(pk.state==='ok')sv=`${t('Riprendi il turno')} · ${pk.label}`}catch(e){console.error('save peek',e)}
- gmMenu(sv);try{gmSaveNotice()}catch(e){console.error('save notice',e)}if(ok3d){setView('orbit');W3.spin=true}
+ gmMenu(sv);if(window.__boot&&__boot.mark)__boot.mark('menu',null);try{gmSaveNotice()}catch(e){console.error('save notice',e)}if(ok3d){setView('orbit');W3.spin=true}
  window.SIMDBG={trGate,trProfile,trAssess,E,ST,SIM,ACT,F,W,CHD,FAULT,ALM,FLD,DV,ISP,EVS,PL,GM,HS,HSI,NPC,advance,sign,stepReady,quality,QSPEC,gmStart,gmUse,teleport,autoRun,fieldTasks,guideState,ppeHas,roomOf,L2};
  let last=performance.now(),acc=0,sacc=0,titleBackdrop=null,titleWidth=0,titleHeight=0;function frame(now){requestAnimationFrame(frame);try{frame0(now)}catch(e){gmFrameFault(e)}}
  let gmFaultN=0;function gmFrameFault(e){if(gmFaultN++<5)console.error('frame',e)}

@@ -60,9 +60,16 @@ function emit(assets){let h=h0;
  const CH=1.5*1048576,keys=Object.keys(assets),chunks=[];let cur={},n=0;
  for(const k of keys){cur[k]=assets[k];n+=assets[k].length;if(n>=CH){chunks.push(cur);cur={};n=0}}if(Object.keys(cur).length)chunks.push(cur);
  const tot=chunks.reduce((a,c)=>a+JSON.stringify(c).length,0);let done=0;
- const lp=`<script>window.__BA={};window.__lp=function(p,tx){var e=document.getElementById('load');if(!e)return;e.innerHTML='<div class="lp" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><b>'+tx+'</b><i><u style="width:'+p+'%"></u></i><small>'+p+' %</small></div>'};__lp(3,'Operator Training wird geladen');</script>\n`;
- const parts=chunks.map(c=>{const j=JSON.stringify(c);done+=j.length;const p=Math.round(5+85*done/tot);return `<script>Object.assign(__BA,${j});__lp(${p},'Operator Training wird geladen');</script>`});
- const tail=`<script>__lp(93,'3D-Szene wird aufgebaut');</script>\n`;
+ /* boot lifecycle (owner 2026-12-11): sim/boot.js defines __boot / __lp before any other script; the bar is the share of bytes really
+    parsed, the label says what is being loaded (counted per kind of file), then what the start-up is doing (sim/boot.js __boot.run) */
+ const kind=v=>/^data:image\//.test(v)?'img':/^data:model\/gltf/.test(v)?'glb':/^data:audio\//.test(v)?'snd':'dat',NAME={img:'Texturen und Bilder',glb:'3D-Modelle',chr:'Figuren',snd:'Töne',dat:'Daten'};
+ const nAll=keys.length;let nDone=0;
+ const lp='<script>window.__BA={};\n'+fs.readFileSync(path.join(D,'boot.js'),'utf8').replace(/<\/script/gi,'<\\/script')+'\n__lp(2,"3D-Engine wird geladen");</script>\n';
+ const parts=chunks.map(c=>{const j=JSON.stringify(c);done+=j.length;const p=Math.round(5+83*done/tot);const ks=Object.keys(c);nDone+=ks.length;
+  const cnt={};for(const k of ks){const t=/^(char_|rbx_)/.test(k)?'chr':kind(String(c[k]));cnt[t]=(cnt[t]||0)+1}
+  const what=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a]).map(t=>NAME[t]).join(', ');
+  return `<script>Object.assign(__BA,${j});__lp(${p},${JSON.stringify(what+' geladen')},${JSON.stringify('Datei '+nDone+' von '+nAll)});</script>`});
+ const tail=`<script>__lp(90,'Programm wird gestartet','Simulation, Bedienung und Training');</script>\n`;
  const at=h.indexOf('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js');if(at<0)throw new Error('three.js tag not found');
  const main=h.indexOf('<script>',at+1);if(main<0)throw new Error('main script not found');
  h=h.slice(0,at)+lp+h.slice(at,main)+parts.join('\n')+'\n'+tail+h.slice(main);
