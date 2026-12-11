@@ -226,3 +226,6 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
   /home/bio-dev/bio-preview/bin + restart :8088 (campus routes); r187 visual/boot check on the Mac (branch not deployed).
   Next (lead): 30 badge / 20 stair browser cycles (Chromium; WebKit runner not set up), multiplayer assessment (Colyseus vs Experience
   team's SSE reference, docs/COOP-CONTRACT.md) once the Mac confirms P0, second-person actor in sim/wb101.js.
+- 2026-12-11 02:45 UTC owner regression scenarios on b5dd64a (Chromium/SwiftShader, real input): stairs 20/20 cycles, 0 stand-stills,
+  longest flight 3.0 s game time; badge 30 presses: state kept, 0 errors (hitch not resolvable on SwiftShader, Mac needed). WebKit: NOT RUN
+  (no WebKit runner on the VPS). Multiplayer assessment: docs/MULTIPLAYER-ASSESSMENT.md (387e1c0), sent to Experience.
