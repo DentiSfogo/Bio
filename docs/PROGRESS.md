@@ -235,3 +235,11 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
   WebKit on the VPS: Playwright webkit-2395 (WPE, headless) + 13 user-local noble libs unpacked to ~/.local/webkit-libs/root (no root),
   launcher ~/.local/webkit-libs/bin/wk_run.sh (the bundled wrapper overwrites LD_LIBRARY_PATH). tools/qa/webkit-smoke.js on live 39399fc:
   0 console/page errors, WebGL 2.0, start 9 s, real W moved 2.07 m (queue/c39399fc/webkit.json). Not Safari; Mac check still owner's.
+- 2026-12-11 03:15 UTC owner regression scenarios, **Chromium AND WebKit** (Playwright WPE, not Safari), clean worktree 6663f95 (game code =
+  live 39399fc), real input, raw logs queue/c6663f95/:
+  stairs 20 up+down cycles flight 1: Chromium 20/20, longest 2.8 s game time; WebKit 20/20, longest 4.1 s; 0 stand-stills > 5 s, 0 page errors.
+  badge 30 E presses after badging: Chromium + WebKit 30/30, badge state kept, 0 page errors. Focus during the repeats = npc:trainer
+  (Alex walks up after the badge; the reader hides once badged by design), so every press opened and closed "Alex · Ausbilderin
+  (simuliert)" = 30 instructor open/close cycles. Two-frame time: Chromium median 1.0-1.3 s (SwiftShader), WebKit median 308 ms /
+  max 767 ms. Correction: the earlier 02:30 stair run served the main checkout's index.html (rebuilt at 02:40), its build is unknown;
+  the 6663f95 run supersedes it.
