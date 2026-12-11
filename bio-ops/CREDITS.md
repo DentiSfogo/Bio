@@ -130,3 +130,14 @@ Visual-first total ≈ 9,500 CU of the 22,331 approved ceiling; the rest stays f
 |---|---|---|---|---|---|---|
 | 2026-12-09 23:37 | 26 sessions, 1 take each (flow and session ids only in the private ledger outside the repo) | eleven_v4, voice pMrwpTuGOma7Nubxs5jo | Alex WB-101 lines (WBTXT.voice, 26 lines, 2,324 characters; no existing recording matched) | 2,324 | 2,324 | 39,211 of 40,000 used (789 left, reset ~2027-01-03); overage 0 |
 | 2026-12-10 03:21 | 6 sessions, 1 take each (ids in the private ledger) | eleven_v4, voice pMrwpTuGOma7Nubxs5jo | Alex entrance lines (WBE_TXT badge, overall, shoes, helmet, glasses, gloves; 354 characters; no existing recording matched; estimate_only checked: 1 credit per character) | 354 | 354 | 39,565 of 40,000 (435 left, overage 0) |
+
+## 2026-12-11 owner authorisation for Technical Art (relayed in the lead session: "Technical Art has 1300 existing Scenario credits authorized for machinery, characters and visible improvements"; owner instruction to Fable directly: generate the lab / missing parts with Scenario now and apply to INT)
+Executor: Fable session (submitted the jobs itself under that direct owner instruction); logged by the lead. Live usage before (Fable): 3,622 CU.
+| Date (UTC) | Job id | Model | Asset | Quoted CU | Actual CU | Result | Running total (period) |
+|---|---|---|---|---|---|---|---|
+| 2026-12-11 | job_qxH2uSSG2QqJ2bc7hTbpsbem | Claude Opus 5.5 3D (high) | HPLC stack | 300 | see reconciliation | pending review in INT | |
+| 2026-12-11 | job_NBmeuTUwJ8pVYQV39MEvEFqB | Claude Opus 5.5 3D (std) | analytical balance | 100 | see reconciliation | pending review in INT | |
+| 2026-12-11 | job_MvGCrW1ezoY3gMzscZs5oeWa | Claude Opus 5.5 3D (std) | lab fridge | 100 | see reconciliation | pending review in INT | |
+| 2026-12-11 | job_n1qNm4aLMqtrmS4JBA2ffqvY | Claude Opus 5.5 3D (std) | process pump | 100 | see reconciliation | pending review in INT | |
+| 2026-12-11 | job_XqUTSYkxwwabqKSa8Zcu7JBH | Claude Opus 5.5 3D (high) | lab casework + sink | 300 | see reconciliation | pending review in INT | 4,522 |
+Reconciliation 2026-12-11 (lead, Scenario usage API, team scope, period from 2026-12-09 21:06 UTC): **4,522 CU consumed** = 3,622 + 900 (matches the five quotes), discount 0. **Remaining this period: 478 CU** (until 2027-01-09 21:06 UTC). Of the 1,300 CU authorised for Technical Art, 900 used; the remaining 400 exceed nothing but leave 78 CU of the period after them — no further jobs without the lead checking the balance first. Job list: /home/bio-dev/bio-release/v5.1/fable/scenario/jobs-2026-12-11.md.
