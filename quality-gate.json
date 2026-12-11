@@ -576,6 +576,13 @@
         "node",
         "sim/test/regression-dataon.js"
       ]
+    },
+    {
+      "name": "preview-channel",
+      "command": [
+        "node",
+        "sim/test/regression-preview-channel.js"
+      ]
     }
   ]
 }

@@ -13,13 +13,17 @@
      --promote=<candidate release id> --owner-approved="<date + owner words>"   copies that candidate release unchanged to stable;
      --restore                     a clean build of the checked-out commit put back as the last working preview (also with --candidate).
    --rollback [--candidate]        back to the previous release.
+   CHANNEL    --channel=r187 --wip="<date + owner words>" (owner 2026-12-11): a comparison build (Three.js r187, branch bio/three-modern) served by the
+              stable server under /r187/ from <stable>/channels/r187; the stable release at / is not touched. Banner says it is a comparison build.
    Copies only the build artifact (never the repository), refuses if the sanitizer finds private paths, user names, keys,
    tokens, e-mail or tailnet addresses, or if an inline script does not parse. Atomic switch via the `current` symlink; 8 releases kept.
    Writes nothing when the preview directory does not exist (e.g. CI). */
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),crypto=require('node:crypto'),vm=require('node:vm'),cp=require('node:child_process'),http=require('node:http');
 const root=process.env.BIO_BUILD_ROOT?path.resolve(process.env.BIO_BUILD_ROOT):path.resolve(__dirname,'..','..'),CAND=process.argv.includes('--candidate'),STABLE_DIR=process.env.BIO_PREVIEW_DIR||'/home/bio-dev/bio-preview',CAND_DIR=process.env.BIO_CANDIDATE_DIR||'/home/bio-dev/bio-preview-candidate',
- BASE=CAND?CAND_DIR:STABLE_DIR,REL=path.join(BASE,'releases'),CUR=path.join(BASE,'current');
-if(!fs.existsSync(BASE)){console.log('preview: not installed on this machine, nothing published');process.exit(0)}
+ CHAN=(()=>{const a=process.argv.find(x=>x.startsWith('--channel='));return a?a.slice(10):null})(),CHANNELS=['r187'];
+if(CHAN!==null&&(CAND||!CHANNELS.includes(CHAN))){console.error('preview: REFUSED, --channel must be one of '+CHANNELS.join(', ')+' and goes to the stable server (no --candidate)');process.exit(1)}
+const BASE=CHAN?path.join(STABLE_DIR,'channels',CHAN):CAND?CAND_DIR:STABLE_DIR,REL=path.join(BASE,'releases'),CUR=path.join(BASE,'current'),PFX=CHAN?'/'+CHAN:'';
+if(!fs.existsSync(CHAN?STABLE_DIR:BASE)){console.log('preview: not installed on this machine, nothing published');process.exit(0)}
 fs.mkdirSync(REL,{recursive:true});
 const swap=target=>{const tmp=CUR+'.tmp';try{fs.unlinkSync(tmp)}catch(e){}fs.symlinkSync(target,tmp);fs.renameSync(tmp,CUR)};
 const releases=()=>fs.readdirSync(REL).filter(d=>fs.existsSync(path.join(REL,d,'build.json'))).sort();
@@ -27,7 +31,7 @@ if(process.argv.includes('--rollback')){const all=releases(),now=fs.existsSync(C
  if(i<1){console.error('preview: no older release to roll back to');process.exit(1)}swap(path.join(REL,all[i-1]));console.log('preview: rolled back to '+all[i-1]);process.exit(0)}
 const argv=k=>{const a=process.argv.find(x=>x===k||x.startsWith(k+'='));return a?(a.includes('=')?a.slice(a.indexOf('=')+1):true):null};
 const promote=argv('--promote');
-if(promote){if(CAND){console.error('preview: --promote goes from candidate to stable; drop --candidate');process.exit(1)}
+if(promote){if(CAND||CHAN){console.error('preview: --promote goes from candidate to stable; drop --candidate');process.exit(1)}
  const ok=argv('--owner-approved');if(typeof ok!=='string'||ok.trim().length<8){console.error('preview: REFUSED, --promote needs --owner-approved="<date + the owner\'s approval words>"');process.exit(1)}
  const src=path.join(CAND_DIR,'releases',String(promote));if(!/^[0-9TZ-]+[a-z0-9-]*$/i.test(String(promote))||!fs.existsSync(path.join(src,'build.json'))){console.error('preview: no candidate release '+promote);process.exit(1)}
  const sinfo=JSON.parse(fs.readFileSync(path.join(src,'build.json'),'utf8'));if(sinfo.review||/^UNQUALIFIED/.test(sinfo.qualification||'')){console.error('preview: REFUSED, '+promote+' is a private owner review build (UNQUALIFIED), never promotable: publish the qualified build with --candidate --qualified first');process.exit(1)}
@@ -65,7 +69,7 @@ else if(CAND&&typeof review==='string'&&review.trim().length>=8){
 else if(!CAND&&typeof wip==='string'&&wip.trim().length>=8){
  /* owner 2026-12-10: incremental deployments to the public preview are authorised; it is a development demo, not a certified release */
  qualification='WORK IN PROGRESS - development demo; comprehensive QA continues internally ('+wip.trim()+'); not a certified release';
- banner=['#7a4b00','WORK IN PROGRESS \u00b7 Entwicklungsdemo, QA l\u00e4uft \u00b7 Build '+commit.slice(0,7)+' \u00b7 aktualisiert '+at.slice(0,16).replace('T',' ')+' UTC']}
+ banner=CHAN?['#1f4e8c','VERGLEICH Three.js '+CHAN+' \u00b7 nicht freigegeben \u00b7 Build '+commit.slice(0,7)+' \u00b7 '+at.slice(0,16).replace('T',' ')+' UTC']:['#7a4b00','WORK IN PROGRESS \u00b7 Entwicklungsdemo, QA l\u00e4uft \u00b7 Build '+commit.slice(0,7)+' \u00b7 aktualisiert '+at.slice(0,16).replace('T',' ')+' UTC'];if(CHAN)qualification='COMPARISON '+CHAN+' - '+qualification}
 else if(restore)qualification='restored last working committed build (owner 2026-12-09: keep the last working preview available)';
 else{console.error(CAND?'preview: NOT PUBLISHED. The candidate needs --qualified=<QA sign-off for this build>.':'preview: NOT PUBLISHED. Stable changes only through --promote=<candidate release> --owner-approved="..." or --restore (owner 2026-12-09).');process.exit(1)}
 if(banner){const div='<div id="bio-build-banner" aria-hidden="true" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:'+banner[0]+';color:#fff;font:600 12px/1.7 system-ui,sans-serif;letter-spacing:.04em;padding:1px 14px;border-radius:0 0 6px 6px;opacity:.94;white-space:nowrap">'+banner[1].replace(/[<>&"]/g,'')+'</div>';
@@ -114,17 +118,17 @@ const get=u=>new Promise(r=>{const q=http.get({host:'127.0.0.1',port:PORT,path:u
  q.on('error',e=>r({code:0,body:Buffer.from(String(e.message))}));q.setTimeout(20000,()=>q.destroy(new Error('timeout')))});
 const firstIn=d=>{try{return fs.readdirSync(d)[0]||null}catch(e){return null}};
 (async()=>{const fails=[];await new Promise(r=>setTimeout(r,300));
- const bj=await get('/build.json');let rid='';try{rid=JSON.parse(bj.body.toString('utf8')).release}catch(e){}if(bj.code!==200||rid!==id)fails.push('build.json '+bj.code+' '+(rid||bj.body.toString('utf8').slice(0,60)));
- const ix=await get('/');if(ix.code!==200||ix.body.length!==html.length)fails.push('page '+ix.code+' '+ix.body.length+'/'+html.length);
- const v=firstIn(voDir);if(v){const r=await get('/assets/voice/el/'+v);if(r.code!==200)fails.push('voice '+r.code)}
- const c=firstIn(chDir);if(c){const r=await get('/assets/characters/'+c);if(r.code!==200)fails.push('character file '+r.code)}
+ const bj=await get(PFX+'/build.json');let rid='';try{rid=JSON.parse(bj.body.toString('utf8')).release}catch(e){}if(bj.code!==200||rid!==id)fails.push('build.json '+bj.code+' '+(rid||bj.body.toString('utf8').slice(0,60)));
+ const ix=await get(PFX+'/');if(ix.code!==200||ix.body.length!==html.length)fails.push('page '+ix.code+' '+ix.body.length+'/'+html.length);
+ const v=firstIn(voDir);if(v){const r=await get(PFX+'/assets/voice/el/'+v);if(r.code!==200)fails.push('voice '+r.code)}
+ const c=firstIn(chDir);if(c){const r=await get(PFX+'/assets/characters/'+c);if(r.code!==200)fails.push('character file '+r.code)}
  /* model folders: a server that says it serves them (/health: assets=world,machinery) must deliver; an older server without those routes is not a
     failed release: the page asks /health as well and keeps the first exterior until the server is updated (install tools/preview/serve.js, restart) */
- const hl=await get('/health'),can=k=>hl.code===200&&new RegExp('(^|\\s)assets=([a-z]+,)*'+k+'(,|\\s|$)').test(hl.body.toString('utf8')),late=[];
- const g=['world','machinery'].map(k=>[k,firstIn(glDir(k))]).filter(x=>x[1]);for(const [k,n] of g){if(!can(k)){late.push(k);continue}const r=await get('/assets/'+k+'/'+n);if(r.code!==200)fails.push(k+' file '+r.code)}
+ const hl=await get(PFX+'/health'),can=k=>hl.code===200&&new RegExp('(^|\\s)assets=([a-z]+,)*'+k+'(,|\\s|$)').test(hl.body.toString('utf8')),late=[];
+ const g=['world','machinery'].map(k=>[k,firstIn(glDir(k))]).filter(x=>x[1]);for(const [k,n] of g){if(!can(k)){late.push(k);continue}const r=await get(PFX+'/assets/'+k+'/'+n);if(r.code!==200)fails.push(k+' file '+r.code)}
  if(fails.length){if(prev)swap(prev);else try{fs.unlinkSync(CUR)}catch(e){}fs.rmSync(dir,{recursive:true,force:true});
   console.error('preview: SMOKE FAIL ('+fails.join('; ')+'): rolled back to '+(prev?path.basename(prev):'nothing'));process.exit(1)}
  for(const old of releases().slice(0,-8))if(old!==id)fs.rmSync(path.join(REL,old),{recursive:true,force:true});
- console.log('preview: smoke PASS on :'+PORT+' (build.json, page'+(v?', voice':'')+(c?', character file':'')+g.filter(x=>!late.includes(x[0])).map(x=>', '+x[0]+' file').join('')+')');
+ console.log('preview: smoke PASS on :'+PORT+PFX+' (build.json, page'+(v?', voice':'')+(c?', character file':'')+g.filter(x=>!late.includes(x[0])).map(x=>', '+x[0]+' file').join('')+')');
  if(late.length)console.warn('preview: WARNING the running server has no route for assets/'+late.join(', assets/')+' (older serve.js): published but not served; the page keeps its first exterior / built-in machinery until tools/preview/serve.js is installed and the server restarted');
  console.log(`preview: published ${id} (${(html.length/1048576).toFixed(1)} MB, ${n} inline scripts parsed, sanitizer clean, ${vo} voice files ${(voBytes/1048576).toFixed(1)} MB, ${ch} character files ${(chBytes/1048576).toFixed(1)} MB, ${gl} model files ${(glBytes/1048576).toFixed(1)} MB)`);})();
