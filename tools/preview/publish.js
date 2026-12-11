@@ -13,14 +13,15 @@
      --promote=<candidate release id> --owner-approved="<date + owner words>"   copies that candidate release unchanged to stable;
      --restore                     a clean build of the checked-out commit put back as the last working preview (also with --candidate).
    --rollback [--candidate]        back to the previous release.
-   CHANNEL    --channel=r187 --wip="<date + owner words>" (owner 2026-12-11): a comparison build (Three.js r187, branch bio/three-modern) served by the
+   CHANNEL    --channel=r187|int --wip=  (int = integration build of the teams' verified branches, served under /int/)
+              --channel=r187 --wip="<date + owner words>" (owner 2026-12-11): a comparison build (Three.js r187, branch bio/three-modern) served by the
               stable server under /r187/ from <stable>/channels/r187; the stable release at / is not touched. Banner says it is a comparison build.
    Copies only the build artifact (never the repository), refuses if the sanitizer finds private paths, user names, keys,
    tokens, e-mail or tailnet addresses, or if an inline script does not parse. Atomic switch via the `current` symlink; 8 releases kept.
    Writes nothing when the preview directory does not exist (e.g. CI). */
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib'),crypto=require('node:crypto'),vm=require('node:vm'),cp=require('node:child_process'),http=require('node:http');
 const root=process.env.BIO_BUILD_ROOT?path.resolve(process.env.BIO_BUILD_ROOT):path.resolve(__dirname,'..','..'),CAND=process.argv.includes('--candidate'),STABLE_DIR=process.env.BIO_PREVIEW_DIR||'/home/bio-dev/bio-preview',CAND_DIR=process.env.BIO_CANDIDATE_DIR||'/home/bio-dev/bio-preview-candidate',
- CHAN=(()=>{const a=process.argv.find(x=>x.startsWith('--channel='));return a?a.slice(10):null})(),CHANNELS=['r187'];
+ CHAN=(()=>{const a=process.argv.find(x=>x.startsWith('--channel='));return a?a.slice(10):null})(),CHANNELS=['r187','int'];
 if(CHAN!==null&&(CAND||!CHANNELS.includes(CHAN))){console.error('preview: REFUSED, --channel must be one of '+CHANNELS.join(', ')+' and goes to the stable server (no --candidate)');process.exit(1)}
 const BASE=CHAN?path.join(STABLE_DIR,'channels',CHAN):CAND?CAND_DIR:STABLE_DIR,REL=path.join(BASE,'releases'),CUR=path.join(BASE,'current'),PFX=CHAN?'/'+CHAN:'';
 if(!fs.existsSync(CHAN?STABLE_DIR:BASE)){console.log('preview: not installed on this machine, nothing published');process.exit(0)}
@@ -69,7 +70,7 @@ else if(CAND&&typeof review==='string'&&review.trim().length>=8){
 else if(!CAND&&typeof wip==='string'&&wip.trim().length>=8){
  /* owner 2026-12-10: incremental deployments to the public preview are authorised; it is a development demo, not a certified release */
  qualification='WORK IN PROGRESS - development demo; comprehensive QA continues internally ('+wip.trim()+'); not a certified release';
- banner=CHAN?['#1f4e8c','VERGLEICH Three.js '+CHAN+' \u00b7 nicht freigegeben \u00b7 Build '+commit.slice(0,7)+' \u00b7 '+at.slice(0,16).replace('T',' ')+' UTC']:['#7a4b00','WORK IN PROGRESS \u00b7 Entwicklungsdemo, QA l\u00e4uft \u00b7 Build '+commit.slice(0,7)+' \u00b7 aktualisiert '+at.slice(0,16).replace('T',' ')+' UTC'];if(CHAN)qualification='COMPARISON '+CHAN+' - '+qualification}
+ banner=CHAN?['#1f4e8c',(CHAN==='int'?'INTEGRATION Technical Art + Experience':'VERGLEICH Three.js '+CHAN)+' \u00b7 nicht freigegeben \u00b7 Build '+commit.slice(0,7)+' \u00b7 '+at.slice(0,16).replace('T',' ')+' UTC']:['#7a4b00','WORK IN PROGRESS \u00b7 Entwicklungsdemo, QA l\u00e4uft \u00b7 Build '+commit.slice(0,7)+' \u00b7 aktualisiert '+at.slice(0,16).replace('T',' ')+' UTC'];if(CHAN)qualification='COMPARISON '+CHAN+' - '+qualification}
 else if(restore)qualification='restored last working committed build (owner 2026-12-09: keep the last working preview available)';
 else{console.error(CAND?'preview: NOT PUBLISHED. The candidate needs --qualified=<QA sign-off for this build>.':'preview: NOT PUBLISHED. Stable changes only through --promote=<candidate release> --owner-approved="..." or --restore (owner 2026-12-09).');process.exit(1)}
 if(banner){const div='<div id="bio-build-banner" aria-hidden="true" style="position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:2147483647;pointer-events:none;background:'+banner[0]+';color:#fff;font:600 12px/1.7 system-ui,sans-serif;letter-spacing:.04em;padding:1px 14px;border-radius:0 0 6px 6px;opacity:.94;white-space:nowrap">'+banner[1].replace(/[<>&"]/g,'')+'</div>';

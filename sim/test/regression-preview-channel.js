@@ -7,7 +7,7 @@ const T=fs.mkdtempSync(path.join(os.tmpdir(),'bio-prev-'));
 const mk=(base,id,html)=>{const d=path.join(base,'releases',id);fs.mkdirSync(path.join(d,'assets','world'),{recursive:true});fs.writeFileSync(path.join(d,'index.html'),html);
  fs.writeFileSync(path.join(d,'build.json'),JSON.stringify({release:id,sha256:require('crypto').createHash('sha256').update(id).digest('hex')}));
  fs.writeFileSync(path.join(d,'assets','world','campus.glb'),Buffer.concat([Buffer.from('glTF'),Buffer.from(id)]));fs.symlinkSync(d,path.join(base,'current'))};
-mk(T,'stable-1','<html>STABLE</html>');const C=path.join(T,'channels','r187');fs.mkdirSync(C,{recursive:true});mk(C,'r187-1','<html>R187</html>');
+mk(T,'stable-1','<html>STABLE</html>');const C=path.join(T,'channels','r187');fs.mkdirSync(C,{recursive:true});mk(C,'r187-1','<html>R187</html>');const CI=path.join(T,'channels','int');fs.mkdirSync(CI,{recursive:true});mk(CI,'int-1','<html>INT</html>');
 const port=20000+Math.floor(process.pid%20000);
 const srv=spawn(process.execPath,[path.join(__dirname,'..','..','tools','preview','serve.js')],{env:Object.assign({},process.env,{BIO_PREVIEW_DIR:T,BIO_PREVIEW_PORT:String(port),BIO_PREVIEW_HOST:'127.0.0.1'}),stdio:['ignore','pipe','inherit']});
 const get=u=>new Promise(r=>{const q=http.get({host:'127.0.0.1',port,path:u},res=>{const b=[];res.on('data',c=>b.push(c));res.on('end',()=>r({code:res.statusCode,loc:res.headers.location,body:Buffer.concat(b).toString('latin1')}))});q.on('error',e=>r({code:0,body:String(e)}))});
@@ -21,6 +21,9 @@ srv.stdout.once('data',async()=>{try{
  r=await get('/r187/build.json');ok(r.code===200&&r.body.includes('r187-1'),'r187 build.json is its own');
  r=await get('/r187/health');ok(r.code===200&&/assets=world,machinery/.test(r.body),'r187 health');
  r=await get('/r187/assets/world/campus.glb');ok(r.code===200&&r.body.includes('r187-1'),'r187 campus model from its own release');
+ r=await get('/int/');ok(r.code===200&&r.body.includes('INT'),'int page at /int/');
+ r=await get('/int/build.json');ok(r.code===200&&r.body.includes('int-1'),'int build.json is its own');
+ r=await get('/int/assets/world/campus.glb');ok(r.code===200&&r.body.includes('int-1'),'int campus model from its own release');
  r=await get('/r188/');ok(r.code===404,'unknown channel 404');
  r=await get('/r187/../build.json');ok(r.code===404||(r.code===200&&r.body.includes('stable-1')),'dot segments never leave a release ('+r.code+')');
  r=await get('/r187/assets/world/..%2fbuild.json');ok(r.code===404,'encoded traversal 404');

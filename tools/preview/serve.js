@@ -4,14 +4,14 @@
    no file-system paths taken from the request, GET/HEAD only, fixed routes, strict security headers. Runs unprivileged.
    Routes: /  /index.html  /build.json  /health  /assets/voice/el/<name>.mp3  /assets/characters/rbx-<id>.glb|clips-<f|m>.bin
    /assets/world/<name>.glb  /assets/machinery/<name>.glb  (everything else 404). Access log without client addresses.
-   Comparison channels (owner 2026-12-11: Three.js r187 next to the stable release, native Safari): /r187/ + the same routes below it, served
-   from <BIO_PREVIEW_DIR>/channels/r187/current (tools/preview/publish.js --channel=r187). Fixed list, the page uses relative URLs. */
+   Comparison channels (owner 2026-12-11): /r187/ (Three.js r187 next to the stable release, native Safari) and /int/ (integration build with
+   the latest verified Technical Art + Experience work) + the same routes below each, served from <BIO_PREVIEW_DIR>/channels/<name>/current (tools/preview/publish.js --channel=r187). Fixed list, the page uses relative URLs. */
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const BASE=process.env.BIO_PREVIEW_DIR||'/home/bio-dev/bio-preview',PORT=+(process.env.BIO_PREVIEW_PORT||8088),HOST=process.env.BIO_PREVIEW_HOST||'::';
 const SEC={'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','X-Frame-Options':'DENY',
  'Cross-Origin-Opener-Policy':'same-origin','Permissions-Policy':'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
  'Content-Security-Policy':"default-src 'self' data: blob:; script-src 'self' 'unsafe-inline' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob:; font-src 'self' data:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'"};
-const CHANNELS={r187:path.join(BASE,'channels','r187')};
+const CHANNELS={r187:path.join(BASE,'channels','r187'),int:path.join(BASE,'channels','int')};
 const cache=new Map();
 /* the published release is loaded into memory once; a new release (symlink swap) is picked up on the next request */
 function release(base){const cur=cache.get(base)||{real:null,files:null};let real;try{real=fs.realpathSync(path.join(base,'current'))}catch(e){return null}
