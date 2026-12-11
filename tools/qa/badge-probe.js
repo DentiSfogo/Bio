@@ -73,13 +73,13 @@ function player(page){
     const r=await P.hold('KeyW',st=>{if(st.st!=null||st.fl!==s.fl)return st.fl!==s.fl&&st.st==null;return Math.hypot(w.x-st.x,w.z-st.z)<tol},{sec:25,steer:async st=>{if(st.st!=null)return;const d2=wrap(Math.atan2(-(w.x-st.x),-(w.z-st.z))-st.ry);if(Math.abs(d2)>.22)await P.turn(d2)}});
     if(r.stuck)return {ok:false,why:'stuck',stuck:r.stuck}}},
   /* walk to a free spot in front of a hotspot (read-only planner), look at it and press E; returns the focused hotspot id */
-  async useHS(id,o={}){const hs=await page.evaluate(id=>{const h=SIMDBG.HSI[id];if(!h)return null;const q=WBGDBG.hsPos(h),s=GTADBG.spot(h);return {x:q.x,y:q.y,z:q.z,fl:h.fl,sx:s.x,sz:s.z}},id);if(!hs)throw Error('no hotspot '+id);
+  async useHS(id,o={}){const where=()=>page.evaluate(id=>{const h=SIMDBG.HSI[id];if(!h)return null;const q=WBGDBG.hsPos(h),s=GTADBG.spot(h);return {x:q.x,y:q.y,z:q.z,fl:h.fl,sx:s.x,sz:s.z}},id);let hs=await where();if(!hs)throw Error('no hotspot '+id);
    const reachNow=()=>page.evaluate(id=>WBGDBG.hsReach(SIMDBG.HSI[id]),id);
    await P.cards();let s0=await P.st();
    /* far away (other room): planner route to a free spot first; near: just look at it and walk up to it */
    if(!(await reachNow())&&(s0.fl!==hs.fl||Math.hypot(hs.x-s0.x,hs.z-s0.z)>5||o.walk)){const r=await P.walkTo({x:hs.sx,z:hs.sz,fl:hs.fl},{tol:.5});if(!r.ok)throw Error('walk to '+id+' failed '+JSON.stringify(Object.assign(r,{from:[s0.x,s0.z,s0.fl],spot:[hs.sx,hs.sz],hs:[hs.x,hs.z]})))}
    await P.cards();
-   for(let k=0;k<6;k++){const s=await P.st();await P.faceTo(Math.atan2(-(hs.x-s.x),-(hs.z-s.z)),.07);await P.pitchTo(Math.max(-1,Math.min(1,Math.atan2(hs.y-1.65,Math.hypot(hs.x-s.x,hs.z-s.z)))),.06);
+   for(let k=0;k<6;k++){hs=(await where())||hs;const s=await P.st();await P.faceTo(Math.atan2(-(hs.x-s.x),-(hs.z-s.z)),.07);await P.pitchTo(Math.max(-1,Math.min(1,Math.atan2(hs.y-1.65,Math.hypot(hs.x-s.x,hs.z-s.z)))),.06);
     if(!(await reachNow())){const r=await P.hold('KeyW',()=>reachNow(),{sec:12,stuckSec:3});if(r.stuck){say('approach stuck at',JSON.stringify(r.stuck),'for',id,'-> planner route to the standing spot');const w=await P.walkTo({x:hs.sx,z:hs.sz,fl:hs.fl},{tol:.5});if(!w.ok)say('planner walk failed',JSON.stringify(w))}}
     const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);if(foc===id)break;
     /* in reach but not focused (e.g. behind a booth wall: booth hotspots are hidden there): go to the planner's standing spot inside the booth */
@@ -125,7 +125,9 @@ const phase=(page,p)=>page.evaluate(p=>{if(window.__qa)window.__qa.phase=p},p);
 /* after every step the page counters are copied to result.json, so a run that freezes or is killed still leaves its data */
 const snap=async page=>{try{R.links=await page.evaluate(()=>window.__links||null)}catch(e){}try{R.qa=await Promise.race([page.evaluate(()=>window.__qa),new Promise((_,rj)=>setTimeout(()=>rj(Error('snapshot timeout')),20000))])}catch(e){R.snapErr=String(e).slice(0,120)}try{fs.writeFileSync(path.join(OUTD,'result.json'),JSON.stringify(R,null,1))}catch(e){}};
 async function glSnap(page,tag){const v=await page.evaluate(()=>{const L=window.__perfLog(),sc=L.scene||{};const w=window.__perfDiag.window(4000);return {programs:sc.programs,textures:sc.textures,geometries:sc.geometries,calls:w&&w.drawCalls,tris:w&&w.triangles,hitches:L.totals&&L.totals.hitchesByClass,worstMs:L.totals&&L.totals.worstMs,win:w&&{fps:w.fps,frameMsWorst:w.frameMsWorst,updateMs:w.updateMs,renderSubmitMs:w.renderSubmitMs,loadMs:w.loadMs}}});(R.gl=R.gl||[]).push({tag,...v});say('gl',tag,JSON.stringify(v))}
-async function step(page,name,fn){try{return await step0(page,name,fn)}finally{await snap(page)}}
+/* --until <step>: steps after it are skipped (recorded as NOT RUN), so one bounded run can target the early route on SwiftShader */
+const UNTIL=process.argv.includes('--until')?process.argv[process.argv.indexOf('--until')+1]:null;let untilDone=false;
+async function step(page,name,fn){if(untilDone){R.steps.push({name,ok:false,notRun:true,err:'NOT RUN (--until '+UNTIL+')',sec:0});return false}try{return await step0(page,name,fn)}finally{if(name===UNTIL)untilDone=true;await snap(page)}}
 async function step0(page,name,fn){const t0=Date.now(),g0=await page.evaluate('window.__gt');await phase(page,name);
  try{const r=await fn();R.steps.push({name,ok:true,sec:Math.round((Date.now()-t0)/1000),gameSec:+((await page.evaluate('window.__gt'))-g0).toFixed(1),info:r===undefined?null:r});say('STEP OK',name);return true}
  catch(e){R.steps.push({name,ok:false,sec:Math.round((Date.now()-t0)/1000),err:String(e).slice(0,400)});R.blocked.push({step:name,err:String(e).slice(0,400),at:await page.evaluate('[SIMDBG.PL.x,SIMDBG.PL.z,SIMDBG.PL.fl]').catch(()=>null)});say('STEP FAIL',name,String(e).slice(0,300));try{await page.screenshot({path:path.join(OUTD,'blocked-'+name+'.png')})}catch(_){};return false}}

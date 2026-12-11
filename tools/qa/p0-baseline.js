@@ -71,13 +71,13 @@ function player(page){
     const r=await P.hold('KeyW',st=>{if(st.st!=null||st.fl!==s.fl)return st.fl!==s.fl&&st.st==null;return Math.hypot(w.x-st.x,w.z-st.z)<tol},{sec:25,steer:async st=>{if(st.st!=null)return;const d2=wrap(Math.atan2(-(w.x-st.x),-(w.z-st.z))-st.ry);if(Math.abs(d2)>.22)await P.turn(d2)}});
     if(r.stuck){(RES.traces=RES.traces||[]).push({to:[w.x,w.z],trace:r.trace});return {ok:false,why:'stuck',stuck:r.stuck}}}},
   /* walk to a free spot in front of a hotspot (read-only planner), look at it and press E; returns the focused hotspot id */
-  async useHS(id,o={}){const hs=await page.evaluate(id=>{const h=SIMDBG.HSI[id];if(!h)return null;const q=WBGDBG.hsPos(h),s=GTADBG.spot(h);return {x:q.x,y:q.y,z:q.z,fl:h.fl,sx:s.x,sz:s.z}},id);if(!hs)throw Error('no hotspot '+id);
+  async useHS(id,o={}){const where=()=>page.evaluate(id=>{const h=SIMDBG.HSI[id];if(!h)return null;const q=WBGDBG.hsPos(h),s=GTADBG.spot(h);return {x:q.x,y:q.y,z:q.z,fl:h.fl,sx:s.x,sz:s.z}},id);let hs=await where();if(!hs)throw Error('no hotspot '+id);
    const reachNow=()=>page.evaluate(id=>WBGDBG.hsReach(SIMDBG.HSI[id]),id);
    await P.cards();let s0=await P.st();
    /* far away (other room): planner route to a free spot first; near: just look at it and walk up to it */
    if(!(await reachNow())&&(s0.fl!==hs.fl||Math.hypot(hs.x-s0.x,hs.z-s0.z)>5||o.walk)){const r=await P.walkTo({x:hs.sx,z:hs.sz,fl:hs.fl},{tol:.5});if(!r.ok)throw Error('walk to '+id+' failed '+JSON.stringify(Object.assign(r,{from:[s0.x,s0.z,s0.fl],spot:[hs.sx,hs.sz],hs:[hs.x,hs.z]})))}
    await P.cards();
-   for(let k=0;k<6;k++){const s=await P.st();await P.faceTo(Math.atan2(-(hs.x-s.x),-(hs.z-s.z)),.07);await P.pitchTo(Math.max(-1,Math.min(1,Math.atan2(hs.y-1.65,Math.hypot(hs.x-s.x,hs.z-s.z)))),.06);
+   for(let k=0;k<6;k++){hs=(await where())||hs;const s=await P.st();await P.faceTo(Math.atan2(-(hs.x-s.x),-(hs.z-s.z)),.07);await P.pitchTo(Math.max(-1,Math.min(1,Math.atan2(hs.y-1.65,Math.hypot(hs.x-s.x,hs.z-s.z)))),.06);
     if(!(await reachNow())){const r=await P.hold('KeyW',()=>reachNow(),{sec:12,stuckSec:3});if(r.stuck){say('approach stuck at',JSON.stringify(r.stuck),'for',id,'-> planner route to the standing spot');const w=await P.walkTo({x:hs.sx,z:hs.sz,fl:hs.fl},{tol:.5});if(!w.ok)say('planner walk failed',JSON.stringify(w))}}
     const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);if(foc===id)break;
     /* in reach but not focused (e.g. behind a booth wall: booth hotspots are hidden there): go to the planner's standing spot inside the booth */
