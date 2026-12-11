@@ -79,6 +79,11 @@ if(banner){const div='<div id="bio-build-banner" aria-hidden="true" style="posit
 /* host stamp (every published page): this page is served by tools/preview/serve.js, whose routes are fixed. A module that wants a file from a route an
    older server may not have asks /health first instead of running into a 404 (sim/campus-world.js). The build itself is not touched. */
 {const t=html.toString('utf8');if(!/<head[^>]*>/.test(t)){console.error('preview: REFUSED, no <head> in the build for the host stamp');process.exit(1)}html=Buffer.from(t.replace(/<head[^>]*>/,m=>m+'\n<meta name="bio-host" content="preview">'),'utf8')}
+/* asset regression guard (owner 2026-12-11): a stable or integration publish may not silently drop or change an approved asset of the live
+   stable release (characters, machinery, environment, animations, audio, UI images); a replacement is named with --accept-assets="<reason>" */
+let assetDiff=null;{const live=path.join(STABLE_DIR,'current','index.html');if(!CAND&&(CHAN!=='r187')&&fs.existsSync(live)){const accA=argv('--accept-assets');
+ const r=cp.spawnSync(process.execPath,[path.join(__dirname,'asset-diff.js'),path.join(root,'index.html'),live].concat(typeof accA==='string'&&accA.trim().length>=8?['--accept='+accA.trim()]:[]),{encoding:'utf8'});
+ assetDiff=(r.stdout||'').trim().split('\n')[0];if(r.status!==0){console.error((r.stdout||'')+(r.stderr||''));console.error('preview: REFUSED, approved assets of the live stable release would be removed or changed (name the replacement with --accept-assets="...")');process.exit(1)}}}
 const sha256=crypto.createHash('sha256').update(html).digest('hex'),id=at.replace(/[-:]/g,'').replace(/\..*/,'')+'-'+commit.slice(0,7)+(dirty?'-wip':'')+(qualification.startsWith('UNQUALIFIED')?'-review':qualification.startsWith('WORK IN PROGRESS')?'-wip':'');
 const dir=path.join(REL,id);fs.mkdirSync(dir);
 fs.writeFileSync(path.join(dir,'index.html'),html);
@@ -109,7 +114,7 @@ for(const [k,re] of[['world',/assets\/world\/(campus\.glb)(?:\?v=([0-9a-f]{6,40}
  if(v&&!crypto.createHash('sha256').update(b).digest('hex').startsWith(v)){console.warn('preview: skipped '+k+'/'+name+' (hash mismatch)');continue}
  fs.mkdirSync(glDir(k),{recursive:true});fs.writeFileSync(path.join(glDir(k),name),b);gl++;glBytes+=b.length}
 const info={release:id,build:meta,commit,workingTreeChanges:dirty,branch:git(['rev-parse','--abbrev-ref','HEAD']),publishedAt:at,qualification,review:qualification.startsWith('UNQUALIFIED'),buildSha256,bytes:html.length,sha256,
- note:'Training-simulator prototype with synthetic content. Simulated people and signatures are labelled as simulated.'};
+ assetDiff,note:'Training-simulator prototype with synthetic content. Simulated people and signatures are labelled as simulated.'};
 fs.writeFileSync(path.join(dir,'build.json'),JSON.stringify(info,null,1)+'\n');
 let prev=null;try{prev=fs.realpathSync(CUR)}catch(e){}
 swap(dir);
