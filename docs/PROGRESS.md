@@ -243,3 +243,16 @@ white screen once, first floor 846 calls / 736k tris. Order: badge freeze → wh
   (simuliert)" = 30 instructor open/close cycles. Two-frame time: Chromium median 1.0-1.3 s (SwiftShader), WebKit median 308 ms /
   max 767 ms. Correction: the earlier 02:30 stair run served the main checkout's index.html (rebuilt at 02:40), its build is unknown;
   the 6663f95 run supersedes it.
+- 2026-12-11 09:20 UTC owner/CTO direction: ONE cumulative release on r187 (no fragmented builds; stable = rollback).
+  bio/integration (LOCAL branch, worktree scratchpad/wt-int) e7ea802 = r187 a6bc252 + release dc237d8 + Fable 5236c7a + Experience 96d9b4f,
+  gate PASSED (91 checks incl. Fable's art-hall/machinery/N1/Z1/T1 and Experience px-*). Published to http://167.233.89.220:8088/int/
+  (release 20261211T090711-e7ea802); /r187/ = a6bc252; / = 39399fc (rollback). serve.js on :8088 now has /r187/ and /int/ channels
+  (installed 09:0x, backups bin/serve.js.bak-20261211-*). Asset guard: tools/preview/asset-diff.js, enforced by publish.js (734f343);
+  int vs stable: 0 removed, changed only campus.glb/json (Fable 0a3ab9a) + voice meta; Alex rbx-alex.glb 17cb0dba10 = stable.
+  Boot lifecycle dc237d8 (html.boot, sim/boot.js, real progress, error panel, __boot stage contract shared with Experience).
+  perfdiag getParameter fix 13b8393 (2.7-3.2 s "getParameter" in old badge profiles = probe artefact).
+  Startup facts: page 26.4 MB, 23.2 MB embedded base64 assets (12.9 GLB, 5.7 octet, 3.1 img, 1.0 snd), br 13.8 MB, Cache-Control no-cache.
+  PENDING (queued on lock): /int/ gameplay verify (scratchpad/verify-int.sh -> v5.1/int-e7ea802), r128 vs r187 parity shots
+  (scratchpad/parity.sh -> v5.1/parity-e7ea802). Next: startup profile -> externalise embedded assets / progressive world; stall profile
+  (badge-probe --stall --warm); owner Safari evidence still needed for acceptance.
+  Ledger note: Experience reports the owner told it directly to spend 408 ElevenLabs credits (Lot voice, 23 lines); not authorised via lead.
