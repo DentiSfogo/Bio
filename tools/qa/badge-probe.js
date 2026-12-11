@@ -37,14 +37,14 @@ function player(page){
   /* close blocking cards like a person would (safety review: tick the four points, confirm; anything else: last button / Escape) */
   async cards(){let n=0;for(let i=0;i<12;i++){const s=await page.evaluate(()=>{const c=document.querySelector('#card');if(c&&!c.hidden)return c.querySelector('.lmq')?'lm':'card';const m=document.querySelector('#modal');if(m&&!m.hidden)return 'modal';const d=document.querySelector('#dlg');if(d&&!d.hidden)return 'dlg';return ''});
     if(!s)return n;n++;
-    if(s==='lm'){for(const b of await page.$$('#card .lmq'))await b.click().catch(()=>{});await page.waitForTimeout(150);const f=await page.$$('#card .cft button');if(f.length)await f[0].click().catch(()=>{});await page.waitForTimeout(300);
+    if(s==='lm'){for(const b of await page.$$('#card .lmq'))await b.click().catch(()=>{});await page.waitForTimeout(150);{const go=await page.$('#card .cft button.big');if(go)await go.click().catch(()=>{});else for(const b of await page.$$('#card .cft button'))if(/Freie Bahn/.test(await b.textContent().catch(()=>'')))await b.click().catch(()=>{})}await page.waitForTimeout(300);
      if(await page.evaluate(()=>{const c=document.querySelector('#card');return !!c&&!c.hidden&&!!c.querySelector('.lmq')})){const g=await page.$$('#card .cft button');if(g[1])await g[1].click().catch(()=>{})}}
     else if(s==='card'){const f=await page.$$('#card .cft button');if(f.length)await f[f.length-1].click().catch(()=>{});else await page.keyboard.press('Escape')}
     else await page.keyboard.press('Escape');
     await page.waitForTimeout(400)}return n},
   /* the safety review (LMRA) may open before the first action: tick the four points, "Freie Bahn" */
   async lmra(){for(let i=0;i<3;i++){const on=await page.evaluate(()=>{const c=document.querySelector('#card');return !!c&&!c.hidden&&!!c.querySelector('.lmq')});if(!on)return i>0;
-    for(const b of await page.$$('#card .lmq'))await b.click().catch(()=>{});await page.waitForTimeout(150);const f=await page.$$('#card .cft button');if(f.length)await f[0].click().catch(()=>{});await page.waitForTimeout(400)}return true},
+    for(const b of await page.$$('#card .lmq'))await b.click().catch(()=>{});await page.waitForTimeout(150);{const go=await page.$('#card .cft button.big');if(go)await go.click().catch(()=>{});else for(const b of await page.$$('#card .cft button'))if(/Freie Bahn/.test(await b.textContent().catch(()=>'')))await b.click().catch(()=>{})}await page.waitForTimeout(400)}return true},
   /* press E on a hotspot until the expected card is open (first use may be preceded by the LMRA) */
   async useCard(id,sel,o){await P.useHS(id,o);for(let k=0;k<4;k++){await P.lmra();const st=await page.evaluate(s=>{const c=document.querySelector('#card');return !c||c.hidden?'none':c.querySelector(s)?'ok':'other'},sel);if(st==='ok')return true;
     if(st==='other'){await page.keyboard.press('Escape');await page.waitForTimeout(400)}   /* a stray card (status message) is closed like a player would */
@@ -202,7 +202,9 @@ async function alexFrame(page,P,tag){const a=await page.evaluate(()=>{const n=ty
   await step(page,'talk-alex',async()=>{const id=await page.evaluate(()=>{for(const k in SIMDBG.HSI){if(!k.startsWith('npc:'))continue;const h=SIMDBG.HSI[k];const l=typeof h.lbl==='function'?h.lbl():h.lbl;if(k==='npc:trainer'||/Alex/.test(l||''))return k}return null});
    if(!id)throw Error('no Alex hotspot (npc:trainer) in this mode');const n0=(await page.evaluate('window.__alex.length'));await P.useHS(id,{walk:true});await P.wait(2);await alexFrame(page,P,'07-talk');
    const c=await page.evaluate(()=>{const c=document.querySelector('#card');return c&&!c.hidden?(c.innerText||'').slice(0,120):null});const n1=await page.evaluate('window.__alex.length');await P.cards();return {hs:id,card:c,newIntents:n1-n0}});
-  await step(page,'wb101-start-hood',async()=>{await P.useHS('wb:hood');await page.waitForFunction('wbSnap().hood===true',null,{timeout:30000})});
+  await step(page,'wb101-start-hood',async()=>{/* E on the hood may first open the safety review (LMRA): answer it like a player (four points, "Freie Bahn"), then E again */
+   for(let k=0;k<3;k++){await P.useHS('wb:hood');await P.lmra();if(await page.evaluate(()=>typeof wbSnap==='function'&&wbSnap()&&wbSnap().hood===true))break}
+   await page.waitForFunction('wbSnap().hood===true',null,{timeout:30000})});
   await alexFrame(page,P,'08-hood');
   await page.screenshot({path:path.join(OUTD,'end.png')}).catch(()=>{});
   const Q=await page.evaluate(()=>window.__qa);R.qa=Q;R.alexIntents=await page.evaluate('window.__alex.slice(0,60)');R.pageErrors=A.errs.slice(0,20);
