@@ -86,7 +86,7 @@ function player(page){
     if(k>=1){const sp=await page.evaluate(id=>{const s=GTADBG.spot(SIMDBG.HSI[id]);return {x:s.x,z:s.z,fl:s.fl}},id);const w=await P.walkTo(sp,{tol:.4});if(!w.ok)say('standing-spot walk failed',JSON.stringify(w))}
     await page.waitForTimeout(300)}
    const foc=await page.evaluate(()=>WBGDBG.W3.foc?WBGDBG.W3.foc.id:null);
-   if(foc!==id)throw Error('focus is '+foc+' not '+id+' at '+JSON.stringify(await P.st()));
+   if(foc!==id){const dg=await page.evaluate(id=>{try{const h=SIMDBG.HSI[id],q=hsPos(h),p=new THREE.Vector3(q.x,q.y,q.z).project(cam),c=document.querySelector('#card'),W=typeof WBGDBG!=='undefined'?WBGDBG.WBE:null,its=typeof WBE_ITEMS!=='undefined'?WBE_ITEMS.map(i=>i.k):[];return {vis:hsVisible(h),reach:hsReach(h),sight:typeof wbgSightBlocked==='function'?wbgSightBlocked(h):null,pos:[+q.x.toFixed(2),+q.y.toFixed(2),+q.z.toFixed(2)],proj:[+p.x.toFixed(2),+p.y.toFixed(2),+p.z.toFixed(3)],pt:+PL.pt.toFixed(2),view:VIEW,sg:!!PL.sg,card:!!c&&!c.hidden,blocked:typeof gmBlocked==='function'?gmBlocked():null,taken:W&&W.S?its.filter(k=>W.S.has(k)):null,fld:typeof FLD!=='undefined'?FLD.ppe:null,marker:h.el?h.el.style.display:'none-el'}}catch(e){return {diagErr:String(e)}}},id);throw Error('focus is '+foc+' not '+id+' at '+JSON.stringify(await P.st())+' diag '+JSON.stringify(dg))}
    if(o.beforeE)await o.beforeE();await page.keyboard.press('KeyE');await page.waitForTimeout(250);return foc}};
  return P}
 
