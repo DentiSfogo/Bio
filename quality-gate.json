@@ -569,6 +569,13 @@
         "node",
         "sim/test/regression-plant-refresh.js"
       ]
+    },
+    {
+      "name": "data-on",
+      "command": [
+        "node",
+        "sim/test/regression-dataon.js"
+      ]
     }
   ]
 }

@@ -82,7 +82,7 @@ function tosxHomeRender(){
  for(const b of document.querySelectorAll('#ttabs button[data-tt]')){const k=b.dataset.tt;b.classList.toggle('cur',k===TOSX.cur);b.classList.toggle('off',k==='wb'&&!wb)}
  tosxAlarmCard();tosxResume();tosxWidget();tosxUnstuck()}
 /* P0 system quick action: "Position zurücksetzen" (same action as key R and the menu entry); closes the tablet first so the player sees the result */
-function tosxUnstuck(){const b=$('#tos-unstuck');if(!b)return;const ok=typeof bioUnstuckOk==='function'&&bioUnstuckOk();b.hidden=!ok;if(!ok||b.dataset.on)return;b.dataset.on='1';
+function tosxUnstuck(){const b=$('#tos-unstuck');if(!b)return;const ok=typeof bioUnstuckOk==='function'&&bioUnstuckOk();b.hidden=!ok;if(!ok||b.dataset.wired)return;b.dataset.wired='1';/* not data-on: ui.js binds every [data-on] as 'Entity|key' each frame (a flag there threw in updateUI every frame) */
  b.innerHTML=bioIcon('locate-fixed','tos-btn-i')+'<span><b>Position zurücksetzen</b><small>zurück auf den Weg · der Fortschritt bleibt</small></span><kbd>R</kbd>';b.setAttribute('aria-label','Position zurücksetzen (Taste R)')}
 /* Alarme + Trends join the one app-control set (#ttabs); every button gets its full German label as aria-label/title (the visible label may wrap,
    never truncate), and the set is kept in the launcher order TOSX_GRID (re-appended only when another module inserted a button out of order) */
