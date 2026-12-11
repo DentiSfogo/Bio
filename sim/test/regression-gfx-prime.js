@@ -5,7 +5,7 @@
    (3) later warm tags only link, no full draw; programs are linked once;  (4) ?prime=0 and ?warm=0 switch it off.  Stubbed scope, no browser. */
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const src=fs.readFileSync(path.join(__dirname,'../perf.js'),'utf8');let fail=0;const ok=(c,m)=>{console.log((c?'ok   ':'FAIL ')+m);if(!c)fail++};
-function run(search,warmOn){
+function run(search,warmOn,extra){
  const V=(x,y,z,w)=>({x,y,z,w,set(a,b,c,d){this.x=a;this.y=b;this.z=c;this.w=d;return this},copy(o){return this.set(o.x,o.y,o.z,o.w)}});
  const mk=(name,vis,mesh)=>({name,visible:vis,isMesh:mesh,frustumCulled:true,children:[]});
  const hidden=mk('floor1',false,false),m1=mk('a',true,true),m2=mk('b',true,true),m3=mk('c-hidden',false,true);m2.frustumCulled=false;hidden.children.push(m3);
@@ -19,7 +19,7 @@ function run(search,warmOn){
   getPixelRatio(){return 1},setPixelRatio(){}};
  const warmLog=[];const ctx={R3D,scene,cam:{},THREE:{Vector4:function(){return V(0,0,0,0)},PCFSoftShadowMap:2,PCFShadowMap:1},performance:{now:()=>0},
   console:{log(){},warn(){},error:console.error},window:{devicePixelRatio:1},location:{search},localStorage:{getItem(){return null},setItem(){}},navigator:{webdriver:false},
-  document:{hidden:false,createElement:()=>({style:{}}),body:{appendChild(){}}},URLSearchParams,worldInit(){},GFXW:{on:warmOn},requestAnimationFrame:f=>raf.push(f)};const raf=[];
+  document:{hidden:false,createElement:()=>({style:{}}),body:{appendChild(){}}},URLSearchParams,worldInit(){},GFXW:{on:warmOn},requestAnimationFrame:f=>raf.push(f)};const raf=[];if(extra)Object.assign(ctx,typeof extra==='function'?extra(ctx,R3D,scene):extra);
  vm.createContext(ctx);vm.runInContext('function gfxWarm(tag){warmLog.push(tag)};'+src+';this.gw=function(t){return gfxWarm(t)};this.P=PRIME;',Object.assign(ctx,{warmLog}));
  return {raf,ctx,R3D,hidden,m1,m2,m3,progs,get seen(){return seen},vp,sc,get scis(){return scis},warmLog}}
 
@@ -57,5 +57,19 @@ ok(made.length===3&&made.some(o=>o.mask==='papr'&&o.visor&&o.apron&&o.det&&o.glo
 ok(inScene===true&&lg.tag==='chars'&&lg.drawMs!==undefined,'gear avatars drawn (shown) in a priming pass even with an unchanged program set');
 ok(!G.ctx.scene.children.some(c=>c.name==='prime-gear'),'gear avatars removed from the scene after the pass');
 G.ctx.gw('chars');ok(made.length===3,'gear avatars built once');
+/* a character attached later (csAttach, also via chrSwap) has no program yet: the 'chars' pass draws even with an unchanged program count */
+const K=run('',true);let att=0;K.ctx.csAttach=function(n){att++;return {root:{},v2:true}};K.ctx.csApply=function(){};K.ctx.worldInit();for(let i=0;i<2;i++)K.raf.splice(0).forEach(f=>f(0));
+const kn=K.ctx.P.log.length;K.ctx.csAttach({m:{glb:null}});K.raf.splice(0).forEach(f=>f(0));const lk=K.ctx.P.log[K.ctx.P.log.length-1];
+ok(att===1&&K.ctx.P.log.length===kn+1&&lk.tag==='chars'&&lk.drawMs!==undefined,'new character attached -> priming draw (tag chars) with an unchanged program count');
+/* character sources are parsed at world build (chars.js csLoad inside worldInit, perf.js wraps it later): the load hook is installed before
+   that call, and each parsed source is compiled once inside the world scene, then removed */
+let comp=null;const csrc={name:'rbx-src',parent:null,children:[],visible:true};let resolveSrc;
+const X=run('',true,(ctx,R3D,scene)=>{R3D.compile=function(s,c){comp={inScene:s.children.includes(csrc),c}};scene.add=function(o){this.children.push(o);o.parent=this};scene.remove=function(o){this.children=this.children.filter(x=>x!==o);o.parent=null};
+ return {csLoadChar:function(){return new Promise(r=>{resolveSrc=r})},worldInit:function(){ctx.__p=ctx.csLoadChar('alex')}}});
+X.ctx.worldInit();resolveSrc({scene:csrc});
+setTimeout(()=>{ok(!!comp&&comp.inScene===true,'parsed character source compiled inside the world scene (hook installed before csLoad)');
+ ok(!X.ctx.scene.children.includes(csrc)&&csrc.parent===null,'source removed from the scene again');
+ const lgs=X.ctx.P.log.filter(l=>l.tag==='char-src');ok(lgs.length===1,'char-src logged once');
+ finish()},0);
 const w0=run('',false);w0.ctx.gw('start');ok(w0.seen===null,'?warm=0: no priming');
-console.log(fail?'\nFAILED '+fail:'\nALL OK');process.exit(fail?1:0);
+function finish(){console.log(fail?'\nFAILED '+fail:'\nALL OK');process.exit(fail?1:0)}

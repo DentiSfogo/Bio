@@ -118,7 +118,9 @@ function gfxPrime(tag){if(typeof R3D==='undefined'||!R3D||typeof scene==='undefi
  R3D.getViewport(vp);R3D.getScissor(sc);
  try{scene.traverse(o=>{if(o!==scene&&o.visible===false){o.visible=true;shown.push(o)}if((o.isMesh||o.isLine||o.isPoints||o.isSprite)&&o.frustumCulled!==false){o.frustumCulled=false;unc.push(o)}});
   R3D.setViewport(0,0,1,1);R3D.setScissor(0,0,1,1);R3D.setScissorTest(true);R3D.autoClear=true;sh.needsUpdate=true;
-  R3D.render(scene,cam)}catch(e){err=String(e&&e.message||e).slice(0,200)}
+  /* compile() builds a program for every shown material independent of render-time culling (a character drawn only after a later
+     wrapper decision was missing: Alex's 6 skinned programs compiled in view at the WB-101 booth); render() then links and draws the shadow pass */
+  if(typeof R3D.compile==='function')R3D.compile(scene,cam);R3D.render(scene,cam)}catch(e){err=String(e&&e.message||e).slice(0,200)}
  finally{for(const o of shown)o.visible=false;for(const o of unc)o.frustumCulled=true;
   R3D.setScissorTest(st);R3D.setScissor(sc);R3D.setViewport(vp);R3D.autoClear=ac;sh.needsUpdate=shU||sh.autoUpdate===false}
  const t1=performance.now(),ln=gfxLink(),r={tag,ms:Math.round(performance.now()-a),drawMs:Math.round(t1-a),newPrograms:(info.programs?info.programs.length:0)-p0,linked:ln,shown:shown.length,objects:unc.length,err};
@@ -136,16 +138,33 @@ function primeGear(){if(PRIME.gear||typeof chrMake!=='function'||typeof CHR==='u
 function primeGearDone(){const g=PRIME.gearG;if(g&&g.parent&&typeof g.parent.remove==='function')g.parent.remove(g);PRIME.gearG=null}
 if(typeof gfxWarm==='function'){const gw0=gfxWarm;gfxWarm=function(tag){const r=gw0.apply(this,arguments);try{if(PRIME.on&&!(typeof GFXW!=='undefined'&&!GFXW.on)){const np=typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.programs?R3D.info.programs.length:0;
    /* full priming draw only when the program set changed since the last one (the in-play 'first-frame'/'start' passes after a 'load' prime are then a link check) */
-   const prim=tag==='load'||tag==='first-frame'||tag==='start'||tag==='chars'||tag==='campus',gear=prim&&primeGear();
-   if(prim&&(np!==PRIME.n||gear)){const r=gfxPrime(tag);primeGearDone();if(r)PRIME.n=typeof R3D!=='undefined'&&R3D.info.programs?R3D.info.programs.length:np}else PRIME.log.push({tag,linked:gfxLink()})}}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}return r};
+   const prim=tag==='load'||tag==='first-frame'||tag==='start'||tag==='chars'||tag==='campus',gear=prim&&primeGear(),fresh=prim&&PRIME.charsNew;
+   if(prim&&(np!==PRIME.n||gear||fresh)){PRIME.charsNew=0;const r=gfxPrime(tag);primeGearDone();if(r)PRIME.n=typeof R3D!=='undefined'&&R3D.info.programs?R3D.info.programs.length:np}else PRIME.log.push({tag,linked:gfxLink()})}}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}return r};
  if(typeof window!=='undefined')window.gfxWarm=gfxWarm}
 /* characters (chars.js) load asynchronously after worldInit: when csApply has attached them, warm + prime once more (tag 'chars'), so their skinned /
    alpha-test / shadow-depth programs are not compiled on their first appearance. csApply is wrapped at worldInit (all modules are loaded by then). */
-function primeHookChars(){if(typeof csApply!=='function'||csApply.__prime)return;const c0=csApply;csApply=function(){const r=c0.apply(this,arguments);
+/* a newly attached character has no program yet (it compiles on its first draw), so the 'chars' pass must draw even when the program count is
+   unchanged (seen on a57588d/0150613: booth operator GLB attached near WB-101, 'chars' pass only linked, 6 skinned programs compiled in view) */
+function primeCharsQ(){try{if(PRIME.on&&!PRIME.charsQ&&typeof requestAnimationFrame==='function'){PRIME.charsQ=1;requestAnimationFrame(()=>{PRIME.charsQ=0;try{gfxWarm('chars')}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}})}}catch(e){}}
+/* character sources (sim/chars.js csLoadChar: parsed at world build, under the title) are attached to their NPC much later, often in view
+   (measured: Alex's v2 model attached ~10+ s into play, 6 skinned programs compiled on that frame). The source's materials are compiled
+   once inside the world scene (same lights -> same program keys) right after parsing; csMake clones share these material objects. */
+function primeSrc(src){if(!PRIME.on||!src||src.__primed||typeof R3D==='undefined'||!R3D||typeof R3D.compile!=='function'||typeof scene==='undefined'||!scene||typeof cam==='undefined'||!cam)return;
+ src.__primed=1;const a=performance.now(),p0=R3D.info.programs?R3D.info.programs.length:0,par=src.parent;let err='';
+ try{scene.add(src);R3D.compile(scene,cam)}catch(e){err=String(e&&e.message||e).slice(0,160)}finally{scene.remove(src);if(par)par.add(src)}
+ PRIME.log.push({tag:'char-src',ms:Math.round(performance.now()-a),newPrograms:(R3D.info.programs?R3D.info.programs.length:0)-p0,linked:gfxLink(),err});if(PRIME.log.length>10)PRIME.log.shift()}
+function primeHookChars(){if(typeof csLoadChar==='function'&&!csLoadChar.__prime){const l0=csLoadChar;csLoadChar=function(){return l0.apply(this,arguments).then(K=>{try{primeSrc(K&&K.scene)}catch(e){}return K})};csLoadChar.__prime=1}
+ if(typeof csAttach==='function'&&!csAttach.__prime){const a0=csAttach;csAttach=function(n){const old=n&&n.m&&n.m.glb,r=a0.apply(this,arguments);if(r&&r!==old){PRIME.charsNew=1;primeCharsQ()}return r};csAttach.__prime=1}
+ if(typeof csApply!=='function'||csApply.__prime)return;const c0=csApply;csApply=function(){const r=c0.apply(this,arguments);
   try{if(PRIME.on&&!PRIME.charsQ&&typeof requestAnimationFrame==='function'){PRIME.charsQ=1;requestAnimationFrame(()=>{PRIME.charsQ=0;try{gfxWarm('chars')}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}})}}catch(e){}return r};csApply.__prime=1}
-if(typeof worldInit==='function'){const wi2=worldInit;worldInit=function(){const r=wi2.apply(this,arguments);try{primeHookChars();if(PRIME.on&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(typeof gfxWarm==='function')gfxWarm('load')}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}}))}catch(e){}return r}}
+if(typeof worldInit==='function'){const wi2=worldInit;worldInit=function(){try{primeHookChars()}catch(e){}/* before chars.js csLoad() inside wi2 starts the character loads */const r=wi2.apply(this,arguments);try{primeHookChars();if(PRIME.on&&typeof requestAnimationFrame==='function')requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(typeof gfxWarm==='function')gfxWarm('load')}catch(e){PRIME.err=String(e&&e.message||e).slice(0,200)}}))}catch(e){}return r}}
 /* diagnostics: program cache keys (which parameter splits a material into several programs) */
 PRIME.keys=()=>((typeof R3D!=='undefined'&&R3D&&R3D.info&&R3D.info.programs)||[]).map(p=>({id:p.id,name:p.name,key:String(p.cacheKey||'')}));
+/* diagnostic: which objects use the given program ids (name chain up to 4 parents, material type) */
+PRIME.owners=ids=>{const want=new Set(ids),out=[];if(typeof scene==='undefined'||!scene||typeof R3D==='undefined'||!R3D||!R3D.properties)return out;scene.traverse(o=>{if(!o.isMesh&&!o.isSkinnedMesh)return;for(const m of [].concat(o.material||[])){const pr=R3D.properties.get(m),p=pr&&(pr.program||pr.currentProgram);if(p&&want.has(p.id)){let c=[],q=o;for(let i=0;i<5&&q;i++){c.push(q.name||q.type);q=q.parent}out.push({chain:c.join('<'),mat:m.type,vis:o.visible,skinned:!!o.isSkinnedMesh})}}});return out.slice(0,40)};
+PRIME.find=name=>{const out=[];if(typeof scene==='undefined'||!scene)return out;scene.traverse(o=>{if(o.name!==name)return;let c=[],q=o,v=true;for(let i=0;i<7&&q;i++){c.push((q.name||q.type)+(q.visible?'':'(h)'));v=v&&q.visible;q=q.parent}out.push({chain:c.join('<'),vis:v,inScene:true})});
+ if(typeof NPC!=='undefined')for(const id in NPC){const n=NPC[id],g=n&&n.m&&n.m.g;if(!g)continue;let q=g,inS=false;while(q){if(q===scene){inS=true;break}q=q.parent}out.push({npc:id,inScene:inS,vis:g.visible,v2:!!(n.m.glb&&n.m.glb.v2),fl:n.fl,x:Math.round(n.x||0),z:Math.round(n.z||0)})}return out};
+PRIME.progOf=id=>{const out=[];const n=typeof NPC!=='undefined'&&NPC[id];if(!n||!n.m||!n.m.g||typeof R3D==='undefined')return out;n.m.g.traverse(o=>{if(!o.isMesh)return;for(const m of [].concat(o.material||[])){const pr=R3D.properties.get(m);out.push((o.name||'?')+':'+m.type.replace('Mesh','').replace('Material','')+':'+(pr&&pr.program?pr.program.id:'none')+(o.visible?'':'(h)')+(o.layers&&o.layers.mask!==1?'(L'+o.layers.mask+')':''))}});return out};
 PRIME.lights=()=>{const L=[];if(typeof scene!=='undefined'&&scene)scene.traverse(o=>{if(o.isLight){let v=o.visible,p=o.parent;while(v&&p){v=p.visible;p=p.parent}L.push({type:o.type,name:o.name||(o.parent&&o.parent.name)||'',vis:v,shadow:!!o.castShadow,i:+(o.intensity||0).toFixed(2)})}});return {lights:L,shadowMap:typeof R3D!=='undefined'?R3D.shadowMap.enabled:null}};
 if(typeof window!=='undefined')window.PRIMEDBG=PRIME;
 /* ---- P0 white screen (owner playtest 2026-12-10): never leave the trainee on an unexplained blank page.
